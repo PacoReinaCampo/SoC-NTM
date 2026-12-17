@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,38 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ann/functions"
+	"math"
+)
+
+func checkAcceleratorLayerNorm() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorLayerNormFrame(
+			2, []float64{1.0, 1.0}, []float64{1.0, -1.0}, []float64{0.25, -0.5})
+		expected := []float64{1.9999644463406283, 1.9999644463406283}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("layer_norm frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorLayerNorm(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875}, []float64{0.625, 0.125})
+		expected := []float64{0.12507109594433585, 0.9998755820974122, 0.12507109594433585, 0.9998755820974122}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("layer_norm")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorLayerNorm()
+	checkAcceleratorPositionalEncoding()
 }

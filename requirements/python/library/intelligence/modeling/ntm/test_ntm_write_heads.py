@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,7 +42,38 @@
 ##                                                                               ##
 ###################################################################################
 
-from write_heads import accelerator_erasing as erasing
-from write_heads import accelerator_writing as writing
+import importlib.util
+from pathlib import Path
 
-print('Hello, world!')
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[4] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_modeling_ntm_write_heads_erasing():
+  model = _load(LIBRARY / "intelligence/modeling/ntm/write_heads/accelerator_erasing.py")
+  actual = model.accelerator_erasing([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[0.109375, 0.68359375], [0.134765625, 0.64453125]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ntm_write_heads_writing():
+  model = _load(LIBRARY / "intelligence/modeling/ntm/write_heads/accelerator_writing.py")
+  actual = model.accelerator_writing([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[1.28125, 1.09375], [1.015625, 0.890625]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_modeling_ntm_write_heads_erasing()
+  test_ntm_modeling_ntm_write_heads_writing()

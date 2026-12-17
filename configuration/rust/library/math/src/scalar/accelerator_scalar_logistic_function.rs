@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_scalar_logistic_function(data_in: f64) -> f64 {
-
-    const ONE: f64 = 1.0;
-
-    return ONE/(ONE + ONE/data_in.exp());
+// Apply logistic to each element.
+// data -> scalar.
+pub fn accelerator_scalar_logistic_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let decay: f64;
+  let answer: f64;
+  value = data;
+  decay = (-(value).abs()).exp();
+  if value < 0.0 {
+    answer = decay / (1.0 + decay);
+  } else {
+    answer = 1.0 / (1.0 + decay);
+  }
+  result = answer;
+  result
 }

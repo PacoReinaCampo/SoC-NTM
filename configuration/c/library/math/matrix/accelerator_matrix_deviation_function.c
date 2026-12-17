@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_matrix_deviation_function(double **data_a_in, double **data_b_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // calculating division
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_a_in[i][j] / data_b_in[i][j];
+// Population standard deviation along the last axis.
+// data[m,n,q], mean[m,n] -> result[m,n].
+bool accelerator_matrix_deviation_function(size_t m, size_t n, size_t q, const double *data,
+                                           const double *mean, double *result) {
+  if (m == 0 || n == 0 || q == 0 || !data || !mean || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double total;
+  double diff;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < q; ++z) {
+        diff = data[(i * n + j) * q + z] - mean[i * n + j];
+        total = total + (diff * diff);
+      }
+      result[i * n + j] = sqrt((total / (double)q));
     }
   }
-
-  return **data_out;
+  return true;
 }

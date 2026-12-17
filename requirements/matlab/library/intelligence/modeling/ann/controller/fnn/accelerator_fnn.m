@@ -1,63 +1,200 @@
-###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                            __ _      _     _                  %%
+%%                                           / _(_)    | |   | |                 %%
+%%                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 %%
+%%               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 %%
+%%              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 %%
+%%               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 %%
+%%                  | |                                                          %%
+%%                  |_|                                                          %%
+%%                                                                               %%
+%%                                                                               %%
+%%              PU-NTM                                                           %%
+%%              Numerical accelerator model                                      %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-###################################################################################
-##                                                                               ##
-## Copyright (c) 2020-2024 by the author(s)                                      ##
-##                                                                               ##
-## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
-## of this software and associated documentation files (the "Software"), to deal ##
-## in the Software without restriction, including without limitation the rights  ##
-## to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     ##
-## copies of the Software, and to permit persons to whom the Software is         ##
-## furnished to do so, subject to the following conditions:                      ##
-##                                                                               ##
-## The above copyright notice and this permission notice shall be included in    ##
-## all copies or substantial portions of the Software.                           ##
-##                                                                               ##
-## THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    ##
-## IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      ##
-## FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   ##
-## AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        ##
-## LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, ##
-## OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     ##
-## THE SOFTWARE.                                                                 ##
-##                                                                               ##
-## ============================================================================= ##
-## Author(s):                                                                    ##
-##   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                               %%
+%% Copyright (c) 2020-2024 by the author(s)                                      %%
+%%                                                                               %%
+%% Permission is hereby granted, free of charge, to any person obtaining a copy  %%
+%% of this software and associated documentation files (the "Software"), to deal %%
+%% in the Software without restriction, including without limitation the rights  %%
+%% to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     %%
+%% copies of the Software, and to permit persons to whom the Software is         %%
+%% furnished to do so, subject to the following conditions:                      %%
+%%                                                                               %%
+%% The above copyright notice and this permission notice shall be included in    %%
+%% all copies or substantial portions of the Software.                           %%
+%%                                                                               %%
+%% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    %%
+%% IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      %%
+%% FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   %%
+%% AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        %%
+%% LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, %%
+%% OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     %%
+%% THE SOFTWARE.                                                                 %%
+%%                                                                               %%
+%% ============================================================================= %%
+%% Author(s):                                                                    %%
+%%   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-function Y_OUT = accelerator_fnn(W1_IN, B1_IN, W2_IN, B2_IN, X_IN)
-  # Body
-  # y(n;d) = W2(d;m)·(sigmoid(W1(m;d)·x(n;d) + b1(m))) + b2(d)
+function result = accelerator_fnn(first, bias1, second, bias2, data)
+  if nargin == 1 && isstruct(first)
+    frame = first;
+    result = accelerator_fnn_frame( ...
+        frame.length, ...
+        frame.inputs, ...
+        frame.heads, ...
+        frame.width, ...
+        frame.depth, ...
+        frame.channels, ...
+        frame.mode, ...
+        frame.weights, ...
+        frame.keys, ...
+        frame.values, ...
+        frame.recurrent, ...
+        frame.projection, ...
+        frame.bias, ...
+        frame.data, ...
+        frame.queries, ...
+        frame.rho, ...
+        frame.xi, ...
+        frame.hidden);
+    return;
+  end
+% Two affine layers with a rectified hidden layer.
+% first[n,p], bias1[p], second[p,d], bias2[d], data[m,n] -> result[m,d].
+  assert(ndims(first) <= 2 && ~isempty(first));
+  n = size(first, 1);
+  p = size(first, 2);
+  assert(isvector(bias1) && ~isempty(bias1));
+  bias1 = bias1(:);
+  assert(size(bias1, 1) == p);
+  assert(ndims(second) <= 2 && ~isempty(second));
+  assert(size(second, 1) == p);
+  d = size(second, 2);
+  assert(isvector(bias2) && ~isempty(bias2));
+  bias2 = bias2(:);
+  assert(size(bias2, 1) == d);
+  assert(ndims(data) <= 2 && ~isempty(data));
+  m = size(data, 1);
+  assert(size(data, 2) == n);
+  hidden = zeros(p, 1);
+  result = zeros(m, d);
+  for i = 0:(m - 1)
+    for j = 0:(p - 1)
+      hidden(j + 1) = bias1(j + 1);
+      for k = 0:(n - 1)
+        hidden(j + 1) = hidden(j + 1) + (data(i + 1, k + 1) * first(k + 1, j + 1));
+      end
+      if hidden(j + 1) < 0.0
+        hidden(j + 1) = 0.0;
+      end
+    end
+    for j = 0:(d - 1)
+      result(i + 1, j + 1) = bias2(j + 1);
+      for k = 0:(p - 1)
+        result(i + 1, j + 1) = result(i + 1, j + 1) + (hidden(k + 1) * second(k + 1, j + 1));
+      end
+    end
+  end
+end
 
-  # W1(m;d)·x(n;d)
-  vector_operation_int = accelerator_matrix_vector_product(W1_IN, X_IN);
-
-  # b1(m)
-  vector_operation_int = vector_operation_int + B1_IN;
-
-  # sigmoid(.)
-  vector_operation_int = accelerator_vector_logistic_function(vector_operation_int);
-
-  # W2(d;m)·sigmoid(.)
-  vector_operation_int = accelerator_matrix_vector_product(W2_IN, vector_operation_int);
-
-  # b2(d)
-  Y_OUT = vector_operation_int + B2_IN;
+% Pass one structure with the fields in the frame signature and flat row-major vectors.
+% PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+% weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+% recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+% queries[heads,width], rho[heads,depth], xi[channels], hidden[length] -> result[length].
+% Mode 0 selects standard products and mode 1 selects causal convolution.
+function result = accelerator_fnn_frame(length, inputs, heads, width, depth, channels, mode, ...
+    weights, keys, values, recurrent, projection, bias, data, queries, rho, xi, hidden)
+  assert(~(length <= 0 || length ~= fix(length) || inputs <= 0 || inputs ~= fix(inputs) || heads <= 0 || ...
+      heads ~= fix(heads) || width <= 0 || width ~= fix(width) || depth <= 0 || depth ~= fix(depth) || ...
+      channels <= 0 || channels ~= fix(channels) || mode < 0 || mode > 1 || mode ~= fix(mode) || ...
+      numel(weights) ~= length * inputs || numel(keys) ~= heads * length * width || ...
+      numel(values) ~= heads * length * depth || numel(recurrent) ~= length * length || ...
+      numel(projection) ~= length * channels || numel(bias) ~= length || numel(data) ~= inputs || ...
+      numel(queries) ~= heads * width || numel(rho) ~= heads * depth || numel(xi) ~= channels || ...
+      numel(hidden) ~= length));
+  result = zeros(1, length);
+  for j = 0:(length - 1)
+    z = bias(j + 1);
+    if mode == 0
+      for k = 0:(inputs - 1)
+        z = z + weights(j * inputs + k + 1) * data(k + 1);
+      end
+      for i = 0:(heads - 1)
+        for k = 0:(width - 1)
+          z = z + keys((i * length + j) * width + k + 1) * queries(i * width + k + 1);
+        end
+      end
+      for i = 0:(heads - 1)
+        for k = 0:(depth - 1)
+          z = z + values((i * length + j) * depth + k + 1) * rho(i * depth + k + 1);
+        end
+      end
+      for k = 0:(channels - 1)
+        z = z + projection(j * channels + k + 1) * xi(k + 1);
+      end
+      for k = 0:(length - 1)
+        z = z + recurrent(j * length + k + 1) * hidden(k + 1);
+      end
+    end
+    if mode == 1
+      % Causal convolution along the position and head axes.
+      for t = 0:(j + 1 - 1)
+        if j - t < inputs
+          for k = 0:(inputs - 1)
+            z = z + weights(t * inputs + k + 1) * data(j - t + 1);
+          end
+        end
+      end
+      for i = 0:(heads - 1)
+        for g = 0:(i + 1 - 1)
+          for t = 0:(j + 1 - 1)
+            if j - t < width
+              for k = 0:(width - 1)
+                z = z + keys((g * length + t) * width + k + 1) * queries((i - g) * width + j - t + 1);
+              end
+            end
+          end
+        end
+      end
+      for i = 0:(heads - 1)
+        for g = 0:(i + 1 - 1)
+          for t = 0:(j + 1 - 1)
+            if j - t < depth
+              for k = 0:(depth - 1)
+                z = z + values((g * length + t) * depth + k + 1) * rho((i - g) * depth + j - t + 1);
+              end
+            end
+          end
+        end
+      end
+      for t = 0:(j + 1 - 1)
+        if j - t < channels
+          for k = 0:(channels - 1)
+            z = z + projection(t * channels + k + 1) * xi(j - t + 1);
+          end
+        end
+      end
+      for t = 0:(j + 1 - 1)
+        for k = 0:(length - 1)
+          z = z + recurrent(t * length + k + 1) * hidden(j - t + 1);
+        end
+      end
+    end
+    gate = 0.0;
+    if z >= 0.0
+      gate = 1.0 / (1.0 + exp(-z));
+    end
+    if z < 0.0
+      gate = exp(z) / (1.0 + exp(z));
+    end
+    result(j + 1) = gate;
+  end
 end

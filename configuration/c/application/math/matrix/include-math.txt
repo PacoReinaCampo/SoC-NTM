@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,20 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# Math-Matrix Sources
-#####################################################################
-
-SOURCES_MATH =	../../../library/math/accelerator_math.h \
-		../../../library/math/matrix/accelerator_matrix_logistic_function.c \
-		../../../library/math/matrix/accelerator_matrix_oneplus_function.c \
-		../../../library/math/matrix/accelerator_matrix_deviation_function.c \
-		../../../library/math/matrix/accelerator_matrix_mean_function.c \
-		../../../library/math/scalar/accelerator_scalar_logistic_function.c \
-		../../../library/math/scalar/accelerator_scalar_oneplus_function.c \
-		../../../library/math/scalar/accelerator_scalar_deviation_function.c \
-		../../../library/math/scalar/accelerator_scalar_mean_function.c \
-		../../../library/math/vector/accelerator_vector_logistic_function.c \
-		../../../library/math/vector/accelerator_vector_oneplus_function.c \
-		../../../library/math/vector/accelerator_vector_deviation_function.c \
-		../../../library/math/vector/accelerator_vector_mean_function.c
+SOURCES = ../../../library/math/matrix/accelerator_matrix_logistic_function.c \
+          ../../../library/math/matrix/accelerator_matrix_oneplus_function.c \
+          ../../../library/math/matrix/accelerator_matrix_mean_function.c \
+          ../../../library/math/matrix/accelerator_matrix_deviation_function.c

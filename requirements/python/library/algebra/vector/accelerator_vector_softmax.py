@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -43,27 +43,27 @@
 ###################################################################################
 
 import math
+
 import numpy as np
 
-def accelerator_vector_softmax(data_in):
-  temporal0 = 0.0
-  temporal1 = 0.0
 
-  inputs = np.array(data_in)
-
-  data_int = []
-
-  data_out = []
-
-  # calculating softmax
-  for i in range(len(data_in)):
-    temporal0 += math.exp(data_in[i])
-
-    temporal1 = math.exp(data_in[i])
-
-    data_int.append(temporal1)
-
-  for i in range(len(data_in)):
-    data_out.append(data_int[i]/temporal0)
-
-  return data_out
+def accelerator_vector_softmax(data):
+  """Stable prefix softmax in row-major stream order.
+  data[n] -> result[n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  result = np.zeros((n,))
+  peak = data[0]
+  total = 0.0
+  for i in range(n):
+    if data[i] > peak:
+      total *= math.exp(peak - data[i])
+      peak = data[i]
+    result[i] = math.exp(data[i] - peak)
+    total += result[i]
+    result[i] /= total
+  return result

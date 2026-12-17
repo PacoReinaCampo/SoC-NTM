@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,59 +42,74 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../../../library/math/accelerator_math.h"
+#include <math.h>
 
-int main() {
-  double *data_a_in;
-  double *data_b_in;
-
-  double *data_out;
-
-  data_a_in = (double *)malloc(sizeof(int) * SIZE_IN);
-  data_b_in = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  data_out = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  data_a_in[0] = 2.0;
-  data_a_in[1] = 0.0;
-  data_a_in[2] = 4.0;
-
-  data_b_in[0] = 1.0;
-  data_b_in[1] = 1.0;
-  data_b_in[2] = 2.0;
-
-  data_out[0] = 3.0;
-  data_out[1] = 1.0;
-  data_out[2] = 6.0;
-
-  assert(accelerator_vector_logistic_function(data_a_in, data_b_in) == *data_out);
-
-  data_out[0] = 1.0;
-  data_out[1] = -1.0;
-  data_out[2] = 2.0;
-
-  assert(accelerator_vector_oneplus_function(data_a_in, data_b_in) == *data_out);
-
-  data_out[0] = 2.0;
-  data_out[1] = 0.0;
-  data_out[2] = 8.0;
-
-  assert(accelerator_vector_mean_function(data_a_in, data_b_in) == *data_out);
-
-  data_out[0] = 3.0;
-  data_out[1] = 1.0;
-  data_out[2] = 6.0;
-
-  assert(accelerator_vector_logistic_function(data_a_in, data_b_in) == *data_out);
-
-  free(data_a_in);
-  free(data_b_in);
-
-  free(data_out);
-
+int main(void) {
+  {
+    double actual[2];
+    const double expected[] = {0.5621765008857981, 0.6513548646660542};
+    if (!accelerator_vector_logistic_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {1.8259394198788437, 2.0537006782765186};
+    if (!accelerator_vector_oneplus_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {1.0314130998795732, 1.2017536929756063};
+    if (!accelerator_vector_cosh_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.2526123168081683, 0.666492264456616};
+    if (!accelerator_vector_sinh_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.24491866240370913, 0.5545997223493823};
+    if (!accelerator_vector_tanh_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {1.2840254166877414, 1.8682459574322223};
+    if (!accelerator_vector_exponentiator_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {-1.3862943611198906, -0.4700036292457356};
+    if (!accelerator_vector_logarithm_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.5625, 0.4375};
+    if (!accelerator_vector_mean_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.19764235376052372, 0.4759858191164943};
+    if (!accelerator_vector_deviation_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                               (double[]){0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

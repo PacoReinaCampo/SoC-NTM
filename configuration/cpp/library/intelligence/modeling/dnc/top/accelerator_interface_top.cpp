@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,45 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_interface_top::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_interface_top::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_interface_top::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_interface_top::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Decode read keys into soft memory reads.
+// keys[h,n], memory[m,n] -> result[h,n].
+std::vector<double> ntm_modeling_dnc_top_interface_top(std::size_t h, std::size_t n, std::size_t m,
+                                                      const std::vector<double>& keys,
+                                                      const std::vector<double>& memory) {
+  if (h == 0 || n == 0 || m == 0 || keys.size() != h * n || memory.size() != m * n)
+    throw std::invalid_argument("Invalid interface_top dimensions");
+  std::vector<double> scores(m);
+  std::vector<double> result(h * n);
+  double peak;
+  double total;
+  double dot;
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      dot = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        dot = dot + (keys[i * n + k] * memory[j * n + k]);
+      }
+      scores[j] = dot / std::sqrt((double)n);
+    }
+    peak = scores[0];
+    for (size_t j = 0; j < m; ++j) {
+      if (scores[j] > peak) {
+        peak = scores[j];
+      }
+    }
+    total = 0.0;
+    for (size_t j = 0; j < m; ++j) {
+      scores[j] = std::exp((scores[j] - peak));
+      total = total + scores[j];
+    }
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[i * n + k] = result[i * n + k] + ((scores[j] / total) * memory[j * n + k]);
+      }
+    }
+  }
+  return result;
 }

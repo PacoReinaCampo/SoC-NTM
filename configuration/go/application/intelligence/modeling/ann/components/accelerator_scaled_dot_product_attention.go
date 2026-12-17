@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,33 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ann/components"
+	"math"
+)
+
+func checkAcceleratorScaledDotProductAttention() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorScaledDotProductAttentionFrame(
+			2, 1, 1, 2, []float64{1.0, -1.0}, []float64{1.0, 0.0, 0.0, 1.0}, []float64{0.5})
+		expected := []float64{0.7310585786300049, 0.2689414213699951}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("scaled_dot_product_attention frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorScaledDotProductAttention(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875}, []float64{0.75, 0.25, 0.625, 0.125}, []float64{0.875, 0.375, 0.75, 0.25})
+		expected := []float64{0.8104291564120258, 0.31042915641202573, 0.8121547365291932, 0.3121547365291933}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scaled_dot_product_attention")
+			}
+		}
+	}
 }

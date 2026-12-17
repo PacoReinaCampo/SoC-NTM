@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,92 +42,14 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Accelerator_State_Outputs;
 
-with Ada.Numerics;
-use Ada.Numerics;
-
-with Ada.Numerics.Elementary_Functions;
-use Ada.Numerics.Elementary_Functions;
-
-package body accelerator_state_top is
-
-  procedure accelerator_state_matrix (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-
-    data_k_in : in matrix;
-    data_u_in : in matrix;
-
-    initial_x : in vector;
-
-    k : in float;
-
-    -- Variables
-    matrix_generation_int : out matrix;
-
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_x_out : out vector;
-    data_y_out : out vector
-  ) is
-
-  begin
-
-    accelerator_state_outputs.accelerator_state_vector_state (
-      -- Inputs
-      data_a_in => data_a_in,
-      data_b_in => data_b_in,
-      data_c_in => data_c_in,
-      data_d_in => data_d_in,
-
-      data_k_in => data_k_in,
-      data_u_in => data_u_in,
-
-      initial_x => initial_x,
-
-      k => k,
-
-      -- Variables
-      matrix_generation_int => matrix_generation_int,
-
-      matrix_operation_int => matrix_operation_int,
-      matrix_eye_int       => matrix_eye_int,
-
-      -- Outputs
-      data_x_out => data_x_out
-    );
-
-    accelerator_state_outputs.accelerator_state_vector_output (
-      -- Inputs
-      data_a_in => data_a_in,
-      data_b_in => data_b_in,
-      data_c_in => data_c_in,
-      data_d_in => data_d_in,
-
-      data_k_in => data_k_in,
-      data_u_in => data_u_in,
-
-      initial_x => initial_x,
-
-      k => k,
-
-      -- Variables
-      matrix_generation_int => matrix_generation_int,
-
-      matrix_operation_int => matrix_operation_int,
-      matrix_eye_int       => matrix_eye_int,
-
-      -- Outputs
-      data_y_out => data_y_out
-    );
-
-  end accelerator_state_matrix;
-
-end accelerator_state_top;
+package body Accelerator_State_Top is
+   procedure Accelerator_State_Matrix
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural;
+      X, Y : out Real_Vector) is
+   begin
+      Accelerator_State_Outputs.Evaluate (K, A, B, C, D, U, Initial_X, Steps, X, Y);
+   end Accelerator_State_Matrix;
+end Accelerator_State_Top;

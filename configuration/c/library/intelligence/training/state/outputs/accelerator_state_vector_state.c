@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,45 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_state.h"
+#include <math.h>
+#include <stdlib.h>
+#include <stdint.h>
 
-// Package
-
-double **accelerator_state_vector_state(double **data_k_in, double **data_a_in, double **data_b_in, double **data_c_in, double **data_d_in, double **data_u_in, double *initial_x, int k) {
-  // Variables
-  double **data_a_out;
-  double **data_b_out;
-  double **data_c_out;
-
-  double **data_x_out;
-
-  int i;
-
-  data_a_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-  data_b_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-  data_c_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  data_x_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_a_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-    data_b_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-    data_c_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-
-    data_x_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // Body
-  // x(k) = exp(A,k)·x(0) + summation(exp(A,k-j-1)·B·u(j))[j in 0 to k-1]
-  data_a_out = accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in);
-  data_b_out = accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in);
-  data_c_out = accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in);
-
-  data_x_out = (data_a_out ^ k) * initial_x;
-
-  for (j = 0; j < k; j++) {
-    data_x_out = data_x_out + data_c_out * (data_a_out ^ (k - j - 1)) * data_b_out * data_u_in(k);
-  }
-
-return data_x_out;
+ntm_status accelerator_state_vector_state(const ntm_plant *s, const ntm_input *in, double *out) {
+  ntm_status rc = ntm_check(s);
+  if (rc != ANN_OK) return rc;
+  double *temp = malloc(s->p * sizeof(double));
+  if (!temp) return ANN_MEMORY;
+  rc = accelerator_state_top(s, in, out, temp);
+  free(temp);
+  return rc;
 }

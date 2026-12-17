@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,37 +42,16 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package accelerator_inputs_vector is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Embed input tokens with bias.
+  -- weights[n,d], data[m,n], bias[d] -> result[m,d].
+  function Evaluate (n: Natural; d: Natural; m: Natural; weights: Vector; data: Vector; bias: Vector) return Vector;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
+  -- PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  -- weights[length,inputs], bias[length], data[inputs] -> result[length].
+  function Evaluate_Frame(length : Natural; inputs : Natural; weights : Vector; bias : Vector;
+      data : Vector) return Vector;
 end accelerator_inputs_vector;

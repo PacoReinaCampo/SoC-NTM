@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Erase and add a single write head.
+// memory[m,n], weights[m], value[n], erase[n] -> result[m,n].
+func AcceleratorMemoryMatrix(m int, n int, memory []float64, weights []float64, value []float64, erase []float64) []float64 {
+	if m <= 0 || n <= 0 || len(memory) != m*n || len(weights) != m || len(value) != n || len(erase) != n {
+		panic("Invalid memory_matrix dimensions")
+	}
+	result := make([]float64, m*n)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			result[i*n+j] = ((memory[i*n+j] * (1.0 - (weights[i] * erase[j]))) + (weights[i] * value[j]))
+		}
+	}
+	return result
 }

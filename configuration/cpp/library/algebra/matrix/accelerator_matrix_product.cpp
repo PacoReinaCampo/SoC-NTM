@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,50 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_product(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_b_in[0].size(); j++) {
-      double temporal = 0.0;
-
-      for (int m = 0; m < data_b_in.size(); m++) {
-        temporal += data_a_in[i][m] * data_b_in[m][j];
+// Contract the inner matrix dimensions.
+// left[m,n], right[n,p] -> result[m,p].
+std::vector<double> accelerator_matrix_product(std::size_t m, std::size_t n, std::size_t p,
+                                               const std::vector<double>& left,
+                                               const std::vector<double>& right) {
+  if (m == 0 || n == 0 || p == 0 || left.size() != m * n || right.size() != n * p)
+    throw std::invalid_argument("Invalid matrix_product dimensions");
+  std::vector<double> result(m * p);
+  double total;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < p; ++j) {
+      total = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        total = total + (left[i * n + k] * right[k * p + j]);
       }
-      vector.push_back(temporal);
+      result[i * p + j] = total;
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<vector<double>> data_a_in{
-      {1.0, 2.0, 3.0},
-      {4.0, 2.0, 6.0},
-      {3.0, 4.0, 1.0},
-      {2.0, 4.0, 8.0}};
-  vector<vector<double>> data_b_in{
-      {1.0, 3.0, 3.0, 2.0},
-      {7.0, 6.0, 2.0, 1.0},
-      {3.0, 4.0, 2.0, 1.0}};
-
-  vector<vector<double>> data_out{
-      {24.0, 27.0, 13.0, 7.0},
-      {36.0, 48.0, 28.0, 16.0},
-      {34.0, 37.0, 19.0, 11.0},
-      {54.0, 62.0, 30.0, 16.0}};
-
-  assert(accelerator_matrix_product(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  return result;
 }

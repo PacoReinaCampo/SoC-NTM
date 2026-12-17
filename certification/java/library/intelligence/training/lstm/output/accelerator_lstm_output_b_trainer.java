@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.lstm.output;
+
+public final class accelerator_lstm_output_b_trainer {
+  // Accumulate output gradients for bias.
+  // upstream[t,m], cell[t,m], outputs[t,m] -> result[m].
+  public static double[] accelerator_lstm_output_b_trainer(
+      int t, int m, double[] upstream, double[] cell, double[] outputs) {
+    if (t <= 0 || m <= 0 || upstream == null || upstream.length != t * m || cell == null
+        || cell.length != t * m || outputs == null || outputs.length != t * m)
+      throw new IllegalArgumentException("Invalid lstm_output_b_trainer dimensions");
+    double[] result = new double[m];
+    double total;
+    double delta;
+    for (int i = 0; i < m; ++i) {
+      total = 0.0;
+      for (int z = 0; z < t; ++z) {
+        delta = (((upstream[z * m + i] * Math.tanh(cell[z * m + i])) * outputs[z * m + i])
+            * (1.0 - outputs[z * m + i]));
+        total = total + delta;
+      }
+      result[i] = total;
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,8 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# DNC-Top Sources
-#####################################################################
-
-SOURCES_TOP =	../../../../library/nn/dnc/accelerator_controller.hpp \
-		../../../../library/nn/dnc/top/accelerator_interface_matrix.cpp \
-		../../../../library/nn/dnc/top/accelerator_interface_top.cpp \
-		../../../../library/nn/dnc/top/accelerator_interface_vector.cpp \
-		../../../../library/nn/dnc/top/accelerator_output_vector.cpp \
-		../../../../library/nn/dnc/top/accelerator_top.cpp
+SOURCES = ../../../../../library/intelligence/modeling/dnc/top/accelerator_interface_vector.cpp \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_interface_matrix.cpp \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_output_vector.cpp \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_interface_top.cpp \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_top.cpp

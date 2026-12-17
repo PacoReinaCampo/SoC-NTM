@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,104 +42,82 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../../../library/math/accelerator_math.h"
+#include <math.h>
 
-int main() {
-  double **data_a_in;
-  double **data_b_in;
-
-  double **data_out;
-
-  int i;
-
-  data_a_in = (double **)malloc(SIZE_I_IN * sizeof(int *));
-  data_b_in = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_a_in[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-    data_b_in[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.5926665999540697, 0.679178699175393, 0.5621765008857981, 0.6513548646660542};
+    if (!accelerator_matrix_logistic_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
-  data_a_in[0][0] = 2.0;
-  data_a_in[1][0] = 2.0;
-  data_a_in[2][0] = 2.0;
-  data_a_in[0][1] = 0.0;
-  data_a_in[1][1] = 0.0;
-  data_a_in[2][1] = 0.0;
-  data_a_in[0][2] = 4.0;
-  data_a_in[1][2] = 4.0;
-  data_a_in[2][2] = 4.0;
-
-  data_b_in[0][0] = 1.0;
-  data_b_in[1][0] = 1.0;
-  data_b_in[2][0] = 1.0;
-  data_b_in[0][1] = 1.0;
-  data_b_in[1][1] = 1.0;
-  data_b_in[2][1] = 1.0;
-  data_b_in[0][2] = 2.0;
-  data_b_in[1][2] = 2.0;
-  data_b_in[2][2] = 2.0;
-
-  data_out[0][0] = 3.0;
-  data_out[1][0] = 3.0;
-  data_out[2][0] = 3.0;
-  data_out[0][1] = 1.0;
-  data_out[1][1] = 1.0;
-  data_out[2][1] = 1.0;
-  data_out[0][2] = 6.0;
-  data_out[1][2] = 6.0;
-  data_out[2][2] = 6.0;
-
-  assert(accelerator_matrix_logistic_function(data_a_in, data_b_in) == **data_out);
-
-  data_out[0][0] = 1.0;
-  data_out[1][0] = 1.0;
-  data_out[2][0] = 1.0;
-  data_out[0][1] = -1.0;
-  data_out[1][1] = -1.0;
-  data_out[2][1] = -1.0;
-  data_out[0][2] = 2.0;
-  data_out[1][2] = 2.0;
-  data_out[2][2] = 2.0;
-
-  assert(accelerator_matrix_oneplus_function(data_a_in, data_b_in) == **data_out);
-
-  data_out[0][0] = 2.0;
-  data_out[1][0] = 2.0;
-  data_out[2][0] = 2.0;
-  data_out[0][1] = 0.0;
-  data_out[1][1] = 0.0;
-  data_out[2][1] = 0.0;
-  data_out[0][2] = 8.0;
-  data_out[1][2] = 8.0;
-  data_out[2][2] = 8.0;
-
-  assert(accelerator_matrix_mean_function(data_a_in, data_b_in) == **data_out);
-
-  data_out[0][0] = 2.0;
-  data_out[1][0] = 2.0;
-  data_out[2][0] = 2.0;
-  data_out[0][1] = 0.0;
-  data_out[1][1] = 0.0;
-  data_out[2][1] = 0.0;
-  data_out[0][2] = 2.0;
-  data_out[1][2] = 2.0;
-  data_out[2][2] = 2.0;
-
-  assert(accelerator_matrix_deviation_function(data_a_in, data_b_in) == **data_out);
-
-  free(data_a_in);
-  free(data_b_in);
-
-  free(data_out);
-
+  {
+    double actual[4];
+    const double expected[] = {1.8981232641398402, 2.1368710061149, 1.8259394198788437, 2.0537006782765186};
+    if (!accelerator_matrix_oneplus_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {1.0711403467045868, 1.2946832846768448, 1.0314130998795732,
+                               1.2017536929756063};
+    if (!accelerator_matrix_cosh_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.38385106791361456, 0.82231673193583, 0.2526123168081683, 0.666492264456616};
+    if (!accelerator_matrix_sinh_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.35835739835078595, 0.6351489523872873, 0.24491866240370913,
+                               0.5545997223493823};
+    if (!accelerator_matrix_tanh_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {1.4549914146182013, 2.117000016612675, 1.2840254166877414, 1.8682459574322223};
+    if (!accelerator_matrix_exponentiator_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {-0.9808292530117262, -0.2876820724517809, -1.3862943611198906,
+                               -0.4700036292457356};
+    if (!accelerator_matrix_logarithm_function(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.6875, 0.5625, 0.4375, 0.3125};
+    if (!accelerator_matrix_mean_function(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.19764235376052372, 0.4759858191164943, 0.19764235376052372,
+                               0.5929270612815711};
+    if (!accelerator_matrix_deviation_function(2, 2, 2,
+                                               (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                               (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

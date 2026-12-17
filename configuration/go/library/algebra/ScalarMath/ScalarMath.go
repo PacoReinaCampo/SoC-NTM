@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,36 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package ScalarMath
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Reduce the last axis by product.
+// data[q] -> scalar.
+func AcceleratorScalarMultiplication(q int, data []float64) float64 {
+	if q <= 0 || len(data) != q {
+		panic("Invalid scalar_multiplication dimensions")
+	}
+	var result float64
+	var total float64
+	total = 1.0
+	for z := 0; z < q; z++ {
+		total = total * data[z]
+	}
+	result = total
+	return result
+}
+
+// Reduce the last axis by sum.
+// data[q] -> scalar.
+func AcceleratorScalarSummation(q int, data []float64) float64 {
+	if q <= 0 || len(data) != q {
+		panic("Invalid scalar_summation dimensions")
+	}
+	var result float64
+	var total float64
+	total = 0.0
+	for z := 0; z < q; z++ {
+		total = total + data[z]
+	}
+	result = total
+	return result
 }

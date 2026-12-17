@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,57 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "accelerator_algebra.hpp"
+#include <cmath>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-class ScalarAlgebra {
- public:
-  double accelerator_scalar_summation(vector<double> data_in);
-  double accelerator_scalar_multiplication(vector<double> data_in);
-};
-
-double ScalarAlgebra::accelerator_scalar_summation(vector<double> data_in) {
-  double data_out = 0.0;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    data_out += data_in[i];
+// Verify the group with a deterministic numerical example per operation.
+bool check_algebra_scalar() {
+  {
+    const auto actual =
+        std::vector<double>{accelerator_scalar_multiplication(2, std::vector<double>{0.25, 0.625})};
+    const auto expected = std::vector<double>{0.15625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-double ScalarAlgebra::accelerator_scalar_multiplication(vector<double> data_in) {
-  double data_out = 1.0;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    data_out *= data_in[i];
+  {
+    const auto actual =
+        std::vector<double>{accelerator_scalar_summation(2, std::vector<double>{0.25, 0.625})};
+    const auto expected = std::vector<double>{0.875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-int main() {
-  ScalarAlgebra Algebra;
-
-  vector<double> data_in_0{3.0, 2.0, 2.0};
-  vector<double> data_in_1{1.0, 0.0, 0.0};
-
-  double summation_data_out_0 = 7.0;
-  double summation_data_out_1 = 1.0;
-
-  double multiplication_data_out_0 = 12.0;
-  double multiplication_data_out_1 = 0.0;
-
-  assert(Algebra.accelerator_scalar_summation(data_in_0) == summation_data_out_0);
-  assert(Algebra.accelerator_scalar_summation(data_in_1) == summation_data_out_1);
-
-  assert(Algebra.accelerator_scalar_multiplication(data_in_0) == multiplication_data_out_0);
-  assert(Algebra.accelerator_scalar_multiplication(data_in_1) == multiplication_data_out_1);
-
-  return 0;
+  return true;
 }

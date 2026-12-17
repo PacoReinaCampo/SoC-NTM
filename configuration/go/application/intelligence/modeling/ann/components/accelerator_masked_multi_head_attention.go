@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,53 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ann/components"
+	"math"
+)
+
+func checkAcceleratorMaskedMultiHeadAttention() {
+	// Two-position PU-NTM frame with all positions masked.
+	{
+		actual := model.AcceleratorMaskedMultiHeadAttentionFrame(
+			2, 1, 1, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0, 0.0,
+				0.0, 1.0}, []float64{0.75}, []float64{0.0, 0.0})
+		expected := []float64{0.0, 0.0}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("masked_multi_head_attention frame")
+			}
+		}
+	}
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorMaskedMultiHeadAttentionFrame(
+			2, 1, 1, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0, 0.0,
+				0.0, 1.0}, []float64{0.5}, []float64{1.0, 1.0})
+		expected := []float64{0.8655292893150024, -0.09658786794500734}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("masked_multi_head_attention frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMaskedMultiHeadAttention(2, 2, 2, 2, 2, []float64{0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75}, []float64{0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, []float64{0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125}, []float64{-2.0, -5.0, -1.0, -4.0})
+		expected := []float64{0.15700760535837743, 0.49466539910693713, 0.15769158004650088, 0.49455140332558317, 0.7444350848367475, 0.24443508483674753, 0.7447215390913907, 0.24472153909139074}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("masked_multi_head_attention")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorMaskedMultiHeadAttention()
+	checkAcceleratorMaskedScaledDotProductAttention()
+	checkAcceleratorMultiHeadAttention()
+	checkAcceleratorScaledDotProductAttention()
 }

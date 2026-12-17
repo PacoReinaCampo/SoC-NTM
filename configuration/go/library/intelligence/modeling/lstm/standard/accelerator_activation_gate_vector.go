@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package standard
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Standard LSTM activation gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+func AcceleratorActivationGateVector(m int, n int, weights []float64, recurrent []float64, bias []float64, hidden []float64, data []float64) []float64 {
+	if m <= 0 || n <= 0 || len(weights) != m*n || len(recurrent) != m*m || len(bias) != m || len(hidden) != m || len(data) != n {
+		panic("Invalid activation_gate_vector dimensions")
+	}
+	result := make([]float64, m)
+	var value float64
+	for i := 0; i < m; i++ {
+		value = bias[i]
+		for j := 0; j < n; j++ {
+			value = value + (weights[i*n+j] * data[j])
+		}
+		for j := 0; j < m; j++ {
+			value = value + (recurrent[i*m+j] * hidden[j])
+		}
+		result[i] = math.Tanh(value)
+	}
+	return result
 }

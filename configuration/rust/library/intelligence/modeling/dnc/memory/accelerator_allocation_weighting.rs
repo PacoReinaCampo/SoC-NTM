@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,32 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Allocate free locations in ascending usage order.
+// usage[m] -> result[m].
+pub fn accelerator_allocation_weighting(m: usize, usage: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || usage.len() != m),
+    "Invalid allocation_weighting dimensions"
+  );
+  let mut order = vec![0usize; m];
+  let mut result = vec![0.0_f64; m];
+  let mut prefix: f64;
+  let mut position: usize;
+  let mut slot: usize;
+  for i in 0..m {
+    position = 0;
+    for j in 0..m {
+      if usage[j] < usage[i] || (usage[j] == usage[i] && j < i) {
+        position = position + 1;
+      }
+    }
+    order[position] = i;
+  }
+  prefix = 1.0;
+  for i in 0..m {
+    slot = order[i];
+    result[slot] = (1.0 - usage[slot]) * prefix;
+    prefix = prefix * usage[slot];
+  }
+  result
 }

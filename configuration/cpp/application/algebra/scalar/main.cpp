@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,26 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
 #include "../../../library/algebra/accelerator_algebra.hpp"
+#include <cmath>
 
-using namespace std;
-
-int main() {
-  vector<double> data_in{3.0, 2.0, 2.0};
-
-  double data_out;
-
-  data_out = 7.0;
-
-  assert(accelerator_scalar_summation(data_in) == data_out);
-
-  data_out = 12.0;
-
-  assert(accelerator_scalar_multiplication(data_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual =
+        std::vector<double>{accelerator_scalar_multiplication(2, std::vector<double>{0.25, 0.625})};
+    const auto expected = std::vector<double>{0.15625};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual =
+        std::vector<double>{accelerator_scalar_summation(2, std::vector<double>{0.25, 0.625})};
+    const auto expected = std::vector<double>{0.875};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

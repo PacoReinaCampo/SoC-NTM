@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,48 +42,12 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate arithmetic;
-
-extern crate math_algebra;
-
-extern crate state;
-
-use arithmetic::matrix::accelerator_matrix_adder::*;
-
-use math_algebra::matrix::accelerator_matrix_inverse::*;
-use math_algebra::matrix::accelerator_matrix_product::*;
-
-use state::feedback::accelerator_state_matrix_feedforward::*;
-use state::feedback::accelerator_state_matrix_input::*;
-use state::feedback::accelerator_state_matrix_output::*;
-use state::feedback::accelerator_state_matrix_state::*;
-
-pub fn accelerator_state_vector_output(data_k_in: Vec<Vec<f64>>, data_a_in: Vec<Vec<f64>>, data_b_in: Vec<Vec<f64>>, data_c_in: Vec<Vec<f64>>, data_d_in: Vec<Vec<f64>>, data_u_in: Vec<Vec<f64>>, initial_x: Vec<f64>, let k) -> Vec<Vec<f64>> {
-
-  // Variables
-  let mut data_a_out: Vec<Vec<f64>> = vec![];
-  let mut data_b_out: Vec<Vec<f64>> = vec![];
-  let mut data_c_out: Vec<Vec<f64>> = vec![];
-  let mut data_d_out: Vec<Vec<f64>> = vec![];
-
-  let mut data_y_out: Vec<Vec<f64>> = vec![];
-
-  // Body
-  // y(k) = C·exp(A,k)·x(0) + summation(C·exp(A,k-j)·B·u(j))[j in 0 to k-1] + D·u(k)
-  data_a_out = accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in);
-  data_b_out = accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in);
-  data_c_out = accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in);
-  data_d_out = accelerator_state_matrix_feedforward(data_k_in, data_d_in);
-
-  """
-  data_y_out = data_c_out*(data_a_out^k)*initial_x;
-
-  for j in 0..k {
-    data_y_out = data_y_out + data_c_out*(data_a_out^(k-j))*data_b_out*data_u_in(:, k);
-  }
-
-  data_y_out = data_y_out + data_d_out*data_u_in(:, k);
-  """
-
-  return data_y_out
+use crate::{Error, Matrix, Plant};
+pub fn accelerator_state_vector_output(
+    s: &Plant,
+    u: &Matrix,
+    initial: &[f64],
+    steps: usize,
+) -> Result<Vec<f64>, Error> {
+    Ok(crate::accelerator_state_top(s, u, initial, steps)?.1)
 }

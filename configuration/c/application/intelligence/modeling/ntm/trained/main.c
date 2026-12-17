@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/modeling/ntm/trained/accelerator_trained_top.h"
+#include <math.h>
 
-#include "../../../../library/nn/ntm/trained/accelerator_trained_top.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_trained_top_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_trained_top_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_trained_top_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_trained_top_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[2];
+    const double expected[] = {2.1527512663613795, 2.5355634716932394};
+    if (!ntm_modeling_ntm_trained_trained_top(
+            2, 2, 2, 2, 2, (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25},
+            (double[]){0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125},
+            (double[]){0.25, 0.625, 0.125, 0.5}, (double[]){0.375, 0.75}, (double[]){0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

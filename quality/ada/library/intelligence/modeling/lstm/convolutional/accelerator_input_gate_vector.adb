@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,24 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_input_gate_vector is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (m: Natural; n: Natural; weights: Vector; recurrent: Vector; bias: Vector; hidden: Vector; data: Vector) return Vector is
+    result : Vector (0 .. m - 1) := (others => 0.0);
+    value : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if m = 0 or else n = 0 or else weights'First /= 0 or else weights'Length /= m * n or else recurrent'First /= 0 or else recurrent'Length /= m * m or else bias'First /= 0 or else bias'Length /= m or else hidden'First /= 0 or else hidden'Length /= m or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid input_gate_vector dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      value := bias(i);
+      for j in 0 .. n - 1 loop
+        value := value + (weights((i) * n + j) * data((((i + n) - j) mod n)));
+      end loop;
+      for j in 0 .. m - 1 loop
+        value := value + (recurrent((i) * m + j) * hidden((((i + m) - j) mod m)));
+      end loop;
+      result(i) := 0.5 + (0.5 * tanh((value * 0.5)));
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_input_gate_vector;

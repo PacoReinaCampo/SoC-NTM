@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,38 +44,173 @@
 
 package VectorMath
 
-func VectorLogisticFunction(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+import "math"
+
+// Apply logistic to each element.
+// data[n] -> result[n].
+func AcceleratorVectorLogisticFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_logistic_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var decay float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		decay = math.Exp((-math.Abs(value)))
+		if value < 0.0 {
+			answer = (decay / (1.0 + decay))
+		} else {
+			answer = (1.0 / (1.0 + decay))
+		}
+		result[i] = answer
+	}
+	return result
 }
 
-func VectorOneplusFunction(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+// Apply one plus softplus to each element.
+// data[n] -> result[n].
+func AcceleratorVectorOneplusFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_oneplus_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		answer = (1.0 + math.Log((1.0 + math.Exp((-math.Abs(value))))))
+		if value > 0.0 {
+			answer = answer + value
+		}
+		result[i] = answer
+	}
+	return result
 }
 
-func VectorMeanFunction(data_in [][]float64) [][]float64 {
-  data_out := make([][]float64, len(data_in))
-  for i, x := range data_in {
-    for j, _ := range x {
-      data_out[i] = append(data_out[i], data_in[i][j])
-    }
-  }
-  return data_out
+// Apply cosh to each element.
+// data[n] -> result[n].
+func AcceleratorVectorCoshFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_cosh_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		answer = math.Cosh(value)
+		result[i] = answer
+	}
+	return result
 }
 
-func VectorDeviationFunction(data_in [][]float64) [][]float64 {
-  data_out := make([][]float64, len(data_in))
-  for i, x := range data_in {
-    for j, _ := range x {
-      data_out[i] = append(data_out[i], data_in[i][j])
-    }
-  }
-  return data_out
+// Apply sinh to each element.
+// data[n] -> result[n].
+func AcceleratorVectorSinhFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_sinh_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		answer = math.Sinh(value)
+		result[i] = answer
+	}
+	return result
+}
+
+// Apply tanh to each element.
+// data[n] -> result[n].
+func AcceleratorVectorTanhFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_tanh_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		answer = math.Tanh(value)
+		result[i] = answer
+	}
+	return result
+}
+
+// Apply exponentiator to each element.
+// data[n] -> result[n].
+func AcceleratorVectorExponentiatorFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_exponentiator_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		answer = math.Exp(value)
+		result[i] = answer
+	}
+	return result
+}
+
+// Apply logarithm to each element.
+// data[n] -> result[n].
+func AcceleratorVectorLogarithmFunction(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_logarithm_function dimensions")
+	}
+	result := make([]float64, n)
+	var value float64
+	var answer float64
+	for i := 0; i < n; i++ {
+		value = data[i]
+		if !(value > 0.0) {
+			panic("vector_logarithm_function")
+		}
+		answer = math.Log(value)
+		result[i] = answer
+	}
+	return result
+}
+
+// Population mean along the last axis.
+// data[n,q] -> result[n].
+func AcceleratorVectorMeanFunction(n int, q int, data []float64) []float64 {
+	if n <= 0 || q <= 0 || len(data) != n*q {
+		panic("Invalid vector_mean_function dimensions")
+	}
+	result := make([]float64, n)
+	var total float64
+	for i := 0; i < n; i++ {
+		total = 0.0
+		for z := 0; z < q; z++ {
+			total = total + data[i*q+z]
+		}
+		result[i] = (total / float64(q))
+	}
+	return result
+}
+
+// Population standard deviation along the last axis.
+// data[n,q], mean[n] -> result[n].
+func AcceleratorVectorDeviationFunction(n int, q int, data []float64, mean []float64) []float64 {
+	if n <= 0 || q <= 0 || len(data) != n*q || len(mean) != n {
+		panic("Invalid vector_deviation_function dimensions")
+	}
+	result := make([]float64, n)
+	var total float64
+	var diff float64
+	for i := 0; i < n; i++ {
+		total = 0.0
+		for z := 0; z < q; z++ {
+			diff = (data[i*q+z] - mean[i])
+			total = total + (diff * diff)
+		}
+		result[i] = math.Sqrt((total / float64(q)))
+	}
+	return result
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,8 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# State-Feedback Sources
-#####################################################################
-
-PERIPHERAL_SOURCES =	-I../../../../library/nn/dnc/write_heads
+SOURCES_STATE = -gnat2012 -I../../../../../library/intelligence/modeling/dnc/write_heads

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,82 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../../library/intelligence/training/accelerator_lstm.hpp"
+#include <cmath>
 
-#include "../../../../library/trainer/accelerator_lstm.hpp"
-
-using namespace std;
-
-int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_lstm_output_trainer lstm_output_trainer;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(lstm_output_trainer.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(lstm_output_trainer.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(lstm_output_trainer.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(lstm_output_trainer.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_w_trainer(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75}, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25});
+    const auto expected = std::vector<double>{0.04120683919739533, 0.0769863802176532, 0.01123829985123652,
+                                              0.021579680772771958};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_k_trainer(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25},
+        std::vector<double>{0.125, 0.5, 0.875, 0.375});
+    const auto expected = std::vector<double>{
+        0.05237080488949111,  0.03978157113444053,  0.039725724640737904, 0.07766096538699753,
+        0.016689092662180827, 0.008181180752822014, 0.012992506557864228, 0.024082264870814024};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_d_trainer(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25},
+        std::vector<double>{0.125, 0.5, 0.875, 0.375});
+    const auto expected = std::vector<double>{
+        0.05237080488949111,  0.03978157113444053,  0.039725724640737904, 0.07766096538699753,
+        0.016689092662180827, 0.008181180752822014, 0.012992506557864228, 0.024082264870814024};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_v_trainer(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75}, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25});
+    const auto expected = std::vector<double>{0.04120683919739533, 0.0769863802176532, 0.01123829985123652,
+                                              0.021579680772771958};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_u_trainer(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875}, std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected = std::vector<double>{0.02965158793254686, 0.06438014658694441, 0.022086188275663676,
+                                              0.0513901586229431};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_b_trainer(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875});
+    const auto expected = std::vector<double>{0.06301310317172967, 0.10116064199002567};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_lstm_output_lstm_output_trainer(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75}, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25});
+    const auto expected = std::vector<double>{0.04120683919739533, 0.0769863802176532, 0.01123829985123652,
+                                              0.021579680772771958};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

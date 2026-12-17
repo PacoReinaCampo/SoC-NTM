@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,53 +42,101 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class VectorMath:
-  def __init__(self, data_in, mean_in):
-    self.data_in = data_in
-    self.mean_in = mean_in
+import numpy as np
 
-  def accelerator_vector_logistic_function(self):
-    inputs = np.array(self.data_in)
 
-    ones = np.ones(inputs.shape)
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-    # calculating logistic
-    return (ones/(ones + ones/np.exp(inputs)))
 
-  def accelerator_vector_oneplus_function(self):
-    inputs = np.array(self.data_in)
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-    ones = np.ones(inputs.shape)
 
-    # calculating oneplus
-    return (ones + np.log(ones + np.exp(inputs)))
+def test_accelerator_vector_logistic_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_logistic_function.py")
+  actual = model.accelerator_vector_logistic_function([0.25, 0.625])
+  expected = [0.5621765008857981, 0.6513548646660542]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_vector_mean_function(self):
-    data_out = []
 
-    # calculating mean
-    for i in range(len(self.data_in)):
-      temporal = 0.0
+def test_accelerator_vector_oneplus_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_oneplus_function.py")
+  actual = model.accelerator_vector_oneplus_function([0.25, 0.625])
+  expected = [1.8259394198788437, 2.0537006782765186]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-      for j in range(len(self.data_in[i])):
-        temporal += self.data_in[i][j]/len(self.data_in[i])
 
-      data_out.append(temporal)
+def test_accelerator_vector_cosh_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_oneplus_function.py")
+  actual = model.accelerator_vector_cosh_function([0.25, 0.625])
+  expected = [1.0314130998795732, 1.2017536929756063]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    return data_out
 
-  def accelerator_vector_deviation_function(self):
-    data_out = []
+def test_accelerator_vector_sinh_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_oneplus_function.py")
+  actual = model.accelerator_vector_sinh_function([0.25, 0.625])
+  expected = [0.2526123168081683, 0.666492264456616]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating deviation
-    for i in range(len(self.data_in)):
-      temporal = 0.0
 
-      for j in range(len(self.data_in[i])):
-        temporal += self.data_in[i][j]/len(self.data_in[i])
+def test_accelerator_vector_tanh_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_oneplus_function.py")
+  actual = model.accelerator_vector_tanh_function([0.25, 0.625])
+  expected = [0.24491866240370913, 0.5545997223493823]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-      data_out.append(temporal)
 
-    return data_out
+def test_accelerator_vector_exponentiator_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_oneplus_function.py")
+  actual = model.accelerator_vector_exponentiator_function([0.25, 0.625])
+  expected = [1.2840254166877414, 1.8682459574322223]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_logarithm_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_oneplus_function.py")
+  actual = model.accelerator_vector_logarithm_function([0.25, 0.625])
+  expected = [-1.3862943611198906, -0.4700036292457356]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_mean_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_mean_function.py")
+  actual = model.accelerator_vector_mean_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [0.5625, 0.4375]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_deviation_function():
+  model = _load(LIBRARY / "math/vector/accelerator_vector_deviation_function.py")
+  actual = model.accelerator_vector_deviation_function([[0.375, 0.75], [0.25, 0.625]], [0.5, 0.875])
+  expected = [0.19764235376052372, 0.4759858191164943]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_vector_logistic_function()
+  test_accelerator_vector_oneplus_function()
+  test_accelerator_vector_cosh_function()
+  test_accelerator_vector_sinh_function()
+  test_accelerator_vector_tanh_function()
+  test_accelerator_vector_exponentiator_function()
+  test_accelerator_vector_logarithm_function()
+  test_accelerator_vector_mean_function()
+  test_accelerator_vector_deviation_function()

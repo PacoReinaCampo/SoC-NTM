@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,52 +44,87 @@
 
 package feedback;
 
-public class accelerator_state_feedback {
-  public static double[][] accelerator_matrix_adder(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] + data_b_in[i][j];
- 
-    return data_out;
+public final class accelerator_state_feedback {
+  private accelerator_state_feedback() {}
+  public static void shape(double[][] a, int n, int m) {
+    if (n <= 0 || m <= 0 || a.length != n)
+      throw new IllegalArgumentException("Invalid dimensions");
+    for (double[] row : a) {
+      if (row.length != m)
+        throw new IllegalArgumentException("Ragged matrix");
+      for (double x : row)
+        if (!Double.isFinite(x))
+          throw new IllegalArgumentException("Nonfinite input");
+    }
   }
-
-  public static double[][] accelerator_matrix_subtractor(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] - data_b_in[i][j];
- 
-    return data_out;
+  // Solve (I+D K) Z = rhs by partial pivoting on a private augmented matrix.
+  private static double[][] solve(double[][] k, double[][] d, double[][] rhs) {
+    int p = d.length, m = k.length;
+    shape(d, p, m);
+    shape(k, m, p);
+    if (rhs.length != p)
+      throw new IllegalArgumentException("Invalid right-hand side");
+    int w = rhs[0].length;
+    shape(rhs, p, w);
+    double[][] h = new double[p][p + w];
+    for (int i = 0; i < p; i++) {
+      h[i][i] = 1;
+      for (int j = 0; j < p; j++)
+        for (int r = 0; r < m; r++) h[i][j] += d[i][r] * k[r][j];
+      System.arraycopy(rhs[i], 0, h[i], p, w);
+    }
+    for (int i = 0; i < p; i++) {
+      int pivot = i;
+      for (int r = i + 1; r < p; r++)
+        if (Math.abs(h[r][i]) > Math.abs(h[pivot][i]))
+          pivot = r;
+      double[] temp = h[i];
+      h[i] = h[pivot];
+      h[pivot] = temp;
+      double div = h[i][i];
+      if (div == 0)
+        throw new ArithmeticException("Singular feedback loop");
+      for (int j = i; j < p + w; j++) h[i][j] /= div;
+      for (int r = 0; r < p; r++)
+        if (r != i) {
+          double scale = h[r][i];
+          for (int j = i; j < p + w; j++) h[r][j] -= scale * h[i][j];
+        }
+    }
+    double[][] z = new double[p][w];
+    for (int i = 0; i < p; i++) System.arraycopy(h[i], p, z[i], 0, w);
+    return z;
   }
-
-  public static double[][] accelerator_matrix_multiplier(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] * data_b_in[i][j];
- 
-    return data_out;
+  public static double[][] correct(double[][] base, double[][] b, double[][] k, double[][] z) {
+    shape(b, b.length, k.length);
+    shape(base, b.length, z[0].length);
+    shape(k, k.length, z.length);
+    shape(z, z.length, z[0].length);
+    double[][] out = new double[b.length][];
+    for (int i = 0; i < b.length; i++) {
+      out[i] = base[i].clone();
+      for (int q = 0; q < z.length; q++) {
+        double bk = 0;
+        for (int j = 0; j < k.length; j++) bk += b[i][j] * k[j][q];
+        for (int j = 0; j < z[q].length; j++) out[i][j] -= bk * z[q][j];
+      }
+    }
+    return out;
   }
-
-  public static double[][] accelerator_matrix_divider(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] / data_b_in[i][j];
- 
-    return data_out;
+  public static double[][] accelerator_state_matrix_feedforward(double[][] k, double[][] d) {
+    return solve(k, d, d);
+  }
+  public static double[][] accelerator_state_matrix_output(
+      double[][] k, double[][] c, double[][] d) {
+    return solve(k, d, c);
+  }
+  public static double[][] accelerator_state_matrix_input(
+      double[][] k, double[][] b, double[][] d) {
+    return correct(b, b, k, solve(k, d, d));
+  }
+  public static double[][] accelerator_state_matrix_state(
+      double[][] k, double[][] a, double[][] b, double[][] c, double[][] d) {
+    shape(a, b.length, b.length);
+    return correct(a, b, k, solve(k, d, c));
   }
 }

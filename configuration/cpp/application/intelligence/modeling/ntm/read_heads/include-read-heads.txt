@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,9 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# NTM-Read-Heads Sources
-#####################################################################
-
-SOURCES_READ_HEADS =	../../../../library/nn/ntm/accelerator_controller.hpp \
-			../../../../library/nn/ntm/read_heads/accelerator_reading.cpp
+SOURCES = ../../../../../library/intelligence/modeling/ntm/read_heads/accelerator_reading.cpp

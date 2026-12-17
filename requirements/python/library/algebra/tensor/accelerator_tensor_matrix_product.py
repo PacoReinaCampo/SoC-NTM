@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,26 +42,28 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_tensor_matrix_product(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating product
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_a_in[i])):
-      data_out[i].append([])
-      for k in range(len(data_b_in[i])):
-        temporal = 0.0
-
-        for m in range(len(data_a_in[i][j])):
-          temporal += a_in[i][j][m] * b_in[i][m]
-
-        data_out[i][j].append(temporal)
-
-  return data_out
+def accelerator_tensor_matrix_product(weights, data):
+  """Apply one matrix per batch to one vector per batch.
+  weights[b, m, n], data[b, n] -> result[b, m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 3 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  b = weights.shape[0]
+  m = weights.shape[1]
+  n = weights.shape[2]
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  if data.shape != (b, n):
+    raise ValueError("Incompatible data dimensions")
+  result = np.zeros((b, m))
+  for i in range(b):
+    for j in range(m):
+      total = 0.0
+      for k in range(n):
+        total += weights[i, j, k] * data[i, k]
+      result[i, j] = total
+  return result

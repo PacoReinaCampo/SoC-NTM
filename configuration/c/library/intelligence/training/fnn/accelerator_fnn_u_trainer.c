@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,25 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_fnn_u_trainer.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_fnn_u_trainer_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_fnn_u_trainer_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_fnn_u_trainer_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_fnn_u_trainer_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Accumulate fnn gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], activation[t,m] -> result[m,m].
+bool ntm_training_fnn_fnn_u_trainer(size_t t, size_t m, const double *hidden, const double *upstream,
+                                   const double *activation, double *result) {
+  if (t == 0 || m == 0 || !hidden || !upstream || !activation || !result) return false;
+  for (size_t idx = 0; idx < m * m; ++idx) result[idx] = 0.0;
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < t; ++z) {
+        delta = (upstream[z * m + i] * activation[z * m + i]) * (1.0 - activation[z * m + i]);
+        total = total + (delta * hidden[z * m + j]);
+      }
+      result[i * m + j] = total;
+    }
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_addressing_adder(double, double);
-double accelerator_addressing_subtractor(double, double);
-double accelerator_addressing_multiplier(double, double);
-double accelerator_addressing_divider(double, double);
+// Interpolate, apply the causal shift and normalize each head.
+// keys[n], strength, gate, shift[m], gamma, memory[m,n], previous[m] -> result[m].
+bool ntm_modeling_ntm_memory_addressing(size_t n, size_t m, const double *keys, double strength, double gate,
+                                       const double *shift, double gamma, const double *memory,
+                                       const double *previous, double *result);
+
+// PU-NTM frame. Use flat row-major arrays and extents from 1 to 4.
+// Pass N, W, R sizes. Each head has its own shift and previous weights.
+// Use nonnegative gates, weights, shifts and exponents. Gamma zero resets a head.
+// keys[heads * width], strength[heads], gate[heads], shift[heads * slots], gamma[heads],
+// memory[slots * width], previous[heads * slots] -> result[heads * slots].
+bool accelerator_addressing_frame(size_t slots, size_t width, size_t heads, const double *keys,
+    const double *strength, const double *gate, const double *shift, const double *gamma,
+    const double *memory, const double *previous, double *result);

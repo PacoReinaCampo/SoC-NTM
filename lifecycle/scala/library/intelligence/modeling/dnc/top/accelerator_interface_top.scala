@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,43 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.top
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_interface_top {
+  // Decode read keys into soft memory reads.
+  // keys[h,n], memory[m,n] -> result[h,n].
+  def accelerator_interface_top(h: Int, n: Int, m: Int, keys: Array[Double], memory: Array[Double]): Array[Double] = {
+    require(!(h <= 0 || n <= 0 || m <= 0 || keys.length != h * n || memory.length != m * n), "Invalid interface_top dimensions")
+    val scores = new Array[Double](m)
+    val result = new Array[Double](h * n)
+    var peak: Double = 0.0
+    var total: Double = 0.0
+    var dot: Double = 0.0
+    for (i <- 0 until h) {
+      for (j <- 0 until m) {
+        dot = 0.0
+        for (k <- 0 until n) {
+          dot = dot + (keys((i) * n + k) * memory((j) * n + k))
+        }
+        scores(j) = dot / scala.math.sqrt(n.toDouble)
+      }
+      peak = scores(0)
+      for (j <- 0 until m) {
+        if (scores(j) > peak) {
+          peak = scores(j)
+        }
+      }
+      total = 0.0
+      for (j <- 0 until m) {
+        scores(j) = scala.math.exp((scores(j) - peak))
+        total = total + scores(j)
+      }
+      for (j <- 0 until m) {
+        for (k <- 0 until n) {
+          result((i) * n + k) = result((i) * n + k) + ((scores(j) / total) * memory((j) * n + k))
+        }
+      }
+    }
+    result
   }
 }

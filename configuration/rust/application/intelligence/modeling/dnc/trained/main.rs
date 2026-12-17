@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,34 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../library/intelligence/modeling/dnc/trained/accelerator_trained_top.rs"]
+pub mod unit_ntm_modeling_dnc_trained_trained_top;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual = unit_ntm_modeling_dnc_trained_trained_top::accelerator_trained_top(
+      2,
+      2,
+      2,
+      2,
+      2,
+      &[0.75, 0.25, 0.625, 0.125],
+      &[0.875, 0.375, 0.75, 0.25],
+      &[0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125],
+      &[0.25, 0.625, 0.125, 0.5],
+      &[0.375, 0.75],
+      &[0.5, 0.875],
+    );
+    let expected = &[2.1527512663613795, 2.5355634716932394];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "trained_top");
+    }
+  }
 }

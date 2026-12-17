@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,41 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-double accelerator_scalar_adder(double, double);
-double accelerator_scalar_subtractor(double, double);
-double accelerator_scalar_multiplier(double, double);
-double accelerator_scalar_divider(double, double);
+#ifndef PU_NTM_STATE_H
+#define PU_NTM_STATE_H
+#include <stddef.h>
 
-double accelerator_vector_adder(double *, double *);
-double accelerator_vector_subtractor(double *, double *);
-double accelerator_vector_multiplier(double *, double *);
-double accelerator_vector_divider(double *, double *);
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-double accelerator_matrix_adder(double **, double **);
-double accelerator_matrix_subtractor(double **, double **);
-double accelerator_matrix_multiplier(double **, double **);
-double accelerator_matrix_divider(double **, double **);
+// Row-major arrays. A[n,n], B[n,m], C[p,n], D[p,m], K[m,p].
+// Inputs and caller-owned output buffers must be disjoint.
+typedef struct {
+  size_t n, m, p;
+  const double *K, *A, *B, *C, *D;
+} ntm_plant;
+typedef enum { ANN_OK, ANN_DIMENSION, ANN_SINGULAR, ANN_MEMORY, ANN_NONFINITE } ntm_status;
 
-double accelerator_tensor_adder(double ***, double ***);
-double accelerator_tensor_subtractor(double ***, double ***);
-double accelerator_tensor_multiplier(double ***, double ***);
-double accelerator_tensor_divider(double ***, double ***);
+ntm_status accelerator_state_matrix_feedforward(const ntm_plant *s, double *dy);
+ntm_status accelerator_state_matrix_input(const ntm_plant *s, double *bx);
+ntm_status accelerator_state_matrix_output(const ntm_plant *s, double *cy);
+ntm_status accelerator_state_matrix_state(const ntm_plant *s, double *ax);
+
+// U[m,samples] has either one held column or columns 0 through k.
+typedef struct {
+  const double *u, *initial_x;
+  size_t samples, k;
+} ntm_input;
+ntm_status accelerator_state_vector_state(const ntm_plant *s, const ntm_input *in, double *x);
+ntm_status accelerator_state_vector_output(const ntm_plant *s, const ntm_input *in, double *y);
+ntm_status accelerator_state_top(const ntm_plant *s, const ntm_input *in, double *x, double *y);
+
+// Internal kernels shared by the seven blocks.
+ntm_status ntm_solve(const ntm_plant *s, const double *rhs, size_t width, double *z);
+void ntm_correct(const ntm_plant *s, const double *base, const double *z, size_t width, double *out);
+ntm_status ntm_check(const ntm_plant *s);
+#ifdef __cplusplus
+}
+#endif
+#endif

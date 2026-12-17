@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,51 +42,83 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class MatrixArithmetic:
-  def __init__(self, data_a_in, data_b_in):
-    self.data_a_in = data_a_in
-    self.data_b_in = data_b_in
-
-  def accelerator_matrix_adder(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
-
-    # calculating addition
-    return (a_in + b_in)
-
-  def accelerator_matrix_multiplier(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
-
-    # calculating multiplication
-    return (a_in * b_in)
-
-  def accelerator_matrix_divider(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
-
-    # calculating division
-    return (a_in / b_in)
+import numpy as np
 
 
-data_a_in = [[2.0, 0.0, 4.0], [2.0, 0.0, 4.0], [2.0, 0.0, 4.0]]
-data_b_in = [[1.0, 1.0, 2.0], [1.0, 1.0, 2.0], [1.0, 1.0, 2.0]]
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
 
-arithmetic = MatrixArithmetic(data_a_in, data_b_in)
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
 
-addition_data_out = [[3.0, 1.0, 6.0], [3.0, 1.0, 6.0], [3.0, 1.0, 6.0]]
+def test_ntm_training_fnn_fnn_w_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_w_trainer.py")
+  actual = model.accelerator_fnn_w_trainer([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[0.1025390625, 0.1904296875], [0.047607421875, 0.09228515625]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-multiplication_data_out = [[2.0, 0.0, 8.0], [2.0, 0.0, 8.0], [2.0, 0.0, 8.0]]
 
-division_data_out = [[2.0, 0.0, 2.0], [2.0, 0.0, 2.0], [2.0, 0.0, 2.0]]
+def test_ntm_training_fnn_fnn_k_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_k_trainer.py")
+  actual = model.accelerator_fnn_k_trainer([[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]], [[0.75, 0.25], [0.625, 0.125]], [[0.875, 0.375], [0.75, 0.25]])
+  expected = [[[0.09521484375, 0.09814453125], [0.0703125, 0.14501953125]], [[0.04541015625, 0.02490234375], [0.03515625, 0.06591796875]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
 
-np.testing.assert_array_equal(arithmetic.accelerator_matrix_adder(), addition_data_out)
+def test_ntm_training_fnn_fnn_d_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_d_trainer.py")
+  actual = model.accelerator_fnn_d_trainer([[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]], [[0.75, 0.25], [0.625, 0.125]], [[0.875, 0.375], [0.75, 0.25]])
+  expected = [[[0.09521484375, 0.09814453125], [0.0703125, 0.14501953125]], [[0.04541015625, 0.02490234375], [0.03515625, 0.06591796875]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-np.testing.assert_array_equal(arithmetic.accelerator_matrix_multiplier(), multiplication_data_out)
 
-np.testing.assert_array_equal(arithmetic.accelerator_matrix_divider(), division_data_out)
+def test_ntm_training_fnn_fnn_v_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_v_trainer.py")
+  actual = model.accelerator_fnn_v_trainer([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[0.1025390625, 0.1904296875], [0.047607421875, 0.09228515625]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_training_fnn_fnn_u_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_u_trainer.py")
+  actual = model.accelerator_fnn_u_trainer([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.0673828125, 0.146484375], [0.056396484375, 0.123046875]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_training_fnn_fnn_b_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_b_trainer.py")
+  actual = model.accelerator_fnn_b_trainer([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]])
+  expected = [0.15234375, 0.19921875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_training_fnn_fnn_trainer():
+  model = _load(LIBRARY / "intelligence/training/fnn/accelerator_fnn_trainer.py")
+  actual = model.accelerator_fnn_trainer([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[0.1025390625, 0.1904296875], [0.047607421875, 0.09228515625]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_training_fnn_fnn_w_trainer()
+  test_ntm_training_fnn_fnn_k_trainer()
+  test_ntm_training_fnn_fnn_d_trainer()
+  test_ntm_training_fnn_fnn_v_trainer()
+  test_ntm_training_fnn_fnn_u_trainer()
+  test_ntm_training_fnn_fnn_b_trainer()
+  test_ntm_training_fnn_fnn_trainer()

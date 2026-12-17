@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,76 +42,107 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_scalar_math;
-use accelerator_scalar_math;
 
 procedure test_scalar_math is
-
-  data_scalar_in : float := 3.2155195231797550;
-
-  data_vector_in : vector := (3.0, 2.0, 2.0);
-
-  mean_in : float := 3.5;
-
-  data_out : float;
-
 begin
-
-  accelerator_scalar_math.accelerator_scalar_logistic_function (
-    data_in => data_scalar_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Scalar Logistic");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_math.accelerator_scalar_oneplus_function (
-    data_in => data_scalar_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Scalar Oneplus");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_math.accelerator_scalar_mean_function (
-    data_in => data_vector_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Scalar Mean");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_math.accelerator_scalar_deviation_function (
-    data_in => data_vector_in,
-    mean_in => mean_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Scalar Deviatiom");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_logistic_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 0.6224593312018546);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_logistic_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_oneplus_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 1.9740769841801067);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_oneplus_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_cosh_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 1.1276259652063807);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_cosh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_sinh_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 0.5210953054937474);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_sinh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_tanh_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 0.46211715726000974);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_tanh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_exponentiator_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 1.6487212707001282);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_exponentiator_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_logarithm_function(0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => (-0.6931471805599453));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_logarithm_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_mean_function(2, (0.25, 0.625)));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 0.4375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_mean_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_math.Vector := (0 => accelerator_scalar_math.accelerator_scalar_deviation_function(2, (0.25, 0.625), 0.5));
+    expected : constant accelerator_scalar_math.Vector (0 .. 0) := (0 => 0.19764235376052372);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_deviation_function";
+      end if;
+    end loop;
+  end;
 end test_scalar_math;

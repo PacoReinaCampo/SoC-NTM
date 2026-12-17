@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,108 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../ann_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_multi_head_attention::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Scaled dot-product attention per head.
+// keys[h,p,n], queries[h,m,n], values[h,p,d] -> result[h,m,d].
+std::vector<double> ntm_modeling_ann_components_multi_head_attention(
+    std::size_t h, std::size_t p, std::size_t n, std::size_t m, std::size_t d,
+    const std::vector<double>& keys, const std::vector<double>& queries, const std::vector<double>& values) {
+  if (h == 0 || p == 0 || n == 0 || m == 0 || d == 0 || keys.size() != h * p * n ||
+      queries.size() != h * m * n || values.size() != h * p * d)
+    throw std::invalid_argument("Invalid multi_head_attention dimensions");
+  std::vector<double> scores(p);
+  std::vector<double> result(h * m * d);
+  double peak;
+  double total;
+  double dot;
+  double weighted;
+  for (size_t z = 0; z < h; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      for (size_t j = 0; j < p; ++j) {
+        dot = 0.0;
+        for (size_t k = 0; k < n; ++k) {
+          dot = dot + (queries[(z * m + i) * n + k] * keys[(z * p + j) * n + k]);
+        }
+        scores[j] = dot / std::sqrt((double)n);
+      }
+      peak = scores[0];
+      for (size_t j = 0; j < p; ++j) {
+        if (scores[j] > peak) {
+          peak = scores[j];
+        }
+      }
+      total = 0.0;
+      for (size_t j = 0; j < p; ++j) {
+        scores[j] = std::exp((scores[j] - peak));
+        total = total + scores[j];
+      }
+      for (size_t k = 0; k < d; ++k) {
+        weighted = 0.0;
+        for (size_t j = 0; j < p; ++j) {
+          weighted = weighted + (scores[j] * values[(z * p + j) * d + k]);
+        }
+        result[(z * m + i) * d + k] = weighted / total;
+      }
+    }
+  }
+  return result;
 }
 
-double accelerator_multi_head_attention::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_multi_head_attention::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_multi_head_attention::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,heads,depth], keys[heads,length,width], values[heads,length,depth],
+// queries[heads,width] -> result[length].
+std::vector<double> accelerator_multi_head_attention_frame(std::size_t length, std::size_t heads,
+    std::size_t width, std::size_t depth, const std::vector<double>& weights,
+    const std::vector<double>& keys, const std::vector<double>& values,
+    const std::vector<double>& queries) {
+  if (length == 0 || heads == 0 || width == 0 || depth == 0 ||
+      weights.size() != length * heads * depth || keys.size() != heads * length * width ||
+      values.size() != heads * length * depth || queries.size() != heads * width)
+    throw std::invalid_argument("Invalid frame dimensions");
+  std::vector<double> scores(length);
+  std::vector<double> attended(heads * depth);
+  std::vector<double> result(length);
+  // Normalize each head over positions. Excluded positions keep zero weight.
+  for (std::size_t i = 0; i < heads; ++i) {
+    double peak = 0.0;
+    double active = 0.0;
+    for (std::size_t j = 0; j < length; ++j) {
+      double score = 0.0;
+      for (std::size_t k = 0; k < width; ++k) {
+        score = score + keys[(i * length + j) * width + k] * queries[i * width + k];
+      }
+      scores[j] = score / std::sqrt(width);
+      if (active == 0.0 || scores[j] > peak) {
+        peak = scores[j];
+      }
+      active = 1.0;
+    }
+    double total = 0.0;
+    for (std::size_t j = 0; j < length; ++j) {
+      scores[j] = std::exp(scores[j] - peak);
+      total = total + scores[j];
+    }
+    if (total > 0.0) {
+      for (std::size_t j = 0; j < length; ++j) {
+        scores[j] = scores[j] / total;
+      }
+    }
+    for (std::size_t k = 0; k < depth; ++k) {
+      double weighted = 0.0;
+      for (std::size_t j = 0; j < length; ++j) {
+        weighted = weighted + scores[j] * values[(i * length + j) * depth + k];
+      }
+      attended[i * depth + k] = weighted;
+    }
+  }
+  for (std::size_t j = 0; j < length; ++j) {
+    double z = 0.0;
+    for (std::size_t k = 0; k < heads * depth; ++k) {
+      z = z + weights[j * heads * depth + k] * attended[k];
+    }
+    result[j] = z;
+  }
+  return result;
 }

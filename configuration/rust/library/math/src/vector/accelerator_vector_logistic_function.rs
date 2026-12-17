@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_logistic_function(data_in: Vec<f64>) -> Vec<f64> {
-
-    const ONE: f64 = 1.0;
-
-    let mut data_out: Vec<f64> = vec![];
-
-    for i in 0..data_in.len() {
-        let temporal = ONE/(ONE + ONE/data_in[i].exp());
-
-        data_out.push(temporal);
+// Apply logistic to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_logistic_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_logistic_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut decay: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    decay = (-(value).abs()).exp();
+    if value < 0.0 {
+      answer = decay / (1.0 + decay);
+    } else {
+      answer = 1.0 / (1.0 + decay);
     }
-    data_out
+    result[i] = answer;
+  }
+  result
 }

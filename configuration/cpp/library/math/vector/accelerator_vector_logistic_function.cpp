@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,23 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<double> accelerator_vector_logistic_function(vector<double> data_in) {
-  double ONE = 1.0;
-
-  vector<double> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    double temporal = ONE / (ONE + ONE / exp(data_in[i]));
-
-    data_out.push_back(temporal);
+// Apply logistic to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_logistic_function(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_logistic_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double decay;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    decay = std::exp((-std::abs(value)));
+    if (value < 0.0) {
+      answer = decay / (1.0 + decay);
+    } else {
+      answer = 1.0 / (1.0 + decay);
+    }
+    result[i] = answer;
   }
-
-  return data_out;
+  return result;
 }

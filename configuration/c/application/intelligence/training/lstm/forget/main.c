@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,89 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_w_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_k_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_d_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_v_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_u_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_b_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/forget/accelerator_lstm_forget_trainer.h"
+#include <math.h>
 
-#include "../../../../library/trainer/lstm/forget/accelerator_lstm_forget_trainer.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_lstm_forget_trainer_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_lstm_forget_trainer_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_lstm_forget_trainer_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_lstm_forget_trainer_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125};
+    if (!ntm_training_lstm_forget_lstm_forget_w_trainer(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75}, (double[]){0.625, 0.125, 0.5, 0.875},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.0640869140625,  0.04742431640625, 0.0487060546875, 0.0948486328125,
+                               0.01739501953125, 0.0084228515625,  0.0135498046875, 0.02508544921875};
+    if (!ntm_training_lstm_forget_lstm_forget_k_trainer(
+            2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25},
+            (double[]){0.125, 0.5, 0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.0640869140625,  0.04742431640625, 0.0487060546875, 0.0948486328125,
+                               0.01739501953125, 0.0084228515625,  0.0135498046875, 0.02508544921875};
+    if (!ntm_training_lstm_forget_lstm_forget_d_trainer(
+            2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25},
+            (double[]){0.125, 0.5, 0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125};
+    if (!ntm_training_lstm_forget_lstm_forget_v_trainer(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75}, (double[]){0.625, 0.125, 0.5, 0.875},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.032958984375, 0.0714111328125, 0.025634765625, 0.06024169921875};
+    if (!ntm_training_lstm_forget_lstm_forget_u_trainer(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125, 0.5, 0.875}, (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.0673828125, 0.123046875};
+    if (!ntm_training_lstm_forget_lstm_forget_b_trainer(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                                       (double[]){0.5, 0.875, 0.375, 0.75},
+                                                       (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125};
+    if (!ntm_training_lstm_forget_lstm_forget_trainer(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75}, (double[]){0.625, 0.125, 0.5, 0.875},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

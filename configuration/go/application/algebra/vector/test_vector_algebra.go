@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,40 +45,121 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/math/VectorMath"
+	model "go/library/algebra/VectorMath"
+	"math"
 )
 
+func checkTestVectorAlgebra() {
+	{
+		actual := model.AcceleratorVectorMultiplication(2, 2, []float64{0.375, 0.75, 0.25, 0.625})
+		expected := []float64{0.28125, 0.15625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_multiplication")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorSummation(2, 2, []float64{0.375, 0.75, 0.25, 0.625})
+		expected := []float64{1.125, 0.875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_summation")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorConvolution(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})
+		expected := []float64{0.09375, 0.421875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_convolution")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorIntegration(2, []float64{0.25, 0.625}, 0.5)
+		expected := []float64{0.125, 0.4375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_integration")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorDifferentiation(2, []float64{0.25, 0.625}, 0.5)
+		expected := []float64{0.0, 0.75}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_differentiation")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorSoftmax(2, []float64{0.25, 0.625})
+		expected := []float64{1.0, 0.5926665999540698}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_softmax")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorDotProduct(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})}
+		expected := []float64{0.5625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("dot_product")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorVectorModule(2, []float64{0.25, 0.625})}
+		expected := []float64{0.673145600891813}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_module")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorVectorCosineSimilarity(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})}
+		expected := []float64{0.9965457582448797}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_cosine_similarity")
+			}
+		}
+	}
+}
+
 func main() {
-
-  var data_a_in = []float64 { 1.0, 2.0, 3.0 }
-  var data_b_in = []float64 { 1.0, 3.0, 3.0 }
-
-  fmt.Println("data_a_in:", data_a_in)
-  fmt.Println("data_b_in:", data_b_in)
-
-  fmt.Println("dot_product: data_a_in * data_b_in: ", accelerator_dot_product(data_a_in, data_b_in))
-
-  var data_a_in = []float64 { 4.0, 0.0, 3.0 }
-  var data_b_in = []float64 { 4.0, 0.0, 3.0 }
-
-  fmt.Println("data_a_in:", data_a_in)
-  fmt.Println("data_b_in:", data_b_in)
-
-  fmt.Println("vector_cosine_similarity: data_a_in * data_b_in: ", accelerator_vector_cosine_similarity(data_a_in, data_b_in))
-
-  var data_in = []float64 { 4.0, 0.0, 3.0 }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("vector_module: data_in * data_b_in: ", accelerator_vector_module(data_in))
-
-  var data_in = []float64 { 2.0, 0.0, 4.0 }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("differentiation: ", VectorMath.VectorDifferentiation(data_in))
-  fmt.Println("integration: ", VectorMath.VectorIntegration(data_in))
-  fmt.Println("softmax: ", VectorMath.VectorSoftmax(data_in))
+	checkTestVectorAlgebra()
 }

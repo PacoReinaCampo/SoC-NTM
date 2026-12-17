@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,174 +42,107 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_vector_algebra;
-use accelerator_vector_algebra;
 
 procedure test_vector_algebra is
-
-  vector_data_in : vector := (0.0, 0.0, 0.0);
-
-  vector_data_a_in : vector := (0.0, 0.0, 0.0);
-  vector_data_b_in : vector := (0.0, 0.0, 0.0);
-
-  matrix_data_in : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
- 
-  scalar_data_out : float := 0.0;
-
-  vector_data_out : vector := (0.0, 0.0, 0.0);
-
-  length_in : float := 1.0;
-
-  data_in : vector := (6.0, 3.0, 8.0);
- 
-  data_out : vector := (0.0, 0.0, 0.0);
-
 begin
-
-  vector_data_a_in := (1.0, 2.0, 3.0);
-  vector_data_b_in := (1.0, 3.0, 3.0);
-
-  accelerator_vector_algebra.accelerator_dot_product (
-    data_a_in => vector_data_a_in,
-    data_b_in => vector_data_b_in,
-
-    data_out => scalar_data_out
-  );
-
-  pragma Assert (vector_data_out = vector_data_out, "Vector Dot Product");
-
-  Put(float'Image(scalar_data_out));
-
-  New_Line;
-
-  vector_data_a_in := (1.0, 2.0, 3.0);
-  vector_data_b_in := (1.0, 3.0, 3.0);
-
-  accelerator_vector_algebra.accelerator_vector_convolution (
-    data_a_in => vector_data_a_in,
-    data_b_in => vector_data_b_in,
-
-    data_out => vector_data_out
-  );
-
-  pragma Assert (vector_data_out = vector_data_out, "Vector Convolution");
-
-  for i in vector_data_out'Range loop
-    Put(float'Image(vector_data_out(i)));
-  end loop;
-
-  New_Line;
-
-  vector_data_a_in := (4.0, 0.0, 3.0);
-  vector_data_b_in := (4.0, 0.0, 3.0);
-
-  accelerator_vector_algebra.accelerator_vector_cosine_similarity (
-    data_a_in => vector_data_a_in,
-    data_b_in => vector_data_b_in,
-
-    data_out => scalar_data_out
-  );
-
-  pragma Assert (vector_data_out = vector_data_out, "Cosine Similarity");
-
-  Put(float'Image(scalar_data_out));
-
-  New_Line;
-
-  vector_data_in := (4.0, 0.0, 3.0);
-
-  accelerator_vector_algebra.accelerator_vector_module (
-    data_in => vector_data_in,
-
-    data_out => scalar_data_out
-  );
-
-  pragma Assert (vector_data_out = vector_data_out, "Vector Module");
-
-  Put(float'Image(scalar_data_out));
-
-  New_Line;
-
-  matrix_data_in := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  accelerator_vector_algebra.accelerator_vector_multiplication (
-    data_in => matrix_data_in,
-
-    data_out => vector_data_out
-  );
-
-  pragma Assert (vector_data_out = vector_data_out, "Vector Multiplication");
-
-  for i in vector_data_out'Range loop
-    Put(float'Image(vector_data_out(i)));
-  end loop;
-
-  matrix_data_in := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  accelerator_vector_algebra.accelerator_vector_summation (
-    data_in => matrix_data_in,
-
-    data_out => vector_data_out
-  );
-
-  pragma Assert (vector_data_out = vector_data_out, "Vector Summation");
-
-  for i in vector_data_out'Range loop
-    Put(float'Image(vector_data_out(i)));
-  end loop;
-
-  accelerator_vector_algebra.accelerator_vector_differentiation (
-    data_in => data_in,
-
-    length_in => length_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Differentiation");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_algebra.accelerator_vector_integration (
-    data_in => data_in,
-
-    length_in => length_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Integration");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_algebra.accelerator_vector_softmax (
-    data_in => data_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Softmax");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_vector_algebra.Vector := accelerator_vector_algebra.accelerator_vector_multiplication(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 1) := (0.28125, 0.15625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_multiplication";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := accelerator_vector_algebra.accelerator_vector_summation(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 1) := (1.125, 0.875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_summation";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := accelerator_vector_algebra.accelerator_vector_convolution(2, (0.25, 0.625), (0.375, 0.75));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 1) := (0.09375, 0.421875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_convolution";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := accelerator_vector_algebra.accelerator_vector_integration(2, (0.25, 0.625), 0.5);
+    expected : constant accelerator_vector_algebra.Vector (0 .. 1) := (0.125, 0.4375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_integration";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := accelerator_vector_algebra.accelerator_vector_differentiation(2, (0.25, 0.625), 0.5);
+    expected : constant accelerator_vector_algebra.Vector (0 .. 1) := (0.0, 0.75);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_differentiation";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := accelerator_vector_algebra.accelerator_vector_softmax(2, (0.25, 0.625));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 1) := (1.0, 0.5926665999540698);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_softmax";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := (0 => accelerator_vector_algebra.accelerator_dot_product(2, (0.25, 0.625), (0.375, 0.75)));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 0) := (0 => 0.5625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "dot_product";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := (0 => accelerator_vector_algebra.accelerator_vector_module(2, (0.25, 0.625)));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 0) := (0 => 0.673145600891813);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_module";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_algebra.Vector := (0 => accelerator_vector_algebra.accelerator_vector_cosine_similarity(2, (0.25, 0.625), (0.375, 0.75)));
+    expected : constant accelerator_vector_algebra.Vector (0 .. 0) := (0 => 0.9965457582448797);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_cosine_similarity";
+      end if;
+    end loop;
+  end;
 end test_vector_algebra;

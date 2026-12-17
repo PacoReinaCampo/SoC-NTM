@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,18 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-double accelerator_adder(double, double);
-double accelerator_multiplier(double, double);
-double accelerator_divider(double, double);
+#pragma once
 
-double *accelerator_vector_adder(double *, double *);
-double *accelerator_vector_multiplier(double *, double *);
-double *accelerator_vector_divider(double *, double *);
-
-double **accelerator_matrix_adder(double **, double **);
-double **accelerator_matrix_multiplier(double **, double **);
-double **accelerator_matrix_divider(double **, double **);
-
-double ***accelerator_tensor_adder(double ***, double ***);
-double ***accelerator_tensor_multiplier(double ***, double ***);
-double ***accelerator_tensor_divider(double ***, double ***);
+#include "memory/accelerator_addressing.h"
+#include "memory/accelerator_matrix_content_based_addressing.h"
+#include "memory/accelerator_vector_content_based_addressing.h"
+#include "read_heads/accelerator_reading.h"
+#include "top/accelerator_interface_matrix.h"
+#include "top/accelerator_interface_top.h"
+#include "top/accelerator_interface_vector.h"
+#include "top/accelerator_output_vector.h"
+#include "top/accelerator_top.h"
+#include "trained/accelerator_trained_top.h"
+#include "write_heads/accelerator_erasing.h"
+#include "write_heads/accelerator_writing.h"

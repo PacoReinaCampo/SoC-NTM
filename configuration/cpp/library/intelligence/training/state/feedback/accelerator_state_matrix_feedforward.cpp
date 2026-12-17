@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,6 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_state.hpp"
-
-#include <iostream>
-
-using namespace std;
-
-double accelerator_state_matrix_feedforward::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_state_matrix_feedforward::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_state_matrix_feedforward::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_state_matrix_feedforward::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
-}
+namespace ntm {
+Matrix accelerator_state_matrix_feedforward(const Plant& s) { return detail::solve(s, s.D); }
+}  // namespace ntm

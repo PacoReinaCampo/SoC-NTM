@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,66 +42,121 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with Ada.Numerics;
-use Ada.Numerics;
-
-with Ada.Numerics.Elementary_Functions;
-use Ada.Numerics.Elementary_Functions;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_scalar_math is
-
-  procedure accelerator_scalar_logistic_function (
-    data_in : in float;
-    
-    data_out : out float
-  ) is
-    ONE : constant float := 1.0;
+  function accelerator_scalar_logistic_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    decay : Long_Float;
+    answer : Long_Float;
   begin
-    data_out := ONE/(ONE + ONE/exp(data_in));
+    value := data;
+    decay := exp((-(abs value)));
+    if value < 0.0 then
+      answer := decay / (1.0 + decay);
+    else
+      answer := 1.0 / (1.0 + decay);
+    end if;
+    result := answer;
+    return result;
   end accelerator_scalar_logistic_function;
 
-  procedure accelerator_scalar_oneplus_function (
-    data_in : in float;
-    
-    data_out : out float
-  ) is
-    ONE : constant float := 1.0;
+  function accelerator_scalar_oneplus_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    answer : Long_Float;
   begin
-    data_out := ONE + log(ONE + exp(data_in));
+    value := data;
+    answer := 1.0 + log((1.0 + exp((-(abs value)))));
+    if value > 0.0 then
+      answer := answer + value;
+    end if;
+    result := answer;
+    return result;
   end accelerator_scalar_oneplus_function;
 
-  procedure accelerator_scalar_mean_function (
-    data_in : in vector;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_cosh_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    answer : Long_Float;
   begin
+    value := data;
+    answer := cosh(value);
+    result := answer;
+    return result;
+  end accelerator_scalar_cosh_function;
 
-    data_out := 0.0;
+  function accelerator_scalar_sinh_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    value := data;
+    answer := sinh(value);
+    result := answer;
+    return result;
+  end accelerator_scalar_sinh_function;
 
-    for i in data_in'Range loop
-      data_out := data_out + data_in(i) / float(data_in'Length);
+  function accelerator_scalar_tanh_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    value := data;
+    answer := tanh(value);
+    result := answer;
+    return result;
+  end accelerator_scalar_tanh_function;
+
+  function accelerator_scalar_exponentiator_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    value := data;
+    answer := exp(value);
+    result := answer;
+    return result;
+  end accelerator_scalar_exponentiator_function;
+
+  function accelerator_scalar_logarithm_function (data: Long_Float) return Long_Float is
+    result : Long_Float;
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    value := data;
+    if not (value > 0.0) then raise Constraint_Error with "scalar_logarithm_function"; end if;
+    answer := log(value);
+    result := answer;
+    return result;
+  end accelerator_scalar_logarithm_function;
+
+  function accelerator_scalar_mean_function (q: Natural; data: Vector) return Long_Float is
+    result : Long_Float;
+    total : Long_Float;
+  begin
+    if q = 0 or else data'First /= 0 or else data'Length /= q then raise Constraint_Error with "Invalid scalar_mean_function dimensions"; end if;
+    total := 0.0;
+    for z in 0 .. q - 1 loop
+      total := total + data(z);
     end loop;
-
+    result := total / Long_Float (q);
+    return result;
   end accelerator_scalar_mean_function;
 
-  procedure accelerator_scalar_deviation_function (
-    data_in : in vector;
-    mean_in : in float;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_deviation_function (q: Natural; data: Vector; mean: Long_Float) return Long_Float is
+    result : Long_Float;
+    total : Long_Float;
+    diff : Long_Float;
   begin
-
-    data_out := 0.0;
-
-    for i in data_in'Range loop
-      data_out := data_out + (data_in(i) - mean_in) * (data_in(i) - mean_in) / float(data_in'Length-1);
+    if q = 0 or else data'First /= 0 or else data'Length /= q then raise Constraint_Error with "Invalid scalar_deviation_function dimensions"; end if;
+    total := 0.0;
+    for z in 0 .. q - 1 loop
+      diff := data(z) - mean;
+      total := total + (diff * diff);
     end loop;
-
+    result := sqrt((total / Long_Float (q)));
+    return result;
   end accelerator_scalar_deviation_function;
-
 end accelerator_scalar_math;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,25 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_matrix_controller_differentiation.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_matrix_controller_differentiation_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_matrix_controller_differentiation_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_matrix_controller_differentiation_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_matrix_controller_differentiation_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Differentiate controller samples along the time axis.
+// data[t,m,n], step -> result[t,m,n].
+bool ntm_training_differentiation_matrix_controller_differentiation(size_t t, size_t m, size_t n,
+                                                                   const double *data, double step,
+                                                                   double *result) {
+  if (t == 0 || m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < t * m * n; ++idx) result[idx] = 0.0;
+  if (!(step != 0.0)) return false;
+  for (size_t i = 0; i < t; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        if (i > 0) {
+          result[(i * m + j) * n + k] =
+              (data[(i * m + j) * n + k] - data[(((i - 1)) * m + j) * n + k]) / step;
+        }
+      }
+    }
+  }
+  return true;
 }

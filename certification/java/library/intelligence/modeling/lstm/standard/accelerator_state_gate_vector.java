@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.lstm.standard;
+
+public final class accelerator_state_gate_vector {
+  // Update cell state from the candidate and retained memory.
+  // previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+  public static double[] accelerator_state_gate_vector(
+      int m, double[] previous, double[] inputs, double[] forget, double[] candidate) {
+    if (m <= 0 || previous == null || previous.length != m || inputs == null || inputs.length != m
+        || forget == null || forget.length != m || candidate == null || candidate.length != m)
+      throw new IllegalArgumentException("Invalid state_gate_vector dimensions");
+    double[] result = new double[m];
+    for (int i = 0; i < m; ++i) {
+      result[i] = ((previous[i] * forget[i]) + (inputs[i] * candidate[i]));
+    }
+    return result;
   }
 }

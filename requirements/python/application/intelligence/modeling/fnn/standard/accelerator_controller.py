@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,41 +42,29 @@
 ##                                                                               ##
 ###################################################################################
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 
-def accelerator_controller(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in):
-  # Body
-  # h(t;l) = sigmoid(W(l;x)·x(t;x) + K(i;l;k)·r(t;i;k) + D(i;l;m)·rho(t;i;m) + V(l;s)·xi(t;s) + U(l;l)·h(t-1;l) + b(l))
 
-  # W(l;x)·x(t;x)
-  vector_first_operation_int = accelerator_matrix_vector_product(w_in, x_in)
+LIBRARY = Path(__file__).resolve().parents[5] / "library"
 
-  # K(i;l;k)·r(t;i;k)
-  r_int = accelerator_tensor_matrix_product(k_in, r_in)
 
-  for l in range(len(h_in)):
-    for i in range(len(rho_in)):
-      vector_first_operation_int[l] = vector_first_operation_int[l] + r_int[i][l]
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-  # D(i;l;m)·rho(t;i;m)
-  rho_int = accelerator_tensor_matrix_product(d_in, rho_in)
 
-  for l in range(len(h_in)):
-    for i in range(len(rho_in)):
-      vector_first_operation_int[l] = vector_first_operation_int[l] + rho_int[i][l]
+def test_ntm_modeling_fnn_standard_controller():
+  model = _load(LIBRARY / "intelligence/modeling/fnn/standard/accelerator_controller.py")
+  actual = model.accelerator_controller([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]], [0.625, 0.125], [0.75, 0.25], [0.875, 0.375])
+  expected = [0.8615382094310357, 0.7401743620390163]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  # V(l;s)·xi(t;s)
-  vector_second_operation_int = accelerator_matrix_vector_product(v_in, xi_in)
-  vector_second_operation_int = vector_second_operation_int + vector_first_operation_int
 
-  # U(l;l)·h(t-1;l)
-  vector_first_operation_int = accelerator_matrix_vector_product(u_in, h_in)
-  vector_first_operation_int = vector_first_operation_int + vector_second_operation_int
-
-  # b(l)
-  vector_second_operation_int = vector_first_operation_int + b_in
-
-  # sigmoid(.)
-  h_out = accelerator_vector_logistic_function(vector_second_operation_int)
-
-  return h_out
+if __name__ == "__main__":
+  test_ntm_modeling_fnn_standard_controller()

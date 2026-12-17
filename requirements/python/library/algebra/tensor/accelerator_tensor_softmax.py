@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -43,33 +43,29 @@
 ###################################################################################
 
 import math
+
 import numpy as np
 
-def accelerator_tensor_softmax(data_in):
-  temporal0 = 0.0
-  temporal1 = 0.0
 
-  inputs = np.array(data_in)
-
-  data_int = []
-
-  data_out = []
-
-  # calculating softmax
-  for i in range(len(data_in)):
-    data_int.append([])
-    data_out.append([])
-    for j in range(len(data_in[i])):
-      data_int[i].append([])
-      data_out[i].append([])
-      for k in range(len(data_in[i][j])):
-        temporal0 += math.exp(data_in[i][j][k])
-
-        temporal1 = math.exp(data_in[i][j][k])
-
-        data_int[i][j].append(temporal1)
-
-      for k in range(len(data_in[i][j])):
-        data_out[i][j].append(data_int[i][j][k]/temporal0)
-
-  return data_out
+def accelerator_tensor_softmax(data):
+  """Stable prefix softmax in row-major stream order.
+  data[b,m,n] -> result[b,m,n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 3 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  b = data.shape[0]
+  m = data.shape[1]
+  n = data.shape[2]
+  result = np.zeros((b, m, n))
+  peak = data[0,0,0]
+  total = 0.0
+  for i in range(b):
+    for j in range(m):
+      for k in range(n):
+        if data[i,j,k] > peak:
+          total *= math.exp(peak - data[i,j,k])
+          peak = data[i,j,k]
+        result[i,j,k] = math.exp(data[i,j,k] - peak)
+        total += result[i,j,k]
+        result[i,j,k] /= total
+  return result

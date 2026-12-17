@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.top
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_interface_vector {
+  // Project controller state to interface parameters.
+  // weights[m,n], hidden[n] -> result[m].
+  def accelerator_interface_vector(m: Int, n: Int, weights: Array[Double], hidden: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || weights.length != m * n || hidden.length != n), "Invalid interface_vector dimensions")
+    val result = new Array[Double](m)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        result(i) = result(i) + (weights((i) * n + j) * hidden(j))
+      }
+    }
+    result
   }
 }

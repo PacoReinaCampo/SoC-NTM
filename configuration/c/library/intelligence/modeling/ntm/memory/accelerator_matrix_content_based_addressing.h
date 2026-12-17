@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_matrix_content_based_addressing_adder(double, double);
-double accelerator_matrix_content_based_addressing_subtractor(double, double);
-double accelerator_matrix_content_based_addressing_multiplier(double, double);
-double accelerator_matrix_content_based_addressing_divider(double, double);
+// Stream the normalized exponential of strength-scaled cosine scores.
+// keys[h,n], strength[h], memory[m,n] -> result[h,m].
+bool ntm_modeling_ntm_memory_matrix_content_based_addressing(size_t h, size_t n, size_t m, const double *keys,
+                                                            const double *strength, const double *memory,
+                                                            double *result);

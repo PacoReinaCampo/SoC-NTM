@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,71 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE 10
-
-#define SIZE_IN 3
-
-double accelerator_tensor_inverse(double **data_in) {
-  double tensor[SIZE][SIZE];
-
-  double **data_out;
-
-  double ratio;
-
-  int i, j, m;
-
-  data_out = (double **)malloc(SIZE_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_IN * sizeof(int));
-  }
-
-  // Augmenting Identity Matrix of Order SIZE_IN
-  for (i = 0; i < SIZE_IN; i++) {
-    for (j = 0; j < SIZE_IN; j++) {
-      tensor[i][j] = data_in[i][j];
-
-      if (i == j) {
-        tensor[i][j + SIZE_IN] = 1.0;
-      } else {
-        tensor[i][j + SIZE_IN] = 0.0;
+// Gauss-Jordan inverse with partial pivoting.
+// data[b,n,n] -> result[b,n,n].
+bool accelerator_tensor_inverse(size_t b, size_t n, const double *data, double *result) {
+  if (b == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < b * n * n; ++idx) result[idx] = 0.0;
+  double work[n * n];
+  size_t pivot;
+  double divisor;
+  double swap;
+  double factor;
+  for (size_t z = 0; z < b; ++z) {
+    for (size_t i = 0; i < n; ++i) {
+      for (size_t j = 0; j < n; ++j) {
+        work[i * n + j] = data[(z * n + i) * n + j];
       }
+      result[(z * n + i) * n + i] = 1.0;
     }
-  }
-
-  // Applying Gauss Jordan Elimination
-  for (i = 0; i < SIZE_IN; i++) {
-    if (tensor[i][i] == 0.0) {
-      printf("Mathematical Error!");
-    }
-    for (j = 0; j < SIZE_IN; j++) {
-      if (i != j) {
-        ratio = tensor[j][i] / tensor[i][i];
-        for (m = 0; m < 2 * SIZE_IN; m++) {
-          tensor[j][m] = tensor[j][m] - ratio * tensor[i][m];
+    for (size_t i = 0; i < n; ++i) {
+      pivot = i;
+      for (size_t j = (i + 1); j < n; ++j) {
+        if (fabs(work[j * n + i]) > fabs(work[(pivot)*n + i])) {
+          pivot = j;
+        }
+      }
+      divisor = work[(pivot)*n + i];
+      if (!(divisor != 0.0)) return false;
+      for (size_t k = 0; k < n; ++k) {
+        swap = work[i * n + k];
+        work[i * n + k] = work[(pivot)*n + k];
+        work[(pivot)*n + k] = swap;
+        swap = result[(z * n + i) * n + k];
+        result[(z * n + i) * n + k] = result[(z * n + pivot) * n + k];
+        result[(z * n + pivot) * n + k] = swap;
+        work[i * n + k] = work[i * n + k] / divisor;
+        result[(z * n + i) * n + k] = result[(z * n + i) * n + k] / divisor;
+      }
+      for (size_t j = 0; j < n; ++j) {
+        if (j != i) {
+          factor = work[j * n + i];
+          for (size_t k = 0; k < n; ++k) {
+            work[j * n + k] = work[j * n + k] - (factor * work[i * n + k]);
+            result[(z * n + j) * n + k] =
+                result[(z * n + j) * n + k] - (factor * result[(z * n + i) * n + k]);
+          }
         }
       }
     }
   }
-
-  // Row Operation to Make Principal Diagonal to 1
-  for (i = 0; i < SIZE_IN; i++) {
-    for (j = SIZE_IN; j < 2 * SIZE_IN; j++) {
-      tensor[i][j] = tensor[i][j] / tensor[i][i];
-    }
-  }
-
-  // Output
-  for (i = 0; i < SIZE_IN; i++) {
-    for (j = 0; j < SIZE_IN; j++) {
-      data_out[i][j] = tensor[i][j + SIZE_IN];
-    }
-  }
-
-  return **data_out;
+  return true;
 }

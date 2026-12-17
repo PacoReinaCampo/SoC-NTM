@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,43 +42,56 @@
 ##                                                                               ##
 ###################################################################################
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 
-from matrix.adder import accelerator_matrix_adder as matrix_adder
-from matrix.subtractor import accelerator_matrix_subtractor as matrix_subtractor
-from matrix.multiplier import accelerator_matrix_multiplier as matrix_multiplier
-from matrix.divider import accelerator_matrix_divider as matrix_divider
 
-def test_matrix_adder():
-
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(matrix_adder.accelerator_matrix_adder(data_a_in, data_b_in), data_a_in + data_b_in)
-
-def test_matrix_subtractor():
-
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(matrix_subtractor.accelerator_matrix_subtractor(data_a_in, data_b_in), data_a_in - data_b_in)
-
-def test_matrix_multiplier():
-
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(matrix_multiplier.accelerator_matrix_multiplier(data_a_in, data_b_in), data_a_in * data_b_in)
-
-def test_matrix_divider():
-
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(matrix_divider.accelerator_matrix_divider(data_a_in, data_b_in), data_a_in / data_b_in)
+LIBRARY = Path(__file__).resolve().parents[2] / "library"
 
 
-test_matrix_adder()
-test_matrix_subtractor()
-test_matrix_multiplier()
-test_matrix_divider()
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_accelerator_matrix_adder():
+  model = _load(LIBRARY / "arithmetic/matrix/adder/accelerator_matrix_adder.py")
+  actual = model.accelerator_matrix_adder([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]])
+  expected = [[0.875, 1.625], [0.625, 1.375]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_matrix_subtractor():
+  model = _load(LIBRARY / "arithmetic/matrix/subtractor/accelerator_matrix_subtractor.py")
+  actual = model.accelerator_matrix_subtractor([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]])
+  expected = [[-0.125, -0.125], [-0.125, -0.125]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_matrix_multiplier():
+  model = _load(LIBRARY / "arithmetic/matrix/multiplier/accelerator_matrix_multiplier.py")
+  actual = model.accelerator_matrix_multiplier([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]])
+  expected = [[0.1875, 0.65625], [0.09375, 0.46875]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_matrix_divider():
+  model = _load(LIBRARY / "arithmetic/matrix/divider/accelerator_matrix_divider.py")
+  actual = model.accelerator_matrix_divider([[0.375, 0.75], [0.25, 0.625]], [[0.5, 0.875], [0.375, 0.75]])
+  expected = [[0.75, 0.8571428571428571], [0.6666666666666666, 0.8333333333333334]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_matrix_adder()
+  test_accelerator_matrix_subtractor()
+  test_accelerator_matrix_multiplier()
+  test_accelerator_matrix_divider()

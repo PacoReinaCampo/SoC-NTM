@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,49 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_matrix_content_based_addressing is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (h: Natural; n: Natural; m: Natural; keys: Vector; strength: Vector; memory: Vector) return Vector is
+    scores : Vector (0 .. m - 1) := (others => 0.0);
+    result : Vector (0 .. h * m - 1) := (others => 0.0);
+    peak : Long_Float;
+    total : Long_Float;
+    dot : Long_Float;
+    aa : Long_Float;
+    bb : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if h = 0 or else n = 0 or else m = 0 or else keys'First /= 0 or else keys'Length /= h * n or else strength'First /= 0 or else strength'Length /= h or else memory'First /= 0 or else memory'Length /= m * n then raise Constraint_Error with "Invalid matrix_content_based_addressing dimensions"; end if;
+    peak := 0.0;
+    total := 0.0;
+    for z in 0 .. h - 1 loop
+      for i in 0 .. m - 1 loop
+        dot := 0.0;
+        aa := 0.0;
+        bb := 0.0;
+        for j in 0 .. n - 1 loop
+          dot := dot + (keys((z) * n + j) * memory((i) * n + j));
+          aa := aa + (keys((z) * n + j) * keys((z) * n + j));
+          bb := bb + (memory((i) * n + j) * memory((i) * n + j));
+        end loop;
+        scores(i) := 0.0;
+        if (aa > 0.0 and then bb > 0.0) then
+          scores(i) := strength(z) * (dot / (sqrt(aa) * sqrt(bb)));
+        end if;
+      end loop;
+      for i in 0 .. m - 1 loop
+        if total = 0.0 then
+          peak := scores(i);
+        end if;
+        if scores(i) > peak then
+          total := total * exp((peak - scores(i)));
+          peak := scores(i);
+        end if;
+        scores(i) := exp((scores(i) - peak));
+        total := total + scores(i);
+        result((z) * m + i) := scores(i) / total;
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_matrix_content_based_addressing;

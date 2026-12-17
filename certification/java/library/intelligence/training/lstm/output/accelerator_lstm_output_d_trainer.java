@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,33 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.lstm.output;
+
+public final class accelerator_lstm_output_d_trainer {
+  // Accumulate output gradients for memory weights.
+  // memory[t,h,n], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,h,n].
+  public static double[] accelerator_lstm_output_d_trainer(
+      int t, int h, int n, int m, double[] memory, double[] upstream, double[] cell, double[] outputs) {
+    if (t <= 0 || h <= 0 || n <= 0 || m <= 0 || memory == null || memory.length != t * h * n
+        || upstream == null || upstream.length != t * m || cell == null || cell.length != t * m
+        || outputs == null || outputs.length != t * m)
+      throw new IllegalArgumentException("Invalid lstm_output_d_trainer dimensions");
+    double[] result = new double[m * h * n];
+    double total;
+    double delta;
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < h; ++j) {
+        for (int k = 0; k < n; ++k) {
+          total = 0.0;
+          for (int z = 0; z < t; ++z) {
+            delta = (((upstream[z * m + i] * Math.tanh(cell[z * m + i])) * outputs[z * m + i])
+                * (1.0 - outputs[z * m + i]));
+            total = total + (delta * memory[(z * h + j) * n + k]);
+          }
+          result[(i * h + j) * n + k] = total;
+        }
+      }
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,96 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#include "accelerator_state.hpp"
 #include <cassert>
+#include <stdexcept>
 #include <iostream>
-#include <random>
-
-#include "../../../library/state/accelerator_state.hpp"
-
-using namespace std;
-
+using namespace ntm;
 int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_state_matrix_feedforward state_matrix_feedforward;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(state_matrix_feedforward.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(state_matrix_feedforward.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(state_matrix_feedforward.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(state_matrix_feedforward.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  accelerator_state_matrix_input state_matrix_input;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(state_matrix_input.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(state_matrix_input.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(state_matrix_input.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(state_matrix_input.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  accelerator_state_matrix_output state_matrix_output;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(state_matrix_output.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(state_matrix_output.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(state_matrix_output.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(state_matrix_output.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  accelerator_state_matrix_state state_matrix_state;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(state_matrix_state.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(state_matrix_state.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(state_matrix_state.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(state_matrix_state.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  ntm::Plant s = {{{1}, {-1}}, {{1, 2}, {0, 1}}, {{1, 2}, {3, 1}}, {{2, -1}}, {{2, 1}}};
+  ntm::Input in = {{{1, -2, 3}, {2, 1, 0}}, {1, -1}, 2};
+  assert((accelerator_state_matrix_feedforward(s) == Matrix{{1, 0.5}}));
+  assert((accelerator_state_matrix_input(s) == Matrix{{2, 2.5}, {1, 0}}));
+  assert((accelerator_state_matrix_output(s) == Matrix{{1, -0.5}}));
+  assert((accelerator_state_matrix_state(s) == Matrix{{2, 1.5}, {-2, 2}}));
+  s.K[0][0] = 0;
+  try {
+    accelerator_state_matrix_feedforward(s);
+    return 1;
+  } catch (const std::domain_error&) {
+  }
+  std::cout << "PASS state feedback\n";
 }

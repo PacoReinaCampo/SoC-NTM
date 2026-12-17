@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,6 +42,13 @@
 ##                                                                               ##
 ###################################################################################
 
-def accelerator_scalar_subtractor(data_a_in, data_b_in):
-  # calculating subtraction
-  return (data_a_in - data_b_in)
+import numpy as np
+
+
+def accelerator_scalar_subtractor(left, right):
+  """Element-wise subtraction.
+  left, right -> scalar."""
+  left = float(left)
+  right = float(right)
+  result = left - right
+  return result

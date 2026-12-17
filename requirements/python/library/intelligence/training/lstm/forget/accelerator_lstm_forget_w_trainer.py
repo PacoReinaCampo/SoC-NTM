@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,33 +44,37 @@
 
 import numpy as np
 
-def accelerator_lstm_forget_w_trainer(X_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_X_IN = X_IN.shape
 
-  _, SIZE_L_IN = F_IN.shape
-
-  vector_ones_int = np.ones(SIZE_L_IN)
-
-  # Output Signals
-  W_OUT = np.zeros((SIZE_L_IN, SIZE_X_IN))
-
-  # Body
-  # ds(t;l) = dh(t;l) o o(t;l) o (1 - (tanh(s(t;l)))^2) + ds(t+1;l) + f(t+1;l)
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-  vector_ds_int = accelerator_vector_controller_differentiation(S_IN, LENGTH_IN)
-
-  vector_ds_int = vector_dh_int*O_IN*(vector_ones_int - np.tanh(S_IN)^2) + vector_ds_int + F_IN
-
-  # df(t;l) = ds(t;l) o s(t-1;l) o f(t;l) o (1 - f(t;l))
-  vector_df_int = vector_ds_int*S_IN*F_IN*(vector_ones_int - F_IN)
-
-  # dW(l;x) = summation(df(t;l) · x(t;x))[t in 0 to T]
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      for x in range(len(SIZE_X_IN)):
-        scalar_operation_int = vector_df_int[t][l]*X_IN[t][x]
-
-        W_OUT[l][x] = W_OUT[l][x] + scalar_operation_int
-
-  return W_OUT
+def accelerator_lstm_forget_w_trainer(data, upstream, previous, forget):
+  """Accumulate forget gradients for input weights.
+  data[t, n], upstream[t, m], previous[t, m], forget[t, m] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  t = data.shape[0]
+  n = data.shape[1]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim != 2 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  if previous.shape != (t, m):
+    raise ValueError("Incompatible previous dimensions")
+  forget = np.asarray(forget, dtype=float)
+  if forget.ndim != 2 or not forget.size:
+    raise ValueError("Invalid rank or empty forget")
+  if forget.shape != (t, m):
+    raise ValueError("Incompatible forget dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for z in range(t):
+        delta = upstream[z, i] * previous[z, i] * forget[z, i] * (1.0 - forget[z, i])
+        total += delta * data[z, j]
+      result[i, j] = total
+  return result

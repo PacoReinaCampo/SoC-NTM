@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,43 +42,56 @@
 ##                                                                               ##
 ###################################################################################
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 
-from vector.adder import accelerator_vector_adder as vector_adder
-from vector.subtractor import accelerator_vector_subtractor as vector_subtractor
-from vector.multiplier import accelerator_vector_multiplier as vector_multiplier
-from vector.divider import accelerator_vector_divider as vector_divider
 
-def test_vector_adder():
-  
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_adder.accelerator_vector_adder(data_a_in, data_b_in), data_a_in + data_b_in)
-
-def test_vector_subtractor():
-  
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_subtractor.accelerator_vector_subtractor(data_a_in, data_b_in), data_a_in - data_b_in)
-
-def test_vector_multiplier():
-  
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_multiplier.accelerator_vector_multiplier(data_a_in, data_b_in), data_a_in * data_b_in)
-
-def test_vector_divider():
-  
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_divider.accelerator_vector_divider(data_a_in, data_b_in), data_a_in / data_b_in)
+LIBRARY = Path(__file__).resolve().parents[2] / "library"
 
 
-test_vector_adder()
-test_vector_subtractor()
-test_vector_multiplier()
-test_vector_divider()
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_accelerator_vector_adder():
+  model = _load(LIBRARY / "arithmetic/vector/adder/accelerator_vector_adder.py")
+  actual = model.accelerator_vector_adder([0.25, 0.625], [0.375, 0.75])
+  expected = [0.625, 1.375]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_subtractor():
+  model = _load(LIBRARY / "arithmetic/vector/subtractor/accelerator_vector_subtractor.py")
+  actual = model.accelerator_vector_subtractor([0.25, 0.625], [0.375, 0.75])
+  expected = [-0.125, -0.125]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_multiplier():
+  model = _load(LIBRARY / "arithmetic/vector/multiplier/accelerator_vector_multiplier.py")
+  actual = model.accelerator_vector_multiplier([0.25, 0.625], [0.375, 0.75])
+  expected = [0.09375, 0.46875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_divider():
+  model = _load(LIBRARY / "arithmetic/vector/divider/accelerator_vector_divider.py")
+  actual = model.accelerator_vector_divider([0.25, 0.625], [0.375, 0.75])
+  expected = [0.6666666666666666, 0.8333333333333334]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_vector_adder()
+  test_accelerator_vector_subtractor()
+  test_accelerator_vector_multiplier()
+  test_accelerator_vector_divider()

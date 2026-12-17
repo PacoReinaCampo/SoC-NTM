@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_vector_controller_differentiation_adder(double, double);
-double accelerator_vector_controller_differentiation_subtractor(double, double);
-double accelerator_vector_controller_differentiation_multiplier(double, double);
-double accelerator_vector_controller_differentiation_divider(double, double);
+// Differentiate controller samples along the time axis.
+// data[t,n], step -> result[t,n].
+bool ntm_training_differentiation_vector_controller_differentiation(size_t t, size_t n, const double *data,
+                                                                   double step, double *result);

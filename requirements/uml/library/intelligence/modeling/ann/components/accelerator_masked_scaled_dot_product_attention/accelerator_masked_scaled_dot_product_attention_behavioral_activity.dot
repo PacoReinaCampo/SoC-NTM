@@ -1,22 +1,16 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph masked_scaled_dot_product_attention_activity {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=TB, label="PU-NTM /  intelligence/modeling/ann/components  /  masked_scaled_dot_product_attention  /  Activity"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  read [label="Read operands\nkeys[p,n]\nqueries[m,n]\nvalues[p,d]\nmask[m,p]", shape=box, fillcolor="#e7f2fe"];
+  check [label="Valid dimensions?", shape=diamond, fillcolor="#fff0d5"];
+  compute [label="Scaled dot-product attention with\nadditive mask", shape=box, fillcolor="#e0f6ed"];
+  publish [label="Return result[m,d]", shape=box, fillcolor="#efe8fc"];
+  reject [label="Reject input", shape=box, fillcolor="#fae6e5"];
+  read -> check [label="", style=solid];
+  check -> reject [label="no", style=solid];
+  check -> compute [label="yes", style=solid];
+  compute -> publish [label="", style=solid];
+  frame [label="PU-NTM frame / masked_scaled_dot_product_attention\nkeys[heads,length,width],\nvalues[heads,length,depth], queries[heads,width],\nmask[length]\nSoftmax over positions of K R / sqrt(width),\nweighted by D. B excludes zero entries. Empty\nmasks return zero.\nresult[heads * depth]", shape=note, fillcolor="#f4f8fc"];
+  frame -> read [style=dashed, arrowhead=none, constraint=false];
 }

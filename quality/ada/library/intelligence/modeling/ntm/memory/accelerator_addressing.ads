@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,37 +42,20 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package accelerator_addressing is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Interpolate, apply the causal shift and normalize each head.
+  -- keys[n], strength, gate, shift[m], gamma, memory[m,n], previous[m] -> result[m].
+  function Evaluate (n: Natural; m: Natural; keys: Vector; strength: Long_Float; gate: Long_Float; shift: Vector; gamma: Long_Float; memory: Vector; previous: Vector) return Vector;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
+  -- PU-NTM frame. Use flat row-major arrays and extents from 1 to 4.
+  -- Pass N, W, R sizes. Each head has its own shift and previous weights.
+  -- Use nonnegative gates, weights, shifts and exponents. Gamma zero resets a head.
+  -- keys[heads * width], strength[heads], gate[heads], shift[heads * slots], gamma[heads],
+  -- memory[slots * width], previous[heads * slots] -> result[heads * slots].
+  function Evaluate_Frame(slots : Natural; width : Natural; heads : Natural; keys : Vector;
+      strength : Vector; gate : Vector; shift : Vector; gamma : Vector; memory : Vector;
+      previous : Vector) return Vector;
 end accelerator_addressing;

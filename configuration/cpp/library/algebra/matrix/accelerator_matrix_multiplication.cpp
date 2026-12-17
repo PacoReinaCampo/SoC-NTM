@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,67 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_multiplication(vector<vector<vector<double>>> tensor) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < tensor.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < tensor[0].size(); j++) {
-      double temporal = 1.0;
-
-      for (int k = 0; k < tensor[0][0].size(); k++) {
-        temporal *= tensor[i][j][k];
+// Reduce the last axis by product.
+// data[m,n,q] -> result[m,n].
+std::vector<double> accelerator_matrix_multiplication(std::size_t m, std::size_t n, std::size_t q,
+                                                      const std::vector<double>& data) {
+  if (m == 0 || n == 0 || q == 0 || data.size() != m * n * q)
+    throw std::invalid_argument("Invalid matrix_multiplication dimensions");
+  std::vector<double> result(m * n);
+  double total;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      total = 1.0;
+      for (size_t z = 0; z < q; ++z) {
+        total = total * data[(i * n + j) * q + z];
       }
-      vector.push_back(temporal);
+      result[i * n + j] = total;
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<vector<vector<double>>> data_in_0{
-      {{3.0, 2.0, 2.0},
-       {0.0, 2.0, 0.0},
-       {5.0, 4.0, 1.0}},
-      {{3.0, 2.0, 2.0},
-       {0.0, 2.0, 0.0},
-       {5.0, 4.0, 1.0}},
-      {{3.0, 2.0, 2.0},
-       {0.0, 2.0, 0.0},
-       {5.0, 4.0, 1.0}}};
-  vector<vector<vector<double>>> data_in_1{
-      {{1.0, 0.0, 0.0},
-       {0.0, 1.0, 0.0},
-       {0.0, 0.0, 1.0}},
-      {{1.0, 0.0, 0.0},
-       {0.0, 1.0, 0.0},
-       {0.0, 0.0, 1.0}},
-      {{1.0, 0.0, 0.0},
-       {0.0, 1.0, 0.0},
-       {0.0, 0.0, 1.0}}};
-
-  vector<vector<double>> data_out_0{
-      {12.0, 0.0, 20.0},
-      {12.0, 0.0, 20.0},
-      {12.0, 0.0, 20.0}};
-  vector<vector<double>> data_out_1{
-      {0.0, 0.0, 0.0},
-      {0.0, 0.0, 0.0},
-      {0.0, 0.0, 0.0}};
-
-  assert(accelerator_matrix_multiplication(data_in_0) == data_out_0);
-  assert(accelerator_matrix_multiplication(data_in_1) == data_out_1);
-
-  return 0;
+  return result;
 }

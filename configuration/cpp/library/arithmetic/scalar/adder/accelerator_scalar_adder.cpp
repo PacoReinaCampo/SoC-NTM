@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,11 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#include "../../accelerator_arithmetic.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-double accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Element-wise addition.
+// left, right -> scalar.
+double accelerator_scalar_adder(double left, double right) {
+  double result;
+  result = left + right;
+  return result;
 }

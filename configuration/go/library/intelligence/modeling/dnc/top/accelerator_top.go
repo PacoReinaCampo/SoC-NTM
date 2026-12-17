@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package top
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Read external memory and project controller output.
+// keys[h,n], memory[m,n], projection[p,h,n], direct[p,d], hidden[d] -> result[p].
+func AcceleratorTop(h int, n int, m int, p int, d int, keys []float64, memory []float64, projection []float64, direct []float64, hidden []float64) []float64 {
+	if h <= 0 || n <= 0 || m <= 0 || p <= 0 || d <= 0 || len(keys) != h*n || len(memory) != m*n || len(projection) != p*h*n || len(direct) != p*d || len(hidden) != d {
+		panic("Invalid top dimensions")
+	}
+	reads := make([]float64, h*n)
+	scores := make([]float64, m)
+	result := make([]float64, p)
+	var peak float64
+	var total float64
+	var dot float64
+	for i := 0; i < h; i++ {
+		for j := 0; j < m; j++ {
+			dot = 0.0
+			for k := 0; k < n; k++ {
+				dot = dot + (keys[i*n+k] * memory[j*n+k])
+			}
+			scores[j] = (dot / math.Sqrt(float64(n)))
+		}
+		peak = scores[0]
+		for j := 0; j < m; j++ {
+			if scores[j] > peak {
+				peak = scores[j]
+			}
+		}
+		total = 0.0
+		for j := 0; j < m; j++ {
+			scores[j] = math.Exp((scores[j] - peak))
+			total = total + scores[j]
+		}
+		for j := 0; j < m; j++ {
+			for k := 0; k < n; k++ {
+				reads[i*n+k] = reads[i*n+k] + ((scores[j] / total) * memory[j*n+k])
+			}
+		}
+	}
+	for i := 0; i < p; i++ {
+		for j := 0; j < h; j++ {
+			for k := 0; k < n; k++ {
+				result[i] = result[i] + (projection[(i*h+j)*n+k] * reads[j*n+k])
+			}
+		}
+		for j := 0; j < d; j++ {
+			result[i] = result[i] + (direct[i*d+j] * hidden[j])
+		}
+	}
+	return result
 }

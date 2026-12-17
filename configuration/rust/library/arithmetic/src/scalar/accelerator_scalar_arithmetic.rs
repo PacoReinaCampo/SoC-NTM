@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,7 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub struct ScalarArithmetic {
-    pub data_a_in: f64,
-    pub data_b_in: f64,
-
-    pub data_out: f64
-}
-
-impl ScalarArithmetic {
-    pub fn accelerator_scalar_adder(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
-    }
-
-    pub fn accelerator_scalar_subtractor(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in - self.data_b_in
-    }
-
-    pub fn accelerator_scalar_multiplier(&self) -> f64 {
-        // calculating multiplication
-        return self.data_a_in * self.data_b_in
-    }
-
-    pub fn accelerator_scalar_divider(&self) -> f64 {
-        // calculating division
-        return self.data_a_in / self.data_b_in
-    }
-}
+pub use super::accelerator_scalar_adder::*;
+pub use super::accelerator_scalar_divider::*;
+pub use super::accelerator_scalar_multiplier::*;
+pub use super::accelerator_scalar_subtractor::*;

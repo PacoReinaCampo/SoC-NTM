@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,171 +42,72 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_addressing;
-use accelerator_addressing;
-
-with accelerator_matrix_content_based_addressing;
-use accelerator_matrix_content_based_addressing;
-
 with accelerator_vector_content_based_addressing;
-use accelerator_vector_content_based_addressing;
+with accelerator_matrix_content_based_addressing;
+with accelerator_addressing;
 
 procedure accelerator_addressing_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
+  declare
+    actual : constant accelerator_vector_content_based_addressing.Vector := accelerator_vector_content_based_addressing.Evaluate(2, 2, (0.375, 0.75), 0.5, (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_vector_content_based_addressing.Vector (0 .. 1) := (1.0, 0.5479174571414954);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_content_based_addressing";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_matrix_content_based_addressing.Vector := accelerator_matrix_content_based_addressing.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125), (0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_matrix_content_based_addressing.Vector (0 .. 3) := (1.0, 0.48618155591529183, 0.2605190043801861, 0.20477305243769692);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_content_based_addressing";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_addressing.Vector := accelerator_addressing.Evaluate(2, 2, (0.375, 0.75), 0.5, 0.5, (0.75, 0.25), 1.25, (0.125, 0.5, 0.875, 0.375), (0.25, 0.625));
+    expected : constant accelerator_addressing.Vector (0 .. 1) := (0.4401839684682953, 0.5598160315317047);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "addressing";
+      end if;
+    end loop;
+  end;
 
-  accelerator_addressing.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
+  -- PU-NTM reset case.
+  declare
+    actual : constant accelerator_addressing.Vector := accelerator_addressing.Evaluate_Frame
+      (2, 1, 1, (0 => 0.375), (0 => 0.0), (0 => 0.25), (0.375, 0.125), (0 => 0.0), (0.25,
+       0.125), (0.375, 0.375));
+    expected : constant accelerator_addressing.Vector := (0.5, 0.5);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "addressing frame";
+      end if;
+    end loop;
+  end;
 
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_addressing.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_addressing.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_addressing.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_matrix_content_based_addressing.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_matrix_content_based_addressing.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_matrix_content_based_addressing.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_matrix_content_based_addressing.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_vector_content_based_addressing.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_vector_content_based_addressing.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_vector_content_based_addressing.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_vector_content_based_addressing.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  -- PU-NTM asymmetric multi-head case.
+  declare
+    actual : constant accelerator_addressing.Vector := accelerator_addressing.Evaluate_Frame
+      (3, 2, 2, (0.25, 0.25, 0.375, 0.0), (0.25, 0.125), (0.5, 0.5), (0.0, 0.25, 0.5, 0.0, 0.5,
+       0.0), (1.0, 1.25), (0.375, 0.125, 0.375, 0.5, 0.5, 0.0), (0.375, 0.0, 0.0, 0.25,
+       0.375, 0.25));
+    expected : constant accelerator_addressing.Vector := (0.0, 0.29691404641046865, 0.7030859535895313, 0.0, 0.4551059056587813, 0.5448940943412186);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "addressing frame";
+      end if;
+    end loop;
+  end;
 end accelerator_addressing_test;

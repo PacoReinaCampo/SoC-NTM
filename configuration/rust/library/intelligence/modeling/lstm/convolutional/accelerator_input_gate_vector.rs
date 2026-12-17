@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,38 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Convolutional LSTM input gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+pub fn accelerator_input_gate_vector(
+  m: usize,
+  n: usize,
+  weights: &[f64],
+  recurrent: &[f64],
+  bias: &[f64],
+  hidden: &[f64],
+  data: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(m == 0
+      || n == 0
+      || weights.len() != m * n
+      || recurrent.len() != m * m
+      || bias.len() != m
+      || hidden.len() != m
+      || data.len() != n),
+    "Invalid input_gate_vector dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  let mut value: f64;
+  for i in 0..m {
+    value = bias[i];
+    for j in 0..n {
+      value = value + (weights[i * n + j] * data[((i + n) - j) % n]);
+    }
+    for j in 0..m {
+      value = value + (recurrent[i * m + j] * hidden[((i + m) - j) % m]);
+    }
+    result[i] = 0.5 + (0.5 * (value * 0.5).tanh());
+  }
+  result
 }

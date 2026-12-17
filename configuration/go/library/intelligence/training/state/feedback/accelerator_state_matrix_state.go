@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,46 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package feedback
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+func (s Plant) correct(base, z Matrix) Matrix {
+	out := make(Matrix, len(base))
+	for i, row := range base {
+		out[i] = append([]float64(nil), row...)
+		for q := range z {
+			bk := 0.0
+			for j := range s.K {
+				bk += s.B[i][j] * s.K[j][q]
+			}
+			for j := range row {
+				out[i][j] -= bk * z[q][j]
+			}
+		}
+	}
+	return out
+}
+
+func (s Plant) MatrixState() (Matrix, error) {
+	y, err := s.MatrixOutput()
+	if err != nil {
+		return nil, err
+	}
+	return s.correct(s.A, y), nil
+}
+
+// ClosedLoop returns a new plant with the feedback absorbed into A, B, C and D.
+func (s Plant) ClosedLoop() (Plant, error) {
+	c, err := s.MatrixOutput()
+	if err != nil {
+		return Plant{}, err
+	}
+	d, err := s.MatrixFeedforward()
+	if err != nil {
+		return Plant{}, err
+	}
+	gain := make(Matrix, len(s.K))
+	for i := range gain {
+		gain[i] = make([]float64, len(c))
+	}
+	return Plant{gain, s.correct(s.A, c), s.correct(s.B, d), c, d}, nil
 }

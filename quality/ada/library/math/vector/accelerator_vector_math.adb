@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,75 +42,146 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with Ada.Numerics;
-use Ada.Numerics;
-
-with Ada.Numerics.Elementary_Functions;
-use Ada.Numerics.Elementary_Functions;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_vector_math is
-
-  procedure accelerator_vector_logistic_function (
-    data_in : in vector;
-
-    data_out : out vector
-  ) is
-    ONE : constant float := 1.0;
+  function accelerator_vector_logistic_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    decay : Long_Float;
+    answer : Long_Float;
   begin
-    for i in data_out'Range loop
-      data_out(i) := ONE/(ONE + ONE/exp(data_in(i)));
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_logistic_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      decay := exp((-(abs value)));
+      if value < 0.0 then
+        answer := decay / (1.0 + decay);
+      else
+        answer := 1.0 / (1.0 + decay);
+      end if;
+      result(i) := answer;
     end loop;
-
+    return result;
   end accelerator_vector_logistic_function;
 
-  procedure accelerator_vector_oneplus_function (
-    data_in : in vector;
-
-    data_out : out vector
-  ) is
-    ONE : constant float := 1.0;
+  function accelerator_vector_oneplus_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    answer : Long_Float;
   begin
-    for i in data_out'Range loop
-      data_out(i) := ONE/(ONE + ONE/exp(data_in(i)));
-   end loop;
-
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_oneplus_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      answer := 1.0 + log((1.0 + exp((-(abs value)))));
+      if value > 0.0 then
+        answer := answer + value;
+      end if;
+      result(i) := answer;
+    end loop;
+    return result;
   end accelerator_vector_oneplus_function;
 
-  procedure accelerator_vector_mean_function (
-    data_in : in matrix;
-
-    data_out : out vector
-  ) is
+  function accelerator_vector_cosh_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    answer : Long_Float;
   begin
-    for i in data_out'Range loop
-      data_out(i) := 0.0;
-
-      for j in data_in'Range(2) loop
-        data_out(i) := data_out(i) + data_in(i, j) / float(data_in'Length(2));
-      end loop;
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_cosh_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      answer := cosh(value);
+      result(i) := answer;
     end loop;
+    return result;
+  end accelerator_vector_cosh_function;
 
+  function accelerator_vector_sinh_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_sinh_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      answer := sinh(value);
+      result(i) := answer;
+    end loop;
+    return result;
+  end accelerator_vector_sinh_function;
+
+  function accelerator_vector_tanh_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_tanh_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      answer := tanh(value);
+      result(i) := answer;
+    end loop;
+    return result;
+  end accelerator_vector_tanh_function;
+
+  function accelerator_vector_exponentiator_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_exponentiator_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      answer := exp(value);
+      result(i) := answer;
+    end loop;
+    return result;
+  end accelerator_vector_exponentiator_function;
+
+  function accelerator_vector_logarithm_function (n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    value : Long_Float;
+    answer : Long_Float;
+  begin
+    if n = 0 or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid vector_logarithm_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      value := data(i);
+      if not (value > 0.0) then raise Constraint_Error with "vector_logarithm_function"; end if;
+      answer := log(value);
+      result(i) := answer;
+    end loop;
+    return result;
+  end accelerator_vector_logarithm_function;
+
+  function accelerator_vector_mean_function (n: Natural; q: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    total : Long_Float;
+  begin
+    if n = 0 or else q = 0 or else data'First /= 0 or else data'Length /= n * q then raise Constraint_Error with "Invalid vector_mean_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      total := 0.0;
+      for z in 0 .. q - 1 loop
+        total := total + data((i) * q + z);
+      end loop;
+      result(i) := total / Long_Float (q);
+    end loop;
+    return result;
   end accelerator_vector_mean_function;
 
-  procedure accelerator_vector_deviation_function (
-    data_in : in matrix;
-
-    mean_in : in vector;
-
-    data_out : out vector
-  ) is
+  function accelerator_vector_deviation_function (n: Natural; q: Natural; data: Vector; mean: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
+    total : Long_Float;
+    diff : Long_Float;
   begin
-    for i in data_out'Range loop
-      data_out(i) := 0.0;
-
-      for j in data_in'Range(2) loop
-        data_out(i) := data_out(i) + (data_in(i, j) - mean_in(i)) * (data_in(i, j) - mean_in(i)) / float(data_in'Length(2)-1);
+    if n = 0 or else q = 0 or else data'First /= 0 or else data'Length /= n * q or else mean'First /= 0 or else mean'Length /= n then raise Constraint_Error with "Invalid vector_deviation_function dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      total := 0.0;
+      for z in 0 .. q - 1 loop
+        diff := data((i) * q + z) - mean(i);
+        total := total + (diff * diff);
       end loop;
+      result(i) := sqrt((total / Long_Float (q)));
     end loop;
-
+    return result;
   end accelerator_vector_deviation_function;
-
 end accelerator_vector_math;

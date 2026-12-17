@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_arithmetic.h"
+#include <math.h>
 
-double accelerator_matrix_adder(double **data_a_in, double **data_b_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // calculating addition
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_a_in[i][j] + data_b_in[i][j];
+// Element-wise addition.
+// left[m,n], right[m,n] -> result[m,n].
+bool accelerator_matrix_adder(size_t m, size_t n, const double *left, const double *right, double *result) {
+  if (m == 0 || n == 0 || !left || !right || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = left[i * n + j] + right[i * n + j];
     }
   }
-
-  return **data_out;
+  return true;
 }

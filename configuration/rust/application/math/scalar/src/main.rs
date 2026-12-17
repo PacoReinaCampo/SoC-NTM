@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,62 +42,87 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate math;
-
-use math::scalar::accelerator_scalar_logistic_function::*;
-use math::scalar::accelerator_scalar_oneplus_function::*;
-use math::scalar::accelerator_scalar_mean_function::*;
-use math::scalar::accelerator_scalar_deviation_function::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_in_0: f64;
-    let mut data_in_1: f64;
-
-    let mut data_out_0: f64;
-    let mut data_out_1: f64;
-
-    data_in_0 = 0.8909031788043871;
-    data_in_1 = 3.2155195231797550;
-
-    data_out_0 = 0.7090765217957029;
-    data_out_1 = 0.9614141454987156;
-
-    assert_eq!(accelerator_scalar_logistic_function(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_logistic_function(data_in_1), data_out_1);
-
-    data_in_0 = 0.8909031788043871;
-    data_in_1 = 3.2155195231797550;
-
-    data_out_0 = 2.2346950078883427;
-    data_out_1 = 4.2548695333728740;
-
-    assert_eq!(accelerator_scalar_oneplus_function(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_oneplus_function(data_in_1), data_out_1);
-
-    let mut data_in_0: Vec<f64>;
-    let mut data_in_1: Vec<f64>;
-
-    let mut data_out_0: f64;
-    let mut data_out_1: f64;
-
-    data_in_0 = vec![3.0, 1.0, 2.0];
-    data_in_1 = vec![1.0, 2.0, 3.0];
-
-    data_out_0 = 2.0;
-    data_out_1 = 2.0;
-
-    assert_eq!(accelerator_scalar_mean_function(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_mean_function(data_in_1), data_out_1);
-
-    data_in_0 = vec![3.0, 2.0, 2.0];
-    data_in_1 = vec![1.0, 2.0, 1.0];
-
-    let mean_0: f64 = 10.0;
-    let mean_1: f64 = 10.0;
-
-    data_out_0 = 7.681145747868608;
-    data_out_1 = 8.679477710861024;
-
-    assert_eq!(accelerator_scalar_deviation_function(data_in_0, mean_0), data_out_0);
-    assert_eq!(accelerator_scalar_deviation_function(data_in_1, mean_1), data_out_1);
+  {
+    let actual = vec![math::scalar::accelerator_scalar_logistic_function(0.5)];
+    let expected = &[0.6224593312018546];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_logistic_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_oneplus_function(0.5)];
+    let expected = &[1.9740769841801067];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_oneplus_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_cosh_function(0.5)];
+    let expected = &[1.1276259652063807];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_cosh_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_sinh_function(0.5)];
+    let expected = &[0.5210953054937474];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_sinh_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_tanh_function(0.5)];
+    let expected = &[0.46211715726000974];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_tanh_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_exponentiator_function(0.5)];
+    let expected = &[1.6487212707001282];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_exponentiator_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_logarithm_function(0.5)];
+    let expected = &[-0.6931471805599453];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_logarithm_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_mean_function(2, &[0.25, 0.625])];
+    let expected = &[0.4375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_mean_function");
+    }
+  }
+  {
+    let actual = vec![math::scalar::accelerator_scalar_deviation_function(
+      2,
+      &[0.25, 0.625],
+      0.5,
+    )];
+    let expected = &[0.19764235376052372];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_deviation_function");
+    }
+  }
 }

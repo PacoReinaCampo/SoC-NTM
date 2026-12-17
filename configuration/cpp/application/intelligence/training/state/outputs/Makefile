@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,34 +42,24 @@
 ##                                                                               ##
 ###################################################################################
 
-##########################################################################
-# Includes
-##########################################################################
-
-#-include include-arithmetic.txt
-#-include include-math.txt
 -include include-outputs.txt
 
-TARGET=state-outputs
-
-##########################################################################
-# Targets
-##########################################################################
+TARGET=state_outputs
 
 all: x86 riscv or1k
 
 x86:
-	g++ main.cpp ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_OUTPUTS} -o ${TARGET}-x86.run
+	g++ main.cpp ${SOURCES_OUTPUTS} -o ${TARGET}-x86.run
 
 riscv:
 	# Compilation. From State-Outputs source code to ELF
-	riscv64-unknown-elf-g++ -std=c++11 -o ${TARGET}-riscv.elf main.cpp ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_OUTPUTS}
+	riscv64-unknown-elf-g++ -std=c++11 -o ${TARGET}-riscv.elf main.cpp ${SOURCES_OUTPUTS}
 	# Conversion. From ELF to HEX
 	riscv64-unknown-elf-objcopy -O ihex ${TARGET}-riscv.elf ${TARGET}-riscv.hex
 
 or1k:
 	# Compilation. From State-Outputs source code to ELF
-	or1k-elf-g++ -std=c++11 -o ${TARGET}-or1k.elf main.cpp ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_OUTPUTS}
+	or1k-elf-g++ -std=c++11 -o ${TARGET}-or1k.elf main.cpp ${SOURCES_OUTPUTS}
 	# Conversion. From ELF to HEX
 	or1k-elf-objcopy -O ihex ${TARGET}-or1k.elf ${TARGET}-or1k.hex
 

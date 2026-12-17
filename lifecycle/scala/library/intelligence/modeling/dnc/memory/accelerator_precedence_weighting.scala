@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_precedence_weighting {
+  // Update temporal precedence after a write.
+  // weights[m], previous[m] -> result[m].
+  def accelerator_precedence_weighting(m: Int, weights: Array[Double], previous: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || weights.length != m || previous.length != m), "Invalid precedence_weighting dimensions")
+    val result = new Array[Double](m)
+    var total: Double = 0.0
+    total = 0.0
+    for (i <- 0 until m) {
+      total = total + weights(i)
+    }
+    for (i <- 0 until m) {
+      result(i) = weights(i) + ((1.0 - total) * previous(i))
+    }
+    result
   }
 }

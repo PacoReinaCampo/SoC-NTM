@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,29 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Add positional embeddings to tokens.
+// data[m,n], encoding[m,n] -> result[m,n].
+pub fn accelerator_positional_encoding(m: usize, n: usize, data: &[f64], encoding: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n || encoding.len() != m * n),
+    "Invalid positional_encoding dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  for i in 0..m {
+    for j in 0..n {
+      result[i * n + j] = data[i * n + j] + encoding[i * n + j];
+    }
+  }
+  result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], hidden[length] -> result[length].
+pub fn accelerator_positional_encoding_frame(length: usize, bias: &[f64], hidden: &[f64]) -> Vec<f64> {
+  assert!(!(length == 0 || bias.len() != length || hidden.len() != length), "Invalid frame dimensions");
+  let mut result = vec![0.0; length];
+  for j in 0..length {
+    result[j] = hidden[j] + bias[j];
+  }
+  result
 }

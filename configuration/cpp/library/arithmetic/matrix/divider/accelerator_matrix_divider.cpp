@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,24 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../../accelerator_arithmetic.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_divider(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      double temporal = data_a_in[i][j] / data_b_in[i][j];
-
-      vector.push_back(temporal);
+// Element-wise division.
+// left[m,n], right[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_divider(std::size_t m, std::size_t n, const std::vector<double>& left,
+                                               const std::vector<double>& right) {
+  if (m == 0 || n == 0 || left.size() != m * n || right.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_divider dimensions");
+  std::vector<double> result(m * n);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      if (!(right[i * n + j] != 0.0)) throw std::invalid_argument("matrix_divider");
+      result[i * n + j] = left[i * n + j] / right[i * n + j];
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
+  return result;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,71 +42,53 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE 10
-
-#define SIZE_IN 3
-
-double accelerator_matrix_inverse(double **data_in) {
-  double matrix[SIZE][SIZE];
-
-  double **data_out;
-
-  double ratio;
-
-  int i, j, m;
-
-  data_out = (double **)malloc(SIZE_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_IN * sizeof(int));
+// Gauss-Jordan inverse with partial pivoting.
+// data[n,n] -> result[n,n].
+bool accelerator_matrix_inverse(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n * n; ++idx) result[idx] = 0.0;
+  double work[n * n];
+  size_t pivot;
+  double divisor;
+  double swap;
+  double factor;
+  for (size_t i = 0; i < n; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      work[i * n + j] = data[i * n + j];
+    }
+    result[i * n + i] = 1.0;
   }
-
-  // Augmenting Identity Matrix of Order SIZE_IN
-  for (i = 0; i < SIZE_IN; i++) {
-    for (j = 0; j < SIZE_IN; j++) {
-      matrix[i][j] = data_in[i][j];
-
-      if (i == j) {
-        matrix[i][j + SIZE_IN] = 1.0;
-      } else {
-        matrix[i][j + SIZE_IN] = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    pivot = i;
+    for (size_t j = (i + 1); j < n; ++j) {
+      if (fabs(work[j * n + i]) > fabs(work[(pivot)*n + i])) {
+        pivot = j;
       }
     }
-  }
-
-  // Applying Gauss Jordan Elimination
-  for (i = 0; i < SIZE_IN; i++) {
-    if (matrix[i][i] == 0.0) {
-      printf("Mathematical Error!");
+    divisor = work[(pivot)*n + i];
+    if (!(divisor != 0.0)) return false;
+    for (size_t k = 0; k < n; ++k) {
+      swap = work[i * n + k];
+      work[i * n + k] = work[(pivot)*n + k];
+      work[(pivot)*n + k] = swap;
+      swap = result[i * n + k];
+      result[i * n + k] = result[(pivot)*n + k];
+      result[(pivot)*n + k] = swap;
+      work[i * n + k] = work[i * n + k] / divisor;
+      result[i * n + k] = result[i * n + k] / divisor;
     }
-    for (j = 0; j < SIZE_IN; j++) {
-      if (i != j) {
-        ratio = matrix[j][i] / matrix[i][i];
-        for (m = 0; m < 2 * SIZE_IN; m++) {
-          matrix[j][m] = matrix[j][m] - ratio * matrix[i][m];
+    for (size_t j = 0; j < n; ++j) {
+      if (j != i) {
+        factor = work[j * n + i];
+        for (size_t k = 0; k < n; ++k) {
+          work[j * n + k] = work[j * n + k] - (factor * work[i * n + k]);
+          result[j * n + k] = result[j * n + k] - (factor * result[i * n + k]);
         }
       }
     }
   }
-
-  // Row Operation to Make Principal Diagonal to 1
-  for (i = 0; i < SIZE_IN; i++) {
-    for (j = SIZE_IN; j < 2 * SIZE_IN; j++) {
-      matrix[i][j] = matrix[i][j] / matrix[i][i];
-    }
-  }
-
-  // Output
-  for (i = 0; i < SIZE_IN; i++) {
-    for (j = 0; j < SIZE_IN; j++) {
-      data_out[i][j] = matrix[i][j + SIZE_IN];
-    }
-  }
-
-  return **data_out;
+  return true;
 }

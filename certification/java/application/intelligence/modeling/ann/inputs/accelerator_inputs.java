@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,91 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.ann.inputs;
+
+public final class accelerator_inputs {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.ann.inputs.accelerator_keys_vector.accelerator_keys_vector(
+              2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.359375, 0.640625, 0.578125, 1.09375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("keys_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.ann.inputs.accelerator_queries_vector.accelerator_queries_vector(
+              2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.359375, 0.640625, 0.578125, 1.09375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("queries_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.ann.inputs.accelerator_values_vector.accelerator_values_vector(
+              2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.359375, 0.640625, 0.578125, 1.09375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("values_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.ann.inputs.accelerator_inputs_vector.accelerator_inputs_vector(2,
+              2, 2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875},
+              new double[] {0.75, 0.25});
+      double[] expected = new double[] {1.109375, 0.890625, 1.328125, 1.34375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("inputs_vector");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.inputs.accelerator_values_vector.evaluateFrame(
+          2, 2, new double[]{0.5, 0.0, 0.0, 0.25}, new double[]{1.0, -1.0});
+      double[] expected = new double[]{0.5, -0.25};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("values_vector frame");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.inputs.accelerator_queries_vector.evaluateFrame(
+          2, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.25, -0.5});
+      double[] expected = new double[]{-0.5, 0.25};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("queries_vector frame");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.inputs.accelerator_inputs_vector.evaluateFrame(
+          2, 2, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, 1.0}, new double[]{0.5,
+          -0.25});
+      double[] expected = new double[]{1.375, 0.5};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("inputs_vector frame");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.inputs.accelerator_keys_vector.evaluateFrame(
+          2, 2, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{0.5, -0.25});
+      double[] expected = new double[]{0.375, -0.5};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("keys_vector frame");
+    }
   }
 }

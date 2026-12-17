@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,39 +42,49 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/modeling/ann/functions/accelerator_layer_norm.h"
+#include "../../../../../library/intelligence/modeling/ann/functions/accelerator_positional_encoding.h"
+#include <math.h>
 
-#include "../../../../library/nn/ann/functions/accelerator_layer_norm.h"
-#include "../../../../library/nn/ann/functions/accelerator_positional_encoding.h"
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.12507109594433585, 0.9998755820974122, 0.12507109594433585,
+                               0.9998755820974122};
+    if (!ntm_modeling_ann_functions_layer_norm(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                              (double[]){0.5, 0.875}, (double[]){0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.875, 1.625, 0.625, 1.375};
+    if (!ntm_modeling_ann_functions_positional_encoding(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                                       (double[]){0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-int main() {
-  srand(time(NULL));
+  // Two-position PU-NTM frame.
+  {
+    double actual[2];
+    if (!accelerator_positional_encoding_frame(
+            2, (double[]){1.0, 1.0}, (double[]){0.25, -0.5}, actual)) return 1;
+    const double expected[] = {1.25, 0.5};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_layer_norm_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_layer_norm_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_layer_norm_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_layer_norm_divider(data_a_in, data_b_in) == data_out);
-
+  // Two-position PU-NTM frame.
+  {
+    double actual[2];
+    if (!accelerator_layer_norm_frame(
+            2, (double[]){1.0, 1.0}, (double[]){1.0, -1.0}, (double[]){0.25, -0.5}, actual)) return 1;
+    const double expected[] = {1.9999644463406283, 1.9999644463406283};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

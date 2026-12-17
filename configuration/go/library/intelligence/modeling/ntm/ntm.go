@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+// Package ntm combines the memory read and write operations.
+package ntm
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	"go/library/intelligence/modeling/ntm/read_heads"
+	"go/library/intelligence/modeling/ntm/write_heads"
+)
+
+// Step reads the updated memory after erase and add.
+func Step(m, n, h int, memory, weights, erase, values []float64) ([]float64, []float64) {
+	cleared := write_heads.AcceleratorErasing(m, n, h, memory, weights, erase)
+	next := write_heads.AcceleratorWriting(m, n, h, cleared, weights, values)
+	return next, read_heads.AcceleratorReading(h, m, n, weights, next)
 }

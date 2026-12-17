@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_tensor_transpose(data_in: Vec<Vec<Vec<f64>>>) -> Vec<Vec<Vec<f64>>> {
-    // Transpose a data_in of any size
-    let mut data_out: Vec<Vec<Vec<f64>>> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut matrix: Vec<Vec<f64>> = vec![];
-
-        for j in 0..data_in[0].len() {
-            let mut vector: Vec<f64> = vec![];
-
-            for k in 0..data_in[0][0].len() {
-                vector.push(data_in[i][k][j]);
-            }
-            matrix.push(vector);
-        }
-        data_out.push(matrix);
+// Swap the final two axes.
+// data[b,m,n] -> result[b,n,m].
+pub fn accelerator_tensor_transpose(b: usize, m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(b == 0 || m == 0 || n == 0 || data.len() != b * m * n),
+    "Invalid tensor_transpose dimensions"
+  );
+  let mut result = vec![0.0_f64; b * n * m];
+  for z in 0..b {
+    for i in 0..m {
+      for j in 0..n {
+        result[(z * n + j) * m + i] = data[(z * m + i) * n + j];
+      }
     }
-    data_out
+  }
+  result
 }

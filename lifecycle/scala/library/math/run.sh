@@ -42,6 +42,12 @@
 ##                                                                               ##
 ###################################################################################
 
-scalac scalar/accelerator_scalar_math.scala; scalac test_scalar_math.scala; scala test_scalar_math
-scalac vector/accelerator_vector_math.scala; scalac test_vector_math.scala; scala test_vector_math
-scalac matrix/accelerator_matrix_math.scala; scalac test_matrix_math.scala; scala test_matrix_math
+set -eu
+cd "$(dirname "$0")"
+
+classes=$(mktemp -d)
+trap 'rm -rf "$classes"' EXIT
+scalac -d "$classes" */*.scala test_*.scala
+for test in test_*.scala; do
+  scala -cp "$classes" ntm.math.${test%.scala}
+done

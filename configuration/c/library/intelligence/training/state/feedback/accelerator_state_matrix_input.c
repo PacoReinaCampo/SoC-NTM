@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,50 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_state.h"
+#include <math.h>
+#include <stdlib.h>
+#include <stdint.h>
 
-// Package
-
-double **accelerator_state_matrix_input(double **data_k_in, double **data_b_in, double **data_d_in) {
-  // Constants
-  // SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  // SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
-
-  int SIZE_D_I_IN;  // size(data_d_in);
-  int SIZE_D_J_IN;  // size(data_d_in);
-
-  // Variables
-  double **matrix_operation_int;
-
-  double **data_b_out;
-
-  int i;
-
-  matrix_operation_int = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  data_b_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    matrix_operation_int[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-
-    data_b_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // Body
-  // b = B·(I-K·inv(I + D·K)·D)
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in);
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye(SIZE_D_I_IN, SIZE_D_J_IN), matrix_operation_int);
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int);
-
-  matrix_operation_int = accelerator_matrix_product(matrix_operation_int, data_d_in);
-
-  matrix_operation_int = accelerator_matrix_product(data_k_in, matrix_operation_int);
-
-  matrix_operation_int = accelerator_matrix_substrator(accelerator_matrix_eye(SIZE_D_I_IN, SIZE_D_J_IN), matrix_operation_int);
-
-  data_b_out = accelerator_matrix_product(data_b_in, matrix_operation_int);
-
-  return data_b_out;
+ntm_status accelerator_state_matrix_input(const ntm_plant *s, double *out) {
+  ntm_status rc = ntm_check(s);
+  if (rc != ANN_OK) return rc;
+  if (!out) return ANN_DIMENSION;
+  double *z = malloc(s->p * s->m * sizeof(double));
+  if (!z) return ANN_MEMORY;
+  rc = accelerator_state_matrix_feedforward(s, z);
+  if (rc == ANN_OK) ntm_correct(s, s->B, z, s->m, out);
+  free(z);
+  return rc;
 }

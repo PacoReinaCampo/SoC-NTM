@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,25 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_output_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_output_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_output_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_output_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_output_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Combine read vectors and direct controller output.
+// projection[p,h,n], reads[h,n], direct[p,d], hidden[d] -> result[p].
+bool ntm_modeling_ntm_top_output_vector(size_t p, size_t h, size_t n, size_t d, const double *projection,
+                                       const double *reads, const double *direct, const double *hidden,
+                                       double *result) {
+  if (p == 0 || h == 0 || n == 0 || d == 0 || !projection || !reads || !direct || !hidden || !result)
+    return false;
+  for (size_t idx = 0; idx < p; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < p; ++i) {
+    for (size_t j = 0; j < h; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[i] = result[i] + (projection[(i * h + j) * n + k] * reads[j * n + k]);
+      }
+    }
+    for (size_t j = 0; j < d; ++j) {
+      result[i] = result[i] + (direct[i * d + j] * hidden[j]);
+    }
+  }
+  return true;
 }

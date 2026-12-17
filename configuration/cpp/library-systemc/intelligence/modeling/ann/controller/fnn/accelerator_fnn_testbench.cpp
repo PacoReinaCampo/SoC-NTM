@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,35 +43,109 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_fnn_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  adder adder("ADDER");
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  ntm_modeling_ann_controller_fnn_fnn_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.n = 3;
+  dut.p = 3;
+  dut.d = 2;
+  dut.m = 2;
+  dut.first = std::vector<double>{0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375};
+  dut.bias1 = std::vector<double>{0.125, 0.5, 0.875};
+  dut.second = std::vector<double>{0.25, 0.625, 0.125, 0.5, 0.875, 0.375};
+  dut.bias2 = std::vector<double>{0.375, 0.75};
+  dut.data = std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{2.125, 2.69921875, 2.33984375, 2.853515625};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  // An invalid dimension must complete with an error and clear the previous result.
+  dut.n = 0;
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || !error.read() || !dut.result.empty()) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.use_frame = true;
 
-  sc_signal<int> Ain;
-  sc_signal<int> Bin;
-  sc_signal<bool> clock;
-  sc_signal<int> out;
+  dut.frame.length = 2;
+  dut.frame.inputs = 2;
+  dut.frame.heads = 1;
+  dut.frame.width = 1;
+  dut.frame.depth = 2;
+  dut.frame.channels = 2;
+  dut.frame.mode = 0;
+  dut.frame.weights = {1.0, 0.5, -0.5, 1.0};
+  dut.frame.keys = {1.0, -1.0};
+  dut.frame.values = {1.0, 0.0, 0.0, 1.0};
+  dut.frame.recurrent = {0.0, 1.0, 1.0, 0.0};
+  dut.frame.projection = {0.5, 0.0, 0.0, 0.25};
+  dut.frame.bias = {1.0, 1.0};
+  dut.frame.data = {0.5, -0.25};
+  dut.frame.queries = {0.5};
+  dut.frame.rho = {1.0, -1.0};
+  dut.frame.xi = {1.0, -1.0};
+  dut.frame.hidden = {0.25, -0.5};
+  {
+    start.write(true);
+    sc_start(10, SC_NS);
+    const std::vector<double> expected = {0.9465966702001758, 0.2689414213699951};
+    if (!ready.read() || error.read() || dut.result.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(dut.result[i] - expected[i]) < 1e-10)) return 1;
+    start.write(false);
+    sc_start(10, SC_NS);
+    if (ready.read() || error.read()) return 1;
+  }
 
-  adder(clock, Ain, Bin, out);
-
-  Ain = 1;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
-  Ain = 2;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
+  dut.frame.length = 2;
+  dut.frame.inputs = 2;
+  dut.frame.heads = 1;
+  dut.frame.width = 1;
+  dut.frame.depth = 2;
+  dut.frame.channels = 2;
+  dut.frame.mode = 1;
+  dut.frame.weights = {1.0, 0.5, -0.5, 1.0};
+  dut.frame.keys = {1.0, -1.0};
+  dut.frame.values = {1.0, 0.0, 0.0, 1.0};
+  dut.frame.recurrent = {0.0, 1.0, 1.0, 0.0};
+  dut.frame.projection = {0.5, 0.0, 0.0, 0.25};
+  dut.frame.bias = {1.0, 1.0};
+  dut.frame.data = {0.5, -0.25};
+  dut.frame.queries = {0.5};
+  dut.frame.rho = {1.0, -1.0};
+  dut.frame.xi = {1.0, -1.0};
+  dut.frame.hidden = {0.25, -0.5};
+  {
+    start.write(true);
+    sc_start(10, SC_NS);
+    const std::vector<double> expected = {0.9820137900379085, 0.46879062662624377};
+    if (!ready.read() || error.read() || dut.result.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(dut.result[i] - expected[i]) < 1e-10)) return 1;
+    start.write(false);
+    sc_start(10, SC_NS);
+    if (ready.read() || error.read()) return 1;
+  }
   return 0;
 }

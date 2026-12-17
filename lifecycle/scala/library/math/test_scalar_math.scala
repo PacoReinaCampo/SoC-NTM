@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,63 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import scala.util.Random
-
-import scalar.accelerator_scalar_math
+package ntm.math
 
 object test_scalar_math {
   def main(args: Array[String]): Unit = {
-    val data_a_in: Double = Random.nextDouble()
-    val data_b_in: Double = Random.nextDouble()
-
-    assert(accelerator_scalar_math.accelerator_scalar_adder(data_a_in, data_b_in) == data_a_in + data_b_in)
-
-    assert(accelerator_scalar_math.accelerator_scalar_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in)
-
-    assert(accelerator_scalar_math.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in)
-
-    assert(accelerator_scalar_math.accelerator_scalar_divider(data_a_in, data_b_in) == data_a_in / data_b_in)
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_logistic_function(0.5))
+      val expected = Array(0.6224593312018546)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_logistic_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_oneplus_function(0.5))
+      val expected = Array(1.9740769841801067)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_oneplus_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_cosh_function(0.5))
+      val expected = Array(1.1276259652063807)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_cosh_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_sinh_function(0.5))
+      val expected = Array(0.5210953054937474)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_sinh_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_tanh_function(0.5))
+      val expected = Array(0.46211715726000974)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_tanh_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_exponentiator_function(0.5))
+      val expected = Array(1.6487212707001282)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_exponentiator_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_logarithm_function(0.5))
+      val expected = Array(-0.6931471805599453)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_logarithm_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_mean_function(2, Array(0.75, 0.25)))
+      val expected = Array(0.5)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_mean_function")
+    }
+    locally {
+      val actual = Array(ntm.math.scalar.accelerator_scalar_math.accelerator_scalar_deviation_function(2, Array(0.75, 0.25), 0.5))
+      val expected = Array(0.25)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_deviation_function")
+    }
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,17 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-double accelerator_scalar_multiplication(vector<double> data_in) {
-  double data_out = 1.0;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    data_out *= data_in[i];
+// Reduce the last axis by product.
+// data[q] -> scalar.
+double accelerator_scalar_multiplication(std::size_t q, const std::vector<double>& data) {
+  if (q == 0 || data.size() != q) throw std::invalid_argument("Invalid scalar_multiplication dimensions");
+  double result;
+  double total;
+  total = 1.0;
+  for (size_t z = 0; z < q; ++z) {
+    total = total * data[z];
   }
-
-  return data_out;
+  result = total;
+  return result;
 }

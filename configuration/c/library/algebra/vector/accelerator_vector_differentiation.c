@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Backward difference with zero initial sample.
+// data[n], step0 -> result[n].
+bool accelerator_vector_differentiation(size_t n, const double *data, double step0, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    if (!(step0 != 0.0)) return false;
+    if (i > 0) {
+      result[i] = (data[i] - data[(i - 1)]) / step0;
+    }
+  }
+  return true;
 }

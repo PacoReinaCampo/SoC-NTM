@@ -1,22 +1,14 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph tensor_product_timing {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=TB, label="PU-NTM /  algebra/tensor  /  tensor_product  /  Timing"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  setup [label="Before launch   |   left[b,m,n]\nright[b,n,p]", shape=box, fillcolor="#e7f2fe"];
+  accept [label="Launch   |   start = 1", shape=box, fillcolor="#fff0d5"];
+  evalstep [label="Evaluation   |   Contract the inner matrix dimensions", shape=box, fillcolor="#e0f6ed"];
+  response [label="Completion   |   ready = 1\nresult[b,m,p]", shape=box, fillcolor="#efe8fc"];
+  release [label="Release   |   ready = 0", shape=box, fillcolor="#e7f2fe"];
+  setup -> accept [label="", style=solid];
+  accept -> evalstep [label="", style=solid];
+  evalstep -> response [label="", style=solid];
+  response -> release [label="", style=solid];
 }

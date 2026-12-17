@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,118 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../../../library/algebra/accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
+int main(void) {
+  {
+    double actual[8];
+    const double expected[] = {0.078125, 0.4375, 0.28125, 0.15625, 0.0625, 0.328125, 0.1875, 0.078125};
+    if (!accelerator_tensor_multiplication(2, 2, 2, 2,
+                                           (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625,
+                                                      0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125},
+                                           actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.75, 1.375, 1.125, 0.875, 0.625, 1.25, 1.0, 0.75};
+    if (!accelerator_tensor_summation(2, 2, 2, 2,
+                                      (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125,
+                                                 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125},
+                                      actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.3125, 0.609375, 0.484375, 1.390625, 0.34375, 1.125, 0.46875, 1.953125};
+    if (!accelerator_tensor_convolution(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                        (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+                                        actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.25, 0.6875, 0.875, 1.25, 1.375, 1.6875, 1.75, 2.0};
+    if (!accelerator_tensor_integration(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                        0.5, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.0, 0.0, 0.0, 0.0, -0.5, -0.5, -0.5, -0.5};
+    if (!accelerator_tensor_differentiation(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, 0.5, 0.5, 0.5, 0, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {1.0, 0.5926665999540698, 0.26441947318162606,
+                               0.2778365467729137, 0.1442139676541534, 0.17343764834437203,
+                               0.09518250385938834, 0.12164336908992367};
+    if (!accelerator_tensor_softmax(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                    actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.5, 0.375, 0.875, 0.75, 0.25, 0.125, 0.625, 0.5};
+    if (!accelerator_tensor_transpose(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                      actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.546875, 0.171875, 0.921875, 0.234375, 0.46875, 0.890625, 0.359375, 0.6875};
+    if (!accelerator_tensor_product(2, 2, 2, 2,
+                                    (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+                                    (double[]){0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {
+        -8.666666666666666, 4.0, 1.3333333333333333, 0.0, -3.142857142857143, 1.1428571428571428, 2.0, 0.0};
+    if (!accelerator_tensor_inverse(2, 2, (double[]){0.0, 0.75, 0.25, 1.625, 0.0, 0.5, 0.875, 1.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.421875, 0.328125, 0.671875, 0.5};
+    if (!accelerator_tensor_matrix_product(2, 2, 2,
+                                           (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                           (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {1.171875, 1.171875, 1.640625, 3.0};
+    if (!accelerator_tensor_matrix_convolution(2, 2, 2,
+                                               (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                                               (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

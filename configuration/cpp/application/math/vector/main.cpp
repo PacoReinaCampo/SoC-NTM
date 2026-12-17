@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,41 +42,73 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
 #include "../../../library/math/accelerator_math.hpp"
+#include <cmath>
 
-int main() {
-  vector<double> data_in{6.3226113886226751, 3.1313826152262876, 8.3512687816132226};
-
-  vector<double> data_out;
-
-  data_out = {0.9982079678583020, 0.9581688450893644, 0.9997639589554603};
-
-  assert(accelerator_vector_logistic_function(data_in) == data_out);
-
-  data_out = {7.324405028374851, 4.174113884283648, 9.351504850519834};
-
-  assert(accelerator_vector_oneplus_function(data_in) == data_out);
-
-  vector<vector<double>> data_in{
-      {3.0, 1.0, 2.0},
-      {1.0, 2.0, 0.0},
-      {5.0, 3.0, 4.0}};
-
-  vector<double> mean{11.0, 12.0, 10.0};
-
-  vector<double> data_out;
-
-  data_out = {2.0, 1.0, 4.0};
-
-  assert(accelerator_vector_mean_function(data_in) == data_out);
-
-  data_out = {8.679477710861024, 11.372481406154654, 6.879922480183431};
-
-  assert(accelerator_vector_deviation_function(data_in, mean) == data_out);
-
+int main(void) {
+  {
+    const auto actual = accelerator_vector_logistic_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{0.5621765008857981, 0.6513548646660542};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_oneplus_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{1.8259394198788437, 2.0537006782765186};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_cosh_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{1.0314130998795732, 1.2017536929756063};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_sinh_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{0.2526123168081683, 0.666492264456616};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_tanh_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{0.24491866240370913, 0.5545997223493823};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_exponentiator_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{1.2840254166877414, 1.8682459574322223};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_logarithm_function(2, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{-1.3862943611198906, -0.4700036292457356};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_mean_function(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625});
+    const auto expected = std::vector<double>{0.5625, 0.4375};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_vector_deviation_function(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875});
+    const auto expected = std::vector<double>{0.19764235376052372, 0.4759858191164943};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

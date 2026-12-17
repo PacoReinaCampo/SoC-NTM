@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,77 +42,43 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
-
 #include "accelerator_arithmetic.hpp"
+#include <cmath>
 
-using namespace std;
-
-vector<vector<double>> MatrixArithmetic::accelerator_matrix_adder(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      double temporal = data_a_in[i][j] + data_b_in[i][j];
-
-      vector.push_back(temporal);
-    }
-    data_out.push_back(vector);
+// Verify the group with a deterministic numerical example per operation.
+bool check_arithmetic_matrix() {
+  {
+    const auto actual = accelerator_matrix_adder(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                 std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{0.875, 1.625, 0.625, 1.375};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<double>> MatrixArithmetic::accelerator_matrix_subtract(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      double temporal = data_a_in[i][j] - data_b_in[i][j];
-
-      vector.push_back(temporal);
-    }
-    data_out.push_back(vector);
+  {
+    const auto actual = accelerator_matrix_subtractor(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                      std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{-0.125, -0.125, -0.125, -0.125};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<double>> MatrixArithmetic::accelerator_matrix_multiplier(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      double temporal = data_a_in[i][j] * data_b_in[i][j];
-
-      vector.push_back(temporal);
-    }
-    data_out.push_back(vector);
+  {
+    const auto actual = accelerator_matrix_multiplier(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                      std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{0.1875, 0.65625, 0.09375, 0.46875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<double>> MatrixArithmetic::accelerator_matrix_divider(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      double temporal = data_a_in[i][j] / data_b_in[i][j];
-
-      vector.push_back(temporal);
-    }
-    data_out.push_back(vector);
+  {
+    const auto actual = accelerator_matrix_divider(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                   std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected =
+        std::vector<double>{0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
+  return true;
 }

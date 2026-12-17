@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,12 +42,13 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_arithmetic.h"
+#include <math.h>
 
-double accelerator_scalar_subtractor(double data_a_in, double data_b_in) {
-  // calculating subtraction
-  return data_a_in - data_b_in;
+// Element-wise subtraction.
+// left, right -> scalar.
+bool accelerator_scalar_subtractor(double left, double right, double *result) {
+  if (!result) return false;
+  (*result) = left - right;
+  return true;
 }

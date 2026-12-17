@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.read_heads;
+
+public final class accelerator_read_weighting {
+  // Mix backward, content and forward read modes.
+  // modes[h,3], backward[h,m], content[h,m], forward[h,m] -> result[h,m].
+  public static double[] accelerator_read_weighting(
+      int h, int m, double[] modes, double[] backward, double[] content, double[] forward) {
+    if (h <= 0 || m <= 0 || modes == null || modes.length != h * 3 || backward == null
+        || backward.length != h * m || content == null || content.length != h * m || forward == null
+        || forward.length != h * m)
+      throw new IllegalArgumentException("Invalid read_weighting dimensions");
+    double[] result = new double[h * m];
+    for (int i = 0; i < h; ++i) {
+      for (int j = 0; j < m; ++j) {
+        result[i * m + j] =
+            (((modes[i * 3 + 0] * backward[i * m + j]) + (modes[i * 3 + 1] * content[i * m + j]))
+                + (modes[i * 3 + 2] * forward[i * m + j]));
+      }
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Normalized inner product with zero for a zero norm.
+// left[n], right[n] -> scalar.
+bool accelerator_vector_cosine_similarity(size_t n, const double *left, const double *right, double *result) {
+  if (n == 0 || !left || !right || !result) return false;
+  double dot;
+  double aa;
+  double bb;
+  dot = 0.0;
+  aa = 0.0;
+  bb = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    dot = dot + (left[i] * right[i]);
+    aa = aa + (left[i] * left[i]);
+    bb = bb + (right[i] * right[i]);
+  }
+  (*result) = 0.0;
+  if ((aa > 0.0 && bb > 0.0)) {
+    (*result) = (dot / sqrt(aa)) / sqrt(bb);
+  }
+  return true;
 }

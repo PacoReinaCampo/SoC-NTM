@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,39 +42,30 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_scalar_algebra is
-
-  procedure accelerator_scalar_multiplication (
-    data_in : in vector;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_multiplication (q: Natural; data: Vector) return Long_Float is
+    result : Long_Float;
+    total : Long_Float;
   begin
-
-    data_out := 1.0;
-
-    for i in data_in'Range loop
-      data_out := data_out * data_in(i);
+    if q = 0 or else data'First /= 0 or else data'Length /= q then raise Constraint_Error with "Invalid scalar_multiplication dimensions"; end if;
+    total := 1.0;
+    for z in 0 .. q - 1 loop
+      total := total * data(z);
     end loop;
-
+    result := total;
+    return result;
   end accelerator_scalar_multiplication;
 
-  procedure accelerator_scalar_summation (
-    data_in : in vector;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_summation (q: Natural; data: Vector) return Long_Float is
+    result : Long_Float;
+    total : Long_Float;
   begin
-
-    data_out := 0.0;
-
-    for i in data_in'Range loop
-      data_out := data_out + data_in(i);
+    if q = 0 or else data'First /= 0 or else data'Length /= q then raise Constraint_Error with "Invalid scalar_summation dimensions"; end if;
+    total := 0.0;
+    for z in 0 .. q - 1 loop
+      total := total + data(z);
     end loop;
-
+    result := total;
+    return result;
   end accelerator_scalar_summation;
-
 end accelerator_scalar_algebra;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,83 +42,43 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate arithmetic;
-
-use arithmetic::scalar::accelerator_scalar_adder::*;
-use arithmetic::scalar::accelerator_scalar_subtractor::*;
-use arithmetic::scalar::accelerator_scalar_multiplier::*;
-use arithmetic::scalar::accelerator_scalar_divider::*;
-
-use arithmetic::scalar::accelerator_scalar_arithmetic::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_a_in: f64;
-    let mut data_b_in: f64;
-
-    let mut data_out: f64;
-
-    data_a_in = 48.0;
-    data_b_in = 16.0;
-
-    data_out = 64.0;
-
-    assert_eq!(accelerator_scalar_adder(data_a_in, data_b_in), data_out);
-
-    data_a_in = 48.0;
-    data_b_in = 16.0;
-
-    data_out = 32.0;
-
-    assert_eq!(accelerator_scalar_subtractor(data_a_in, data_b_in), data_out);
-
-    data_a_in = 48.0;
-    data_b_in = 16.0;
-
-    data_out = 768.0;
-
-    assert_eq!(accelerator_scalar_multiplier(data_a_in, data_b_in), data_out);
-
-    data_a_in = 48.0;
-    data_b_in = 16.0;
-
-    data_out = 3.0;
-
-    assert_eq!(accelerator_scalar_divider(data_a_in, data_b_in), data_out);
-
-
-    let addition = ScalarArithmetic {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 64.0
-    };
-
-    assert_eq!(addition.accelerator_scalar_adder(), addition.data_out);
-
-    let subtraction = ScalarArithmetic {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 32.0
-    };
-
-    assert_eq!(subtraction.accelerator_scalar_subtractor(), subtraction.data_out);
-
-    let multiplication = ScalarArithmetic {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 768.0
-    };
-
-    assert_eq!(multiplication.accelerator_scalar_multiplier(), multiplication.data_out);
-
-    let division = ScalarArithmetic {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 3.0
-    };
-
-    assert_eq!(division.accelerator_scalar_divider(), division.data_out);
+  {
+    let actual = vec![arithmetic::scalar::accelerator_scalar_adder(0.5, 0.5)];
+    let expected = &[1.0];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_adder");
+    }
+  }
+  {
+    let actual = vec![arithmetic::scalar::accelerator_scalar_subtractor(0.5, 0.5)];
+    let expected = &[0.0];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_subtractor");
+    }
+  }
+  {
+    let actual = vec![arithmetic::scalar::accelerator_scalar_multiplier(0.5, 0.5)];
+    let expected = &[0.25];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_multiplier");
+    }
+  }
+  {
+    let actual = vec![arithmetic::scalar::accelerator_scalar_divider(0.5, 0.5)];
+    let expected = &[1.0];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_divider");
+    }
+  }
 }

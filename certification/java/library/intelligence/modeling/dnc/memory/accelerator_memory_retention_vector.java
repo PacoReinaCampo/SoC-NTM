@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_memory_retention_vector {
+  // Combine all read-head free gates.
+  // weights[h,m], free[h] -> result[m].
+  public static double[] accelerator_memory_retention_vector(int h, int m, double[] weights, double[] free) {
+    if (h <= 0 || m <= 0 || weights == null || weights.length != h * m || free == null || free.length != h)
+      throw new IllegalArgumentException("Invalid memory_retention_vector dimensions");
+    double[] result = new double[m];
+    for (int i = 0; i < m; ++i) {
+      result[i] = 1.0;
+      for (int j = 0; j < h; ++j) {
+        result[i] = result[i] * (1.0 - (weights[j * m + i] * free[j]));
+      }
+    }
+    return result;
   }
 }

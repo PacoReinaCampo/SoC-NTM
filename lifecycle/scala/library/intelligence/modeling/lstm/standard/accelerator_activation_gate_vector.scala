@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.lstm.standard
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_activation_gate_vector {
+  // Standard LSTM activation gate.
+  // weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+  def accelerator_activation_gate_vector(m: Int, n: Int, weights: Array[Double], recurrent: Array[Double], bias: Array[Double], hidden: Array[Double], data: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || weights.length != m * n || recurrent.length != m * m || bias.length != m || hidden.length != m || data.length != n), "Invalid activation_gate_vector dimensions")
+    val result = new Array[Double](m)
+    var value: Double = 0.0
+    for (i <- 0 until m) {
+      value = bias(i)
+      for (j <- 0 until n) {
+        value = value + (weights((i) * n + j) * data(j))
+      }
+      for (j <- 0 until m) {
+        value = value + (recurrent((i) * m + j) * hidden(j))
+      }
+      result(i) = scala.math.tanh(value)
+    }
+    result
   }
 }

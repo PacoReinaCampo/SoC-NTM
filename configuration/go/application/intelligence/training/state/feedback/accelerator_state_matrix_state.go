@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,14 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	"go/library/intelligence/training/state/feedback"
+	"reflect"
+)
+
+func checkMatrixState(s feedback.Plant) {
+	actual, err := s.MatrixState()
+	if err != nil || !reflect.DeepEqual(actual, M{{2, 1.5}, {-2, 2}}) {
+		panic("MatrixState mismatch")
+	}
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,16 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_hidden_gate_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_hidden_gate_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_hidden_gate_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_hidden_gate_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_hidden_gate_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Expose gated cell state.
+// cell[m], outputs[m] -> result[m].
+bool ntm_modeling_lstm_convolutional_hidden_gate_vector(size_t m, const double *cell, const double *outputs,
+                                                       double *result) {
+  if (m == 0 || !cell || !outputs || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = tanh(cell[i]) * outputs[i];
+  }
+  return true;
 }

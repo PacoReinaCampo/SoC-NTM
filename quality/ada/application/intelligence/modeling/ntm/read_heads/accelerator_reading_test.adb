@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,69 +42,19 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
 with accelerator_reading;
-use accelerator_reading;
 
 procedure accelerator_reading_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_reading.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_reading.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_reading.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_reading.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_reading.Vector := accelerator_reading.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_reading.Vector (0 .. 3) := (0.75, 0.828125, 0.609375, 0.703125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "reading";
+      end if;
+    end loop;
+  end;
 end accelerator_reading_test;

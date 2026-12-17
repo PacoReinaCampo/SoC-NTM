@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,75 +42,7 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub struct VectorArithmetic {
-    pub data_a_in: Vec<f64>,
-    pub data_b_in: Vec<f64>,
-
-    pub data_out: Vec<f64>
-}
-
-impl VectorArithmetic {
-    pub fn accelerator_vector_adder(&self) -> Vec<f64> {
-        // Add two vectors of identical dimensions
-        let mut data_out: Vec<f64> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Vector dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let temporal = self.data_a_in[i] + self.data_b_in[i];
-
-            data_out.push(temporal);
-        }
-        data_out
-    }
-
-    pub fn accelerator_vector_subtractor(&self) -> Vec<f64> {
-        // Add two vectors of identical dimensions
-        let mut data_out: Vec<f64> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Vector dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let temporal = self.data_a_in[i] - self.data_b_in[i];
-
-            data_out.push(temporal);
-        }
-        data_out
-    }
-
-    pub fn accelerator_vector_multiplier(&self) -> Vec<f64> {
-        // Multiply two vectors of identical dimensions
-        let mut data_out: Vec<f64> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Vector dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let temporal = self.data_a_in[i] * self.data_b_in[i];
-
-            data_out.push(temporal);
-        }
-        data_out
-    }
-
-    pub fn accelerator_vector_divider(&self) -> Vec<f64> {
-        // Divide two vectors of identical dimensions
-        let mut data_out: Vec<f64> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Vector dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let temporal = self.data_a_in[i] / self.data_b_in[i];
-
-            data_out.push(temporal);
-        }
-        data_out
-    }
-}
+pub use super::accelerator_vector_adder::*;
+pub use super::accelerator_vector_divider::*;
+pub use super::accelerator_vector_multiplier::*;
+pub use super::accelerator_vector_subtractor::*;

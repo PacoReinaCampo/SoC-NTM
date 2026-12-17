@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,6 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# DNC-Read-Heads Sources
-#####################################################################
-
-SOURCES_READ_HEADS =	../../../../library/nn/dnc/read_heads/accelerator_read_content_weighting.h \
-			../../../../library/nn/dnc/read_heads/accelerator_read_content_weighting.c \
-			../../../../library/nn/dnc/read_heads/accelerator_read_vectors.h \
-			../../../../library/nn/dnc/read_heads/accelerator_read_vectors.c \
-			../../../../library/nn/dnc/read_heads/accelerator_read_weighting.h \
-			../../../../library/nn/dnc/read_heads/accelerator_read_weighting.c
+SOURCES = ../../../../../library/intelligence/modeling/dnc/read_heads/accelerator_read_content_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/read_heads/accelerator_read_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/read_heads/accelerator_read_vectors.c

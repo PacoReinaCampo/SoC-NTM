@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,21 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_read_weighting.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_read_weighting_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_read_weighting_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_read_weighting_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_read_weighting_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Mix backward, content and forward read modes.
+// modes[h,3], backward[h,m], content[h,m], forward[h,m] -> result[h,m].
+bool ntm_modeling_dnc_read_heads_read_weighting(size_t h, size_t m, const double *modes,
+                                               const double *backward, const double *content,
+                                               const double *forward, double *result) {
+  if (h == 0 || m == 0 || !modes || !backward || !content || !forward || !result) return false;
+  for (size_t idx = 0; idx < h * m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      result[i * m + j] =
+          ((modes[i * 3 + 0] * backward[i * m + j]) + (modes[i * 3 + 1] * content[i * m + j])) +
+          (modes[i * 3 + 2] * forward[i * m + j]);
+    }
+  }
+  return true;
 }

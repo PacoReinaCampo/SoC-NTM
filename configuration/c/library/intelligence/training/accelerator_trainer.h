@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,42 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
-
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
-
-double accelerator_vector_controller_differentiation_adder(double, double);
-double accelerator_vector_controller_differentiation_subtractor(double, double);
-double accelerator_vector_controller_differentiation_multiplier(double, double);
-double accelerator_vector_controller_differentiation_divider(double, double);
-
-double accelerator_matrix_controller_differentiation_adder(double, double);
-double accelerator_matrix_controller_differentiation_subtractor(double, double);
-double accelerator_matrix_controller_differentiation_multiplier(double, double);
-double accelerator_matrix_controller_differentiation_divider(double, double);
+#include "differentiation/accelerator_matrix_controller_differentiation.h"
+#include "differentiation/accelerator_vector_controller_differentiation.h"
+#include "fnn/accelerator_fnn_b_trainer.h"
+#include "fnn/accelerator_fnn_d_trainer.h"
+#include "fnn/accelerator_fnn_k_trainer.h"
+#include "fnn/accelerator_fnn_trainer.h"
+#include "fnn/accelerator_fnn_u_trainer.h"
+#include "fnn/accelerator_fnn_v_trainer.h"
+#include "fnn/accelerator_fnn_w_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_b_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_d_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_k_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_u_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_v_trainer.h"
+#include "lstm/activation/accelerator_lstm_activation_w_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_b_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_d_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_k_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_u_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_v_trainer.h"
+#include "lstm/forget/accelerator_lstm_forget_w_trainer.h"
+#include "lstm/input/accelerator_lstm_input_b_trainer.h"
+#include "lstm/input/accelerator_lstm_input_d_trainer.h"
+#include "lstm/input/accelerator_lstm_input_k_trainer.h"
+#include "lstm/input/accelerator_lstm_input_trainer.h"
+#include "lstm/input/accelerator_lstm_input_u_trainer.h"
+#include "lstm/input/accelerator_lstm_input_v_trainer.h"
+#include "lstm/input/accelerator_lstm_input_w_trainer.h"
+#include "lstm/output/accelerator_lstm_output_b_trainer.h"
+#include "lstm/output/accelerator_lstm_output_d_trainer.h"
+#include "lstm/output/accelerator_lstm_output_k_trainer.h"
+#include "lstm/output/accelerator_lstm_output_trainer.h"
+#include "lstm/output/accelerator_lstm_output_u_trainer.h"
+#include "lstm/output/accelerator_lstm_output_v_trainer.h"
+#include "lstm/output/accelerator_lstm_output_w_trainer.h"

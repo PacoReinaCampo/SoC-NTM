@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../library/math/accelerator_math.hpp"
+#include <systemc>
+#include <exception>
 
-SC_MODULE(scalar_logistic_function) {
-  sc_in_clk clock;
-  sc_in<int> data_in;
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_scalar_logistic_function_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  double data{};
+  double result{};
 
-  sc_out<int> data_out;
-
-  SC_CTOR(scalar_logistic_function) {
-    SC_METHOD(logistic_function);
-    sensitive << clock.pos();
-    sensitive << data_in;
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
+    }
+    if (!start.read()) return;
+    try {
+      result = accelerator_scalar_logistic_function(data);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void logistic_function() {
-    data_out.write(data_in.read());
+  SC_CTOR(accelerator_scalar_logistic_function_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

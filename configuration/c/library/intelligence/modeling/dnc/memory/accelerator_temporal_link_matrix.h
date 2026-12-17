@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_temporal_link_matrix_adder(double, double);
-double accelerator_temporal_link_matrix_subtractor(double, double);
-double accelerator_temporal_link_matrix_multiplier(double, double);
-double accelerator_temporal_link_matrix_divider(double, double);
+// Update directed write links and clear self-links.
+// links[m,m], weights[m], previous[m] -> result[m,m].
+bool ntm_modeling_dnc_memory_temporal_link_matrix(size_t m, const double *links, const double *weights,
+                                                 const double *previous, double *result);

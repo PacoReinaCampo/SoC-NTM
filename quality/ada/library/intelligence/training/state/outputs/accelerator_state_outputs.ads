@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,66 +42,20 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Real_Arrays; use Ada.Numerics.Long_Real_Arrays;
 
-with accelerator_size;
-use accelerator_size;
+package Accelerator_State_Outputs is
+   --  U contains a held column or samples 0 through Steps.
+   procedure Evaluate
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural;
+      X, Y : out Real_Vector);
 
-with accelerator_matrix_arithmetic;
-use accelerator_matrix_arithmetic;
+   function Accelerator_State_Vector_State
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural) return Real_Vector;
 
-with accelerator_state_feedback;
-use accelerator_state_feedback;
-
-package accelerator_state_outputs is
-
-  procedure accelerator_state_vector_state (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-
-    data_k_in : in matrix;
-    data_u_in : in matrix;
-
-    initial_x : in vector;
-
-    k : in float;
-
-    -- Variables
-    matrix_generation_int : out matrix;
-
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_x_out : out vector
-  );
-
-  procedure accelerator_state_vector_output (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-
-    data_k_in : in matrix;
-    data_u_in : in matrix;
-
-    initial_x : in vector;
-
-    k : in float;
-
-    -- Variables
-    matrix_generation_int : out matrix;
-
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_y_out : out vector
-  );
-
-end accelerator_state_outputs;
+   function Accelerator_State_Vector_Output
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural) return Real_Vector;
+end Accelerator_State_Outputs;

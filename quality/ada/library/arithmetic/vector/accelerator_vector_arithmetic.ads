@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,40 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_vector_arithmetic is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_vector_adder (
-    data_a_in : in vector;
-    data_b_in : in vector;
+  -- Element-wise addition.
+  -- left[n], right[n] -> result[n].
+  function accelerator_vector_adder (n: Natural; left: Vector; right: Vector) return Vector;
 
-    data_out : out vector
-  );
+  -- Element-wise subtraction.
+  -- left[n], right[n] -> result[n].
+  function accelerator_vector_subtractor (n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_vector_substractor (
-    data_a_in : in vector;
-    data_b_in : in vector;
+  -- Element-wise multiplication.
+  -- left[n], right[n] -> result[n].
+  function accelerator_vector_multiplier (n: Natural; left: Vector; right: Vector) return Vector;
 
-    data_out : out vector
-  );
-
-  procedure accelerator_vector_multiplier (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_vector_divider (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out vector
-  );
-
+  -- Element-wise division.
+  -- left[n], right[n] -> result[n].
+  function accelerator_vector_divider (n: Natural; left: Vector; right: Vector) return Vector;
 end accelerator_vector_arithmetic;

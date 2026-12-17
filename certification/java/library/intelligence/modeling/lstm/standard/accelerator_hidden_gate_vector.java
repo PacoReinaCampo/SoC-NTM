@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.lstm.standard;
+
+public final class accelerator_hidden_gate_vector {
+  // Expose gated cell state.
+  // cell[m], outputs[m] -> result[m].
+  public static double[] accelerator_hidden_gate_vector(int m, double[] cell, double[] outputs) {
+    if (m <= 0 || cell == null || cell.length != m || outputs == null || outputs.length != m)
+      throw new IllegalArgumentException("Invalid hidden_gate_vector dimensions");
+    double[] result = new double[m];
+    for (int i = 0; i < m; ++i) {
+      result[i] = (Math.tanh(cell[i]) * outputs[i]);
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,21 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_lstm_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_state_gate_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_state_gate_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_state_gate_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_state_gate_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Update cell state from the candidate and retained memory.
+// previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_state_gate_vector(std::size_t m,
+                                                                     const std::vector<double>& previous,
+                                                                     const std::vector<double>& inputs,
+                                                                     const std::vector<double>& forget,
+                                                                     const std::vector<double>& candidate) {
+  if (m == 0 || previous.size() != m || inputs.size() != m || forget.size() != m || candidate.size() != m)
+    throw std::invalid_argument("Invalid state_gate_vector dimensions");
+  std::vector<double> result(m);
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = (previous[i] * forget[i]) + (inputs[i] * candidate[i]);
+  }
+  return result;
 }

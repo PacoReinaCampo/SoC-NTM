@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Causal convolution truncated to the input shape.
+// left[n], right[n] -> result[n].
+bool accelerator_vector_convolution(size_t n, const double *left, const double *right, double *result) {
+  if (n == 0 || !left || !right || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double total;
+  for (size_t i = 0; i < n; ++i) {
+    total = 0.0;
+    for (size_t ui = 0; ui < (i + 1); ++ui) {
+      total = total + (left[ui] * right[(i - ui)]);
+    }
+    result[i] = total;
+  }
+  return true;
 }

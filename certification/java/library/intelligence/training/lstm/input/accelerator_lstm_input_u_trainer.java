@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.lstm.input;
+
+public final class accelerator_lstm_input_u_trainer {
+  // Accumulate input gradients for recurrent weights.
+  // hidden[t,m], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,m].
+  public static double[] accelerator_lstm_input_u_trainer(
+      int t, int m, double[] hidden, double[] upstream, double[] candidate, double[] inputs) {
+    if (t <= 0 || m <= 0 || hidden == null || hidden.length != t * m || upstream == null
+        || upstream.length != t * m || candidate == null || candidate.length != t * m || inputs == null
+        || inputs.length != t * m)
+      throw new IllegalArgumentException("Invalid lstm_input_u_trainer dimensions");
+    double[] result = new double[m * m];
+    double total;
+    double delta;
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < m; ++j) {
+        total = 0.0;
+        for (int z = 0; z < t; ++z) {
+          delta = (((upstream[z * m + i] * candidate[z * m + i]) * inputs[z * m + i])
+              * (1.0 - inputs[z * m + i]));
+          total = total + (delta * hidden[z * m + j]);
+        }
+        result[i * m + j] = total;
+      }
+    }
+    return result;
   }
 }

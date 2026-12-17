@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<double> accelerator_vector_softmax(vector<double> data_in) {
-  double temporal0 = 0.0;
-
-  vector<double> data_int;
-
-  vector<double> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    temporal0 += exp(data_in[i]);
-
-    double temporal1 = exp(data_in[i]);
-
-    data_int.push_back(temporal1);
+// Stable prefix softmax in row-major stream order.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_softmax(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_softmax dimensions");
+  std::vector<double> result(n);
+  double peak;
+  double total;
+  peak = data[0];
+  total = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    if (data[i] > peak) {
+      total = total * std::exp((peak - data[i]));
+      peak = data[i];
+    }
+    result[i] = std::exp((data[i] - peak));
+    total = total + result[i];
+    result[i] = result[i] / total;
   }
-
-  for (int i = 0; i < data_in.size(); i++) {
-    data_out.push_back(data_int[i] / temporal0);
-  }
-
-  return data_out;
+  return result;
 }

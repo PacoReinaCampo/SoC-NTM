@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,34 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_allocation_weighting {
+  // Allocate free locations in ascending usage order.
+  // usage[m] -> result[m].
+  public static double[] accelerator_allocation_weighting(int m, double[] usage) {
+    if (m <= 0 || usage == null || usage.length != m)
+      throw new IllegalArgumentException("Invalid allocation_weighting dimensions");
+    int[] order = new int[m];
+    double[] result = new double[m];
+    double prefix;
+    int position;
+    int slot;
+    for (int i = 0; i < m; ++i) {
+      position = 0;
+      for (int j = 0; j < m; ++j) {
+        if ((usage[j] < usage[i] || (usage[j] == usage[i] && j < i))) {
+          position = position + 1;
+        }
+      }
+      order[position] = i;
+    }
+    prefix = 1.0;
+    for (int i = 0; i < m; ++i) {
+      slot = order[i];
+      result[slot] = ((1.0 - usage[slot]) * prefix);
+      prefix = prefix * usage[slot];
+    }
+    return result;
   }
 }

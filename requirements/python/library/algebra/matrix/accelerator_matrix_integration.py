@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,17 +44,20 @@
 
 import numpy as np
 
-def accelerator_matrix_integration(data_in, length_in):
-  temporal = 0.0
 
-  data_out = []
-
-  # calculating integration
-  for i in range(len(data_in)):
-    data_out.append([])
-    for j in range(len(data_in[i])):
-      temporal += data_in[i][j]
-
-      data_out[i].append(temporal*length_in)
-
-  return data_out
+def accelerator_matrix_integration(data, step):
+  """Accumulate rectangular samples in row-major stream order.
+  data[m, n], step -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  step = float(step)
+  result = np.zeros((m, n))
+  total = 0.0
+  for i in range(m):
+    for j in range(n):
+      total += data[i, j] * step
+      result[i, j] = total
+  return result

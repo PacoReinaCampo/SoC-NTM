@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_positional_encoding_adder(double, double);
-double accelerator_positional_encoding_subtractor(double, double);
-double accelerator_positional_encoding_multiplier(double, double);
-double accelerator_positional_encoding_divider(double, double);
+// Add positional embeddings to tokens.
+// data[m,n], encoding[m,n] -> result[m,n].
+bool ntm_modeling_ann_functions_positional_encoding(size_t m, size_t n, const double *data,
+                                                   const double *encoding, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], hidden[length] -> result[length].
+bool accelerator_positional_encoding_frame(size_t length, const double *bias, const double *hidden, double *result);

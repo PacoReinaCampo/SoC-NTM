@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,26 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_matrix_multiplier(data_a_in: Vec<Vec<f64>>, data_b_in: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
-    // Multiply two matching matrices.
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    if data_a_in.len() != data_b_in.len() {
-        panic!("Matrix dimensions do not match");
+// Element-wise multiplication.
+// left[m,n], right[m,n] -> result[m,n].
+pub fn accelerator_matrix_multiplier(m: usize, n: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || left.len() != m * n || right.len() != m * n),
+    "Invalid matrix_multiplier dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  for i in 0..m {
+    for j in 0..n {
+      result[i * n + j] = left[i * n + j] * right[i * n + j];
     }
-
-    for i in 0..data_a_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        if data_a_in[i].len() != data_b_in[i].len() {
-            panic!("Matrix dimensions do not match");
-        }
-        for j in 0..data_a_in[0].len() {
-            let temporal = data_a_in[i][j] * data_b_in[i][j];
-
-            vector.push(temporal);
-        }
-        data_out.push(vector);
-    }
-    data_out
+  }
+  result
 }

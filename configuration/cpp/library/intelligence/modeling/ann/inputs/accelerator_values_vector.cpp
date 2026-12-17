@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,41 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../ann_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_values_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Project tokens into values.
+// weights[n,d], data[m,n] -> result[m,d].
+std::vector<double> ntm_modeling_ann_inputs_values_vector(std::size_t n, std::size_t d, std::size_t m,
+                                                         const std::vector<double>& weights,
+                                                         const std::vector<double>& data) {
+  if (n == 0 || d == 0 || m == 0 || weights.size() != n * d || data.size() != m * n)
+    throw std::invalid_argument("Invalid values_vector dimensions");
+  std::vector<double> result(m * d);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < d; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[i * d + j] = result[i * d + j] + (data[i * n + k] * weights[k * d + j]);
+      }
+    }
+  }
+  return result;
 }
 
-double accelerator_values_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_values_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_values_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// projection[length,channels], xi[channels] -> result[length].
+std::vector<double> accelerator_values_vector_frame(std::size_t length, std::size_t channels,
+    const std::vector<double>& projection, const std::vector<double>& xi) {
+  if (length == 0 || channels == 0 || projection.size() != length * channels ||
+      xi.size() != channels)
+    throw std::invalid_argument("Invalid frame dimensions");
+  std::vector<double> result(length);
+  for (std::size_t j = 0; j < length; ++j) {
+    double z = 0.0;
+    for (std::size_t k = 0; k < channels; ++k) {
+      z = z + projection[j * channels + k] * xi[k];
+    }
+    result[j] = z;
+  }
+  return result;
 }

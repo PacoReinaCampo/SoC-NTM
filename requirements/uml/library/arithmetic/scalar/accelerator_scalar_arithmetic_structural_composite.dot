@@ -1,22 +1,17 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph scalar_arithmetic_composite {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=LR, label="PU-NTM /  arithmetic/scalar  /  scalar_arithmetic  /  Composite structure"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  req [label="operation\nleft, right", shape=ellipse, fillcolor="#e7f2fe"];
+  subgraph cluster_model {
+    label="accelerator_scalar_arithmetic"; color="#648098";
+  reader [label="input : Shape validator", shape=box, fillcolor="#e7f2fe"];
+  compute [label="kernel : Numerical operator\nAdd, subtract, multiply or divide\ncorresponding elements", shape=box, fillcolor="#e0f6ed"];
+  adapter [label="output : Result adapter", shape=box, fillcolor="#fff0d5"];
+  reader -> compute [label="", style=solid];
+  compute -> adapter [label="", style=solid];
+  }
+  res [label="scalar", shape=ellipse, fillcolor="#efe8fc"];
+  req -> reader [label="", style=solid];
+  adapter -> res [label="", style=solid];
 }

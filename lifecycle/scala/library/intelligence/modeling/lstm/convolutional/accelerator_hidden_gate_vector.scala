@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.lstm.convolutional
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_hidden_gate_vector {
+  // Expose gated cell state.
+  // cell[m], outputs[m] -> result[m].
+  def accelerator_hidden_gate_vector(m: Int, cell: Array[Double], outputs: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || cell.length != m || outputs.length != m), "Invalid hidden_gate_vector dimensions")
+    val result = new Array[Double](m)
+    for (i <- 0 until m) {
+      result(i) = scala.math.tanh(cell(i)) * outputs(i)
+    }
+    result
   }
 }

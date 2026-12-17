@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,57 +42,139 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import java.util.Arrays;
-import java.util.Random;
+package ntm.library.algebra;
 
-import matrix.accelerator_matrix_algebra;
-
-class test_matrix_algebra {
+public final class test_matrix_algebra {
   public static void main(String[] args) {
-    Random random = new Random();
-
-    double[][] data_a_in = new double[3][3];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i;
-      Arrays.setAll(data_a_in[row], j -> random.nextDouble());
+    {
+      double[] actual =
+          ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_multiplication(2, 3, 2,
+              new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+      double[] expected = new double[] {0.328125, 0.1875, 0.078125, 0.4375, 0.28125, 0.15625};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_multiplication");
     }
-
-    double[][] data_b_in = new double[3][3];
-    for (int i = 0; i < data_b_in.length; i++) {
-      final int row = i;
-      Arrays.setAll(data_b_in[row], j -> random.nextDouble());
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_summation(2,
+          3, 2, new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+      double[] expected = new double[] {1.25, 1.0, 0.75, 1.375, 1.125, 0.875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_summation");
     }
-
-    double[][] addition = new double[data_a_in.length][data_a_in[0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i; 
-      Arrays.setAll(addition[row], j -> data_a_in[row][j] + data_b_in[row][j]);
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_convolution(2,
+          3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875},
+          new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125});
+      double[] expected = new double[] {0.65625, 0.5, 1.203125, 0.296875, 1.015625, 1.453125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_convolution");
     }
-
-    assert Arrays.deepEquals(accelerator_matrix_algebra.accelerator_matrix_adder(data_a_in, data_b_in), addition) : "Incorrect Addition";
-
-    double[][] subtraction = new double[data_a_in.length][data_a_in[0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i; 
-      Arrays.setAll(subtraction[row], j -> data_a_in[row][j] - data_b_in[row][j]);
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_integration(
+          2, 3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, 0.5);
+      double[] expected = new double[] {0.375, 0.5, 0.8125, 0.875, 1.125, 1.5625};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_integration");
     }
-
-    assert Arrays.deepEquals(accelerator_matrix_algebra.accelerator_matrix_subtractor(data_a_in, data_b_in), subtraction) : "Incorrect Subtraction";
-
-    double[][] multiplication = new double[data_a_in.length][data_a_in[0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i; 
-      Arrays.setAll(multiplication[row], j -> data_a_in[row][j] * data_b_in[row][j]);
+    {
+      double[] actual =
+          ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_differentiation(
+              2, 3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, 0.5, 0.5, 0);
+      double[] expected = new double[] {0.0, 0.0, 0.0, -1.25, 0.5, 0.5};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_differentiation");
     }
-
-    assert Arrays.deepEquals(accelerator_matrix_algebra.accelerator_matrix_multiplier(data_a_in, data_b_in), multiplication) : "Incorrect Multiplication";
-
-    double[][] division = new double[data_a_in.length][data_a_in[0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i; 
-      Arrays.setAll(division[row], j -> data_a_in[row][j] / data_b_in[row][j]);
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_softmax(
+          2, 3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {1.0, 0.3775406687981454, 0.35455489362685144,
+          0.17698752670277373, 0.2047810673360185, 0.2295570839509409};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_softmax");
     }
-
-    assert Arrays.deepEquals(accelerator_matrix_algebra.accelerator_matrix_divider(data_a_in, data_b_in), division) : "Incorrect Division";
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_transpose(
+          2, 3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.75, 0.125, 0.25, 0.5, 0.625, 0.875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_transpose");
+    }
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_product(2, 3,
+          3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875},
+          new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375});
+      double[] expected = new double[] {1.03125, 0.984375, 0.828125, 0.671875, 1.125, 0.484375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_product");
+    }
+    {
+      double[] actual = ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_inverse(
+          3, new double[] {1.625, 0.125, 0.5, 0.875, 1.375, 0.75, 0.25, 0.625, 1.125});
+      double[] expected = new double[] {0.6146993318485524, 0.09799554565701553, -0.3385300668151447,
+          -0.4543429844097996, 0.9710467706013362, -0.44543429844097987, 0.11581291759465477,
+          -0.5612472160356345, 1.2115812917594653};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_inverse");
+    }
+    {
+      double[] actual =
+          ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_transpose_vector_product(
+              2, 3, new double[] {0.75, 0.25}, new double[] {0.875, 0.375, 0.75});
+      double[] expected = new double[] {0.65625, 0.28125, 0.5625, 0.21875, 0.09375, 0.1875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("transpose_vector_product");
+    }
+    {
+      double[] actual =
+          ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_vector_product(
+              2, 3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, new double[] {0.875, 0.375, 0.75});
+      double[] expected = new double[] {1.21875, 0.953125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_vector_product");
+    }
+    {
+      double[] actual =
+          ntm.library.algebra.matrix.accelerator_matrix_algebra.accelerator_matrix_vector_convolution(
+              2, 3, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, new double[] {0.875, 0.375, 0.75});
+      double[] expected = new double[] {2.359375, 4.0};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("matrix_vector_convolution");
+    }
   }
 }

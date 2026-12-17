@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,43 +42,12 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate arithmetic;
-
-extern crate math_algebra;
-
-extern crate state;
-
-use arithmetic::matrix::accelerator_matrix_adder::*;
-
-use math_algebra::matrix::accelerator_matrix_inverse::*;
-use math_algebra::matrix::accelerator_matrix_product::*;
-
-use state::feedback::accelerator_state_matrix_input::*;
-use state::feedback::accelerator_state_matrix_output::*;
-use state::feedback::accelerator_state_matrix_state::*;
-
-pub fn accelerator_state_vector_state(data_k_in: Vec<Vec<f64>>, data_a_in: Vec<Vec<f64>>, data_b_in: Vec<Vec<f64>>, data_c_in: Vec<Vec<f64>>, data_d_in: Vec<Vec<f64>>, data_u_in: Vec<Vec<f64>>, double *initial_x, f64 k) -> Vec<Vec<f64>> {
-
-  // Variables
-  let mut data_a_out: Vec<Vec<f64>> = vec![];
-  let mut data_b_out: Vec<Vec<f64>> = vec![];
-  let mut data_c_out: Vec<Vec<f64>> = vec![];
-
-  let mut data_x_out: Vec<Vec<f64>> = vec![];
-
-  // Body
-  // x(k) = exp(A,k)·x(0) + summation(exp(A,k-j-1)·B·u(j))[j in 0 to k-1]
-  data_a_out = accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in);
-  data_b_out = accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in);
-  data_c_out = accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in);
-
-  """
-  data_x_out = (data_a_out^k)*initial_x;
-
-  for j in 0..k {
-    data_x_out = data_x_out + data_c_out*(data_a_out^(k-j-1))*data_b_out*data_u_in(:, k);
-  }
-  """
-
-  return data_x_out
+use crate::{Error, Matrix, Plant};
+pub fn accelerator_state_vector_state(
+    s: &Plant,
+    u: &Matrix,
+    initial: &[f64],
+    steps: usize,
+) -> Result<Vec<f64>, Error> {
+    Ok(crate::accelerator_state_top(s, u, initial, steps)?.0)
 }

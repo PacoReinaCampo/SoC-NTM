@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,32 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/training/lstm/activation"
+	"math"
+)
+
+func checkAcceleratorLstmActivationBTrainer() {
+	{
+		actual := model.AcceleratorLstmActivationBTrainer(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{0.1845703125, 0.755859375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("lstm_activation_b_trainer")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorLstmActivationBTrainer()
+	checkAcceleratorLstmActivationDTrainer()
+	checkAcceleratorLstmActivationKTrainer()
+	checkAcceleratorLstmActivationTrainer()
+	checkAcceleratorLstmActivationUTrainer()
+	checkAcceleratorLstmActivationVTrainer()
+	checkAcceleratorLstmActivationWTrainer()
 }

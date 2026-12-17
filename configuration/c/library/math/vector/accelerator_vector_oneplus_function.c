@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,99 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_vector_oneplus_function(double *data_a_in, double *data_b_in) {
-  double *data_out;
-
-  int i;
-
-  data_out = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  // calculating subtraction
-  for (i = 0; i < SIZE_IN; i++) {
-    data_out[i] = data_a_in[i] - data_b_in[i];
+// Apply one plus softplus to each element.
+// data[n] -> result[n].
+bool accelerator_vector_oneplus_function(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = 1.0 + log((1.0 + exp((-fabs(value)))));
+    if (value > 0.0) {
+      answer = answer + value;
+    }
+    result[i] = answer;
   }
+  return true;
+}
 
-  return *data_out;
+// Apply cosh to each element.
+// data[n] -> result[n].
+bool accelerator_vector_cosh_function(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = cosh(value);
+    result[i] = answer;
+  }
+  return true;
+}
+
+// Apply sinh to each element.
+// data[n] -> result[n].
+bool accelerator_vector_sinh_function(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = sinh(value);
+    result[i] = answer;
+  }
+  return true;
+}
+
+// Apply tanh to each element.
+// data[n] -> result[n].
+bool accelerator_vector_tanh_function(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = tanh(value);
+    result[i] = answer;
+  }
+  return true;
+}
+
+// Apply exponentiator to each element.
+// data[n] -> result[n].
+bool accelerator_vector_exponentiator_function(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = exp(value);
+    result[i] = answer;
+  }
+  return true;
+}
+
+// Apply logarithm to each element.
+// data[n] -> result[n].
+bool accelerator_vector_logarithm_function(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    if (!(value > 0.0)) return false;
+    answer = log(value);
+    result[i] = answer;
+  }
+  return true;
 }

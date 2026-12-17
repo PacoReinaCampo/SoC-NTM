@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,28 +42,31 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_tensor_convolution(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating convolution
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_a_in[i])):
-      data_out[i].append([])
-      for k in range(len(data_b_in[i])):
-        temporal = 0.0
-
-        for m in range(i):
-          for n in range(j):
-            for p in range(k):
-              temporal += a_in[m][n][p] * b_in[i-m][j-n][k-p]
-
-        data_out[i][j].append(temporal)
-
-  return data_out
+def accelerator_tensor_convolution(left, right):
+  """Causal convolution truncated to the input shape.
+  left[b, m, n], right[b, m, n] -> result[b, m, n]."""
+  left = np.asarray(left, dtype=float)
+  if left.ndim != 3 or not left.size:
+    raise ValueError("Invalid rank or empty left")
+  b = left.shape[0]
+  m = left.shape[1]
+  n = left.shape[2]
+  right = np.asarray(right, dtype=float)
+  if right.ndim != 3 or not right.size:
+    raise ValueError("Invalid rank or empty right")
+  if right.shape != (b, m, n):
+    raise ValueError("Incompatible right dimensions")
+  result = np.zeros((b, m, n))
+  for i in range(b):
+    for j in range(m):
+      for k in range(n):
+        total = 0.0
+        for ui in range(i + 1):
+          for uj in range(j + 1):
+            for uk in range(k + 1):
+              total += left[ui, uj, uk] * right[i - ui, j - uj, k - uk]
+        result[i, j, k] = total
+  return result

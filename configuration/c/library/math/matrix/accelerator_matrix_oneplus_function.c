@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,111 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_matrix_oneplus_function(double **data_a_in, double **data_b_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // calculating subtraction
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_a_in[i][j] - data_b_in[i][j];
+// Apply one plus softplus to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_oneplus_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = 1.0 + log((1.0 + exp((-fabs(value)))));
+      if (value > 0.0) {
+        answer = answer + value;
+      }
+      result[i * n + j] = answer;
     }
   }
+  return true;
+}
 
-  return **data_out;
+// Apply cosh to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_cosh_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = cosh(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return true;
+}
+
+// Apply sinh to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_sinh_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = sinh(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return true;
+}
+
+// Apply tanh to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_tanh_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = tanh(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return true;
+}
+
+// Apply exponentiator to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_exponentiator_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = exp(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return true;
+}
+
+// Apply logarithm to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_logarithm_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      if (!(value > 0.0)) return false;
+      answer = log(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return true;
 }

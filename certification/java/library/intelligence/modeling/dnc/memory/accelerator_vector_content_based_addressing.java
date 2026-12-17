@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,47 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_vector_content_based_addressing {
+  // Softmax of strength-scaled cosine similarities.
+  // keys[n], strength, memory[m,n] -> result[m].
+  public static double[] accelerator_vector_content_based_addressing(
+      int n, int m, double[] keys, double strength, double[] memory) {
+    if (n <= 0 || m <= 0 || keys == null || keys.length != n || memory == null || memory.length != m * n)
+      throw new IllegalArgumentException("Invalid vector_content_based_addressing dimensions");
+    double[] scores = new double[m];
+    double[] result = new double[m];
+    double peak;
+    double total;
+    double dot;
+    double aa;
+    double bb;
+    for (int i = 0; i < m; ++i) {
+      dot = 0.0;
+      aa = 0.0;
+      bb = 0.0;
+      for (int j = 0; j < n; ++j) {
+        dot = dot + (keys[j] * memory[i * n + j]);
+        aa = aa + (keys[j] * keys[j]);
+        bb = bb + (memory[i * n + j] * memory[i * n + j]);
+      }
+      scores[i] = ((strength * dot) / (Math.sqrt((aa * bb)) + 1e-08));
+    }
+    peak = scores[0];
+    for (int i = 0; i < m; ++i) {
+      if (scores[i] > peak) {
+        peak = scores[i];
+      }
+    }
+    total = 0.0;
+    for (int i = 0; i < m; ++i) {
+      scores[i] = Math.exp((scores[i] - peak));
+      total = total + scores[i];
+    }
+    for (int i = 0; i < m; ++i) {
+      result[i] = (scores[i] / total);
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,16 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_usage_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_usage_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_usage_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_usage_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_usage_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Update usage after writes and frees.
+// usage[m], weights[m], retention[m] -> result[m].
+bool ntm_modeling_dnc_memory_usage_vector(size_t m, const double *usage, const double *weights,
+                                         const double *retention, double *result) {
+  if (m == 0 || !usage || !weights || !retention || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = ((usage[i] + weights[i]) - (usage[i] * weights[i])) * retention[i];
+  }
+  return true;
 }

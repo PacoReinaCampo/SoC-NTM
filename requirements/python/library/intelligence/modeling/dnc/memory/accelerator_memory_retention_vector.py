@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,24 +44,25 @@
 
 import numpy as np
 
-def accelerator_memory_retention_vector(W_IN, F_IN):
-  # Constants
-  SIZE_R_IN, SIZE_N_IN = W_IN.shape
 
-  # Internal Signals
-  matrix_operation_int = np.zeros((SIZE_R_IN, SIZE_N_IN))
-
-  # Body
-  # psi(t;j) = multiplication(1 - f(t;i)·w(t-1;i;j))[i in 1 to R]
-
-  vector_operation_int = ones(SIZE_R_IN, 1) - F_IN
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      matrix_operation_int[i][j] = vector_operation_int[i]
-      
-  matrix_operation_int = accelerator_matrix_multiplier(matrix_operation_int, W_IN)
-
-  PSI_OUT = accelerator_vector_summation(matrix_operation_int)
-
-  return PSI_OUT
+def accelerator_memory_retention_vector(weights, free):
+  """Combine all read-head free gates.
+  weights[h, m], free[h] -> result[m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  h = weights.shape[0]
+  m = weights.shape[1]
+  free = np.asarray(free, dtype=float)
+  if free.ndim == 2 and 1 in free.shape:
+    free = free.reshape(-1)
+  if free.ndim != 1 or not free.size:
+    raise ValueError("Invalid rank or empty free")
+  if free.shape != (h,):
+    raise ValueError("Incompatible free dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    result[i] = 1.0
+    for j in range(h):
+      result[i] *= 1.0 - weights[j, i] * free[j]
+  return result

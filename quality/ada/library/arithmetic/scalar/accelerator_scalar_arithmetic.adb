@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,33 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_scalar_arithmetic is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_adder (left: Long_Float; right: Long_Float) return Long_Float is
+    result : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
+    result := left + right;
+    return result;
   end accelerator_scalar_adder;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_subtractor (left: Long_Float; right: Long_Float) return Long_Float is
+    result : Long_Float;
   begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
+    result := left - right;
+    return result;
+  end accelerator_scalar_subtractor;
 
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_multiplier (left: Long_Float; right: Long_Float) return Long_Float is
+    result : Long_Float;
   begin
-    data_out := data_a_in * data_b_in;
+    result := left * right;
+    return result;
   end accelerator_scalar_multiplier;
 
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function accelerator_scalar_divider (left: Long_Float; right: Long_Float) return Long_Float is
+    result : Long_Float;
   begin
-    data_out := data_a_in / data_b_in;
+    if not (right /= 0.0) then raise Constraint_Error with "scalar_divider"; end if;
+    result := left / right;
+    return result;
   end accelerator_scalar_divider;
-
 end accelerator_scalar_arithmetic;

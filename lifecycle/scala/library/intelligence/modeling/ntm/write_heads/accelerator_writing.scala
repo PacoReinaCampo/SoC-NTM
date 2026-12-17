@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ntm.write_heads
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_writing {
+  // Add the write vectors from all heads.
+  // memory[m,n], weights[h,m], value[h,n] -> result[m,n].
+  def accelerator_writing(m: Int, n: Int, h: Int, memory: Array[Double], weights: Array[Double], value: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || h <= 0 || memory.length != m * n || weights.length != h * m || value.length != h * n), "Invalid writing dimensions")
+    val result = new Array[Double](m * n)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        result((i) * n + j) = memory((i) * n + j)
+        for (k <- 0 until h) {
+          result((i) * n + j) = result((i) * n + j) + (weights((k) * m + i) * value((k) * n + j))
+        }
+      }
+    }
+    result
   }
 }

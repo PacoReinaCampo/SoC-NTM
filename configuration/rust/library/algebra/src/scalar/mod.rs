@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,5 +42,8 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+pub mod accelerator_scalar_algebra;
 pub mod accelerator_scalar_multiplication;
 pub mod accelerator_scalar_summation;
+pub use self::accelerator_scalar_multiplication::*;
+pub use self::accelerator_scalar_summation::*;

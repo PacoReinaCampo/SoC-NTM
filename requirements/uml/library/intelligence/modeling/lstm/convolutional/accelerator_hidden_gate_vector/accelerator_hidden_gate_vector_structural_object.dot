@@ -1,22 +1,10 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph hidden_gate_vector_object {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=LR, label="PU-NTM /  intelligence/modeling/lstm/convolutional  /  hidden_gate_vector  /  Object"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  data [label="input : Operands\ncell = 0.25, 0.625\noutputs = 0.375, 0.75", shape=box, fillcolor="#e7f2fe"];
+  model [label="op : hidden_gate_vector\nm = 2", shape=box, fillcolor="#e0f6ed"];
+  res [label="output : Result\nresult[m]\n0.091844, 0.41595", shape=box, fillcolor="#efe8fc"];
+  data -> model [label="", style=solid];
+  model -> res [label="", style=solid];
 }

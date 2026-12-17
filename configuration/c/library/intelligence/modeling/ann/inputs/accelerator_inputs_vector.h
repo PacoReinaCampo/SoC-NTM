@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_inputs_vector_adder(double, double);
-double accelerator_inputs_vector_subtractor(double, double);
-double accelerator_inputs_vector_multiplier(double, double);
-double accelerator_inputs_vector_divider(double, double);
+// Embed input tokens with bias.
+// weights[n,d], data[m,n], bias[d] -> result[m,d].
+bool ntm_modeling_ann_inputs_inputs_vector(size_t n, size_t d, size_t m, const double *weights,
+                                          const double *data, const double *bias, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,inputs], bias[length], data[inputs] -> result[length].
+bool accelerator_inputs_vector_frame(size_t length, size_t inputs, const double *weights,
+    const double *bias, const double *data, double *result);

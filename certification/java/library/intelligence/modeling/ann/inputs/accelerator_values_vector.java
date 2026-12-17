@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,40 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.ann.inputs;
+
+public final class accelerator_values_vector {
+  // Project tokens into values.
+  // weights[n,d], data[m,n] -> result[m,d].
+  public static double[] accelerator_values_vector(int n, int d, int m, double[] weights, double[] data) {
+    if (n <= 0 || d <= 0 || m <= 0 || weights == null || weights.length != n * d || data == null
+        || data.length != m * n)
+      throw new IllegalArgumentException("Invalid values_vector dimensions");
+    double[] result = new double[m * d];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < d; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[i * d + j] = result[i * d + j] + (data[i * n + k] * weights[k * d + j]);
+        }
+      }
+    }
+    return result;
+  }
+
+  // PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  // projection[length,channels], xi[channels] -> result[length].
+  public static double[] evaluateFrame(int length, int channels, double[] projection, double[] xi) {
+    if (length <= 0 || channels <= 0 || projection == null || projection.length != length * channels ||
+        xi == null || xi.length != channels)
+      throw new IllegalArgumentException("Invalid frame dimensions");
+    double[] result = new double[length];
+    for (int j = 0; j < length; ++j) {
+      double z = 0.0;
+      for (int k = 0; k < channels; ++k) {
+        z = z + projection[j * channels + k] * xi[k];
+      }
+      result[j] = z;
+    }
+    return result;
   }
 }

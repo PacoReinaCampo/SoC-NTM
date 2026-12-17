@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,99 +42,107 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_matrix_math;
-use accelerator_matrix_math;
 
 procedure test_matrix_math is
-
-  data_matrix_in : matrix := (
-    ( 6.3226113886226751, 3.1313826152262876, 8.3512687816132226 ),
-    ( 4.3132651822261687, 5.3132616875182226, 6.6931471805599454 ),
-    ( 9.9982079678583020, 7.9581688450893644, 2.9997639589554603 )
-  );
-
-  data_tensor_in : tensor := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                               ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                               ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  mean_in : matrix := ((3.0, 3.0, 3.0), (3.0, 3.0, 3.0), (3.0, 3.0, 3.0));
-
-  data_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
 begin
-
-  accelerator_matrix_math.accelerator_matrix_logistic_function (
-    data_in => data_matrix_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Logistic");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_logistic_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (0.5926665999540697, 0.679178699175393, 0.5621765008857981, 0.6513548646660542);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_logistic_function";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_math.accelerator_matrix_oneplus_function (
-    data_in => data_matrix_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Oneplus");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_oneplus_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (1.8981232641398402, 2.1368710061149, 1.8259394198788437, 2.0537006782765186);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_oneplus_function";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_math.accelerator_matrix_mean_function (
-    data_in => data_tensor_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Mean");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_cosh_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (1.0711403467045868, 1.2946832846768448, 1.0314130998795732, 1.2017536929756063);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_cosh_function";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_math.accelerator_matrix_deviation_function (
-    data_in => data_tensor_in,
-
-    mean_in => mean_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Deviation");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_sinh_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (0.38385106791361456, 0.82231673193583, 0.2526123168081683, 0.666492264456616);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_sinh_function";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_tanh_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (0.35835739835078595, 0.6351489523872873, 0.24491866240370913, 0.5545997223493823);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_tanh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_exponentiator_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (1.4549914146182013, 2.117000016612675, 1.2840254166877414, 1.8682459574322223);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_exponentiator_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_logarithm_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := ((-0.9808292530117262), (-0.2876820724517809), (-1.3862943611198906), (-0.4700036292457356));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_logarithm_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_mean_function(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (0.6875, 0.5625, 0.4375, 0.3125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_mean_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_matrix_math.Vector := accelerator_matrix_math.accelerator_matrix_deviation_function(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_matrix_math.Vector (0 .. 3) := (0.19764235376052372, 0.4759858191164943, 0.19764235376052372, 0.5929270612815711);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_deviation_function";
+      end if;
+    end loop;
+  end;
 end test_matrix_math;

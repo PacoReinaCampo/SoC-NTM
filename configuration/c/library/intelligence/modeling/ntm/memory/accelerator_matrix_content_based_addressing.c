@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,52 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_matrix_content_based_addressing.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_matrix_content_based_addressing_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_matrix_content_based_addressing_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_matrix_content_based_addressing_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_matrix_content_based_addressing_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Stream the normalized exponential of strength-scaled cosine scores.
+// keys[h,n], strength[h], memory[m,n] -> result[h,m].
+bool ntm_modeling_ntm_memory_matrix_content_based_addressing(size_t h, size_t n, size_t m, const double *keys,
+                                                             const double *strength, const double *memory,
+                                                             double *result) {
+  if (h == 0 || n == 0 || m == 0 || !keys || !strength || !memory || !result)
+    return false;
+  for (size_t idx = 0; idx < h * m; ++idx)
+    result[idx] = 0.0;
+  double scores[m];
+  double peak;
+  double total;
+  double dot;
+  double aa;
+  double bb;
+  peak = 0.0;
+  total = 0.0;
+  for (size_t z = 0; z < h; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      dot = 0.0;
+      aa = 0.0;
+      bb = 0.0;
+      for (size_t j = 0; j < n; ++j) {
+        dot = dot + (keys[(z)*n + j] * memory[(i)*n + j]);
+        aa = aa + (keys[(z)*n + j] * keys[(z)*n + j]);
+        bb = bb + (memory[(i)*n + j] * memory[(i)*n + j]);
+      }
+      scores[i] = 0.0;
+      if ((aa > 0.0 && bb > 0.0)) {
+        scores[i] = strength[z] * (dot / (sqrt(aa) * sqrt(bb)));
+      }
+    }
+    for (size_t i = 0; i < m; ++i) {
+      if (total == 0.0) {
+        peak = scores[i];
+      }
+      if (scores[i] > peak) {
+        total = total * exp((peak - scores[i]));
+        peak = scores[i];
+      }
+      scores[i] = exp((scores[i] - peak));
+      total = total + scores[i];
+      result[(z)*m + i] = scores[i] / total;
+    }
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,44 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package outputs
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "go/library/intelligence/training/state/feedback"
+
+// Evaluate uses u[:,j] for transition j, then u[:,k] for the final output.
+// A single input column is held over the entire interval.
+func Evaluate(s feedback.Plant, u feedback.Matrix, initial []float64, k int) ([]float64, []float64, error) {
+	loop, err := s.ClosedLoop()
+	if err != nil {
+		return nil, nil, err
+	}
+	if k < 0 || len(u) == 0 || !feedback.Valid(feedback.Matrix{initial}, 1, len(s.A)) ||
+		!feedback.Valid(u, len(s.K), len(u[0])) || (len(u[0]) != 1 && len(u[0]) <= k) {
+		return nil, nil, feedback.ErrShape
+	}
+	x := append([]float64(nil), initial...)
+	apply := func(l, r feedback.Matrix, t int) []float64 {
+		if len(u[0]) == 1 {
+			t = 0
+		}
+		v := make([]float64, len(l))
+		for i := range l {
+			for j := range x {
+				v[i] += l[i][j] * x[j]
+			}
+			for j := range u {
+				v[i] += r[i][j] * u[j][t]
+			}
+		}
+		return v
+	}
+	for j := 0; j < k; j++ {
+		x = apply(loop.A, loop.B, j)
+	}
+	return x, apply(loop.C, loop.D, k), nil
+}
+
+func VectorState(s feedback.Plant, u feedback.Matrix, initial []float64, k int) ([]float64, error) {
+	x, _, err := Evaluate(s, u, initial, k)
+	return x, err
 }

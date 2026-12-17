@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,40 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_tensor_arithmetic is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_tensor_adder (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Element-wise addition.
+  -- left[b,m,n], right[b,m,n] -> result[b,m,n].
+  function accelerator_tensor_adder (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_tensor_substractor (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Element-wise subtraction.
+  -- left[b,m,n], right[b,m,n] -> result[b,m,n].
+  function accelerator_tensor_subtractor (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_tensor_multiplier (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Element-wise multiplication.
+  -- left[b,m,n], right[b,m,n] -> result[b,m,n].
+  function accelerator_tensor_multiplier (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_tensor_divider (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  );
-
+  -- Element-wise division.
+  -- left[b,m,n], right[b,m,n] -> result[b,m,n].
+  function accelerator_tensor_divider (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 end accelerator_tensor_arithmetic;

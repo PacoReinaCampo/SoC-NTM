@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,17 +42,82 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
+// Apply one plus softplus to each element.
+// data -> scalar.
+double accelerator_scalar_oneplus_function(double data) {
+  double result;
+  double value;
+  double answer;
+  value = data;
+  answer = 1.0 + std::log((1.0 + std::exp((-std::abs(value)))));
+  if (value > 0.0) {
+    answer = answer + value;
+  }
+  result = answer;
+  return result;
+}
 
-using namespace std;
+// Apply cosh to each element.
+// data -> scalar.
+double accelerator_scalar_cosh_function(double data) {
+  double result;
+  double value;
+  double answer;
+  value = data;
+  answer = std::cosh(value);
+  result = answer;
+  return result;
+}
 
-double accelerator_scalar_oneplus_function(double data_in) {
-  double ONE = 1.0;
+// Apply sinh to each element.
+// data -> scalar.
+double accelerator_scalar_sinh_function(double data) {
+  double result;
+  double value;
+  double answer;
+  value = data;
+  answer = std::sinh(value);
+  result = answer;
+  return result;
+}
 
-  // calculating data_out
-  double temporal = ONE + exp(data_in);
+// Apply tanh to each element.
+// data -> scalar.
+double accelerator_scalar_tanh_function(double data) {
+  double result;
+  double value;
+  double answer;
+  value = data;
+  answer = std::tanh(value);
+  result = answer;
+  return result;
+}
 
-  return ONE + log(temporal);
+// Apply exponentiator to each element.
+// data -> scalar.
+double accelerator_scalar_exponentiator_function(double data) {
+  double result;
+  double value;
+  double answer;
+  value = data;
+  answer = std::exp(value);
+  result = answer;
+  return result;
+}
+
+// Apply logarithm to each element.
+// data -> scalar.
+double accelerator_scalar_logarithm_function(double data) {
+  double result;
+  double value;
+  double answer;
+  value = data;
+  if (!(value > 0.0)) throw std::invalid_argument("scalar_logarithm_function");
+  answer = std::log(value);
+  result = answer;
+  return result;
 }

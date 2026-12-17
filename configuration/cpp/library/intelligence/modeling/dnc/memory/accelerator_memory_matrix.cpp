@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,24 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_memory_matrix::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_memory_matrix::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_memory_matrix::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_memory_matrix::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Erase and add a single write head.
+// memory[m,n], weights[m], value[n], erase[n] -> result[m,n].
+std::vector<double> ntm_modeling_dnc_memory_memory_matrix(std::size_t m, std::size_t n,
+                                                         const std::vector<double>& memory,
+                                                         const std::vector<double>& weights,
+                                                         const std::vector<double>& value,
+                                                         const std::vector<double>& erase) {
+  if (m == 0 || n == 0 || memory.size() != m * n || weights.size() != m || value.size() != n ||
+      erase.size() != n)
+    throw std::invalid_argument("Invalid memory_matrix dimensions");
+  std::vector<double> result(m * n);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = (memory[i * n + j] * (1.0 - (weights[i] * erase[j]))) + (weights[i] * value[j]);
+    }
+  }
+  return result;
 }

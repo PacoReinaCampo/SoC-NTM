@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-
-double accelerator_matrix_transpose(double **data_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // Output
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_in[j][i];
+// Swap the final two axes.
+// data[m,n] -> result[n,m].
+bool accelerator_matrix_transpose(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n * m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[j * m + i] = data[i * n + j];
     }
   }
-
-  return **data_out;
+  return true;
 }

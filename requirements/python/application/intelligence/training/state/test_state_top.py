@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,34 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+from pathlib import Path
+import sys
+
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
+import numpy as np
+from numpy.testing import assert_allclose
+
+from application.intelligence.training.state.top.accelerator_state_top import accelerator_state_top
+
+
+def test_state_top():
+  gain = [[1], [-1]]
+  a, b = [[1, 2], [0, 1]], [[1, 2], [3, 1]]
+  c, d = [[2, -1]], [[2, 1]]
+  x, y = accelerator_state_top(gain, a, b, c, d, [[1, -2, 3], [2, 1, 0]], [[1], [-1]], 2)
+  assert_allclose(x, [[9], [-23]])
+  assert_allclose(y, [[23.5]])
+  for k_in, expected in [(0, (18, 74)), (1, (-9, -17))]:
+    x, y = accelerator_state_top([[k_in]], [[2]], [[3]], [[4]], [[1]], [2], [0], 2)
+    assert_allclose([x[0], y[0]], expected)
+  x, y = accelerator_state_top([[1, 1]], [[1]], [[2]], [[1], [3]], [[-1], [1]], [[1, 2, 3]], [2], 2)
+  assert_allclose(x, [88])
+  assert_allclose(y, [437, -85])
+  with np.testing.assert_raises(ValueError):
+    accelerator_state_top(gain, a, b, c, d, [[1, 2], [3, 4]], [0, 0], 2)
+
+
+if __name__ == "__main__":
+  test_state_top()

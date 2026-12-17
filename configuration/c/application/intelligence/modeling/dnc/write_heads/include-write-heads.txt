@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,11 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# DNC-Write-Heads Sources
-#####################################################################
-
-SOURCES_WRITE_HEADS =	../../../../library/nn/dnc/write_heads/accelerator_write_content_weighting.h \
-			../../../../library/nn/dnc/write_heads/accelerator_write_content_weighting.c \
-			../../../../library/nn/dnc/write_heads/accelerator_write_weighting.h \
-			../../../../library/nn/dnc/write_heads/accelerator_write_weighting.c
+SOURCES = ../../../../../library/intelligence/modeling/dnc/write_heads/accelerator_write_content_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/write_heads/accelerator_write_weighting.c

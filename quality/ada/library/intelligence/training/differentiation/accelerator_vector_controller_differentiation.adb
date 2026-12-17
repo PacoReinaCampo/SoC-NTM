@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,19 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_vector_controller_differentiation is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (t: Natural; n: Natural; data: Vector; step: Long_Float) return Vector is
+    result : Vector (0 .. t * n - 1) := (others => 0.0);
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if t = 0 or else n = 0 or else data'First /= 0 or else data'Length /= t * n then raise Constraint_Error with "Invalid vector_controller_differentiation dimensions"; end if;
+    if not (step /= 0.0) then raise Constraint_Error with "vector_controller_differentiation"; end if;
+    for i in 0 .. t - 1 loop
+      for j in 0 .. n - 1 loop
+        if i > 0 then
+          result((i) * n + j) := (data((i) * n + j) - data(((i - 1)) * n + j)) / step;
+        end if;
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_vector_controller_differentiation;

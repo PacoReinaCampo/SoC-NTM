@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,12 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_scalar_logistic_function(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Apply logistic to each element.
+// data -> scalar.
+bool accelerator_scalar_logistic_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double decay;
+  double answer;
+  value = data;
+  decay = exp((-fabs(value)));
+  if (value < 0.0) {
+    answer = decay / (1.0 + decay);
+  } else {
+    answer = 1.0 / (1.0 + decay);
+  }
+  (*result) = answer;
+  return true;
 }

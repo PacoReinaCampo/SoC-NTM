@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,96 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.lstm.standard;
+
+public final class accelerator_controller {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual = ntm.library.intelligence.modeling.lstm.standard.accelerator_activation_gate_vector
+                            .accelerator_activation_gate_vector(2, 2, new double[] {0.375, 0.75, 0.25, 0.625},
+                                new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125},
+                                new double[] {0.75, 0.25}, new double[] {0.875, 0.375});
+      double[] expected = new double[] {0.9496423165987963, 0.7805884522440585};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("activation_gate_vector");
+    }
+    {
+      double[] actual = ntm.library.intelligence.modeling.lstm.standard.accelerator_forget_gate_vector
+                            .accelerator_forget_gate_vector(2, 2, new double[] {0.375, 0.75, 0.25, 0.625},
+                                new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125},
+                                new double[] {0.75, 0.25}, new double[] {0.875, 0.375});
+      double[] expected = new double[] {0.8615382094310357, 0.7401743620390163};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("forget_gate_vector");
+    }
+    {
+      double[] actual = ntm.library.intelligence.modeling.lstm.standard.accelerator_input_gate_vector
+                            .accelerator_input_gate_vector(2, 2, new double[] {0.375, 0.75, 0.25, 0.625},
+                                new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125},
+                                new double[] {0.75, 0.25}, new double[] {0.875, 0.375});
+      double[] expected = new double[] {0.8615382094310357, 0.7401743620390163};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("input_gate_vector");
+    }
+    {
+      double[] actual = ntm.library.intelligence.modeling.lstm.standard.accelerator_output_gate_vector
+                            .accelerator_output_gate_vector(2, 2, new double[] {0.375, 0.75, 0.25, 0.625},
+                                new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125},
+                                new double[] {0.75, 0.25}, new double[] {0.875, 0.375});
+      double[] expected = new double[] {0.8615382094310357, 0.7401743620390163};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("output_gate_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.lstm.standard.accelerator_state_gate_vector
+              .accelerator_state_gate_vector(2, new double[] {0.25, 0.625}, new double[] {0.375, 0.75},
+                  new double[] {0.5, 0.875}, new double[] {0.625, 0.125});
+      double[] expected = new double[] {0.359375, 0.640625};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("state_gate_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.lstm.standard.accelerator_hidden_gate_vector
+              .accelerator_hidden_gate_vector(2, new double[] {0.25, 0.625}, new double[] {0.375, 0.75});
+      double[] expected = new double[] {0.09184449840139092, 0.4159497917620367};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("hidden_gate_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.lstm.standard.accelerator_controller.accelerator_controller(2, 2,
+              new double[] {0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5,
+                  0.875, 0.375, 0.75},
+              new double[] {0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625,
+                  0.125, 0.5, 0.875},
+              new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625}, new double[] {0.75, 0.25},
+              new double[] {0.875, 0.375}, new double[] {0.125, 0.5});
+      double[] expected = new double[] {0.6922681498165542, 0.5957021855465491};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("controller");
+    }
   }
 }

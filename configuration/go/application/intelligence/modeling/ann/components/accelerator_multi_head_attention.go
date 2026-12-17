@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,34 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ann/components"
+	"math"
+)
+
+func checkAcceleratorMultiHeadAttention() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorMultiHeadAttentionFrame(
+			2, 1, 1, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0, 0.0,
+				0.0, 1.0}, []float64{0.5})
+		expected := []float64{0.8655292893150024, -0.09658786794500734}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("multi_head_attention frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMultiHeadAttention(2, 2, 2, 2, 2, []float64{0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75}, []float64{0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, []float64{0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125})
+		expected := []float64{0.4793050287515224, 0.4409491618747463, 0.48343796598644795, 0.4402603390022587, 0.6895708435879743, 0.18957084358797424, 0.6912932689196607, 0.19129326891966064}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("multi_head_attention")
+			}
+		}
+	}
 }

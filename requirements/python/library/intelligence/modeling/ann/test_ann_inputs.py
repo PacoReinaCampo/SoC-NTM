@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,9 +42,92 @@
 ##                                                                               ##
 ###################################################################################
 
-from inputs import accelerator_inputs_vector as inputs_vector
-from inputs import accelerator_keys_vector as keys_vector
-from inputs import accelerator_queries_vector as queries_vector
-from inputs import accelerator_values_vector as values_vector
+import importlib.util
+from pathlib import Path
 
-print('Hello, world!')
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[4] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_modeling_ann_inputs_keys_vector():
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_keys_vector.py")
+  actual = model.accelerator_keys_vector([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.359375, 0.640625], [0.578125, 1.09375]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ann_inputs_queries_vector():
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_queries_vector.py")
+  actual = model.accelerator_queries_vector([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.359375, 0.640625], [0.578125, 1.09375]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ann_inputs_values_vector():
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_values_vector.py")
+  actual = model.accelerator_values_vector([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.359375, 0.640625], [0.578125, 1.09375]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ann_inputs_inputs_vector():
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_inputs_vector.py")
+  actual = model.accelerator_inputs_vector([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [0.75, 0.25])
+  expected = [[1.109375, 0.890625], [1.328125, 1.34375]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_values_vector_frame():
+  """Two-position PU-NTM frame."""
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_values_vector.py")
+  actual = model.accelerator_values_vector_frame(
+      2, 2, [0.5, 0.0, 0.0, 0.25], [1.0, -1.0])
+  np.testing.assert_allclose(actual, [0.5, -0.25], rtol=1e-10, atol=1e-12)
+
+
+def test_queries_vector_frame():
+  """Two-position PU-NTM frame."""
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_queries_vector.py")
+  actual = model.accelerator_queries_vector_frame(
+      2, [0.0, 1.0, 1.0, 0.0], [0.25, -0.5])
+  np.testing.assert_allclose(actual, [-0.5, 0.25], rtol=1e-10, atol=1e-12)
+
+
+def test_inputs_vector_frame():
+  """Two-position PU-NTM frame."""
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_inputs_vector.py")
+  actual = model.accelerator_inputs_vector_frame(
+      2, 2, [1.0, 0.5, -0.5, 1.0], [1.0, 1.0], [0.5, -0.25])
+  np.testing.assert_allclose(actual, [1.375, 0.5], rtol=1e-10, atol=1e-12)
+
+
+def test_keys_vector_frame():
+  """Two-position PU-NTM frame."""
+  model = _load(LIBRARY / "intelligence/modeling/ann/inputs/accelerator_keys_vector.py")
+  actual = model.accelerator_keys_vector_frame(
+      2, 2, [1.0, 0.5, -0.5, 1.0], [0.5, -0.25])
+  np.testing.assert_allclose(actual, [0.375, -0.5], rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_modeling_ann_inputs_keys_vector()
+  test_ntm_modeling_ann_inputs_queries_vector()
+  test_ntm_modeling_ann_inputs_values_vector()
+  test_ntm_modeling_ann_inputs_inputs_vector()
+  test_values_vector_frame()
+  test_queries_vector_frame()
+  test_inputs_vector_frame()
+  test_keys_vector_frame()

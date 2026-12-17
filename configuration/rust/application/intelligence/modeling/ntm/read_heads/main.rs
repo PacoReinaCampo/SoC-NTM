@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../library/intelligence/modeling/ntm/read_heads/accelerator_reading.rs"]
+pub mod unit_ntm_modeling_ntm_read_heads_reading;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual = unit_ntm_modeling_ntm_read_heads_reading::accelerator_reading(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+    );
+    let expected = &[0.75, 0.828125, 0.609375, 0.703125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "reading");
+    }
+  }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<double> accelerator_vector_mean_function(vector<vector<double>> matrix) {
-  vector<double> data_out;
-
-  for (int i = 0; i < matrix.size(); i++) {
-    double temporal = 0.0;
-
-    for (int j = 0; j < matrix[0].size(); j++) {
-      temporal += matrix[i][j] / (double)matrix[0].size();
+// Population mean along the last axis.
+// data[n,q] -> result[n].
+std::vector<double> accelerator_vector_mean_function(std::size_t n, std::size_t q,
+                                                     const std::vector<double>& data) {
+  if (n == 0 || q == 0 || data.size() != n * q)
+    throw std::invalid_argument("Invalid vector_mean_function dimensions");
+  std::vector<double> result(n);
+  double total;
+  for (size_t i = 0; i < n; ++i) {
+    total = 0.0;
+    for (size_t z = 0; z < q; ++z) {
+      total = total + data[i * q + z];
     }
-    data_out.push_back(temporal);
+    result[i] = total / (double)q;
   }
-
-  return data_out;
+  return result;
 }

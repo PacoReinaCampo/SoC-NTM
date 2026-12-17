@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,34 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.ann.functions;
+
+public final class accelerator_positional_encoding {
+  // Add positional embeddings to tokens.
+  // data[m,n], encoding[m,n] -> result[m,n].
+  public static double[] accelerator_positional_encoding(int m, int n, double[] data, double[] encoding) {
+    if (m <= 0 || n <= 0 || data == null || data.length != m * n || encoding == null
+        || encoding.length != m * n)
+      throw new IllegalArgumentException("Invalid positional_encoding dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[i * n + j] = (data[i * n + j] + encoding[i * n + j]);
+      }
+    }
+    return result;
+  }
+
+  // PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  // bias[length], hidden[length] -> result[length].
+  public static double[] evaluateFrame(int length, double[] bias, double[] hidden) {
+    if (length <= 0 || bias == null || bias.length != length || hidden == null ||
+        hidden.length != length)
+      throw new IllegalArgumentException("Invalid frame dimensions");
+    double[] result = new double[length];
+    for (int j = 0; j < length; ++j) {
+      result[j] = hidden[j] + bias[j];
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,36 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Project tokens into values.
+// weights[n,d], data[m,n] -> result[m,d].
+pub fn accelerator_values_vector(n: usize, d: usize, m: usize, weights: &[f64], data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || d == 0 || m == 0 || weights.len() != n * d || data.len() != m * n),
+    "Invalid values_vector dimensions"
+  );
+  let mut result = vec![0.0_f64; m * d];
+  for i in 0..m {
+    for j in 0..d {
+      for k in 0..n {
+        result[i * d + j] = result[i * d + j] + (data[i * n + k] * weights[k * d + j]);
+      }
+    }
+  }
+  result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// projection[length,channels], xi[channels] -> result[length].
+pub fn accelerator_values_vector_frame(length: usize, channels: usize, projection: &[f64],
+    xi: &[f64]) -> Vec<f64> {
+  assert!(!(length == 0 || channels == 0 || projection.len() != length * channels || xi.len() != channels), "Invalid frame dimensions");
+  let mut result = vec![0.0; length];
+  for j in 0..length {
+    let mut z = 0.0;
+    for k in 0..channels {
+      z = z + projection[j * channels + k] * xi[k];
+    }
+    result[j] = z;
+  }
+  result
 }

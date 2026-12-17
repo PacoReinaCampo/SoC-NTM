@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,45 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../library/intelligence/modeling/dnc/write_heads/accelerator_write_content_weighting.rs"]
+pub mod unit_ntm_modeling_dnc_write_heads_write_content_weighting;
+#[path = "../../../../../library/intelligence/modeling/dnc/write_heads/accelerator_write_weighting.rs"]
+pub mod unit_ntm_modeling_dnc_write_heads_write_weighting;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual =
+      unit_ntm_modeling_dnc_write_heads_write_content_weighting::accelerator_write_content_weighting(
+        2,
+        2,
+        &[0.375, 0.75],
+        0.5,
+        &[0.625, 0.125, 0.5, 0.875],
+      );
+    let expected = &[0.4520825428991534, 0.5479174571008466];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "write_content_weighting");
+    }
+  }
+  {
+    let actual = unit_ntm_modeling_dnc_write_heads_write_weighting::accelerator_write_weighting(
+      2,
+      &[0.25, 0.625],
+      &[0.375, 0.75],
+      0.5,
+      0.5,
+    );
+    let expected = &[0.15625, 0.34375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "write_weighting");
+    }
+  }
 }

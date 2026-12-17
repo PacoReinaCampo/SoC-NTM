@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_arithmetic.h"
+#include <math.h>
 
-double accelerator_tensor_adder(double ***data_a_in, double ***data_b_in) {
-  double ***data_out;
-
-  int i, j, k;
-
-  data_out = (double ***)malloc(SIZE_I_IN * sizeof(int **));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double **)malloc(SIZE_J_IN * sizeof(int *));
-
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = (double *)malloc(SIZE_K_IN * sizeof(int *));
-    }
-  }
-
-  // calculating addition
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      for (k = 0; k < SIZE_K_IN; k++) {
-        data_out[i][j][k] = data_a_in[i][j][k] + data_b_in[i][j][k];
+// Element-wise addition.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+bool accelerator_tensor_adder(size_t b, size_t m, size_t n, const double *left, const double *right,
+                              double *result) {
+  if (b == 0 || m == 0 || n == 0 || !left || !right || !result) return false;
+  for (size_t idx = 0; idx < b * m * n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[(i * m + j) * n + k] = left[(i * m + j) * n + k] + right[(i * m + j) * n + k];
       }
     }
   }
-
-  return ***data_out;
+  return true;
 }

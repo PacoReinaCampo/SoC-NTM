@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,18 +42,31 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_vector_deviation_function(data_in, mean_in):
-  data_out = []
 
-  # calculating deviation
-  for i in range(len(data_in)):
-    temporal = 0.0
-
-    for j in range(len(data_in[i])):
-      temporal += (data_in[i][j] - mean_in[i]) * (data_in[i][j] - mean_in[i]) / len(data_in[i])
-
-    data_out.append(temporal)
-
-  return data_out
+def accelerator_vector_deviation_function(data, mean):
+  """Population standard deviation along the last axis.
+  data[n, q], mean[n] -> result[n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  q = data.shape[1]
+  mean = np.asarray(mean, dtype=float)
+  if mean.ndim == 2 and 1 in mean.shape:
+    mean = mean.reshape(-1)
+  if mean.ndim != 1 or not mean.size:
+    raise ValueError("Invalid rank or empty mean")
+  if mean.shape != (n,):
+    raise ValueError("Incompatible mean dimensions")
+  result = np.zeros((n,))
+  for i in range(n):
+    total = 0.0
+    for z in range(q):
+      diff = data[i, z] - mean[i]
+      total += diff * diff
+    result[i] = math.sqrt(total / float(q))
+  return result

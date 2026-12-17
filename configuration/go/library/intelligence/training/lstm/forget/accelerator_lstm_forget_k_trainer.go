@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package forget
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Accumulate forget gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,h,n].
+func AcceleratorLstmForgetKTrainer(t int, h int, n int, m int, reads []float64, upstream []float64, previous []float64, forget []float64) []float64 {
+	if t <= 0 || h <= 0 || n <= 0 || m <= 0 || len(reads) != t*h*n || len(upstream) != t*m || len(previous) != t*m || len(forget) != t*m {
+		panic("Invalid lstm_forget_k_trainer dimensions")
+	}
+	result := make([]float64, m*h*n)
+	var total float64
+	var delta float64
+	for i := 0; i < m; i++ {
+		for j := 0; j < h; j++ {
+			for k := 0; k < n; k++ {
+				total = 0.0
+				for z := 0; z < t; z++ {
+					delta = (((upstream[z*m+i] * previous[z*m+i]) * forget[z*m+i]) * (1.0 - forget[z*m+i]))
+					total = total + (delta * reads[(z*h+j)*n+k])
+				}
+				result[(i*h+j)*n+k] = total
+			}
+		}
+	}
+	return result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,63 +42,101 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#pragma once
+
+#include <cstddef>
 #include <vector>
 
-using namespace std;
+// Row-major arrays. Invalid inputs throw std::invalid_argument.
 
-class accelerator_activation_gate_vector {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Convolutional LSTM activation gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_activation_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
 
-class accelerator_forget_gate_vector {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Convolutional LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_controller(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& previous, const std::vector<double>& hidden,
+    const std::vector<double>& data);
 
-class accelerator_hidden_gate_vector {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Convolutional LSTM forget gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_forget_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
 
-class accelerator_input_gate_vector {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Expose gated cell state.
+// cell[m], outputs[m] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_hidden_gate_vector(std::size_t m,
+                                                                      const std::vector<double>& cell,
+                                                                      const std::vector<double>& outputs);
 
-class accelerator_output_gate_vector {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Convolutional LSTM input gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_input_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
 
-class accelerator_state_gate_vector {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Convolutional LSTM output gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_output_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
 
-class accelerator_controller {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Update cell state from the candidate and retained memory.
+// previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_state_gate_vector(std::size_t m,
+                                                                     const std::vector<double>& previous,
+                                                                     const std::vector<double>& inputs,
+                                                                     const std::vector<double>& forget,
+                                                                     const std::vector<double>& candidate);
+
+// Standard LSTM activation gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_activation_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
+
+// Standard LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_controller(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& previous, const std::vector<double>& hidden,
+    const std::vector<double>& data);
+
+// Standard LSTM forget gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_forget_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
+
+// Expose gated cell state.
+// cell[m], outputs[m] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_hidden_gate_vector(std::size_t m,
+                                                                 const std::vector<double>& cell,
+                                                                 const std::vector<double>& outputs);
+
+// Standard LSTM input gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_input_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
+
+// Standard LSTM output gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_output_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
+
+// Update cell state from the candidate and retained memory.
+// previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_state_gate_vector(std::size_t m,
+                                                                const std::vector<double>& previous,
+                                                                const std::vector<double>& inputs,
+                                                                const std::vector<double>& forget,
+                                                                const std::vector<double>& candidate);
+
+bool check_intelligence_modeling_lstm_standard();

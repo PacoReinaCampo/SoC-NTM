@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,16 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Inner product.
+// left[n], right[n] -> scalar.
+bool accelerator_dot_product(size_t n, const double *left, const double *right, double *result) {
+  if (n == 0 || !left || !right || !result) return false;
+  (*result) = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    (*result) = (*result) + (left[i] * right[i]);
+  }
+  return true;
 }

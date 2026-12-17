@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,19 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_memory_retention_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_memory_retention_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_memory_retention_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_memory_retention_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_memory_retention_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Combine all read-head free gates.
+// weights[h,m], free[h] -> result[m].
+bool ntm_modeling_dnc_memory_memory_retention_vector(size_t h, size_t m, const double *weights,
+                                                    const double *free, double *result) {
+  if (h == 0 || m == 0 || !weights || !free || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = 1.0;
+    for (size_t j = 0; j < h; ++j) {
+      result[i] = result[i] * (1.0 - (weights[j * m + i] * free[j]));
+    }
+  }
+  return true;
 }

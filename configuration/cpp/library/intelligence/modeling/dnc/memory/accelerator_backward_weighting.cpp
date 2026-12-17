@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,23 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_backward_weighting::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_backward_weighting::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_backward_weighting::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_backward_weighting::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Follow temporal links in the backward direction.
+// links[m,m], weights[h,m] -> result[h,m].
+std::vector<double> ntm_modeling_dnc_memory_backward_weighting(std::size_t m, std::size_t h,
+                                                              const std::vector<double>& links,
+                                                              const std::vector<double>& weights) {
+  if (m == 0 || h == 0 || links.size() != m * m || weights.size() != h * m)
+    throw std::invalid_argument("Invalid backward_weighting dimensions");
+  std::vector<double> result(h * m);
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < m; ++k) {
+        result[i * m + j] = result[i * m + j] + (weights[i * m + k] * links[k * m + j]);
+      }
+    }
+  }
+  return result;
 }

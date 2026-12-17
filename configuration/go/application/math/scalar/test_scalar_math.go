@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,29 +45,121 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/math/ScalarMath"
+	model "go/library/math/ScalarMath"
+	"math"
 )
 
+func checkTestScalarMath() {
+	{
+		actual := []float64{model.AcceleratorScalarLogisticFunction(0.5)}
+		expected := []float64{0.6224593312018546}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_logistic_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarOneplusFunction(0.5)}
+		expected := []float64{1.9740769841801067}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_oneplus_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarCoshFunction(0.5)}
+		expected := []float64{1.1276259652063807}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_cosh_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarSinhFunction(0.5)}
+		expected := []float64{0.5210953054937474}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_sinh_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarTanhFunction(0.5)}
+		expected := []float64{0.46211715726000974}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_tanh_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarExponentiatorFunction(0.5)}
+		expected := []float64{1.6487212707001282}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_exponentiator_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarLogarithmFunction(0.5)}
+		expected := []float64{-0.6931471805599453}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_logarithm_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarMeanFunction(2, []float64{0.25, 0.625})}
+		expected := []float64{0.4375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_mean_function")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarDeviationFunction(2, []float64{0.25, 0.625}, 0.5)}
+		expected := []float64{0.19764235376052372}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_deviation_function")
+			}
+		}
+	}
+}
+
 func main() {
-  var data_in float64
-
-  var logistic_output float64
-  var oneplus_output float64
-
-  data_in = 48.0
-
-  logistic_output = ScalarMath.ScalarLogisticFunction(data_in)
-  oneplus_output = ScalarMath.ScalarOneplusFunction(data_in)
-
-  fmt.Println("logistic: ", data_in, " and ", " is ", logistic_output)
-  fmt.Println("oneplus: ", data_in, " and ", " is ", oneplus_output)
-
-  var data_in = []float64 { 2.0, 0.0, 4.0 }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("mean: ", ScalarMath.ScalarMeanFunction(data_in))
-  fmt.Println("deviation: ", ScalarMath.ScalarDeviationFunction(data_in))
-  }
+	checkTestScalarMath()
+}

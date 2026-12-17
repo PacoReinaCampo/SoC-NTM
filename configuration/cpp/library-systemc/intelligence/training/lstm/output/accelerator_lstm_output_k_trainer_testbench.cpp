@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,35 +43,51 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_lstm_output_k_trainer_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  adder adder("ADDER");
-
-  sc_signal<int> Ain;
-  sc_signal<int> Bin;
-  sc_signal<bool> clock;
-  sc_signal<int> out;
-
-  adder(clock, Ain, Bin, out);
-
-  Ain = 1;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
-  Ain = 2;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  ntm_training_lstm_output_lstm_output_k_trainer_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.t = 3;
+  dut.h = 2;
+  dut.n = 3;
+  dut.m = 2;
+  dut.reads = std::vector<double>{0.875, 0.375, 0.75,  0.25,  0.625, 0.125, 0.5,   0.875, 0.375,
+                                  0.75,  0.25,  0.625, 0.125, 0.5,   0.875, 0.375, 0.75,  0.25};
+  dut.upstream = std::vector<double>{0.125, 0.5, 0.875, 0.375, 0.75, 0.25};
+  dut.cell = std::vector<double>{0.25, 0.625, 0.125, 0.5, 0.875, 0.375};
+  dut.outputs = std::vector<double>{0.375, 0.75, 0.25, 0.625, 0.125, 0.5};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{0.023697046756099575, 0.04941334138457466, 0.06355661221194889,
+                                            0.03874843233911377,  0.052891703166488,   0.028083523293652882,
+                                            0.06860205853599105,  0.06623511024026238, 0.07382387536555163,
+                                            0.05185925684751435,  0.0594480219728036,  0.03748340345476632};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  // An invalid dimension must complete with an error and clear the previous result.
+  dut.t = 0;
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || !error.read() || !dut.result.empty()) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
   return 0;
 }

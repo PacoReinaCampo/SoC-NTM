@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.arithmetic.tensor;
+
+public final class test_tensor_arithmetic {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual = ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_adder(2,
+          2, 2, new double[] {0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+          new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+      double[] expected = new double[] {1.125, 1.0, 0.875, 1.625, 0.625, 1.375, 0.375, 1.125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_adder");
+    }
+    {
+      double[] actual =
+          ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_subtractor(2, 2, 2,
+              new double[] {0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+              new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+      double[] expected = new double[] {-0.125, 0.75, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_subtractor");
+    }
+    {
+      double[] actual =
+          ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_multiplier(2, 2, 2,
+              new double[] {0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+              new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+      double[] expected = new double[] {0.3125, 0.109375, 0.1875, 0.65625, 0.09375, 0.46875, 0.03125, 0.3125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_multiplier");
+    }
+    {
+      double[] actual = ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_divider(
+          2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+          new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+      double[] expected =
+          new double[] {0.8, 7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334, 0.5, 0.8};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_divider");
+    }
   }
 }

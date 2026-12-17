@@ -1,65 +1,51 @@
-###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                            __ _      _     _                  %%
+%%                                           / _(_)    | |   | |                 %%
+%%                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 %%
+%%               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 %%
+%%              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 %%
+%%               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 %%
+%%                  | |                                                          %%
+%%                  |_|                                                          %%
+%%                                                                               %%
+%%                                                                               %%
+%%              PU-NTM                                                           %%
+%%              Numerical accelerator model                                      %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-###################################################################################
-##                                                                               ##
-## Copyright (c) 2020-2024 by the author(s)                                      ##
-##                                                                               ##
-## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
-## of this software and associated documentation files (the "Software"), to deal ##
-## in the Software without restriction, including without limitation the rights  ##
-## to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     ##
-## copies of the Software, and to permit persons to whom the Software is         ##
-## furnished to do so, subject to the following conditions:                      ##
-##                                                                               ##
-## The above copyright notice and this permission notice shall be included in    ##
-## all copies or substantial portions of the Software.                           ##
-##                                                                               ##
-## THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    ##
-## IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      ##
-## FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   ##
-## AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        ##
-## LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, ##
-## OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     ##
-## THE SOFTWARE.                                                                 ##
-##                                                                               ##
-## ============================================================================= ##
-## Author(s):                                                                    ##
-##   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                               %%
+%% Copyright (c) 2020-2024 by the author(s)                                      %%
+%%                                                                               %%
+%% Permission is hereby granted, free of charge, to any person obtaining a copy  %%
+%% of this software and associated documentation files (the "Software"), to deal %%
+%% in the Software without restriction, including without limitation the rights  %%
+%% to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     %%
+%% copies of the Software, and to permit persons to whom the Software is         %%
+%% furnished to do so, subject to the following conditions:                      %%
+%%                                                                               %%
+%% The above copyright notice and this permission notice shall be included in    %%
+%% all copies or substantial portions of the Software.                           %%
+%%                                                                               %%
+%% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    %%
+%% IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      %%
+%% FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   %%
+%% AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        %%
+%% LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, %%
+%% OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     %%
+%% THE SOFTWARE.                                                                 %%
+%%                                                                               %%
+%% ============================================================================= %%
+%% Author(s):                                                                    %%
+%%   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-warning('off','all');
-
-# Package
-addpath(genpath('../../../../library/algebra/vector'));
-addpath(genpath('../../../../library/algebra/matrix'));
-addpath(genpath('../../../../library/math/matrix'));
-
-addpath(genpath('../../../../library/nn/ntm/memory'));
-
-# Constants
-SIZE_R_IN = 3;
-SIZE_N_IN = 3;
-SIZE_W_IN = 3;
-
-# Signals
-K_IN = rand(SIZE_R_IN, SIZE_W_IN);
-BETA_IN = rand(SIZE_R_IN);
-M_IN = rand(SIZE_N_IN, SIZE_W_IN);
-
-# DUT
-C_OUT = accelerator_matrix_content_based_addressing(K_IN, BETA_IN, M_IN);
+function accelerator_matrix_content_based_addressing_test()
+  addpath(fullfile(fileparts(mfilename('fullpath')), '../../../../../library/intelligence/modeling/ntm/memory'), '-begin');
+  actual = accelerator_matrix_content_based_addressing(permute(reshape([0.5, 0.875, 0.375, 0.75], [2 2]), [2 1]), permute(reshape([0.625, 0.125], [1 2]), [2 1]), permute(reshape([0.75, 0.25, 0.625, 0.125], [2 2]), [2 1]));
+  expected = permute(reshape([1.0, 0.48618155591529183, 0.2605190043801861, 0.20477305243769692], [2 2]), [2 1]);
+  assert(isequal(size(actual), size(expected)));
+  assert(all(abs(actual(:) - expected(:)) < 1e-10));
+end

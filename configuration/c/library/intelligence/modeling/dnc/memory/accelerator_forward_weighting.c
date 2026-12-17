@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,20 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_forward_weighting.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_forward_weighting_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_forward_weighting_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_forward_weighting_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_forward_weighting_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Follow temporal links in the forward direction.
+// links[m,m], weights[h,m] -> result[h,m].
+bool ntm_modeling_dnc_memory_forward_weighting(size_t m, size_t h, const double *links, const double *weights,
+                                              double *result) {
+  if (m == 0 || h == 0 || !links || !weights || !result) return false;
+  for (size_t idx = 0; idx < h * m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < m; ++k) {
+        result[i * m + j] = result[i * m + j] + (weights[i * m + k] * links[j * m + k]);
+      }
+    }
+  }
+  return true;
 }

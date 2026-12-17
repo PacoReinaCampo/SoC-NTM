@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<double> accelerator_vector_integration(vector<double> data_in, double length_in) {
-  double temporal = 0.0;
-
-  vector<double> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    temporal += data_in[i];
-
-    data_out.push_back(temporal * length_in);
+// Accumulate rectangular samples in row-major stream order.
+// data[n], step -> result[n].
+std::vector<double> accelerator_vector_integration(std::size_t n, const std::vector<double>& data,
+                                                   double step) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_integration dimensions");
+  std::vector<double> result(n);
+  double total;
+  total = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    total = total + (data[i] * step);
+    result[i] = total;
   }
-
-  return data_out;
+  return result;
 }

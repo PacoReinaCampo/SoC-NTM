@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,27 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_cosine_similarity(data_a_in: Vec<f64>, data_b_in: Vec<f64>) -> f64 {
-    let mut dot_result: f64 = 0.0;
-
-    let mut input_a_result: f64 = 0.0;
-    let mut input_b_result: f64 = 0.0;
-
-    if data_a_in.len() != data_b_in.len() {
-        panic!("Vector dimensions do not match");
-    }
-
-    for i in 0..data_a_in.len() {
-        dot_result += data_a_in[i] * data_b_in[i];
-    }
-
-    for i in 0..data_a_in.len() {
-        input_a_result += data_a_in[i] * data_a_in[i];
-    }
-
-    for i in 0..data_b_in.len() {
-        input_b_result += data_b_in[i] * data_b_in[i];
-    }
-    
-    dot_result/(input_a_result.sqrt()*input_b_result.sqrt())
+// Normalized inner product with zero for a zero norm.
+// left[n], right[n] -> scalar.
+pub fn accelerator_vector_cosine_similarity(n: usize, left: &[f64], right: &[f64]) -> f64 {
+  assert!(
+    !(n == 0 || left.len() != n || right.len() != n),
+    "Invalid vector_cosine_similarity dimensions"
+  );
+  let mut result: f64;
+  let mut dot: f64;
+  let mut aa: f64;
+  let mut bb: f64;
+  dot = 0.0;
+  aa = 0.0;
+  bb = 0.0;
+  for i in 0..n {
+    dot = dot + (left[i] * right[i]);
+    aa = aa + (left[i] * left[i]);
+    bb = bb + (right[i] * right[i]);
+  }
+  result = 0.0;
+  if aa > 0.0 && bb > 0.0 {
+    result = (dot / (aa).sqrt()) / (bb).sqrt();
+  }
+  result
 }

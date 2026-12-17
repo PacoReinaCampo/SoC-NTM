@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.arithmetic.scalar
 
 object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+  // Element-wise addition.
+  // left, right -> scalar.
+  def accelerator_scalar_adder(left: Double, right: Double): Double = {
+    var result: Double = 0.0
+    result = left + right
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
+  // Element-wise subtraction.
+  // left, right -> scalar.
+  def accelerator_scalar_subtractor(left: Double, right: Double): Double = {
+    var result: Double = 0.0
+    result = left - right
+    result
   }
 
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
+  // Element-wise multiplication.
+  // left, right -> scalar.
+  def accelerator_scalar_multiplier(left: Double, right: Double): Double = {
+    var result: Double = 0.0
+    result = left * right
+    result
   }
 
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // Element-wise division.
+  // left, right -> scalar.
+  def accelerator_scalar_divider(left: Double, right: Double): Double = {
+    var result: Double = 0.0
+    require(right != 0.0, "scalar_divider")
+    result = left / right
+    result
   }
 }

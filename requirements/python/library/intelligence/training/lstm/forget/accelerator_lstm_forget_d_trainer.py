@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,34 +44,39 @@
 
 import numpy as np
 
-def accelerator_lstm_forget_d_trainer(RHO_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_R_IN, SIZE_M_IN = RHO_IN.shape
 
-  _, SIZE_L_IN = F_IN.shape
-
-  vector_ones_int = np.ones(SIZE_L_IN)
-
-  # Output Signals
-  D_OUT = np.zeros((SIZE_L_IN, SIZE_R_IN, SIZE_M_IN))
-
-  # Body
-  # ds(t;l) = dh(t;l) o o(t;l) o (1 - (tanh(s(t;l)))^2) + ds(t+1;l) + f(t+1;l)
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-  vector_ds_int = accelerator_vector_controller_differentiation(S_IN, LENGTH_IN)
-
-  vector_ds_int = vector_dh_int*O_IN*(vector_ones_int - np.tanh(S_IN)^2) + vector_ds_int + F_IN
-
-  # df(t;l) = ds(t;l) o s(t-1;l) o f(t;l) o (1 - f(t;l))
-  vector_df_int = vector_ds_int*S_IN*F_IN*(vector_ones_int - F_IN)
-
-  # dD(l;i;m) = summation(df(t;l) · rho(t;i;m))[t in 0 to T-1]
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      for i in range(len(SIZE_R_IN)):
-        for m in range(len(SIZE_M_IN)):
-          scalar_operation_int = vector_df_int[t][l]*RHO_IN[t][i][m]
-
-          D_OUT[l][i][m] = D_OUT[l][i][m] + scalar_operation_int
-
-  return D_OUT
+def accelerator_lstm_forget_d_trainer(memory, upstream, previous, forget):
+  """Accumulate forget gradients for memory weights.
+  memory[t, h, n], upstream[t, m], previous[t, m], forget[t, m] -> result[m, h, n]."""
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 3 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  t = memory.shape[0]
+  h = memory.shape[1]
+  n = memory.shape[2]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim != 2 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  if previous.shape != (t, m):
+    raise ValueError("Incompatible previous dimensions")
+  forget = np.asarray(forget, dtype=float)
+  if forget.ndim != 2 or not forget.size:
+    raise ValueError("Invalid rank or empty forget")
+  if forget.shape != (t, m):
+    raise ValueError("Incompatible forget dimensions")
+  result = np.zeros((m, h, n))
+  for i in range(m):
+    for j in range(h):
+      for k in range(n):
+        total = 0.0
+        for z in range(t):
+          delta = upstream[z, i] * previous[z, i] * forget[z, i] * (1.0 - forget[z, i])
+          total += delta * memory[z, j, k]
+        result[i, j, k] = total
+  return result

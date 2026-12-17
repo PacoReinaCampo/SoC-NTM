@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Follow temporal links in the backward direction.
+// links[m,m], weights[h,m] -> result[h,m].
+func AcceleratorBackwardWeighting(m int, h int, links []float64, weights []float64) []float64 {
+	if m <= 0 || h <= 0 || len(links) != m*m || len(weights) != h*m {
+		panic("Invalid backward_weighting dimensions")
+	}
+	result := make([]float64, h*m)
+	for i := 0; i < h; i++ {
+		for j := 0; j < m; j++ {
+			for k := 0; k < m; k++ {
+				result[i*m+j] = result[i*m+j] + (weights[i*m+k] * links[k*m+j])
+			}
+		}
+	}
+	return result
 }

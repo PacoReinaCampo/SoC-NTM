@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,57 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate algebra;
-
-use algebra::scalar::accelerator_scalar_multiplication::*;
-use algebra::scalar::accelerator_scalar_summation::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_in_0: Vec<f64>;
-    let mut data_in_1: Vec<f64>;
-
-    let mut data_out_0: f64;
-    let mut data_out_1: f64;
-
-    data_in_0 = vec![3.0, 2.0, 2.0];
-    data_in_1 = vec![1.0, 0.0, 0.0];
-
-    data_out_0 = 12.0;
-    data_out_1 = 0.0;
-
-    assert_eq!(accelerator_scalar_multiplication(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_multiplication(data_in_1), data_out_1);
-
-    data_in_0 = vec![3.0, 2.0, 2.0];
-    data_in_1 = vec![1.0, 0.0, 0.0];
-
-    data_out_0 = 7.0;
-    data_out_1 = 1.0;
-
-    assert_eq!(accelerator_scalar_summation(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_summation(data_in_1), data_out_1);
-
-    let mut data_in_0: Vec<f64>;
-    let mut data_in_1: Vec<f64>;
-
-    let mut data_out_0: f64;
-    let mut data_out_1: f64;
-
-    data_in_0 = vec![3.0, 2.0, 2.0];
-    data_in_1 = vec![1.0, 0.0, 0.0];
-
-    data_out_0 = 12.0;
-    data_out_1 = 0.0;
-
-    assert_eq!(accelerator_scalar_multiplication(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_multiplication(data_in_1), data_out_1);
-
-    data_in_0 = vec![3.0, 2.0, 2.0];
-    data_in_1 = vec![1.0, 0.0, 0.0];
-
-    data_out_0 = 7.0;
-    data_out_1 = 1.0;
-
-    assert_eq!(accelerator_scalar_summation(data_in_0), data_out_0);
-    assert_eq!(accelerator_scalar_summation(data_in_1), data_out_1);
+  {
+    let actual = vec![algebra::scalar::accelerator_scalar_multiplication(
+      2,
+      &[0.25, 0.625],
+    )];
+    let expected = &[0.15625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_multiplication");
+    }
+  }
+  {
+    let actual = vec![algebra::scalar::accelerator_scalar_summation(2, &[0.25, 0.625])];
+    let expected = &[0.875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "scalar_summation");
+    }
+  }
 }

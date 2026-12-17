@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,128 +42,104 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "accelerator_algebra.hpp"
+#include <cmath>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-class MatrixAlgebra {
- public:
-  vector<vector<double>> accelerator_matrix_differentiation(vector<vector<double>> data_in, double length_i_in, double length_j_in, int control);
-  vector<vector<double>> accelerator_matrix_integration(vector<vector<double>> data_in, double length_in);
-  vector<vector<double>> accelerator_matrix_softmax(vector<vector<double>> data_in);
-};
-
-vector<vector<double>> MatrixAlgebra::accelerator_matrix_differentiation(vector<vector<double>> data_in, double length_i_in, double length_j_in, int control) {
-  double temporal;
-
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      if (control == 0) {
-        if (i == 0) {
-          temporal = 0.0;
-        } else {
-          temporal = (data_in[i][j] - data_in[i - 1][j]) / length_i_in;
-        }
-      } else {
-        if (j == 0) {
-          temporal = 0.0;
-        } else {
-          temporal = (data_in[i][j] - data_in[i][j - 1]) / length_j_in;
-        }
-      }
-      vector.push_back(temporal);
-    }
-    data_out.push_back(vector);
+// Verify the group with a deterministic numerical example per operation.
+bool check_algebra_matrix() {
+  {
+    const auto actual = accelerator_matrix_multiplication(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5});
+    const auto expected = std::vector<double>{0.4375, 0.28125, 0.15625, 0.0625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<double>> MatrixAlgebra::accelerator_matrix_integration(vector<vector<double>> data_in, double length_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    double temporal = 0.0;
-
-    vector<double> vector;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      temporal += data_in[i][j];
-
-      vector.push_back(temporal * length_in);
-    }
-    data_out.push_back(vector);
+  {
+    const auto actual = accelerator_matrix_summation(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5});
+    const auto expected = std::vector<double>{1.375, 1.125, 0.875, 0.625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<double>> MatrixAlgebra::accelerator_matrix_softmax(vector<vector<double>> data_in) {
-  double temporal0 = 0.0;
-
-  vector<vector<double>> data_int;
-
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<double> vector0;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      temporal0 += exp(data_in[i][j]);
-
-      double temporal1 = exp(data_in[i][j]);
-
-      vector0.push_back(temporal1);
-    }
-    data_int.push_back(vector0);
-
-    vector<double> vector1;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      vector1.push_back(data_int[i][j] / temporal0);
-    }
-    data_out.push_back(vector1);
+  {
+    const auto actual = accelerator_matrix_convolution(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                       std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{0.1875, 0.703125, 0.265625, 1.09375};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-int main() {
-  MatrixAlgebra Algebra;
-
-  vector<vector<double>> data_in{
-      {6.3226113886226751, 3.1313826152262876, 8.3512687816132226},
-      {4.3132651822261687, 5.3132616875182226, 6.6931471805599454},
-      {9.9982079678583020, 7.9581688450893644, 2.9997639589554603}};
-
-  vector<vector<double>> differentiation_data_out{
-      {0.0, -3.1912287733963870, 5.2198861663869350},
-      {0.0, 0.9999965052920539, 1.3798854930417228},
-      {0.0, -2.0400391227689383, -4.9584048861339040}};
-
-  vector<vector<double>> integration_data_out{
-      {6.322611388622675, 9.453994003848962, 17.805262785462183},
-      {4.313265182226169, 9.626526869744392, 16.319674050304336},
-      {9.998207967858303, 17.956376812947667, 20.956140771903126}};
-
-  vector<vector<double>> softmax_data_out{
-      {0.115673909555040450, 0.004756662822010267, 0.8795694276229492000},
-      {0.012658220095684168, 0.034408489418901890, 0.1367547003294767900},
-      {0.714653980863293200, 0.092921900422636110, 0.0006526948744619639}};
-
-  assert(Algebra.accelerator_matrix_differentiation(data_in, 1.0, 1.0, 1) == differentiation_data_out);
-
-  assert(Algebra.accelerator_matrix_integration(data_in, 1.0) == integration_data_out);
-
-  assert(Algebra.accelerator_matrix_softmax(data_in) == softmax_data_out);
-
-  return 0;
+  {
+    const auto actual =
+        accelerator_matrix_integration(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, 0.5);
+    const auto expected = std::vector<double>{0.1875, 0.5625, 0.6875, 1.0};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual =
+        accelerator_matrix_differentiation(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, 0.5, 0.5, 0);
+    const auto expected = std::vector<double>{0.0, 0.0, -0.25, -0.25};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_matrix_softmax(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625});
+    const auto expected =
+        std::vector<double>{1.0, 0.5926665999540698, 0.2644194731816261, 0.2778365467729137};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_matrix_transpose(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625});
+    const auto expected = std::vector<double>{0.375, 0.25, 0.75, 0.625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_matrix_product(2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+                                                   std::vector<double>{0.625, 0.125, 0.5, 0.875});
+    const auto expected = std::vector<double>{0.75, 0.828125, 0.609375, 0.703125};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_matrix_inverse(2, std::vector<double>{0.0, 0.625, 0.125, 1.5});
+    const auto expected = std::vector<double>{-19.200000000000003, 8.0, 1.6, 0.0};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_transpose_vector_product(2, 2, std::vector<double>{0.375, 0.75},
+                                                             std::vector<double>{0.5, 0.875});
+    const auto expected = std::vector<double>{0.1875, 0.328125, 0.375, 0.65625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_matrix_vector_product(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                          std::vector<double>{0.5, 0.875});
+    const auto expected = std::vector<double>{0.84375, 0.671875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = accelerator_matrix_vector_convolution(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875});
+    const auto expected = std::vector<double>{0.890625, 1.546875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  return true;
 }

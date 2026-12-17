@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,68 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_addressing.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_addressing_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_addressing_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_addressing_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_addressing_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Combine content addressing with usage-based write allocation.
+// keys[n], strength, memory[m,n], usage[m], allocation_gate, write_gate -> result[m].
+bool ntm_modeling_dnc_memory_addressing(size_t n, size_t m, const double *keys, double strength,
+                                       const double *memory, const double *usage, double allocation_gate,
+                                       double write_gate, double *result) {
+  if (n == 0 || m == 0 || !keys || !memory || !usage || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  double scores[m];
+  double lookup[m];
+  size_t order[m];
+  double peak;
+  double total;
+  double prefix;
+  double dot;
+  double aa;
+  double bb;
+  size_t position;
+  size_t slot;
+  for (size_t i = 0; i < m; ++i) {
+    dot = 0.0;
+    aa = 0.0;
+    bb = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      dot = dot + (keys[j] * memory[i * n + j]);
+      aa = aa + (keys[j] * keys[j]);
+      bb = bb + (memory[i * n + j] * memory[i * n + j]);
+    }
+    scores[i] = (strength * dot) / (sqrt((aa * bb)) + 1.0e-08);
+  }
+  peak = scores[0];
+  for (size_t i = 0; i < m; ++i) {
+    if (scores[i] > peak) {
+      peak = scores[i];
+    }
+  }
+  total = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    scores[i] = exp((scores[i] - peak));
+    total = total + scores[i];
+  }
+  for (size_t i = 0; i < m; ++i) {
+    lookup[i] = scores[i] / total;
+  }
+  for (size_t i = 0; i < m; ++i) {
+    position = 0;
+    for (size_t j = 0; j < m; ++j) {
+      if ((usage[j] < usage[i] || (usage[j] == usage[i] && j < i))) {
+        position = position + 1;
+      }
+    }
+    order[position] = i;
+  }
+  prefix = 1.0;
+  for (size_t i = 0; i < m; ++i) {
+    slot = order[i];
+    result[slot] = (1.0 - usage[slot]) * prefix;
+    prefix = prefix * usage[slot];
+  }
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = write_gate * ((allocation_gate * result[i]) + ((1.0 - allocation_gate) * lookup[i]));
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package write_heads
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Gate the mixture of allocation and content weights.
+// allocation[m], content[m], allocation_gate, write_gate -> result[m].
+func AcceleratorWriteWeighting(m int, allocation []float64, content []float64, allocation_gate float64, write_gate float64) []float64 {
+	if m <= 0 || len(allocation) != m || len(content) != m {
+		panic("Invalid write_weighting dimensions")
+	}
+	result := make([]float64, m)
+	for i := 0; i < m; i++ {
+		result[i] = (write_gate * ((allocation_gate * allocation[i]) + ((1.0 - allocation_gate) * content[i])))
+	}
+	return result
 }

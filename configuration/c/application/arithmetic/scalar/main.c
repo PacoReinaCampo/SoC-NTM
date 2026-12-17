@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,33 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../../../library/arithmetic/accelerator_arithmetic.h"
+#include <math.h>
 
-int main() {
-  double data_a_in = 48.0;
-  double data_b_in = 16.0;
-
-  double data_out;
-
-  data_out = 64.0;
-
-  assert(accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = 32.0;
-
-  assert(accelerator_scalar_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = 768.0;
-
-  assert(accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = 3.0;
-
-  assert(accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[1];
+    const double expected[] = {1.0};
+    if (!accelerator_scalar_adder(0.5, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.0};
+    if (!accelerator_scalar_subtractor(0.5, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.25};
+    if (!accelerator_scalar_multiplier(0.5, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {1.0};
+    if (!accelerator_scalar_divider(0.5, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

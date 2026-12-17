@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,15 +42,41 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_lstm_output_trainer(X_IN, R_IN, XI_IN, RHO_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Body
-  W_OUT = accelerator_lstm_output_w_trainer(X_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  K_OUT = accelerator_lstm_output_k_trainer(R_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  V_OUT = accelerator_lstm_output_v_trainer(XI_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  D_OUT = accelerator_lstm_output_d_trainer(RHO_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  U_OUT = accelerator_lstm_output_u_trainer(O_IN, S_IN, H_IN, LENGTH_IN)
-  B_OUT = accelerator_lstm_output_b_trainer(O_IN, S_IN, H_IN, LENGTH_IN)
 
-  return W_OUT, K_OUT, V_OUT, D_OUT, U_OUT, B_OUT
+def accelerator_lstm_output_trainer(features, upstream, cell, outputs):
+  """Accumulate output gradients for joint weights using concatenated features and a bias column.
+  features[t, n], upstream[t, m], cell[t, m], outputs[t, m] -> result[m, n]."""
+  features = np.asarray(features, dtype=float)
+  if features.ndim != 2 or not features.size:
+    raise ValueError("Invalid rank or empty features")
+  t = features.shape[0]
+  n = features.shape[1]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  cell = np.asarray(cell, dtype=float)
+  if cell.ndim != 2 or not cell.size:
+    raise ValueError("Invalid rank or empty cell")
+  if cell.shape != (t, m):
+    raise ValueError("Incompatible cell dimensions")
+  outputs = np.asarray(outputs, dtype=float)
+  if outputs.ndim != 2 or not outputs.size:
+    raise ValueError("Invalid rank or empty outputs")
+  if outputs.shape != (t, m):
+    raise ValueError("Incompatible outputs dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for z in range(t):
+        delta = upstream[z, i] * math.tanh(cell[z, i]) * outputs[z, i] * (1.0 - outputs[z, i])
+        total += delta * features[z, j]
+      result[i, j] = total
+  return result

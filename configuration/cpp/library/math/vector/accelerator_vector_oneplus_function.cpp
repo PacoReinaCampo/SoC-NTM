@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,24 +42,102 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<double> accelerator_vector_oneplus_function(vector<double> data_in) {
-  double ONE = 1.0;
-
-  vector<double> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    double temporal0 = ONE + exp(data_in[i]);
-    double temporal1 = ONE + log(temporal0);
-
-    data_out.push_back(temporal1);
+// Apply one plus softplus to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_oneplus_function(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_oneplus_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = 1.0 + std::log((1.0 + std::exp((-std::abs(value)))));
+    if (value > 0.0) {
+      answer = answer + value;
+    }
+    result[i] = answer;
   }
+  return result;
+}
 
-  return data_out;
+// Apply cosh to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_cosh_function(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_cosh_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = std::cosh(value);
+    result[i] = answer;
+  }
+  return result;
+}
+
+// Apply sinh to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_sinh_function(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_sinh_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = std::sinh(value);
+    result[i] = answer;
+  }
+  return result;
+}
+
+// Apply tanh to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_tanh_function(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_tanh_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = std::tanh(value);
+    result[i] = answer;
+  }
+  return result;
+}
+
+// Apply exponentiator to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_exponentiator_function(std::size_t n,
+                                                              const std::vector<double>& data) {
+  if (n == 0 || data.size() != n)
+    throw std::invalid_argument("Invalid vector_exponentiator_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    answer = std::exp(value);
+    result[i] = answer;
+  }
+  return result;
+}
+
+// Apply logarithm to each element.
+// data[n] -> result[n].
+std::vector<double> accelerator_vector_logarithm_function(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_logarithm_function dimensions");
+  std::vector<double> result(n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < n; ++i) {
+    value = data[i];
+    if (!(value > 0.0)) throw std::invalid_argument("vector_logarithm_function");
+    answer = std::log(value);
+    result[i] = answer;
+  }
+  return result;
 }

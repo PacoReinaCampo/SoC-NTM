@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,10 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+//! Discrete-time state space with negative output feedback.
+mod accelerator_state;
 pub mod feedback;
-//pub mod outputs;
-//pub mod top;
+pub mod outputs;
+pub mod top;
+pub use accelerator_state::{Error, Matrix, Plant};
+pub use top::accelerator_state_top;

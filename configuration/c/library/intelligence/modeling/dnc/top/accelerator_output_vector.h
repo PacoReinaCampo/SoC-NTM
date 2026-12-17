@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_output_vector_adder(double, double);
-double accelerator_output_vector_subtractor(double, double);
-double accelerator_output_vector_multiplier(double, double);
-double accelerator_output_vector_divider(double, double);
+// Combine read vectors and direct controller output.
+// projection[p,h,n], reads[h,n], direct[p,d], hidden[d] -> result[p].
+bool ntm_modeling_dnc_top_output_vector(size_t p, size_t h, size_t n, size_t d, const double *projection,
+                                       const double *reads, const double *direct, const double *hidden,
+                                       double *result);

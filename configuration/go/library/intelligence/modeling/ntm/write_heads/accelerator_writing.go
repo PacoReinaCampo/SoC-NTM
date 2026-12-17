@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package write_heads
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Add the write vectors from all heads.
+// memory[m,n], weights[h,m], value[h,n] -> result[m,n].
+func AcceleratorWriting(m int, n int, h int, memory []float64, weights []float64, value []float64) []float64 {
+	if m <= 0 || n <= 0 || h <= 0 || len(memory) != m*n || len(weights) != h*m || len(value) != h*n {
+		panic("Invalid writing dimensions")
+	}
+	result := make([]float64, m*n)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			result[i*n+j] = memory[i*n+j]
+			for k := 0; k < h; k++ {
+				result[i*n+j] = result[i*n+j] + (weights[k*m+i] * value[k*n+j])
+			}
+		}
+	}
+	return result
 }

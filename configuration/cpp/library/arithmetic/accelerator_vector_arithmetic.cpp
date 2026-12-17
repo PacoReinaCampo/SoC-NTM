@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,77 +42,42 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
-
 #include "accelerator_arithmetic.hpp"
+#include <cmath>
 
-using namespace std;
-
-vector<double> VectorArithmetic::accelerator_vector_adder(vector<double> data_a_in, vector<double> data_b_in) {
-  // Add two vectors of identical dimensions
-  vector<double> data_out;
-
-  if (data_a_in.size() != data_b_in.size()) {
-    throw std::runtime_error("Vector dimensions do not match");
+// Verify the group with a deterministic numerical example per operation.
+bool check_arithmetic_vector() {
+  {
+    const auto actual =
+        accelerator_vector_adder(2, std::vector<double>{0.25, 0.625}, std::vector<double>{0.375, 0.75});
+    const auto expected = std::vector<double>{0.625, 1.375};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    double temporal = data_a_in[i] + data_b_in[i];
-
-    data_out.push_back(temporal);
+  {
+    const auto actual =
+        accelerator_vector_subtractor(2, std::vector<double>{0.25, 0.625}, std::vector<double>{0.375, 0.75});
+    const auto expected = std::vector<double>{-0.125, -0.125};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<double> VectorArithmetic::accelerator_vector_subtract(vector<double> data_a_in, vector<double> data_b_in) {
-  // Add two vectors of identical dimensions
-  vector<double> data_out;
-
-  if (data_a_in.size() != data_b_in.size()) {
-    throw std::runtime_error("Vector dimensions do not match");
+  {
+    const auto actual =
+        accelerator_vector_multiplier(2, std::vector<double>{0.25, 0.625}, std::vector<double>{0.375, 0.75});
+    const auto expected = std::vector<double>{0.09375, 0.46875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    double temporal = data_a_in[i] - data_b_in[i];
-
-    data_out.push_back(temporal);
+  {
+    const auto actual =
+        accelerator_vector_divider(2, std::vector<double>{0.25, 0.625}, std::vector<double>{0.375, 0.75});
+    const auto expected = std::vector<double>{0.6666666666666666, 0.8333333333333334};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<double> VectorArithmetic::accelerator_vector_multiplier(vector<double> data_a_in, vector<double> data_b_in) {
-  // Multiply two vectors of identical dimensions
-  vector<double> data_out;
-
-  if (data_a_in.size() != data_b_in.size()) {
-    throw std::runtime_error("Vector dimensions do not match");
-  }
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    double temporal = data_a_in[i] * data_b_in[i];
-
-    data_out.push_back(temporal);
-  }
-
-  return data_out;
-}
-
-vector<double> VectorArithmetic::accelerator_vector_divider(vector<double> data_a_in, vector<double> data_b_in) {
-  // Divide two vectors of identical dimensions
-  vector<double> data_out;
-
-  if (data_a_in.size() != data_b_in.size()) {
-    throw std::runtime_error("Vector dimensions do not match");
-  }
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    double temporal = data_a_in[i] / data_b_in[i];
-
-    data_out.push_back(temporal);
-  }
-
-  return data_out;
+  return true;
 }

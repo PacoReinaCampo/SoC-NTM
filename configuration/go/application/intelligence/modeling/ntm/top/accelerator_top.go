@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,51 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ntm/top"
+	"math"
+)
+
+func checkAcceleratorTop() {
+	// PU-NTM asymmetric multi-head case.
+	{
+		actual := model.AcceleratorTopFrame(
+			2, 1, 2, 1, 2, 2, []float64{0.25, 0.375, -0.125, 0.5}, []float64{-0.25, -0.25, -0.5,
+				0.25}, []float64{-0.375, 0.125, 0.25, 0.25}, []float64{0.25, 0.5, -0.375, -0.125},
+			[]float64{-0.25, -0.125, -0.125, 0.0, 0.125, 0.0, -0.375, -0.125, 0.0, -0.5, 0.375,
+				0.0, 0.5, 0.5, -0.125, -0.25, 0.25, 0.25, -0.25, 0.125, 0.0, -0.125, -0.125,
+				-0.125}, []float64{-0.25, -0.25}, []float64{0.125, -0.25}, []float64{0.125, 0.375},
+			[]float64{0.125, 0.0})
+		expected := []float64{0.04124624017575229}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("top frame")
+			}
+		}
+	}
+	// PU-NTM reset case.
+	{
+		actual := model.AcceleratorTopFrame(
+			1, 1, 1, 1, 1, 1, []float64{0.0}, []float64{0.0}, []float64{0.0}, []float64{1.0, 1.0},
+			[]float64{0.0, 0.0, 0.0, 0.0, 0.0}, []float64{0.0}, []float64{0.0}, []float64{1.0},
+			[]float64{0.0})
+		expected := []float64{0.5}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("top frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTop(2, 2, 2, 2, 2, []float64{0.75, 0.25, 0.625, 0.125}, []float64{0.875, 0.375, 0.75, 0.25}, []float64{0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125}, []float64{0.25, 0.625, 0.125, 0.5}, []float64{0.375, 0.75})
+		expected := []float64{1.6527512663613795, 1.6605634716932394}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("top")
+			}
+		}
+	}
 }

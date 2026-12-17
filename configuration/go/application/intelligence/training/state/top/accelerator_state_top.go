@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,38 @@
 
 package main
 
-import "fmt"
+import (
+	"go/library/intelligence/training/state/feedback"
+	"go/library/intelligence/training/state/top"
+)
+
+type M = feedback.Matrix
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	s := feedback.Plant{K: M{{1}, {-1}}, A: M{{1, 2}, {0, 1}}, B: M{{1, 2}, {3, 1}}, C: M{{2, -1}}, D: M{{2, 1}}}
+	u := M{{1, -2, 3}, {2, 1, 0}}
+	x, y, err := top.AcceleratorStateTop(s, u, []float64{1, -1}, 2)
+	if err != nil || x[0] != 9 || x[1] != -23 || y[0] != 23.5 {
+		panic("trajectory mismatch")
+	}
+	_, y, err = top.AcceleratorStateTop(s, u, []float64{1, -1}, 0)
+	if err != nil || y[0] != 3.5 {
+		panic("initial output mismatch")
+	}
+	scalar := feedback.Plant{K: M{{1}}, A: M{{2}}, B: M{{3}}, C: M{{4}}, D: M{{1}}}
+	x, y, err = top.AcceleratorStateTop(scalar, M{{2}}, []float64{0}, 2)
+	if err != nil || x[0] != -9 || y[0] != -17 {
+		panic("held input mismatch")
+	}
+	scalar.K[0][0] = 0
+	x, y, err = top.AcceleratorStateTop(scalar, M{{2}}, []float64{0}, 2)
+	if err != nil || x[0] != 18 || y[0] != 74 {
+		panic("open loop mismatch")
+	}
+	pivot := feedback.Plant{K: M{{1, 1}}, A: M{{1}}, B: M{{2}}, C: M{{1}, {3}}, D: M{{-1}, {1}}}
+	x, y, err = top.AcceleratorStateTop(pivot, M{{1, 2, 3}}, []float64{2}, 2)
+	if err != nil || x[0] != 88 || y[0] != 437 || y[1] != -85 {
+		panic("pivot mismatch")
+	}
+	println("PASS top")
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,23 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_read_vectors::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_read_vectors::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_read_vectors::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_read_vectors::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Weighted read from each memory head.
+// memory[m,n], weights[h,m] -> result[h,n].
+std::vector<double> ntm_modeling_dnc_read_heads_read_vectors(std::size_t m, std::size_t n, std::size_t h,
+                                                            const std::vector<double>& memory,
+                                                            const std::vector<double>& weights) {
+  if (m == 0 || n == 0 || h == 0 || memory.size() != m * n || weights.size() != h * m)
+    throw std::invalid_argument("Invalid read_vectors dimensions");
+  std::vector<double> result(h * n);
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      for (size_t k = 0; k < m; ++k) {
+        result[i * n + j] = result[i * n + j] + (weights[i * m + k] * memory[k * n + j]);
+      }
+    }
+  }
+  return result;
 }

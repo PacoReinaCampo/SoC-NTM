@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,18 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_memory_matrix.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_memory_matrix_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_memory_matrix_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_memory_matrix_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_memory_matrix_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Erase and add a single write head.
+// memory[m,n], weights[m], value[n], erase[n] -> result[m,n].
+bool ntm_modeling_dnc_memory_memory_matrix(size_t m, size_t n, const double *memory, const double *weights,
+                                          const double *value, const double *erase, double *result) {
+  if (m == 0 || n == 0 || !memory || !weights || !value || !erase || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = (memory[i * n + j] * (1.0 - (weights[i] * erase[j]))) + (weights[i] * value[j]);
+    }
+  }
+  return true;
 }

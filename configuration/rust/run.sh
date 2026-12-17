@@ -42,7 +42,19 @@
 ##                                                                               ##
 ###################################################################################
 
-cargo clean
-rm -rf *.lock
+set -eu
+cd "$(dirname "$0")"
 
-cargo build
+cargo test --workspace
+cargo test --manifest-path library/intelligence/training/state/Cargo.toml
+for unit in feedback outputs top; do
+  cargo run --quiet --manifest-path library/intelligence/training/state/Cargo.toml --bin "state_$unit"
+done
+
+# The intelligence modules share existing source files without additional manifests.
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+for source in library/intelligence/modeling/*.rs library/intelligence/modeling/*/*.rs library/intelligence/training/*.rs; do
+  rustc --edition=2021 --test "$source" -o "$build/test"
+  "$build/test"
+done

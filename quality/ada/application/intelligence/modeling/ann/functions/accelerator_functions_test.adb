@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,120 +42,57 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
 with accelerator_layer_norm;
-use accelerator_layer_norm;
-
 with accelerator_positional_encoding;
-use accelerator_positional_encoding;
 
 procedure accelerator_functions_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
+  declare
+    actual : constant accelerator_layer_norm.Vector := accelerator_layer_norm.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875), (0.625, 0.125));
+    expected : constant accelerator_layer_norm.Vector (0 .. 3) := (0.12507109594433585, 0.9998755820974122, 0.12507109594433585, 0.9998755820974122);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "layer_norm";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_positional_encoding.Vector := accelerator_positional_encoding.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_positional_encoding.Vector (0 .. 3) := (0.875, 1.625, 0.625, 1.375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "positional_encoding";
+      end if;
+    end loop;
+  end;
 
-  accelerator_layer_norm.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_positional_encoding.Vector := accelerator_positional_encoding.Evaluate_Frame
+      (2, (1.0, 1.0), (0.25, -0.5));
+    expected : constant accelerator_positional_encoding.Vector := (1.25, 0.5);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "positional_encoding frame";
+      end if;
+    end loop;
+  end;
 
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_layer_norm.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_layer_norm.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_layer_norm.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_positional_encoding.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_positional_encoding.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_positional_encoding.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_positional_encoding.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_layer_norm.Vector := accelerator_layer_norm.Evaluate_Frame
+      (2, (1.0, 1.0), (1.0, -1.0), (0.25, -0.5));
+    expected : constant accelerator_layer_norm.Vector := (1.9999644463406283, 1.9999644463406283);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "layer_norm frame";
+      end if;
+    end loop;
+  end;
 end accelerator_functions_test;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,7 +42,12 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub mod accelerator_matrix_logistic_function;
-pub mod accelerator_matrix_oneplus_function;
-pub mod accelerator_matrix_mean_function;
 pub mod accelerator_matrix_deviation_function;
+pub mod accelerator_matrix_logistic_function;
+pub mod accelerator_matrix_math;
+pub mod accelerator_matrix_mean_function;
+pub mod accelerator_matrix_oneplus_function;
+pub use self::accelerator_matrix_deviation_function::*;
+pub use self::accelerator_matrix_logistic_function::*;
+pub use self::accelerator_matrix_mean_function::*;
+pub use self::accelerator_matrix_oneplus_function::*;

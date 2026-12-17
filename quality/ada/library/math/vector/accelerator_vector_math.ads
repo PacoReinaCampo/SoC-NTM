@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,38 +42,43 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_vector_math is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_vector_logistic_function (
-    data_in : in vector;
+  -- Apply logistic to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_logistic_function (n: Natural; data: Vector) return Vector;
 
-    data_out : out vector
-  );
+  -- Apply one plus softplus to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_oneplus_function (n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_vector_oneplus_function (
-    data_in : in vector;
+  -- Apply cosh to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_cosh_function (n: Natural; data: Vector) return Vector;
 
-    data_out : out vector
-  );
+  -- Apply sinh to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_sinh_function (n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_vector_mean_function (
-    data_in : in matrix;
+  -- Apply tanh to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_tanh_function (n: Natural; data: Vector) return Vector;
 
-    data_out : out vector
-  );
+  -- Apply exponentiator to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_exponentiator_function (n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_vector_deviation_function (
-    data_in : in matrix;
+  -- Apply logarithm to each element.
+  -- data[n] -> result[n].
+  function accelerator_vector_logarithm_function (n: Natural; data: Vector) return Vector;
 
-    mean_in : in vector;
+  -- Population mean along the last axis.
+  -- data[n,q] -> result[n].
+  function accelerator_vector_mean_function (n: Natural; q: Natural; data: Vector) return Vector;
 
-    data_out : out vector
-  );
-
+  -- Population standard deviation along the last axis.
+  -- data[n,q], mean[n] -> result[n].
+  function accelerator_vector_deviation_function (n: Natural; q: Natural; data: Vector; mean: Vector) return Vector;
 end accelerator_vector_math;

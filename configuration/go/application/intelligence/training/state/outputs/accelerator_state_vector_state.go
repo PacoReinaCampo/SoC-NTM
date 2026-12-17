@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,24 @@
 
 package main
 
-import "fmt"
+import (
+	"go/library/intelligence/training/state/feedback"
+	"go/library/intelligence/training/state/outputs"
+	"reflect"
+)
+
+func checkVectorState(s feedback.Plant) {
+	actual, err := outputs.VectorState(s, M{{1, -2, 3}, {2, 1, 0}}, []float64{1, -1}, 2)
+	if err != nil || !reflect.DeepEqual(actual, []float64{9, -23}) {
+		panic("VectorState mismatch")
+	}
+}
+
+type M = feedback.Matrix
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	s := feedback.Plant{K: M{{1}, {-1}}, A: M{{1, 2}, {0, 1}}, B: M{{1, 2}, {3, 1}}, C: M{{2, -1}}, D: M{{2, 1}}}
+	checkVectorState(s)
+	checkVectorOutput(s)
+	println("PASS outputs")
 }

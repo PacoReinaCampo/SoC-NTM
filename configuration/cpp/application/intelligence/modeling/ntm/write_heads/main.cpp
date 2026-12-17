@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,60 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../../library/intelligence/modeling/ntm/accelerator_controller.hpp"
+#include <cmath>
 
-#include "../../../../library/nn/ntm/accelerator_controller.hpp"
-
-using namespace std;
-
-int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_erasing erasing;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(erasing.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(erasing.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(erasing.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(erasing.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  accelerator_writing writing;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(writing.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(writing.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(writing.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(writing.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual = ntm_modeling_ntm_write_heads_erasing(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75}, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected =
+        std::vector<double>{0.109375, 0.68359375, 0.134765625, 0.64453125};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_ntm_write_heads_writing(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75}, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected = std::vector<double>{1.28125, 1.09375, 1.015625, 0.890625};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

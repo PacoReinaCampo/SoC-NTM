@@ -1,22 +1,16 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "accelerator_state_vector_output_behavioral_timing" {
+  graph [bgcolor="white", fontname="DejaVu Sans", fontsize=17, fontcolor="#1D374F", pad=0.32, nodesep=0.42, ranksep=0.60, labelloc=t, rankdir=TB, label="PU-NTM /  Output vector  /  Timing"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", color="#516B81", fontcolor="#14334E"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526D83", fontcolor="#31485F", arrowsize=0.75];
+  timing [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7">
+    <TR><TD BGCOLOR="#eae5fb">Signal</TD><TD BGCOLOR="#eae5fb">Idle</TD><TD BGCOLOR="#eae5fb">Accept</TD><TD BGCOLOR="#eae5fb">Load</TD><TD BGCOLOR="#eae5fb">Compute</TD><TD BGCOLOR="#eae5fb">Final</TD><TD BGCOLOR="#eae5fb">Retire</TD></TR>
+    <TR><TD BGCOLOR="#edf4fc">RST</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#e2f5ee">1</TD></TR>
+    <TR><TD BGCOLOR="#edf4fc">START</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD></TR>
+    <TR><TD BGCOLOR="#edf4fc">Input request</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD></TR>
+    <TR><TD BGCOLOR="#edf4fc">DATA_Y_OUT_ENABLE</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#edf4fc">0</TD></TR>
+    <TR><TD BGCOLOR="#edf4fc">DATA_Y_OUT</TD><TD BGCOLOR="#edf4fc">—</TD><TD BGCOLOR="#edf4fc">—</TD><TD BGCOLOR="#edf4fc">—</TD><TD BGCOLOR="#edf4fc">—</TD><TD BGCOLOR="#edf4fc">y(k)</TD><TD BGCOLOR="#edf4fc">—</TD></TR>
+    <TR><TD BGCOLOR="#edf4fc">READY</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#edf4fc">0</TD><TD BGCOLOR="#e2f5ee">1</TD><TD BGCOLOR="#edf4fc">0</TD></TR>
+  </TABLE>>];
+  note [shape=note, fillcolor="#fef1d8", label="Single-element transaction. Load and compute may span multiple cycles.\nLast element: READY"];
+  timing -> note [label="", style=dashed, arrowhead=none];
 }

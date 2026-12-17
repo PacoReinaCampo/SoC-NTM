@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,55 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../../../library/intelligence/modeling/ann/ann_controller.hpp"
+#include <systemc>
+#include <exception>
 
-SC_MODULE(adder) {
-  sc_in_clk clock;
-  sc_in<int> A;
-  sc_in<int> B;
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(ntm_modeling_ann_functions_layer_norm_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  std::size_t m{};
+  std::size_t n{};
+  std::vector<double> data{};
+  std::vector<double> gain{};
+  std::vector<double> bias{};
+  std::vector<double> result{};
 
-  sc_out<int> out;
+  // Select the row-major PU-NTM frame interface before asserting start.
+  bool use_frame{};
+  struct Frame {
+    std::size_t length{};
+    std::vector<double> bias;
+    std::vector<double> xi;
+    std::vector<double> hidden;
+  } frame;
 
-  SC_CTOR(adder) {
-    // cout<<"Constructor called\n";
-    SC_METHOD(add);
-    sensitive << A << B << clock.pos();
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
+    }
+    if (!start.read()) return;
+    try {
+      if (use_frame) {
+        result = accelerator_layer_norm_frame(
+            frame.length, frame.bias, frame.xi, frame.hidden);
+      } else {
+        result = ntm_modeling_ann_functions_layer_norm(m, n, data, gain, bias);
+      }
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void add() {
-    out.write(A.read() + B.read());
+  SC_CTOR(ntm_modeling_ann_functions_layer_norm_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,23 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import java.util.Random;
+package ntm.library.algebra;
 
-import scalar.accelerator_scalar_algebra;
-
-class test_scalar_algebra {
+public final class test_scalar_algebra {
   public static void main(String[] args) {
-    Random random = new Random();
-
-    double data_a_in = random.nextDouble();
-    double data_b_in = random.nextDouble();
-
-    assert accelerator_scalar_algebra.accelerator_scalar_adder(data_a_in, data_b_in) == data_a_in + data_b_in;
-
-    assert accelerator_scalar_algebra.accelerator_scalar_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in;
-
-    assert accelerator_scalar_algebra.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in;
-
-    assert accelerator_scalar_algebra.accelerator_scalar_divider(data_a_in, data_b_in) == data_a_in / data_b_in;
+    {
+      double[] actual = new double[] {
+          ntm.library.algebra.scalar.accelerator_scalar_algebra.accelerator_scalar_multiplication(
+              2, new double[] {0.75, 0.25})};
+      double[] expected = new double[] {0.1875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("scalar_multiplication");
+    }
+    {
+      double[] actual =
+          new double[] {ntm.library.algebra.scalar.accelerator_scalar_algebra.accelerator_scalar_summation(
+              2, new double[] {0.75, 0.25})};
+      double[] expected = new double[] {1.0};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("scalar_summation");
+    }
   }
 }

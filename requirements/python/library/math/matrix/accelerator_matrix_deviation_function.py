@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,22 +42,31 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_matrix_deviation_function(data_in, mean_in):
 
-  data_out = []
-
-  # calculating deviation
-  for i in range(len(data_in)):
-    data_out.append([])
-
-    for j in range(len(data_in[i])):
-      temporal = 0.0
-
-      for k in range(len(data_in[i][j])):
-        temporal += (data_in[i][j][k] - mean_in[i][j]) * (data_in[i][j][k] - mean_in[i][j]) / len(data_in[i][j])
-
-      data_out[i].append(temporal)
-
-  return data_out
+def accelerator_matrix_deviation_function(data, mean):
+  """Population standard deviation along the last axis.
+  data[m, n, q], mean[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 3 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  q = data.shape[2]
+  mean = np.asarray(mean, dtype=float)
+  if mean.ndim != 2 or not mean.size:
+    raise ValueError("Invalid rank or empty mean")
+  if mean.shape != (m, n):
+    raise ValueError("Incompatible mean dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for z in range(q):
+        diff = data[i, j, z] - mean[i, j]
+        total += diff * diff
+      result[i, j] = math.sqrt(total / float(q))
+  return result

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,42 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ann/top"
+	"math"
+)
+
+func checkAcceleratorController() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorControllerFrame(
+			2, 2, 1, 1, 2, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0,
+				0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0, 0.0, 0.25},
+			[]float64{1.0, 1.0}, []float64{0.5, -0.25}, []float64{0.5}, []float64{1.0, -1.0},
+			[]float64{1.0, -1.0}, []float64{0.25, -0.5})
+		expected := []float64{0.8914906474564809, 0.5575090141074612}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("controller frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorController(2, 2, 2, 2, 2, []float64{0.75, 0.25, 0.625, 0.125}, []float64{0.875, 0.375, 0.75, 0.25}, []float64{0.125, 0.5, 0.875, 0.375}, []float64{0.25, 0.625}, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{3.3430778363759375, 3.1158387566631927, 3.0735327856632733, 2.8381926251914047}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("controller")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorController()
+	checkAcceleratorDecoder()
+	checkAcceleratorEncoder()
 }

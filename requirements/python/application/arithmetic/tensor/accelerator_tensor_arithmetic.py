@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,73 +42,56 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class TensorArithmetic:
-  def __init__(self, data_a_in, data_b_in):
-    self.data_a_in = data_a_in
-    self.data_b_in = data_b_in
+import numpy as np
 
-  def accelerator_tensor_adder(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-    # calculating addition
-    for i in range(len(self.data_a_in)):
-      data_out.append([])
-      for j in range(len(self.data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.data_a_in[i][j])):
-          data_out[i][j].append(a_in[i][j][k] + b_in[i][j][k])
 
-    return data_out
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-  def accelerator_tensor_subtractor(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+def test_accelerator_tensor_adder():
+  model = _load(LIBRARY / "arithmetic/tensor/adder/accelerator_tensor_adder.py")
+  actual = model.accelerator_tensor_adder([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]])
+  expected = [[[1.125, 1.0], [0.875, 1.625]], [[0.625, 1.375], [0.375, 1.125]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating subtraction
-    for i in range(len(self.data_a_in)):
-      data_out.append([])
-      for j in range(len(self.data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.data_a_in[i][j])):
-          data_out[i][j].append(a_in[i][j][k] - b_in[i][j][k])
 
-    return data_out
+def test_accelerator_tensor_subtractor():
+  model = _load(LIBRARY / "arithmetic/tensor/subtractor/accelerator_tensor_subtractor.py")
+  actual = model.accelerator_tensor_subtractor([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]])
+  expected = [[[-0.125, 0.75], [-0.125, -0.125]], [[-0.125, -0.125], [-0.125, -0.125]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_tensor_multiplier(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+def test_accelerator_tensor_multiplier():
+  model = _load(LIBRARY / "arithmetic/tensor/multiplier/accelerator_tensor_multiplier.py")
+  actual = model.accelerator_tensor_multiplier([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]])
+  expected = [[[0.3125, 0.109375], [0.1875, 0.65625]], [[0.09375, 0.46875], [0.03125, 0.3125]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating multiplication
-    for i in range(len(self.data_a_in)):
-      data_out.append([])
-      for j in range(len(self.data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.data_a_in[i][j])):
-          data_out[i][j].append(a_in[i][j][k] * b_in[i][j][k])
 
-    return data_out
+def test_accelerator_tensor_divider():
+  model = _load(LIBRARY / "arithmetic/tensor/divider/accelerator_tensor_divider.py")
+  actual = model.accelerator_tensor_divider([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]])
+  expected = [[[0.8, 7.0], [0.75, 0.8571428571428571]], [[0.6666666666666666, 0.8333333333333334], [0.5, 0.8]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_tensor_divider(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
-
-    # calculating division
-    for i in range(len(self.data_a_in)):
-      data_out.append([])
-      for j in range(len(self.data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.data_a_in[i][j])):
-          data_out[i][j].append(a_in[i][j][k] / b_in[i][j][k])
-
-    return data_out
+if __name__ == "__main__":
+  test_accelerator_tensor_adder()
+  test_accelerator_tensor_subtractor()
+  test_accelerator_tensor_multiplier()
+  test_accelerator_tensor_divider()

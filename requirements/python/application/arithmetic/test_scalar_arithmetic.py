@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,24 +42,56 @@
 ##                                                                               ##
 ###################################################################################
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 
-from scalar import accelerator_scalar_arithmetic as scalar_arithmetic
 
-def test_scalar_arithmetic():
-
-  data_a_in = np.random.rand(1)
-  data_b_in = np.random.rand(1)
-
-  arithmetic = scalar_arithmetic.ScalarArithmetic(data_a_in, data_b_in)
-
-  np.testing.assert_array_equal(arithmetic.accelerator_scalar_adder(), data_a_in + data_b_in)
-
-  np.testing.assert_array_equal(arithmetic.accelerator_scalar_subtractor(), data_a_in - data_b_in)
-
-  np.testing.assert_array_equal(arithmetic.accelerator_scalar_multiplier(), data_a_in * data_b_in)
-
-  np.testing.assert_array_equal(arithmetic.accelerator_scalar_divider(), data_a_in / data_b_in)
+LIBRARY = Path(__file__).resolve().parents[2] / "library"
 
 
-test_scalar_arithmetic()
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_accelerator_scalar_adder():
+  model = _load(LIBRARY / "arithmetic/scalar/adder/accelerator_scalar_adder.py")
+  actual = model.accelerator_scalar_adder(0.5, 0.5)
+  expected = 1.0
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_scalar_subtractor():
+  model = _load(LIBRARY / "arithmetic/scalar/subtractor/accelerator_scalar_subtractor.py")
+  actual = model.accelerator_scalar_subtractor(0.5, 0.5)
+  expected = 0.0
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_scalar_multiplier():
+  model = _load(LIBRARY / "arithmetic/scalar/multiplier/accelerator_scalar_multiplier.py")
+  actual = model.accelerator_scalar_multiplier(0.5, 0.5)
+  expected = 0.25
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_scalar_divider():
+  model = _load(LIBRARY / "arithmetic/scalar/divider/accelerator_scalar_divider.py")
+  actual = model.accelerator_scalar_divider(0.5, 0.5)
+  expected = 1.0
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_scalar_adder()
+  test_accelerator_scalar_subtractor()
+  test_accelerator_scalar_multiplier()
+  test_accelerator_scalar_divider()

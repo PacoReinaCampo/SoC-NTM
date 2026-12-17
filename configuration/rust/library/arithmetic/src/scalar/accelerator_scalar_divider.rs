@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,7 +42,11 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_scalar_divider(data_a_in: f64, data_b_in: f64) -> f64 {
-    // calculating division
-    return data_a_in / data_b_in;
+// Element-wise division.
+// left, right -> scalar.
+pub fn accelerator_scalar_divider(left: f64, right: f64) -> f64 {
+  let result: f64;
+  assert!(right != 0.0, "scalar_divider");
+  result = left / right;
+  result
 }

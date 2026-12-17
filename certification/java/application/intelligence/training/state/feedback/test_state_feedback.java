@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package feedback;
+
+import static feedback.accelerator_state_feedback.*;
+
+import java.util.Arrays;
+public class test_state_feedback {
+  private static void check(double[][] actual, double[][] expected) {
+    if (!Arrays.deepEquals(actual, expected))
+      throw new AssertionError(Arrays.deepToString(actual));
+  }
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    double[][] k = {{1}, {-1}}, a = {{1, 2}, {0, 1}}, b = {{1, 2}, {3, 1}}, c = {{2, -1}},
+               d = {{2, 1}}, u = {{1, -2, 3}, {2, 1, 0}};
+    double[] x = {1, -1};
+    check(accelerator_state_matrix_state(k, a, b, c, d), new double[][] {{2, 1.5}, {-2, 2}});
+    check(accelerator_state_matrix_input(k, b, d), new double[][] {{2, 2.5}, {1, 0}});
+    check(accelerator_state_matrix_output(k, c, d), new double[][] {{1, -0.5}});
+    check(accelerator_state_matrix_feedforward(k, d), new double[][] {{1, 0.5}});
+    try {
+      k[0][0] = 0;
+      accelerator_state_matrix_feedforward(k, d);
+      throw new AssertionError("Singular loop accepted");
+    } catch (ArithmeticException expected) {
+    }
+    System.out.println("PASS state feedback");
   }
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,31 +42,46 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_write_content_weighting(K_IN, BETA_IN, M_IN):
-  # Constants
-  SIZE_N_IN, SIZE_W_IN = M_IN.shape
 
-  # Internal Signals
-  vector_beta_int = np.zeros(SIZE_N_IN)
-
-  vector_j_operation_int = np.zeros(SIZE_N_IN)
-  vector_k_operation_int = np.zeros(SIZE_W_IN)
-
-  # Body
-  # C(M[j,·],k,beta)[j] = softmax(cosine_similarity(k,M[j,·])·beta)[j]
-
-  for j in range(len(SIZE_N_IN)):
-    vector_beta_int[j] = BETA_IN
-
-    for k in range(len(SIZE_W_IN)):
-      vector_k_operation_int[k] = M_IN[j][k]
-    
-    vector_j_operation_int[j] = accelerator_vector_cosine_similarity(K_IN, vector_k_operation_int)
-  
-  vector_j_operation_int = accelerator_vector_multiplier(vector_j_operation_int, vector_beta_int)
-
-  C_OUT = accelerator_vector_softmax(vector_j_operation_int)
-
-  return C_OUT
+def accelerator_write_content_weighting(keys, strength, memory):
+  """Softmax of strength-scaled cosine similarities.
+  keys[n], strength, memory[m, n] -> result[m]."""
+  keys = np.asarray(keys, dtype=float)
+  if keys.ndim == 2 and 1 in keys.shape:
+    keys = keys.reshape(-1)
+  if keys.ndim != 1 or not keys.size:
+    raise ValueError("Invalid rank or empty keys")
+  n = keys.shape[0]
+  strength = float(strength)
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  if memory.shape != (m, n):
+    raise ValueError("Incompatible memory dimensions")
+  scores = np.zeros((m,))
+  result = np.zeros((m,))
+  for i in range(m):
+    dot = 0.0
+    aa = 0.0
+    bb = 0.0
+    for j in range(n):
+      dot += keys[j] * memory[i, j]
+      aa += keys[j] * keys[j]
+      bb += memory[i, j] * memory[i, j]
+    scores[i] = strength * dot / (math.sqrt(aa * bb) + 1.0e-8)
+  peak = scores[0]
+  for i in range(m):
+    if scores[i] > peak:
+      peak = scores[i]
+  total = 0.0
+  for i in range(m):
+    scores[i] = math.exp(scores[i] - peak)
+    total += scores[i]
+  for i in range(m):
+    result[i] = scores[i] / total
+  return result

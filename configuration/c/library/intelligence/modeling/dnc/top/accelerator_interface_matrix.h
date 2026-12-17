@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_interface_matrix_adder(double, double);
-double accelerator_interface_matrix_subtractor(double, double);
-double accelerator_interface_matrix_multiplier(double, double);
-double accelerator_interface_matrix_divider(double, double);
+// Project controller state to interface parameters.
+// weights[h,m,n], hidden[n] -> result[h,m].
+bool ntm_modeling_dnc_top_interface_matrix(size_t h, size_t m, size_t n, const double *weights,
+                                          const double *hidden, double *result);

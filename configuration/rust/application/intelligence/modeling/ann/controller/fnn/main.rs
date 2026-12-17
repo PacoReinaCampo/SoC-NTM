@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,32 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../../library/intelligence/modeling/ann/controller/fnn/accelerator_fnn.rs"]
+pub mod unit_ntm_modeling_ann_controller_fnn_fnn;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual = unit_ntm_modeling_ann_controller_fnn_fnn::accelerator_fnn(
+      2,
+      2,
+      2,
+      2,
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25],
+      &[0.875, 0.375, 0.75, 0.25],
+      &[0.125, 0.5],
+      &[0.25, 0.625, 0.125, 0.5],
+    );
+    let expected = &[1.8125, 1.1640625, 1.595703125, 1.080078125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "fnn");
+    }
+  }
 }

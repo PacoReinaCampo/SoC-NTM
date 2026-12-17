@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,11 +44,18 @@
 
 import numpy as np
 
-def accelerator_scalar_multiplication(data_in):
-  data_out = 0.0
 
-  # calculating multiplication
-  for i in range(len(data_in)):
-    data_out *= data_in[i]
-
-  return data_out
+def accelerator_scalar_multiplication(data):
+  """Reduce the last axis by product.
+  data[q] -> scalar."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  q = data.shape[0]
+  total = 1.0
+  for z in range(q):
+    total *= data[z]
+  result = total
+  return result

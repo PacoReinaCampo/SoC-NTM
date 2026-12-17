@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_precedence_weighting {
+  // Update temporal precedence after a write.
+  // weights[m], previous[m] -> result[m].
+  public static double[] accelerator_precedence_weighting(int m, double[] weights, double[] previous) {
+    if (m <= 0 || weights == null || weights.length != m || previous == null || previous.length != m)
+      throw new IllegalArgumentException("Invalid precedence_weighting dimensions");
+    double[] result = new double[m];
+    double total;
+    total = 0.0;
+    for (int i = 0; i < m; ++i) {
+      total = total + weights[i];
+    }
+    for (int i = 0; i < m; ++i) {
+      result[i] = (weights[i] + ((1.0 - total) * previous[i]));
+    }
+    return result;
   }
 }

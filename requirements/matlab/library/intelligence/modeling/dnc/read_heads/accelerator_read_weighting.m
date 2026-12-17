@@ -1,82 +1,66 @@
-###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                            __ _      _     _                  %%
+%%                                           / _(_)    | |   | |                 %%
+%%                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 %%
+%%               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 %%
+%%              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 %%
+%%               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 %%
+%%                  | |                                                          %%
+%%                  |_|                                                          %%
+%%                                                                               %%
+%%                                                                               %%
+%%              PU-NTM                                                           %%
+%%              Numerical accelerator model                                      %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-###################################################################################
-##                                                                               ##
-## Copyright (c) 2020-2024 by the author(s)                                      ##
-##                                                                               ##
-## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
-## of this software and associated documentation files (the "Software"), to deal ##
-## in the Software without restriction, including without limitation the rights  ##
-## to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     ##
-## copies of the Software, and to permit persons to whom the Software is         ##
-## furnished to do so, subject to the following conditions:                      ##
-##                                                                               ##
-## The above copyright notice and this permission notice shall be included in    ##
-## all copies or substantial portions of the Software.                           ##
-##                                                                               ##
-## THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    ##
-## IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      ##
-## FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   ##
-## AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        ##
-## LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, ##
-## OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     ##
-## THE SOFTWARE.                                                                 ##
-##                                                                               ##
-## ============================================================================= ##
-## Author(s):                                                                    ##
-##   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                               %%
+%% Copyright (c) 2020-2024 by the author(s)                                      %%
+%%                                                                               %%
+%% Permission is hereby granted, free of charge, to any person obtaining a copy  %%
+%% of this software and associated documentation files (the "Software"), to deal %%
+%% in the Software without restriction, including without limitation the rights  %%
+%% to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     %%
+%% copies of the Software, and to permit persons to whom the Software is         %%
+%% furnished to do so, subject to the following conditions:                      %%
+%%                                                                               %%
+%% The above copyright notice and this permission notice shall be included in    %%
+%% all copies or substantial portions of the Software.                           %%
+%%                                                                               %%
+%% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    %%
+%% IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      %%
+%% FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   %%
+%% AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        %%
+%% LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, %%
+%% OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     %%
+%% THE SOFTWARE.                                                                 %%
+%%                                                                               %%
+%% ============================================================================= %%
+%% Author(s):                                                                    %%
+%%   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-function W_OUT = accelerator_read_weighting(PI_IN, B_IN, C_IN, F_IN)
-  # Constants
-  [SIZE_R_IN, SIZE_N_IN] = size(B_IN);
-
-  # Internal Signals
-  matrix_operation_int = zeros(SIZE_R_IN, SIZE_N_IN);
-
-  # Body
-  # w(t;i,j) = pi(t;i)[1]·b(t;i;j) + pi(t;i)[2]·c(t;i,j) + pi(t;i)[3]·f(t;i;j)
-
-  for i = 1:SIZE_R_IN
-    for j = 1:SIZE_N_IN
-      matrix_operation_int(i, j) = PI_IN(j, 1);
+function result = accelerator_read_weighting(modes, backward, content, forward)
+% Mix backward, content and forward read modes.
+% modes[h,3], backward[h,m], content[h,m], forward[h,m] -> result[h,m].
+  assert(ndims(modes) <= 2 && ~isempty(modes));
+  h = size(modes, 1);
+  assert(size(modes, 2) == 3);
+  assert(ndims(backward) <= 2 && ~isempty(backward));
+  assert(size(backward, 1) == h);
+  m = size(backward, 2);
+  assert(ndims(content) <= 2 && ~isempty(content));
+  assert(size(content, 1) == h);
+  assert(size(content, 2) == m);
+  assert(ndims(forward) <= 2 && ~isempty(forward));
+  assert(size(forward, 1) == h);
+  assert(size(forward, 2) == m);
+  result = zeros(h, m);
+  for i = 0:(h - 1)
+    for j = 0:(m - 1)
+      result(i + 1, j + 1) = (((modes(i + 1, 0 + 1) * backward(i + 1, j + 1)) + (modes(i + 1, 1 + 1) * content(i + 1, j + 1))) + (modes(i + 1, 2 + 1) * forward(i + 1, j + 1)));
     end
   end
-
-  matrix_first_multiplier_int = matrix_operation_int.*B_IN;
-
-  for i = 1:SIZE_R_IN
-    for j = 1:SIZE_N_IN
-      matrix_operation_int(i, j) = PI_IN(j, 2);
-    end
-  end
-
-  matrix_second_multiplier_int = matrix_operation_int.*C_IN;
-
-  matrix_adder_int = matrix_first_multiplier_int + matrix_second_multiplier_int;
-
-  for i = 1:SIZE_R_IN
-    for j = 1:SIZE_N_IN
-      matrix_operation_int(i, j) = PI_IN(j, 3);
-    end
-  end
-
-  matrix_first_multiplier_int = matrix_operation_int.*F_IN;
-
-  W_OUT = matrix_first_multiplier_int + matrix_adder_int;
 end

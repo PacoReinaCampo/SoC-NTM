@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,204 +42,29 @@
 ##                                                                               ##
 ###################################################################################
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 
-def accelerator_activation_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in):
-  # Body
-  # a(t;l) = tanh(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1;l) + b(l))
-  
-  # W(l;x)*x(t;x)
-  vector_operation_int = accelerator_matrix_vector_convolution(w_in, x_in)
 
-  # K(i;l;k)*r(t;i;k)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(k_in, r_in)
+LIBRARY = Path(__file__).resolve().parents[5] / "library"
 
-  for i in range(len(k_in)):
-    for l in range(len(k_in[i])):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
 
-  # D(i;l;m)*rho(t;i;m)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(d_in, rho_in)
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-  for i in range(len(k_in)):
-    for l in range(len(k_in[i])):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
 
-  # b[l]
-  a_out = vector_operation_int + b_in
+def test_ntm_modeling_lstm_convolutional_controller():
+  model = _load(LIBRARY / "intelligence/modeling/lstm/convolutional/accelerator_controller.py")
+  actual = model.accelerator_controller([[[0.375, 0.75], [0.25, 0.625]], [[0.125, 0.5], [0.875, 0.375]], [[0.75, 0.25], [0.625, 0.125]], [[0.5, 0.875], [0.375, 0.75]]], [[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]], [[0.875, 0.375], [0.75, 0.25]], [[0.625, 0.125], [0.5, 0.875]]], [[0.625, 0.125], [0.5, 0.875], [0.375, 0.75], [0.25, 0.625]], [0.75, 0.25], [0.875, 0.375], [0.125, 0.5])
+  expected = [0.6922681498165542, 0.6222660774038885]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  # V(l;s)*xi(t;s)
-  vector_operation_int = accelerator_matrix_vector_convolution(v_in, xi_in)
 
-  a_out = a_out + vector_operation_int
-
-  # U(l;l)*h(t-1;l)
-  vector_operation_int = accelerator_matrix_vector_convolution(u_in, h_in)
-
-  a_out = a_out + vector_operation_int
-
-  # tanh(.)
-  a_out = np.tanh(a_out)
-
-  return a_out
-
-def accelerator_forget_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in):
-  # Body
-  # f(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1;l) + b(l))
-  
-  # W(l;x)*x(t;x)
-  vector_operation_int = accelerator_matrix_vector_convolution(w_in, x_in)
-
-  # K(i;l;k)*r(t;i;k)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(k_in, r_in)
-
-  for i in range(len(k_in)):
-    for l in range(len(k_in[i])):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # D(i;l;m)*rho(t;i;m)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(d_in, rho_in)
-
-  for i in range(len(k_in)):
-    for l in range(len(k_in[i])):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # b[l]
-  f_out = vector_operation_int + b_in
-
-  # V(l;s)*xi(t;s)
-  vector_operation_int = accelerator_matrix_vector_convolution(v_in, xi_in)
-
-  f_out = f_out + vector_operation_int
-
-  # U(l;l)*h(t-1;l)
-  vector_operation_int = accelerator_matrix_vector_convolution(u_in, h_in)
-
-  f_out = f_out + vector_operation_int
-
-  # sigmoid(.)
-  f_out = accelerator_vector_logistic_function(f_out)
-
-  return f_out
-
-def accelerator_input_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in):
-  # Body
-  # i(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1;l) + b(l))
-  
-  # W(l;x)*x(t;x)
-  vector_operation_int = accelerator_matrix_vector_convolution(w_in, x_in)
-
-  # K(i;l;k)*r(t;i;k)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(k_in, r_in)
-
-  for l in range(len(k_in[i])):
-    for i in range(len(k_in)):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # D(i;l;m)*rho(t;i;m)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(d_in, rho_in)
-
-  for l in range(len(k_in[i])):
-    for i in range(len(k_in)):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # b[l]
-  i_out = vector_operation_int + b_in
-
-  # V(l;s)*xi(t;s)
-  vector_operation_int = accelerator_matrix_vector_convolution(v_in, xi_in)
-
-  i_out = i_out + vector_operation_int
-
-  # U(l;l)*h(t-1;l)
-  vector_operation_int = accelerator_matrix_vector_convolution(u_in, h_in)
-
-  i_out = i_out + vector_operation_int
-
-  # sigmoid(.)
-  i_out = accelerator_vector_logistic_function(i_out)
-
-  return i_out
-
-def accelerator_output_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in):
-  # Body
-  # o(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1;l) + b(l))
-  
-  # W(l;x)*x(t;x)
-  vector_operation_int = accelerator_matrix_vector_convolution(w_in, x_in)
-
-  # K(i;l;k)*r(t;i;k)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(k_in, r_in)
-
-  for i in range(len(k_in)):
-    for l in range(len(k_in[i])):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # D(i;l;m)*rho(t;i;m)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(d_in, rho_in)
-
-  for i in range(len(k_in)):
-    for l in range(len(k_in[i])):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # b[l]
-  o_out = vector_operation_int + b_in
-
-  # V(l;s)*xi(t;s)
-  vector_operation_int = accelerator_matrix_vector_convolution(v_in, xi_in)
-
-  o_out = o_out + vector_operation_int
-
-  # U(l;l)*h(t-1;l)
-  vector_operation_int = accelerator_matrix_vector_convolution(u_in, h_in)
-
-  o_out = o_out + vector_operation_int
-
-  # sigmoid(.)
-  o_out = accelerator_vector_logistic_function(o_out)
-
-  return o_out
-
-def accelerator_hidden_gate_vector(S_IN, O_IN):
-  # Body
-  # h(t;l) = o(t;l) o tanh(s(t;l))
-  # h(t=0;l) = 0; h(t;l=0) = 0
-  vector_operation_int = np.tanh(S_IN)
-
-  h_out = accelerator_vector_multiplier(O_IN, vector_operation_int)
-
-  return h_out
-
-def accelerator_state_gate_vector(S_IN, I_IN, F_IN, A_IN):
-  # Body
-  # s(t;l) = f(t;l) o s(t-1;l) + i(t;l) o a(t;l)
-  # s(t=0;l) = 0
-  vector_first_operation_int = accelerator_vector_multiplier(F_IN, S_IN)
-
-  vector_second_operation_int = accelerator_vector_multiplier(I_IN, A_IN)
-
-  s_out = vector_first_operation_int + vector_second_operation_int
-
-  return s_out
-
-def accelerator_controller(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, S_IN, h_in, x_in):
-  # Body
-  # a(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_a_int = accelerator_activation_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # f(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_f_int = accelerator_forget_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # i(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_i_int = accelerator_input_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # s(t;l) = f(t;l) o s(t-1,l) + i(t;l) o a(t;l)
-  vector_s_int = accelerator_state_gate_vector(S_IN, vector_i_int, vector_f_int, vector_a_int)
-
-  # o(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_o_int = accelerator_output_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # h(t;l) = o(t;l) o tanh(s(t;l))
-  h_out = accelerator_hidden_gate_vector(vector_s_int, vector_o_int)
-
-  return h_out
+if __name__ == "__main__":
+  test_ntm_modeling_lstm_convolutional_controller()

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,33 +42,9 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np
+from .accelerator_state_matrix_feedforward import _matrix, _solve
+
 
 def accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in):
-  # Package
-
-  # Constants
-  # SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  # SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
-
-  SIZE_D_I_IN, SIZE_D_J_IN = data_d_in.shape
-
-  accelerator_matrix_eye = np.eye(SIZE_D_I_IN)
-
-  # Body
-  # b = B·(I-K·inv(I + D·K)·D)
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in)
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_product(matrix_operation_int, data_d_in)
-
-  matrix_operation_int = accelerator_matrix_product(data_k_in, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_substractor(accelerator_matrix_eye, matrix_operation_int)
-
-  data_b_out = accelerator_matrix_product(data_b_in, matrix_operation_int)
-
-  return data_b_out
+  b = _matrix(data_b_in)
+  return b - b @ _matrix(data_k_in) @ _solve(data_k_in, data_d_in, data_d_in)

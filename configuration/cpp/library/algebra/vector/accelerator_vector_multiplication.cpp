@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<double> accelerator_vector_multiplication(vector<vector<double>> matrix) {
-  vector<double> data_out;
-
-  for (int i = 0; i < matrix.size(); i++) {
-    double temporal = 1.0;
-
-    for (int j = 0; j < matrix[0].size(); j++) {
-      temporal *= matrix[i][j];
+// Reduce the last axis by product.
+// data[n,q] -> result[n].
+std::vector<double> accelerator_vector_multiplication(std::size_t n, std::size_t q,
+                                                      const std::vector<double>& data) {
+  if (n == 0 || q == 0 || data.size() != n * q)
+    throw std::invalid_argument("Invalid vector_multiplication dimensions");
+  std::vector<double> result(n);
+  double total;
+  for (size_t i = 0; i < n; ++i) {
+    total = 1.0;
+    for (size_t z = 0; z < q; ++z) {
+      total = total * data[i * q + z];
     }
-    data_out.push_back(temporal);
+    result[i] = total;
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<vector<double>> data_in_0{
-      {3.0, 2.0, 2.0},
-      {0.0, 2.0, 0.0},
-      {5.0, 4.0, 1.0}};
-  vector<vector<double>> data_in_1{
-      {1.0, 0.0, 0.0},
-      {0.0, 1.0, 0.0},
-      {0.0, 0.0, 1.0}};
-
-  vector<double> data_out_0{12.0, 0.0, 20.0};
-  vector<double> data_out_1{0.0, 0.0, 0.0};
-
-  assert(accelerator_vector_multiplication(data_in_0) == data_out_0);
-  assert(accelerator_vector_multiplication(data_in_1) == data_out_1);
-
-  return 0;
+  return result;
 }

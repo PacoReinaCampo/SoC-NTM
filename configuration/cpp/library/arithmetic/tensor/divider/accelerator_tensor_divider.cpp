@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,29 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../../accelerator_arithmetic.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<vector<double>>> accelerator_tensor_divider(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in) {
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      vector<double> vector;
-
-      for (int k = 0; k < data_a_in[0][0].size(); k++) {
-        double temporal = data_a_in[i][j][k] / data_b_in[i][j][k];
-
-        vector.push_back(temporal);
+// Element-wise division.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+std::vector<double> accelerator_tensor_divider(std::size_t b, std::size_t m, std::size_t n,
+                                               const std::vector<double>& left,
+                                               const std::vector<double>& right) {
+  if (b == 0 || m == 0 || n == 0 || left.size() != b * m * n || right.size() != b * m * n)
+    throw std::invalid_argument("Invalid tensor_divider dimensions");
+  std::vector<double> result(b * m * n);
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        if (!(right[(i * m + j) * n + k] != 0.0)) throw std::invalid_argument("tensor_divider");
+        result[(i * m + j) * n + k] = left[(i * m + j) * n + k] / right[(i * m + j) * n + k];
       }
-      matrix.push_back(vector);
     }
-    data_out.push_back(matrix);
   }
-
-  return data_out;
+  return result;
 }

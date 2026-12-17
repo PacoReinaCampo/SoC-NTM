@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,37 +42,20 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package accelerator_controller is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Cross attention with residual feed-forward block and output projection.
+  -- data[m,n], context[p,n], first[n,h], bias1[h], second[h,n], bias2[n], projection[n,d] -> result[m,d].
+  function Evaluate (m: Natural; n: Natural; p: Natural; h: Natural; d: Natural; data: Vector; context: Vector; first: Vector; bias1: Vector; second: Vector; bias2: Vector; projection: Vector) return Vector;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
+  -- PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  -- weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+  -- recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+  -- queries[heads,width], rho[heads,depth], xi[channels], hidden[length] -> result[length].
+  function Evaluate_Frame(length : Natural; inputs : Natural; heads : Natural; width : Natural;
+      depth : Natural; channels : Natural; weights : Vector; keys : Vector; values : Vector;
+      recurrent : Vector; projection : Vector; bias : Vector; data : Vector; queries : Vector;
+      rho : Vector; xi : Vector; hidden : Vector) return Vector;
 end accelerator_controller;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,22 +44,37 @@
 
 package ScalarArithmetic
 
-// function to add the two float64 numbers
-func ScalarAdder(data_a_in, data_b_in float64) float64 {
-  return data_a_in + data_b_in
+// Element-wise addition.
+// left, right -> scalar.
+func AcceleratorScalarAdder(left float64, right float64) float64 {
+	var result float64
+	result = (left + right)
+	return result
 }
 
-// function to substract the two float64 numbers
-func ScalarSubstractor(data_a_in, data_b_in float64) float64 {
-  return data_a_in - data_b_in
+// Element-wise subtraction.
+// left, right -> scalar.
+func AcceleratorScalarSubtractor(left float64, right float64) float64 {
+	var result float64
+	result = (left - right)
+	return result
 }
 
-// function to multiply the two float64 numbers
-func ScalarMultiplier(data_a_in, data_b_in float64) float64 {
-  return data_a_in * data_b_in
+// Element-wise multiplication.
+// left, right -> scalar.
+func AcceleratorScalarMultiplier(left float64, right float64) float64 {
+	var result float64
+	result = (left * right)
+	return result
 }
 
-// function to divide the two float64 numbers
-func ScalarDivider(data_a_in, data_b_in float64) float64 {
-  return data_a_in / data_b_in
+// Element-wise division.
+// left, right -> scalar.
+func AcceleratorScalarDivider(left float64, right float64) float64 {
+	var result float64
+	if !(right != 0.0) {
+		panic("scalar_divider")
+	}
+	result = (left / right)
+	return result
 }

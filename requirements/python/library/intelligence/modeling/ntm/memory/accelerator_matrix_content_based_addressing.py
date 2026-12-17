@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,37 +42,55 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_matrix_content_based_addressing(K_IN, BETA_IN, M_IN):
-  # Constants
-  SIZE_R_IN = BETA_IN.shape
 
-  SIZE_N_IN, SIZE_W_IN = M_IN.shape
-
-  # Internal Signals
-  matrix_beta_int = np.zeros((SIZE_R_IN, SIZE_N_IN))
-
-  matrix_j_operation_int = np.zeros((SIZE_R_IN, SIZE_N_IN))
-  vector_j_operation_int = np.zeros(SIZE_N_IN)
-  vector_k_operation_int = np.zeros(SIZE_W_IN)
-
-  # Body
-  # C(M[j,·],k,beta)[i;j] = softmax(cosine_similarity(k,M[j,·])·beta)[i;j]
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      matrix_beta_int[i][j] = BETA_IN[i]
-
-      for k in range(len(SIZE_W_IN)):
-        vector_k_operation_int[k] = M_IN[j][k]
-
-        vector_j_operation_int[j] = K_IN[i][k]
-      
-      matrix_j_operation_int[i][j] = accelerator_vector_cosine_similarity(vector_j_operation_int, vector_k_operation_int)
-      
-  matrix_j_operation_int = accelerator_matrix_multiplier(matrix_j_operation_int, matrix_beta_int)
-
-  C_OUT = accelerator_matrix_softmax(matrix_j_operation_int)
-
-  return C_OUT
+def accelerator_matrix_content_based_addressing(keys, strength, memory):
+  """Stream the normalized exponential of strength-scaled cosine scores.
+  keys[h,n], strength[h], memory[m,n] -> result[h,m]."""
+  keys = np.asarray(keys, dtype=float)
+  if keys.ndim != 2 or not keys.size:
+    raise ValueError("Invalid rank or empty keys")
+  h = keys.shape[0]
+  n = keys.shape[1]
+  strength = np.asarray(strength, dtype=float)
+  if strength.ndim == 2 and 1 in strength.shape:
+    strength = strength.reshape(-1)
+  if strength.ndim != 1 or not strength.size:
+    raise ValueError("Invalid rank or empty strength")
+  if strength.shape != (h,):
+    raise ValueError("Incompatible strength dimensions")
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  if memory.shape != (m, n):
+    raise ValueError("Incompatible memory dimensions")
+  scores = np.zeros((m,))
+  result = np.zeros((h, m))
+  peak = 0.0
+  total = 0.0
+  for z in range(h):
+    for i in range(m):
+      dot = 0.0
+      aa = 0.0
+      bb = 0.0
+      for j in range(n):
+        dot += keys[z,j] * memory[i,j]
+        aa += keys[z,j] * keys[z,j]
+        bb += memory[i,j] * memory[i,j]
+      scores[i] = 0.0
+      if aa > 0.0 and bb > 0.0:
+        scores[i] = strength[z] * (dot / (math.sqrt(aa) * math.sqrt(bb)))
+    for i in range(m):
+      if total == 0.0:
+        peak = scores[i]
+      if scores[i] > peak:
+        total *= math.exp(peak - scores[i])
+        peak = scores[i]
+      scores[i] = math.exp(scores[i] - peak)
+      total += scores[i]
+      result[z,i] = scores[i] / total
+  return result

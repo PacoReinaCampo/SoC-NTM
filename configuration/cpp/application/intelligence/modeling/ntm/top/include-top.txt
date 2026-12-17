@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,8 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# NTM-Top Sources
-#####################################################################
-
-SOURCES_TOP =	../../../../library/nn/ntm/accelerator_controller.hpp \
-		../../../../library/nn/ntm/top/accelerator_interface_matrix.cpp \
-		../../../../library/nn/ntm/top/accelerator_interface_top.cpp \
-		../../../../library/nn/ntm/top/accelerator_interface_vector.cpp \
-		../../../../library/nn/ntm/top/accelerator_output_vector.cpp \
-		../../../../library/nn/ntm/top/accelerator_top.cpp
+SOURCES = ../../../../../library/intelligence/modeling/ntm/top/accelerator_interface_vector.cpp \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_interface_matrix.cpp \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_output_vector.cpp \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_interface_top.cpp \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_top.cpp

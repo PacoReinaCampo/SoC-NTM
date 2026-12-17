@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,85 +42,107 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_vector_math;
-use accelerator_vector_math;
 
 procedure test_vector_math is
-
-  data_vector_in : vector := (6.3226113886226751, 3.1313826152262876, 8.3512687816132226);
-
-  data_matrix_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  mean_in : vector := (3.0, 3.0, 3.0);
- 
-  data_out : vector := (0.0, 0.0, 0.0);
-
 begin
-
-  accelerator_vector_math.accelerator_vector_logistic_function (
-    data_in => data_vector_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Logistic");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_math.accelerator_vector_oneplus_function (
-    data_in => data_vector_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Oneplus");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_math.accelerator_vector_mean_function (
-    data_in => data_matrix_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Mean");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_math.accelerator_vector_deviation_function (
-    data_in => data_matrix_in,
-
-    mean_in => mean_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Deviatiom");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_logistic_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (0.5621765008857981, 0.6513548646660542);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_logistic_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_oneplus_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (1.8259394198788437, 2.0537006782765186);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_oneplus_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_cosh_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (1.0314130998795732, 1.2017536929756063);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_cosh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_sinh_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (0.2526123168081683, 0.666492264456616);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_sinh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_tanh_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (0.24491866240370913, 0.5545997223493823);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_tanh_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_exponentiator_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (1.2840254166877414, 1.8682459574322223);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_exponentiator_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_logarithm_function(2, (0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := ((-1.3862943611198906), (-0.4700036292457356));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_logarithm_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_mean_function(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (0.5625, 0.4375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_mean_function";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_math.Vector := accelerator_vector_math.accelerator_vector_deviation_function(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875));
+    expected : constant accelerator_vector_math.Vector (0 .. 1) := (0.19764235376052372, 0.4759858191164943);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_deviation_function";
+      end if;
+    end loop;
+  end;
 end test_vector_math;

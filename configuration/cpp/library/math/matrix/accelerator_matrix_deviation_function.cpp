@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,29 +42,29 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_deviation_function(vector<vector<vector<double>>> tensor, vector<vector<double>> mean) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < tensor.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < tensor[0].size(); j++) {
-      double temporal = 0.0;
-
-      for (int k = 0; k < tensor[0][0].size(); k++) {
-        temporal += (tensor[i][j][k] - mean[i][j]) * (tensor[i][j][k] - mean[i][j]) / tensor[0][0].size();
+// Population standard deviation along the last axis.
+// data[m,n,q], mean[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_deviation_function(std::size_t m, std::size_t n, std::size_t q,
+                                                          const std::vector<double>& data,
+                                                          const std::vector<double>& mean) {
+  if (m == 0 || n == 0 || q == 0 || data.size() != m * n * q || mean.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_deviation_function dimensions");
+  std::vector<double> result(m * n);
+  double total;
+  double diff;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < q; ++z) {
+        diff = data[(i * n + j) * q + z] - mean[i * n + j];
+        total = total + (diff * diff);
       }
-      vector.push_back(sqrt(temporal));
+      result[i * n + j] = std::sqrt((total / (double)q));
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
+  return result;
 }

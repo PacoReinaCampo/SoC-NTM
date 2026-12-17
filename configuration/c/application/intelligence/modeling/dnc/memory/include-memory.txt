@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,31 +42,15 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# DNC-Memory Sources
-#####################################################################
-
-SOURCES_MEMORY =	../../../../library/nn/dnc/memory/accelerator_addressing.h \
-			../../../../library/nn/dnc/memory/accelerator_addressing.c \
-			../../../../library/nn/dnc/memory/accelerator_allocation_weighting.h \
-			../../../../library/nn/dnc/memory/accelerator_allocation_weighting.c \
-			../../../../library/nn/dnc/memory/accelerator_backward_weighting.h \
-			../../../../library/nn/dnc/memory/accelerator_backward_weighting.c \
-			../../../../library/nn/dnc/memory/accelerator_forward_weighting.h \
-			../../../../library/nn/dnc/memory/accelerator_forward_weighting.c \
-			../../../../library/nn/dnc/memory/accelerator_matrix_content_based_addressing.h \
-			../../../../library/nn/dnc/memory/accelerator_matrix_content_based_addressing.c \
-			../../../../library/nn/dnc/memory/accelerator_memory_matrix.h \
-			../../../../library/nn/dnc/memory/accelerator_memory_matrix.c \
-			../../../../library/nn/dnc/memory/accelerator_memory_retention_vector.h \
-			../../../../library/nn/dnc/memory/accelerator_memory_retention_vector.c \
-			../../../../library/nn/dnc/memory/accelerator_precedence_weighting.h \
-			../../../../library/nn/dnc/memory/accelerator_precedence_weighting.c \
-			../../../../library/nn/dnc/memory/accelerator_sort_vector.h \
-			../../../../library/nn/dnc/memory/accelerator_sort_vector.c \
-			../../../../library/nn/dnc/memory/accelerator_temporal_link_matrix.h \
-			../../../../library/nn/dnc/memory/accelerator_temporal_link_matrix.c \
-			../../../../library/nn/dnc/memory/accelerator_usage_vector.h \
-			../../../../library/nn/dnc/memory/accelerator_usage_vector.c \
-			../../../../library/nn/dnc/memory/accelerator_vector_content_based_addressing.h \
-			../../../../library/nn/dnc/memory/accelerator_vector_content_based_addressing.c
+SOURCES = ../../../../../library/intelligence/modeling/dnc/memory/accelerator_vector_content_based_addressing.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_matrix_content_based_addressing.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_sort_vector.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_allocation_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_addressing.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_forward_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_backward_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_memory_matrix.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_memory_retention_vector.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_precedence_weighting.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_temporal_link_matrix.c \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_usage_vector.c

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.write_heads
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_write_weighting {
+  // Gate the mixture of allocation and content weights.
+  // allocation[m], content[m], allocation_gate, write_gate -> result[m].
+  def accelerator_write_weighting(m: Int, allocation: Array[Double], content: Array[Double], allocation_gate: Double, write_gate: Double): Array[Double] = {
+    require(!(m <= 0 || allocation.length != m || content.length != m), "Invalid write_weighting dimensions")
+    val result = new Array[Double](m)
+    for (i <- 0 until m) {
+      result(i) = write_gate * ((allocation_gate * allocation(i)) + ((1.0 - allocation_gate) * content(i)))
+    }
+    result
   }
 }

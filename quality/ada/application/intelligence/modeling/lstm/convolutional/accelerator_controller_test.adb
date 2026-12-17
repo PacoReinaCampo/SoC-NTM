@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,69 +42,91 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
+with accelerator_activation_gate_vector;
+with accelerator_forget_gate_vector;
+with accelerator_input_gate_vector;
+with accelerator_output_gate_vector;
+with accelerator_state_gate_vector;
+with accelerator_hidden_gate_vector;
 with accelerator_controller;
-use accelerator_controller;
 
 procedure accelerator_controller_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_controller.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_controller.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_controller.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_controller.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_activation_gate_vector.Vector := accelerator_activation_gate_vector.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125), (0.75, 0.25), (0.875, 0.375));
+    expected : constant accelerator_activation_gate_vector.Vector (0 .. 1) := (0.9496423165987963, 0.8899894234130917);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "activation_gate_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_forget_gate_vector.Vector := accelerator_forget_gate_vector.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125), (0.75, 0.25), (0.875, 0.375));
+    expected : constant accelerator_forget_gate_vector.Vector (0 .. 1) := (0.8615382094310357, 0.8056321889812553);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "forget_gate_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_input_gate_vector.Vector := accelerator_input_gate_vector.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125), (0.75, 0.25), (0.875, 0.375));
+    expected : constant accelerator_input_gate_vector.Vector (0 .. 1) := (0.8615382094310357, 0.8056321889812553);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "input_gate_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_output_gate_vector.Vector := accelerator_output_gate_vector.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125), (0.75, 0.25), (0.875, 0.375));
+    expected : constant accelerator_output_gate_vector.Vector (0 .. 1) := (0.8615382094310357, 0.8056321889812553);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "output_gate_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_state_gate_vector.Vector := accelerator_state_gate_vector.Evaluate(2, (0.25, 0.625), (0.375, 0.75), (0.5, 0.875), (0.625, 0.125));
+    expected : constant accelerator_state_gate_vector.Vector (0 .. 1) := (0.359375, 0.640625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "state_gate_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_hidden_gate_vector.Vector := accelerator_hidden_gate_vector.Evaluate(2, (0.25, 0.625), (0.375, 0.75));
+    expected : constant accelerator_hidden_gate_vector.Vector (0 .. 1) := (0.09184449840139092, 0.4159497917620367);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "hidden_gate_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_controller.Vector := accelerator_controller.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75), (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875), (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), (0.75, 0.25), (0.875, 0.375), (0.125, 0.5));
+    expected : constant accelerator_controller.Vector (0 .. 1) := (0.6922681498165542, 0.6222660774038885);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "controller";
+      end if;
+    end loop;
+  end;
 end accelerator_controller_test;

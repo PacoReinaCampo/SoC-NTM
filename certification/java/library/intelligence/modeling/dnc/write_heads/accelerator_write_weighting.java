@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.write_heads;
+
+public final class accelerator_write_weighting {
+  // Gate the mixture of allocation and content weights.
+  // allocation[m], content[m], allocation_gate, write_gate -> result[m].
+  public static double[] accelerator_write_weighting(
+      int m, double[] allocation, double[] content, double allocation_gate, double write_gate) {
+    if (m <= 0 || allocation == null || allocation.length != m || content == null || content.length != m)
+      throw new IllegalArgumentException("Invalid write_weighting dimensions");
+    double[] result = new double[m];
+    for (int i = 0; i < m; ++i) {
+      result[i] = (write_gate * ((allocation_gate * allocation[i]) + ((1.0 - allocation_gate) * content[i])));
+    }
+    return result;
   }
 }

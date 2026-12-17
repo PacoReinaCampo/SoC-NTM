@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,34 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_controller is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (m: Natural; n: Natural; weights: Vector; recurrent: Vector; bias: Vector; previous: Vector; hidden: Vector; data: Vector) return Vector is
+    gates : Vector (0 .. 4 - 1) := (others => 0.0);
+    result : Vector (0 .. m - 1) := (others => 0.0);
+    cell : Long_Float;
+    value : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if m = 0 or else n = 0 or else weights'First /= 0 or else weights'Length /= 4 * m * n or else recurrent'First /= 0 or else recurrent'Length /= 4 * m * m or else bias'First /= 0 or else bias'Length /= 4 * m or else previous'First /= 0 or else previous'Length /= m or else hidden'First /= 0 or else hidden'Length /= m or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid controller dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for z in 0 .. 4 - 1 loop
+        value := bias((z) * m + i);
+        for j in 0 .. n - 1 loop
+          value := value + (weights(((z) * m + i) * n + j) * data(j));
+        end loop;
+        for j in 0 .. m - 1 loop
+          value := value + (recurrent(((z) * m + i) * m + j) * hidden(j));
+        end loop;
+        if z = 0 then
+          gates(z) := tanh(value);
+        else
+          gates(z) := 0.5 + (0.5 * tanh((value * 0.5)));
+        end if;
+      end loop;
+      cell := (gates(2) * previous(i)) + (gates(1) * gates(0));
+      result(i) := gates(3) * tanh(cell);
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_controller;

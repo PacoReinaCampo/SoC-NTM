@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,9 +44,41 @@
 
 import numpy as np
 
-def accelerator_values_vector(V_IN, X_IN):
-  # Body
-  # V(n;v) = X(n;d)·V(d;v)
-  V_OUT = accelerator_matrix_product(X_IN, V_IN)
 
-  return V_OUT
+def accelerator_values_vector(weights, data):
+  """Project tokens into values.
+  weights[n, d], data[m, n] -> result[m, d]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  n = weights.shape[0]
+  d = weights.shape[1]
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  if data.shape != (m, n):
+    raise ValueError("Incompatible data dimensions")
+  result = np.zeros((m, d))
+  for i in range(m):
+    for j in range(d):
+      for k in range(n):
+        result[i, j] += data[i, k] * weights[k, j]
+  return result
+
+# PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+# projection[length,channels], xi[channels] -> result[length].
+def accelerator_values_vector_frame(length, channels, projection, xi):
+  projection = np.asarray(projection, dtype=float).reshape(-1)
+  xi = np.asarray(xi, dtype=float).reshape(-1)
+  if (length <= 0 or not isinstance(length, (int, np.integer)) or channels <= 0 or
+      not isinstance(channels, (int, np.integer)) or projection.size != length * channels or
+      xi.size != channels):
+    raise ValueError("Invalid frame dimensions")
+  result = np.zeros(length)
+  for j in range(length):
+    z = 0.0
+    for k in range(channels):
+      z = z + projection[j * channels + k] * xi[k]
+    result[j] = z
+  return result

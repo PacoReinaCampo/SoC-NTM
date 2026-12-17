@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_fnn_d_trainer_adder(double, double);
-double accelerator_fnn_d_trainer_subtractor(double, double);
-double accelerator_fnn_d_trainer_multiplier(double, double);
-double accelerator_fnn_d_trainer_divider(double, double);
+// Accumulate fnn gradients for memory weights.
+// memory[t,h,n], upstream[t,m], activation[t,m] -> result[m,h,n].
+bool ntm_training_fnn_fnn_d_trainer(size_t t, size_t h, size_t n, size_t m, const double *memory,
+                                   const double *upstream, const double *activation, double *result);

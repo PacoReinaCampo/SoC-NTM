@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Stable prefix softmax in row-major stream order.
+// data[n] -> result[n].
+bool accelerator_vector_softmax(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double peak;
+  double total;
+  peak = data[0];
+  total = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    if (data[i] > peak) {
+      total = total * exp((peak - data[i]));
+      peak = data[i];
+    }
+    result[i] = exp((data[i] - peak));
+    total = total + result[i];
+    result[i] = result[i] / total;
+  }
+  return true;
 }

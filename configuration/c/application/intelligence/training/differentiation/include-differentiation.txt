@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,12 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# State-Feedback Sources
-#####################################################################
-
-SOURCES_DIFFERENTIATION =	../../../library/trainer/accelerator_trainer.h \
-				../../../library/trainer/differentiation/accelerator_vector_controller_differentiation.h \
-				../../../library/trainer/differentiation/accelerator_vector_controller_differentiation.c \
-				../../../library/trainer/differentiation/accelerator_matrix_controller_differentiation.h \
-				../../../library/trainer/differentiation/accelerator_matrix_controller_differentiation.c
+SOURCES = ../../../../library/intelligence/training/differentiation/accelerator_vector_controller_differentiation.c \
+          ../../../../library/intelligence/training/differentiation/accelerator_matrix_controller_differentiation.c

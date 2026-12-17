@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,20 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_interface_matrix.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_interface_matrix_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_interface_matrix_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_interface_matrix_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_interface_matrix_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Project controller state to interface parameters.
+// weights[h,m,n], hidden[n] -> result[h,m].
+bool ntm_modeling_dnc_top_interface_matrix(size_t h, size_t m, size_t n, const double *weights,
+                                          const double *hidden, double *result) {
+  if (h == 0 || m == 0 || n == 0 || !weights || !hidden || !result) return false;
+  for (size_t idx = 0; idx < h * m; ++idx) result[idx] = 0.0;
+  for (size_t z = 0; z < h; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      for (size_t j = 0; j < n; ++j) {
+        result[z * m + i] = result[z * m + i] + (weights[(z * m + i) * n + j] * hidden[j]);
+      }
+    }
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.training.lstm.activation
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_lstm_activation_d_trainer {
+  // Accumulate activation gradients for memory weights.
+  // memory[t,h,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,h,n].
+  def accelerator_lstm_activation_d_trainer(t: Int, h: Int, n: Int, m: Int, memory: Array[Double], upstream: Array[Double], inputs: Array[Double], candidate: Array[Double]): Array[Double] = {
+    require(!(t <= 0 || h <= 0 || n <= 0 || m <= 0 || memory.length != t * h * n || upstream.length != t * m || inputs.length != t * m || candidate.length != t * m), "Invalid lstm_activation_d_trainer dimensions")
+    val result = new Array[Double](m * h * n)
+    var total: Double = 0.0
+    var delta: Double = 0.0
+    for (i <- 0 until m) {
+      for (j <- 0 until h) {
+        for (k <- 0 until n) {
+          total = 0.0
+          for (z <- 0 until t) {
+            delta = (upstream((z) * m + i) * inputs((z) * m + i)) * (1.0 - (candidate((z) * m + i) * candidate((z) * m + i)))
+            total = total + (delta * memory(((z) * h + j) * n + k))
+          }
+          result(((i) * h + j) * n + k) = total
+        }
+      }
+    }
+    result
   }
 }

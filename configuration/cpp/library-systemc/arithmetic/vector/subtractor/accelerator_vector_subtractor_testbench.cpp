@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,38 +43,34 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_vector_subtractor_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  vector_subtractor vector_subtractor("VECTOR_SUBTRACTOR");
-
-  sc_signal<bool> clock;
-  sc_signal<sc_int<64>> data_a_in[SIZE_I_IN];
-  sc_signal<sc_int<64>> data_b_in[SIZE_I_IN];
-  sc_signal<sc_int<64>> data_out[SIZE_I_IN];
-
-  vector_subtractor.clock(clock);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    vector_subtractor.data_a_in[i](data_a_in[i]);
-    vector_subtractor.data_b_in[i](data_b_in[i]);
-
-    vector_subtractor.data_out[i](data_out[i]);
-  }
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    data_a_in[i] = i;
-    data_b_in[i] = i + 1;
-  }
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    cout << "@" << sc_time_stamp() << ": data_out[" << i << "] = " << data_out[i].read() << endl;
-  }
-
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  accelerator_vector_subtractor_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.n = 3;
+  dut.left = std::vector<double>{0.625, 0.125, 0.5};
+  dut.right = std::vector<double>{0.75, 0.25, 0.625};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{-0.125, -0.125, -0.125};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
   return 0;
 }

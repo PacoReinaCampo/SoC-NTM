@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Follow temporal links in the forward direction.
+// links[m,m], weights[h,m] -> result[h,m].
+pub fn accelerator_forward_weighting(m: usize, h: usize, links: &[f64], weights: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || h == 0 || links.len() != m * m || weights.len() != h * m),
+    "Invalid forward_weighting dimensions"
+  );
+  let mut result = vec![0.0_f64; h * m];
+  for i in 0..h {
+    for j in 0..m {
+      for k in 0..m {
+        result[i * m + j] = result[i * m + j] + (weights[i * m + k] * links[j * m + k]);
+      }
+    }
+  }
+  result
 }

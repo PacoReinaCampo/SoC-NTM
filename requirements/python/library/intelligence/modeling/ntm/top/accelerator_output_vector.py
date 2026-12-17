@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,21 +44,39 @@
 
 import numpy as np
 
-def accelerator_output_vector(P_IN, R_IN, Q_IN, H_IN):
-  # Constants
-  SIZE_R_IN, SIZE_Y_IN, _ = P_IN.shape
 
-  # Body
-  # y(t;y) = P(i;y;k)·r(t;i;k) + Q(y;l)·h(t;l)
-
-  # Q(y;l)·h(t;l)
-  Y_OUT = accelerator_matrix_vector_product(Q_IN, H_IN)
-
-  # P(i;y;k)·r(t;i;k)
-  matrix_operation_int = accelerator_tensor_matrix_product(P_IN, R_IN)
-  
-  for y in range(len(SIZE_Y_IN)):
-    for i in range(len(SIZE_R_IN)):
-      Y_OUT[y] = Y_OUT[y] + matrix_operation_int[i][y]
-
-  return Y_OUT
+def accelerator_output_vector(projection, reads, direct, hidden):
+  """Combine read vectors and direct controller output.
+  projection[p, h, n], reads[h, n], direct[p, d], hidden[d] -> result[p]."""
+  projection = np.asarray(projection, dtype=float)
+  if projection.ndim != 3 or not projection.size:
+    raise ValueError("Invalid rank or empty projection")
+  p = projection.shape[0]
+  h = projection.shape[1]
+  n = projection.shape[2]
+  reads = np.asarray(reads, dtype=float)
+  if reads.ndim != 2 or not reads.size:
+    raise ValueError("Invalid rank or empty reads")
+  if reads.shape != (h, n):
+    raise ValueError("Incompatible reads dimensions")
+  direct = np.asarray(direct, dtype=float)
+  if direct.ndim != 2 or not direct.size:
+    raise ValueError("Invalid rank or empty direct")
+  d = direct.shape[1]
+  if direct.shape != (p, d):
+    raise ValueError("Incompatible direct dimensions")
+  hidden = np.asarray(hidden, dtype=float)
+  if hidden.ndim == 2 and 1 in hidden.shape:
+    hidden = hidden.reshape(-1)
+  if hidden.ndim != 1 or not hidden.size:
+    raise ValueError("Invalid rank or empty hidden")
+  if hidden.shape != (d,):
+    raise ValueError("Incompatible hidden dimensions")
+  result = np.zeros((p,))
+  for i in range(p):
+    for j in range(h):
+      for k in range(n):
+        result[i] += projection[i, j, k] * reads[j, k]
+    for j in range(d):
+      result[i] += direct[i, j] * hidden[j]
+  return result

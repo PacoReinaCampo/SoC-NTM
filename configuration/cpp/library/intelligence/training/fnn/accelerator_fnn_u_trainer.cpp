@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,29 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_fnn.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_fnn_u_trainer::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_fnn_u_trainer::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_fnn_u_trainer::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_fnn_u_trainer::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Accumulate fnn gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], activation[t,m] -> result[m,m].
+std::vector<double> ntm_training_fnn_fnn_u_trainer(std::size_t t, std::size_t m,
+                                                  const std::vector<double>& hidden,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation) {
+  if (t == 0 || m == 0 || hidden.size() != t * m || upstream.size() != t * m || activation.size() != t * m)
+    throw std::invalid_argument("Invalid fnn_u_trainer dimensions");
+  std::vector<double> result(m * m);
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < t; ++z) {
+        delta = (upstream[z * m + i] * activation[z * m + i]) * (1.0 - activation[z * m + i]);
+        total = total + (delta * hidden[z * m + j]);
+      }
+      result[i * m + j] = total;
+    }
+  }
+  return result;
 }

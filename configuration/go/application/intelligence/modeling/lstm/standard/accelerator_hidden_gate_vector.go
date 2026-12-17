@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,22 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/lstm/standard"
+	"math"
+)
+
+func checkAcceleratorHiddenGateVector() {
+	{
+		actual := model.AcceleratorHiddenGateVector(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})
+		expected := []float64{0.09184449840139092, 0.4159497917620367}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("hidden_gate_vector")
+			}
+		}
+	}
 }

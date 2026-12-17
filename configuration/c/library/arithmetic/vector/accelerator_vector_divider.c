@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_arithmetic.h"
+#include <math.h>
 
-double accelerator_vector_divider(double *data_a_in, double *data_b_in) {
-  double *data_out;
-
-  int i;
-
-  data_out = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  // calculating division
-  for (i = 0; i < SIZE_IN; i++) {
-    data_out[i] = data_a_in[i] / data_b_in[i];
+// Element-wise division.
+// left[n], right[n] -> result[n].
+bool accelerator_vector_divider(size_t n, const double *left, const double *right, double *result) {
+  if (n == 0 || !left || !right || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    if (!(right[i] != 0.0)) return false;
+    result[i] = left[i] / right[i];
   }
-
-  return *data_out;
+  return true;
 }

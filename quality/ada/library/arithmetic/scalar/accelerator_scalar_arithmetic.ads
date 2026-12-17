@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,40 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_scalar_arithmetic is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Element-wise addition.
+  -- left, right -> scalar.
+  function accelerator_scalar_adder (left: Long_Float; right: Long_Float) return Long_Float;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Element-wise subtraction.
+  -- left, right -> scalar.
+  function accelerator_scalar_subtractor (left: Long_Float; right: Long_Float) return Long_Float;
 
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Element-wise multiplication.
+  -- left, right -> scalar.
+  function accelerator_scalar_multiplier (left: Long_Float; right: Long_Float) return Long_Float;
 
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
+  -- Element-wise division.
+  -- left, right -> scalar.
+  function accelerator_scalar_divider (left: Long_Float; right: Long_Float) return Long_Float;
 end accelerator_scalar_arithmetic;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,26 +44,134 @@
 
 package ScalarMath
 
-func ScalarLogisticFunction(data_in float32) float32 {
-  return data_in
+import "math"
+
+// Apply logistic to each element.
+// data -> scalar.
+func AcceleratorScalarLogisticFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var decay float64
+	var answer float64
+	value = data
+	decay = math.Exp((-math.Abs(value)))
+	if value < 0.0 {
+		answer = (decay / (1.0 + decay))
+	} else {
+		answer = (1.0 / (1.0 + decay))
+	}
+	result = answer
+	return result
 }
 
-func ScalarOneplusFunction(data_in float32) float32 {
-  return data_in
+// Apply one plus softplus to each element.
+// data -> scalar.
+func AcceleratorScalarOneplusFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var answer float64
+	value = data
+	answer = (1.0 + math.Log((1.0 + math.Exp((-math.Abs(value))))))
+	if value > 0.0 {
+		answer = answer + value
+	}
+	result = answer
+	return result
 }
 
-func ScalarMeanFunction(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+// Apply cosh to each element.
+// data -> scalar.
+func AcceleratorScalarCoshFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var answer float64
+	value = data
+	answer = math.Cosh(value)
+	result = answer
+	return result
 }
 
-func ScalarDeviationFunction(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+// Apply sinh to each element.
+// data -> scalar.
+func AcceleratorScalarSinhFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var answer float64
+	value = data
+	answer = math.Sinh(value)
+	result = answer
+	return result
+}
+
+// Apply tanh to each element.
+// data -> scalar.
+func AcceleratorScalarTanhFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var answer float64
+	value = data
+	answer = math.Tanh(value)
+	result = answer
+	return result
+}
+
+// Apply exponentiator to each element.
+// data -> scalar.
+func AcceleratorScalarExponentiatorFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var answer float64
+	value = data
+	answer = math.Exp(value)
+	result = answer
+	return result
+}
+
+// Apply logarithm to each element.
+// data -> scalar.
+func AcceleratorScalarLogarithmFunction(data float64) float64 {
+	var result float64
+	var value float64
+	var answer float64
+	value = data
+	if !(value > 0.0) {
+		panic("scalar_logarithm_function")
+	}
+	answer = math.Log(value)
+	result = answer
+	return result
+}
+
+// Population mean along the last axis.
+// data[q] -> scalar.
+func AcceleratorScalarMeanFunction(q int, data []float64) float64 {
+	if q <= 0 || len(data) != q {
+		panic("Invalid scalar_mean_function dimensions")
+	}
+	var result float64
+	var total float64
+	total = 0.0
+	for z := 0; z < q; z++ {
+		total = total + data[z]
+	}
+	result = (total / float64(q))
+	return result
+}
+
+// Population standard deviation along the last axis.
+// data[q], mean -> scalar.
+func AcceleratorScalarDeviationFunction(q int, data []float64, mean float64) float64 {
+	if q <= 0 || len(data) != q {
+		panic("Invalid scalar_deviation_function dimensions")
+	}
+	var result float64
+	var total float64
+	var diff float64
+	total = 0.0
+	for z := 0; z < q; z++ {
+		diff = (data[z] - mean)
+		total = total + (diff * diff)
+	}
+	result = math.Sqrt((total / float64(q)))
+	return result
 }

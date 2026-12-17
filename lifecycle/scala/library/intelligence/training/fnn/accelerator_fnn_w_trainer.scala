@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.training.fnn
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_fnn_w_trainer {
+  // Accumulate fnn gradients for input weights.
+  // data[t,n], upstream[t,m], activation[t,m] -> result[m,n].
+  def accelerator_fnn_w_trainer(t: Int, n: Int, m: Int, data: Array[Double], upstream: Array[Double], activation: Array[Double]): Array[Double] = {
+    require(!(t <= 0 || n <= 0 || m <= 0 || data.length != t * n || upstream.length != t * m || activation.length != t * m), "Invalid fnn_w_trainer dimensions")
+    val result = new Array[Double](m * n)
+    var total: Double = 0.0
+    var delta: Double = 0.0
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        total = 0.0
+        for (z <- 0 until t) {
+          delta = (upstream((z) * m + i) * activation((z) * m + i)) * (1.0 - activation((z) * m + i))
+          total = total + (delta * data((z) * n + j))
+        }
+        result((i) * n + j) = total
+      }
+    }
+    result
   }
 }

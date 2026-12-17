@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package output
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Accumulate output gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,m].
+func AcceleratorLstmOutputUTrainer(t int, m int, hidden []float64, upstream []float64, cell []float64, outputs []float64) []float64 {
+	if t <= 0 || m <= 0 || len(hidden) != t*m || len(upstream) != t*m || len(cell) != t*m || len(outputs) != t*m {
+		panic("Invalid lstm_output_u_trainer dimensions")
+	}
+	result := make([]float64, m*m)
+	var total float64
+	var delta float64
+	for i := 0; i < m; i++ {
+		for j := 0; j < m; j++ {
+			total = 0.0
+			for z := 0; z < t; z++ {
+				delta = (((upstream[z*m+i] * math.Tanh(cell[z*m+i])) * outputs[z*m+i]) * (1.0 - outputs[z*m+i]))
+				total = total + (delta * hidden[z*m+j])
+			}
+			result[i*m+j] = total
+		}
+	}
+	return result
 }

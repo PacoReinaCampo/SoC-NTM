@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,232 +42,225 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#pragma once
+
+#include <cstddef>
 #include <vector>
 
-using namespace std;
+// Row-major arrays. Invalid inputs throw std::invalid_argument.
 
-class accelerator_lstm_activation_b_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for bias.
+// upstream[t,m], inputs[t,m], candidate[t,m] -> result[m].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_b_trainer(
+    std::size_t t, std::size_t m, const std::vector<double>& upstream, const std::vector<double>& inputs,
+    const std::vector<double>& candidate);
 
-class accelerator_lstm_activation_d_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for memory weights.
+// memory[t,h,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_d_trainer(
+    std::size_t t, std::size_t h, std::size_t n, std::size_t m, const std::vector<double>& memory,
+    const std::vector<double>& upstream, const std::vector<double>& inputs,
+    const std::vector<double>& candidate);
 
-class accelerator_lstm_activation_k_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_k_trainer(
+    std::size_t t, std::size_t h, std::size_t n, std::size_t m, const std::vector<double>& reads,
+    const std::vector<double>& upstream, const std::vector<double>& inputs,
+    const std::vector<double>& candidate);
 
-class accelerator_lstm_activation_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_trainer(std::size_t t, std::size_t n,
+                                                                        std::size_t m,
+                                                                        const std::vector<double>& features,
+                                                                        const std::vector<double>& upstream,
+                                                                        const std::vector<double>& inputs,
+                                                                        const std::vector<double>& candidate);
 
-class accelerator_lstm_activation_u_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,m].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_u_trainer(
+    std::size_t t, std::size_t m, const std::vector<double>& hidden, const std::vector<double>& upstream,
+    const std::vector<double>& inputs, const std::vector<double>& candidate);
 
-class accelerator_lstm_activation_v_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for context weights.
+// context[t,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_v_trainer(
+    std::size_t t, std::size_t n, std::size_t m, const std::vector<double>& context,
+    const std::vector<double>& upstream, const std::vector<double>& inputs,
+    const std::vector<double>& candidate);
 
-class accelerator_lstm_activation_w_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate activation gradients for input weights.
+// data[t,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_w_trainer(
+    std::size_t t, std::size_t n, std::size_t m, const std::vector<double>& data,
+    const std::vector<double>& upstream, const std::vector<double>& inputs,
+    const std::vector<double>& candidate);
 
-class accelerator_lstm_forget_b_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for bias.
+// upstream[t,m], previous[t,m], forget[t,m] -> result[m].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_b_trainer(std::size_t t, std::size_t m,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget);
 
-class accelerator_lstm_forget_d_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for memory weights.
+// memory[t,h,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_d_trainer(std::size_t t, std::size_t h, std::size_t n,
+                                                                  std::size_t m,
+                                                                  const std::vector<double>& memory,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget);
 
-class accelerator_lstm_forget_k_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_k_trainer(std::size_t t, std::size_t h, std::size_t n,
+                                                                  std::size_t m,
+                                                                  const std::vector<double>& reads,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget);
 
-class accelerator_lstm_forget_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                const std::vector<double>& features,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& previous,
+                                                                const std::vector<double>& forget);
 
-class accelerator_lstm_forget_u_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], previous[t,m], forget[t,m] -> result[m,m].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_u_trainer(std::size_t t, std::size_t m,
+                                                                  const std::vector<double>& hidden,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget);
 
-class accelerator_lstm_forget_v_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for context weights.
+// context[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_v_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                  const std::vector<double>& context,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget);
 
-class accelerator_lstm_forget_w_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate forget gradients for input weights.
+// data[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_w_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                  const std::vector<double>& data,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget);
 
-class accelerator_lstm_input_b_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for bias.
+// upstream[t,m], candidate[t,m], inputs[t,m] -> result[m].
+std::vector<double> ntm_training_lstm_input_lstm_input_b_trainer(std::size_t t, std::size_t m,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& candidate,
+                                                                const std::vector<double>& inputs);
 
-class accelerator_lstm_input_d_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for memory weights.
+// memory[t,h,n], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_input_lstm_input_d_trainer(std::size_t t, std::size_t h, std::size_t n,
+                                                                std::size_t m,
+                                                                const std::vector<double>& memory,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& candidate,
+                                                                const std::vector<double>& inputs);
 
-class accelerator_lstm_input_k_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_input_lstm_input_k_trainer(std::size_t t, std::size_t h, std::size_t n,
+                                                                std::size_t m,
+                                                                const std::vector<double>& reads,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& candidate,
+                                                                const std::vector<double>& inputs);
 
-class accelerator_lstm_input_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_input_lstm_input_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                              const std::vector<double>& features,
+                                                              const std::vector<double>& upstream,
+                                                              const std::vector<double>& candidate,
+                                                              const std::vector<double>& inputs);
 
-class accelerator_lstm_input_u_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,m].
+std::vector<double> ntm_training_lstm_input_lstm_input_u_trainer(std::size_t t, std::size_t m,
+                                                                const std::vector<double>& hidden,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& candidate,
+                                                                const std::vector<double>& inputs);
 
-class accelerator_lstm_input_v_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for context weights.
+// context[t,n], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_input_lstm_input_v_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                const std::vector<double>& context,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& candidate,
+                                                                const std::vector<double>& inputs);
 
-class accelerator_lstm_input_w_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate input gradients for input weights.
+// data[t,n], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_input_lstm_input_w_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                const std::vector<double>& data,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& candidate,
+                                                                const std::vector<double>& inputs);
 
-class accelerator_lstm_output_b_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for bias.
+// upstream[t,m], cell[t,m], outputs[t,m] -> result[m].
+std::vector<double> ntm_training_lstm_output_lstm_output_b_trainer(std::size_t t, std::size_t m,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& cell,
+                                                                  const std::vector<double>& outputs);
 
-class accelerator_lstm_output_d_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for memory weights.
+// memory[t,h,n], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_output_lstm_output_d_trainer(
+    std::size_t t, std::size_t h, std::size_t n, std::size_t m, const std::vector<double>& memory,
+    const std::vector<double>& upstream, const std::vector<double>& cell, const std::vector<double>& outputs);
 
-class accelerator_lstm_output_k_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_output_lstm_output_k_trainer(
+    std::size_t t, std::size_t h, std::size_t n, std::size_t m, const std::vector<double>& reads,
+    const std::vector<double>& upstream, const std::vector<double>& cell, const std::vector<double>& outputs);
 
-class accelerator_lstm_output_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_output_lstm_output_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                const std::vector<double>& features,
+                                                                const std::vector<double>& upstream,
+                                                                const std::vector<double>& cell,
+                                                                const std::vector<double>& outputs);
 
-class accelerator_lstm_output_u_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,m].
+std::vector<double> ntm_training_lstm_output_lstm_output_u_trainer(std::size_t t, std::size_t m,
+                                                                  const std::vector<double>& hidden,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& cell,
+                                                                  const std::vector<double>& outputs);
 
-class accelerator_lstm_output_v_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for context weights.
+// context[t,n], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_output_lstm_output_v_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                  const std::vector<double>& context,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& cell,
+                                                                  const std::vector<double>& outputs);
 
-class accelerator_lstm_output_w_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate output gradients for input weights.
+// data[t,n], upstream[t,m], cell[t,m], outputs[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_output_lstm_output_w_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                  const std::vector<double>& data,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& cell,
+                                                                  const std::vector<double>& outputs);
 
+bool check_intelligence_training_lstm_activation();

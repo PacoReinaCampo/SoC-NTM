@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,29 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Subtract all head masks from one before multiplying the memory cell.
+// memory[m,n], weights[h,m], erase[h,n] -> result[m,n].
+pub fn accelerator_erasing(
+  m: usize,
+  n: usize,
+  h: usize,
+  memory: &[f64],
+  weights: &[f64],
+  erase: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || h == 0 || memory.len() != m * n || weights.len() != h * m || erase.len() != h * n),
+    "Invalid erasing dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  for i in 0..m {
+    for j in 0..n {
+      result[(i) * n + j] = 1.0;
+      for k in 0..h {
+        result[(i) * n + j] = result[(i) * n + j] - (weights[(k) * m + i] * erase[(k) * n + j]);
+      }
+      result[(i) * n + j] = result[(i) * n + j] * memory[(i) * n + j];
+    }
+  }
+  result
 }

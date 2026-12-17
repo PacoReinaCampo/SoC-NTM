@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,33 +43,83 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_vector_oneplus_function_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  vector_oneplus_function vector_oneplus_function("VECTOR_ONEPLUS_FUNCTION");
-
-  sc_signal<bool> clock;
-  sc_signal<sc_int<64>> data_in[SIZE_I_IN];
-  sc_signal<int> data_out;
-
-  vector_oneplus_function.clock(clock);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    vector_oneplus_function.data_in[i](data_in[i]);
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  accelerator_vector_oneplus_function_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.n = 3;
+  dut.data = std::vector<double>{0.625, 0.125, 0.5};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{2.0537006782765186, 1.757599035317169, 1.9740769841801067};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  {
+    dut.function = accelerator_vector_oneplus_function_design::Cosh;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{1.2017536929756063, 1.0078226778257109, 1.1276259652063807};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
-  vector_oneplus_function.data_out(data_out);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    data_in[i] = i;
+  {
+    dut.function = accelerator_vector_oneplus_function_design::Sinh;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{0.666492264456616, 0.12532577524111546, 0.5210953054937474};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-
-  cout << "@" << sc_time_stamp() << ": data_out = " << data_out.read() << endl;
-
+  {
+    dut.function = accelerator_vector_oneplus_function_design::Tanh;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{0.5545997223493823, 0.1243530017715962, 0.46211715726000974};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    dut.function = accelerator_vector_oneplus_function_design::Exponentiator;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{1.8682459574322223, 1.1331484530668263, 1.6487212707001282};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    dut.function = accelerator_vector_oneplus_function_design::Logarithm;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{-0.4700036292457356, -2.0794415416798357, -0.6931471805599453};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
   return 0;
 }

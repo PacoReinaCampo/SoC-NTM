@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,44 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../../../library/intelligence/training/accelerator_lstm.hpp"
+#include <systemc>
+#include <exception>
 
-SC_MODULE(adder) {
-  sc_in_clk clock;
-  sc_in<int> A;
-  sc_in<int> B;
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(ntm_training_lstm_activation_lstm_activation_v_trainer_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  std::size_t t{};
+  std::size_t n{};
+  std::size_t m{};
+  std::vector<double> context{};
+  std::vector<double> upstream{};
+  std::vector<double> inputs{};
+  std::vector<double> candidate{};
+  std::vector<double> result{};
 
-  sc_out<int> out;
-
-  SC_CTOR(adder) {
-    // cout<<"Constructor called\n";
-    SC_METHOD(add);
-    sensitive << A << B << clock.pos();
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
+    }
+    if (!start.read()) return;
+    try {
+      result = ntm_training_lstm_activation_lstm_activation_v_trainer(t, n, m, context, upstream, inputs,
+                                                                     candidate);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void add() {
-    out.write(A.read() + B.read());
+  SC_CTOR(ntm_training_lstm_activation_lstm_activation_v_trainer_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

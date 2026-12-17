@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,17 +42,8 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# DNC-Top Sources
-#####################################################################
-
-SOURCES_TOP =	../../../../library/nn/dnc/top/accelerator_interface_matrix.h \
-		../../../../library/nn/dnc/top/accelerator_interface_matrix.c \
-		../../../../library/nn/dnc/top/accelerator_interface_top.h \
-		../../../../library/nn/dnc/top/accelerator_interface_top.c \
-		../../../../library/nn/dnc/top/accelerator_interface_vector.h \
-		../../../../library/nn/dnc/top/accelerator_interface_vector.c \
-		../../../../library/nn/dnc/top/accelerator_output_vector.h \
-		../../../../library/nn/dnc/top/accelerator_output_vector.c \
-		../../../../library/nn/dnc/top/accelerator_top.h \
-		../../../../library/nn/dnc/top/accelerator_top.c
+SOURCES = ../../../../../library/intelligence/modeling/dnc/top/accelerator_interface_vector.c \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_interface_matrix.c \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_output_vector.c \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_interface_top.c \
+          ../../../../../library/intelligence/modeling/dnc/top/accelerator_top.c

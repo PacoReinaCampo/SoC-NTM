@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,22 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_memory_retention_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_memory_retention_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_memory_retention_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_memory_retention_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Combine all read-head free gates.
+// weights[h,m], free[h] -> result[m].
+std::vector<double> ntm_modeling_dnc_memory_memory_retention_vector(std::size_t h, std::size_t m,
+                                                                   const std::vector<double>& weights,
+                                                                   const std::vector<double>& free) {
+  if (h == 0 || m == 0 || weights.size() != h * m || free.size() != h)
+    throw std::invalid_argument("Invalid memory_retention_vector dimensions");
+  std::vector<double> result(m);
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = 1.0;
+    for (size_t j = 0; j < h; ++j) {
+      result[i] = result[i] * (1.0 - (weights[j * m + i] * free[j]));
+    }
+  }
+  return result;
 }

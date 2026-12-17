@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Normalize each token and apply learned scale and bias.
+// data[m,n], gain[n], bias[n] -> result[m,n].
+pub fn accelerator_layer_norm(m: usize, n: usize, data: &[f64], gain: &[f64], bias: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n || gain.len() != n || bias.len() != n),
+    "Invalid layer_norm dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut total: f64;
+  let mut mean: f64;
+  let mut variance: f64;
+  let mut scale: f64;
+  let mut diff: f64;
+  for i in 0..m {
+    total = 0.0;
+    for j in 0..n {
+      total = total + data[i * n + j];
+    }
+    mean = total / (n as f64);
+    variance = 0.0;
+    for j in 0..n {
+      diff = data[i * n + j] - mean;
+      variance = variance + (diff * diff);
+    }
+    scale = ((variance / (n as f64)) + 1.0e-05).sqrt();
+    for j in 0..n {
+      result[i * n + j] = (((data[i * n + j] - mean) / scale) * gain[j]) + bias[j];
+    }
+  }
+  result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], xi[length], hidden[length] -> result[length].
+pub fn accelerator_layer_norm_frame(length: usize, bias: &[f64], xi: &[f64], hidden: &[f64]) -> Vec<f64> {
+  assert!(!(length == 0 || bias.len() != length || xi.len() != length || hidden.len() != length), "Invalid frame dimensions");
+  let mut result = vec![0.0; length];
+  let mut mean = 0.0;
+  for j in 0..length {
+    mean = mean + hidden[j];
+  }
+  mean = mean / (length as f64);
+  let mut variance = 0.0;
+  for j in 0..length {
+    let diff = hidden[j] - mean;
+    variance = variance + diff * diff;
+  }
+  let scale = 1.0 / f64::sqrt(variance / (length as f64) + 0.00001);
+  for j in 0..length {
+    result[j] = (hidden[j] - mean) * scale * xi[j] + bias[j];
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,46 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.dnc.read_heads;
+
+public final class read_heads {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.read_heads.accelerator_read_content_weighting
+              .accelerator_read_content_weighting(2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75},
+                  new double[] {0.625, 0.125}, new double[] {0.75, 0.25, 0.625, 0.125});
+      double[] expected =
+          new double[] {0.5138184442206989, 0.4861815557793012, 0.5029114098607035, 0.4970885901392965};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("read_content_weighting");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.read_heads.accelerator_read_weighting
+              .accelerator_read_weighting(2, 2, new double[] {0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+                  new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875},
+                  new double[] {0.75, 0.25, 0.625, 0.125});
+      double[] expected = new double[] {0.84375, 0.484375, 0.609375, 0.640625};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("read_weighting");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.read_heads.accelerator_read_vectors.accelerator_read_vectors(
+              2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.359375, 0.640625, 0.578125, 1.09375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("read_vectors");
+    }
   }
 }

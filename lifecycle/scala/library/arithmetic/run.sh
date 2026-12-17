@@ -42,7 +42,12 @@
 ##                                                                               ##
 ###################################################################################
 
-scalac scalar/accelerator_scalar_arithmetic.scala; scalac test_scalar_arithmetic.scala; scala test_scalar_arithmetic
-scalac vector/accelerator_vector_arithmetic.scala; scalac test_vector_arithmetic.scala; scala test_vector_arithmetic
-scalac matrix/accelerator_matrix_arithmetic.scala; scalac test_matrix_arithmetic.scala; scala test_matrix_arithmetic
-scalac tensor/accelerator_tensor_arithmetic.scala; scalac test_tensor_arithmetic.scala; scala test_tensor_arithmetic
+set -eu
+cd "$(dirname "$0")"
+
+classes=$(mktemp -d)
+trap 'rm -rf "$classes"' EXIT
+scalac -d "$classes" */*.scala test_*.scala
+for test in test_*.scala; do
+  scala -cp "$classes" ntm.arithmetic.${test%.scala}
+done

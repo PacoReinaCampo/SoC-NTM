@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,129 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ann.top
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+object accelerator_encoder {
+  // Self attention with residual feed-forward block.
+  // data[m,n], first[n,h], bias1[h], second[h,n], bias2[n] -> result[m,n].
+  def accelerator_encoder(m: Int, n: Int, h: Int, data: Array[Double], first: Array[Double], bias1: Array[Double], second: Array[Double], bias2: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || h <= 0 || data.length != m * n || first.length != n * h || bias1.length != h || second.length != h * n || bias2.length != n), "Invalid encoder dimensions")
+    val scores = new Array[Double](m)
+    val attended = new Array[Double](m * n)
+    val hidden = new Array[Double](h)
+    val result = new Array[Double](m * n)
+    var peak: Double = 0.0
+    var total: Double = 0.0
+    var dot: Double = 0.0
+    var weighted: Double = 0.0
+    for (i <- 0 until m) {
+      for (j <- 0 until m) {
+        dot = 0.0
+        for (k <- 0 until n) {
+          dot = dot + (data((i) * n + k) * data((j) * n + k))
+        }
+        scores(j) = dot / scala.math.sqrt(n.toDouble)
+      }
+      peak = scores(0)
+      for (j <- 0 until m) {
+        if (scores(j) > peak) {
+          peak = scores(j)
+        }
+      }
+      total = 0.0
+      for (j <- 0 until m) {
+        scores(j) = scala.math.exp((scores(j) - peak))
+        total = total + scores(j)
+      }
+      for (k <- 0 until n) {
+        weighted = 0.0
+        for (j <- 0 until m) {
+          weighted = weighted + (scores(j) * data((j) * n + k))
+        }
+        attended((i) * n + k) = data((i) * n + k) + (weighted / total)
+      }
+    }
+    for (i <- 0 until m) {
+      for (j <- 0 until h) {
+        hidden(j) = bias1(j)
+        for (k <- 0 until n) {
+          hidden(j) = hidden(j) + (attended((i) * n + k) * first((k) * h + j))
+        }
+        if (hidden(j) < 0.0) {
+          hidden(j) = 0.0
+        }
+      }
+      for (j <- 0 until n) {
+        result((i) * n + j) = attended((i) * n + j) + bias2(j)
+        for (k <- 0 until h) {
+          result((i) * n + j) = result((i) * n + j) + (hidden(k) * second((k) * n + j))
+        }
+      }
+    }
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  // weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+  // recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+  // queries[heads,width], rho[heads,depth], xi[channels], hidden[length] -> result[length].
+  def evaluateFrame(length: Int, inputs: Int, heads: Int, width: Int, depth: Int, channels: Int,
+      weights: Array[Double], keys: Array[Double], values: Array[Double], recurrent: Array[Double],
+      projection: Array[Double], bias: Array[Double], data: Array[Double], queries: Array[Double],
+      rho: Array[Double], xi: Array[Double], hidden: Array[Double]): Array[Double] = {
+    require(!(length <= 0 || inputs <= 0 || heads <= 0 || width <= 0 || depth <= 0 || channels <= 0 ||
+        weights.length != length * inputs || keys.length != heads * length * width ||
+        values.length != heads * length * depth || recurrent.length != length * length ||
+        projection.length != length * channels || bias.length != length || data.length != inputs ||
+        queries.length != heads * width || rho.length != heads * depth || xi.length != channels ||
+        hidden.length != length), "Invalid frame dimensions")
+    val scores = new Array[Double](length)
+    val result = new Array[Double](length)
+    // Normalize each head over positions. Excluded positions keep zero weight.
+    for (i <- 0 until (heads)) {
+      var peak = 0.0
+      var active = 0.0
+      for (j <- 0 until (length)) {
+        var score = 0.0
+        for (k <- 0 until (width)) {
+          score = score + keys((i * length + j) * width + k) * queries(i * width + k)
+        }
+        scores(j) = score / math.sqrt(width.toDouble)
+        if (active == 0.0 || scores(j) > peak) {
+          peak = scores(j)
+        }
+        active = 1.0
+      }
+      var total = 0.0
+      for (j <- 0 until (length)) {
+        scores(j) = math.exp(scores(j) - peak)
+        total = total + scores(j)
+      }
+      if (total > 0.0) {
+        for (j <- 0 until (length)) {
+          scores(j) = scores(j) / total
+        }
+      }
+      for (j <- 0 until (length)) {
+        for (k <- 0 until (depth)) {
+          result(j) = result(j) + scores(j) * (values((i * length + j) * depth + k) * rho(i * depth + k))
+        }
+      }
+    }
+    for (j <- 0 until (length)) {
+      var z = bias(j)
+      for (k <- 0 until (inputs)) {
+        z = z + weights(j * inputs + k) * data(k)
+      }
+      for (k <- 0 until (length)) {
+        z = z + recurrent(j * length + k) * hidden(k)
+      }
+      for (k <- 0 until (channels)) {
+        z = z + projection(j * channels + k) * xi(k)
+      }
+      z = z + result(j)
+      result(j) = math.tanh(z)
+    }
+    result
   }
 }

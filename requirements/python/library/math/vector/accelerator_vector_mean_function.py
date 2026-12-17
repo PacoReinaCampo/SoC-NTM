@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,16 +44,19 @@
 
 import numpy as np
 
-def accelerator_vector_mean_function(data_in):
-  data_out = []
 
-  # calculating mean
-  for i in range(len(data_in)):
-    temporal = 0.0
-
-    for j in range(len(data_in[i])):
-      temporal += data_in[i][j]/len(data_in[i])
-
-    data_out.append(temporal)
-
-  return data_out
+def accelerator_vector_mean_function(data):
+  """Population mean along the last axis.
+  data[n, q] -> result[n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  q = data.shape[1]
+  result = np.zeros((n,))
+  for i in range(n):
+    total = 0.0
+    for z in range(q):
+      total += data[i, z]
+    result[i] = total / float(q)
+  return result

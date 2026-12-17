@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,22 +44,27 @@
 
 import numpy as np
 
-def accelerator_allocation_weighting(U_IN):
-  # Constants
-  SIZE_N_IN = U_IN.shape
 
-  # Signals
-  vector_index_int = np.zeros(SIZE_N_IN)
-
-  # Body
-  # a(t)[phi(t)[j]] = (1 - u(t)[phi(t)[j]])·multiplication(u(t)[phi(t)[j]])[i in 1 to j-1]
-
-  vector_operation_int = accelerator_sort_vector(U_IN)
-
-  vector_index_int = accelerator_vector_integration(vector_index_int, SIZE_N_IN)
-
-  vector_operation_int = np.ones(SIZE_N_IN) - vector_operation_int
-
-  A_OUT = accelerator_vector_multiplier(vector_operation_int, vector_index_int)
-
-  return A_OUT
+def accelerator_allocation_weighting(usage):
+  """Allocate free locations in ascending usage order.
+  usage[m] -> result[m]."""
+  usage = np.asarray(usage, dtype=float)
+  if usage.ndim == 2 and 1 in usage.shape:
+    usage = usage.reshape(-1)
+  if usage.ndim != 1 or not usage.size:
+    raise ValueError("Invalid rank or empty usage")
+  m = usage.shape[0]
+  order = np.zeros((m,), dtype=int)
+  result = np.zeros((m,))
+  for i in range(m):
+    position = 0
+    for j in range(m):
+      if usage[j] < usage[i] or (usage[j] == usage[i] and j < i):
+        position += 1
+    order[position] = i
+  prefix = 1.0
+  for i in range(m):
+    slot = order[i]
+    result[slot] = (1.0 - usage[slot]) * prefix
+    prefix *= usage[slot]
+  return result

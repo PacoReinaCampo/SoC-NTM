@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,147 +42,101 @@
 ##                                                                               ##
 ###################################################################################
 
-import math
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class VectorAlgebra:
-  def __init__(self, data_a_in, data_b_in, data_in, length_in):
-    self.data_a_in = data_a_in
-    self.data_b_in = data_b_in
+import numpy as np
 
-    self.data_in = data_in
 
-    self.length_in = length_in
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-  def accelerator_dot_product(self):
-    data_out = 0.0
 
-    # calculating dot_product
-    for i in range(len(self.data_a_in)):
-      data_out += self.data_a_in[i] * self.data_b_in[i]
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-    return data_out
 
-  def accelerator_vector_convolution(self):
+def test_accelerator_vector_multiplication():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_multiplication.py")
+  actual = model.accelerator_vector_multiplication([[0.375, 0.75], [0.25, 0.625]])
+  expected = [0.28125, 0.15625]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+def test_accelerator_vector_summation():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_summation.py")
+  actual = model.accelerator_vector_summation([[0.375, 0.75], [0.25, 0.625]])
+  expected = [1.125, 0.875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating convolution
-    for i in range(len(self.data_a_in)):
-      temporal = 0.0
 
-      for m in range(len(self.data_a_in)):
-        temporal += a_in[i] * b_in[i-m]
+def test_accelerator_vector_convolution():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_convolution.py")
+  actual = model.accelerator_vector_convolution([0.25, 0.625], [0.375, 0.75])
+  expected = [0.09375, 0.421875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-      data_out.append(temporal)
 
-    return data_out
+def test_accelerator_vector_integration():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_integration.py")
+  actual = model.accelerator_vector_integration([0.25, 0.625], 0.5)
+  expected = [0.125, 0.4375]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_vector_cosine_similarity(self):
-    dot_result = 0.0
 
-    input_a_result = 0.0
-    input_b_result = 0.0
+def test_accelerator_vector_differentiation():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_differentiation.py")
+  actual = model.accelerator_vector_differentiation([0.25, 0.625], 0.5)
+  expected = [0.0, 0.75]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating vector_cosine_similarity
-    for i in range(len(self.data_a_in)):
-      dot_result += self.data_a_in[i] * self.data_b_in[i]
 
-    # calculating vector_cosine_similarity a
-    for i in range(len(self.data_a_in)):
-      input_a_result += self.data_a_in[i] * self.data_a_in[i]
+def test_accelerator_vector_softmax():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_softmax.py")
+  actual = model.accelerator_vector_softmax([0.25, 0.625])
+  expected = [1.0, 0.5926665999540698]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating vector_cosine_similarity b
-    for i in range(len(self.data_b_in)):
-      input_b_result += self.data_b_in[i] * self.data_b_in[i]
 
-    return dot_result/(math.sqrt(input_a_result)*math.sqrt(input_b_result))
+def test_accelerator_dot_product():
+  model = _load(LIBRARY / "algebra/vector/accelerator_dot_product.py")
+  actual = model.accelerator_dot_product([0.25, 0.625], [0.375, 0.75])
+  expected = 0.5625
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_vector_module(self):
-    data_out = 0.0
 
-    # calculating vector_module
-    for i in range(len(self.data_in)):
-      data_out += self.data_in[i] * self.data_in[i]
+def test_accelerator_vector_module():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_module.py")
+  actual = model.accelerator_vector_module([0.25, 0.625])
+  expected = 0.673145600891813
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    return math.sqrt(data_out)
 
-  def accelerator_vector_multiplication(self):
-    data_out = []
+def test_accelerator_vector_cosine_similarity():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_cosine_similarity.py")
+  actual = model.accelerator_vector_cosine_similarity([0.25, 0.625], [0.375, 0.75])
+  expected = 0.9965457582448797
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating multiplication
-    for i in range(len(self.data_in)):
-      temporal = 0.0
 
-      for j in range(len(self.data_in[i])):
-        temporal *= self.data_in[i][j]
-
-      data_out.append(temporal)
-
-    return data_out
-
-  def accelerator_vector_summation(self):
-    data_out = []
-
-    # calculating summation
-    for i in range(len(self.data_in)):
-      temporal = 0.0
-
-      for j in range(len(self.data_in[i])):
-        temporal += self.data_in[i][j]
-
-      data_out.append(temporal)
-
-    return data_out
-
-  def accelerator_vector_differentiation(self):
-    temporal = 0.0
-
-    data_out = []
-
-    # calculating differentiation
-    for i in range(len(self.data_in)):
-      temporal = (self.data_in[i] - self.data_in[i-1])/self.length_in
-
-      data_out.append(temporal)
-
-    return data_out
-
-  def accelerator_vector_integration(self):
-    temporal = 0.0
-
-    data_out = []
-
-    # calculating integration
-    for i in range(len(self.data_in)):
-      temporal += self.data_in[i]
-
-      data_out.append(temporal*self.length_in)
-
-    return data_out
-
-  def accelerator_vector_softmax(self):
-    temporal0 = 0.0
-    temporal1 = 0.0
-
-    inputs = np.array(self.data_in)
-
-    data_int = []
-
-    data_out = []
-
-    # calculating softmax
-    for i in range(len(self.data_in)):
-      temporal0 += math.exp(self.data_in[i])
-
-      temporal1 = math.exp(self.data_in[i])
-
-      data_int.append(temporal1)
-
-    for i in range(len(self.data_in)):
-      data_out.append(data_int[i]/temporal0)
-
-    return data_out
+if __name__ == "__main__":
+  test_accelerator_vector_multiplication()
+  test_accelerator_vector_summation()
+  test_accelerator_vector_convolution()
+  test_accelerator_vector_integration()
+  test_accelerator_vector_differentiation()
+  test_accelerator_vector_softmax()
+  test_accelerator_dot_product()
+  test_accelerator_vector_module()
+  test_accelerator_vector_cosine_similarity()

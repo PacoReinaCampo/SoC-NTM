@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,27 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import math
 
-def accelerator_vector_logistic_function(data_in):
+import numpy as np
 
-  data_input = np.array(data_in)
 
-  ones = np.ones(data_input.shape)
-
-  # calculating result
-  return (ones/(ones + ones/np.exp(data_input)))
+def accelerator_vector_logistic_function(data):
+  """Apply logistic to each element.
+  data[n] -> result[n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  result = np.zeros((n,))
+  for i in range(n):
+    value = data[i]
+    decay = math.exp(-abs(value))
+    if value < 0.0:
+      answer = decay / (1.0 + decay)
+    else:
+      answer = 1.0 / (1.0 + decay)
+    result[i] = answer
+  return result

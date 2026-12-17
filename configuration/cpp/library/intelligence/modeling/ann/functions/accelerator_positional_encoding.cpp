@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,34 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../ann_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_positional_encoding::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Add positional embeddings to tokens.
+// data[m,n], encoding[m,n] -> result[m,n].
+std::vector<double> ntm_modeling_ann_functions_positional_encoding(std::size_t m, std::size_t n,
+                                                                  const std::vector<double>& data,
+                                                                  const std::vector<double>& encoding) {
+  if (m == 0 || n == 0 || data.size() != m * n || encoding.size() != m * n)
+    throw std::invalid_argument("Invalid positional_encoding dimensions");
+  std::vector<double> result(m * n);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = data[i * n + j] + encoding[i * n + j];
+    }
+  }
+  return result;
 }
 
-double accelerator_positional_encoding::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_positional_encoding::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_positional_encoding::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], hidden[length] -> result[length].
+std::vector<double> accelerator_positional_encoding_frame(std::size_t length,
+    const std::vector<double>& bias, const std::vector<double>& hidden) {
+  if (length == 0 || bias.size() != length || hidden.size() != length)
+    throw std::invalid_argument("Invalid frame dimensions");
+  std::vector<double> result(length);
+  for (std::size_t j = 0; j < length; ++j) {
+    result[j] = hidden[j] + bias[j];
+  }
+  return result;
 }

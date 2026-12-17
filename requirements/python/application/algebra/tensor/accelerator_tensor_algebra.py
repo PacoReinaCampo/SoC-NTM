@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,314 +42,119 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class TensorAlgebra:
-  def __init__(self, tensor_data_a_in, tensor_data_b_in, matrix_data_a_in, matrix_data_b_in, tensor_data_in, array4_data_in, data_in, length_in, length_i_in, length_j_in, length_k_in, control):
-    self.tensor_data_a_in = tensor_data_a_in
-    self.tensor_data_b_in = tensor_data_b_in
+import numpy as np
 
-    self.matrix_data_a_in = matrix_data_a_in
-    self.matrix_data_b_in = matrix_data_b_in
 
-    self.tensor_data_in = tensor_data_in
-    self.array4_data_in = array4_data_in
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-    self.data_in = data_in
 
-    self.length_in = length_in
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-    self.length_i_in = length_i_in
-    self.length_j_in = length_j_in
-    self.length_k_in = length_k_in
 
-    self.control = control
+def test_accelerator_tensor_multiplication():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_multiplication.py")
+  actual = model.accelerator_tensor_multiplication([[[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]], [[[0.125, 0.5], [0.875, 0.375]], [[0.75, 0.25], [0.625, 0.125]]]])
+  expected = [[[0.078125, 0.4375], [0.28125, 0.15625]], [[0.0625, 0.328125], [0.1875, 0.078125]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_tensor_convolution(self):
 
-    a_in = np.array(self.tensor_data_a_in)
-    b_in = np.array(self.tensor_data_b_in)
+def test_accelerator_tensor_summation():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_summation.py")
+  actual = model.accelerator_tensor_summation([[[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]], [[[0.125, 0.5], [0.875, 0.375]], [[0.75, 0.25], [0.625, 0.125]]]])
+  expected = [[[0.75, 1.375], [1.125, 0.875]], [[0.625, 1.25], [1.0, 0.75]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    data_out = []
 
-    # calculating convolution
-    for i in range(len(self.tensor_data_a_in)):
-      data_out.append([])
-      for j in range(len(self.tensor_data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.tensor_data_b_in[i])):
-          temporal = 0.0
+def test_accelerator_tensor_convolution():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_convolution.py")
+  actual = model.accelerator_tensor_convolution([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]])
+  expected = [[[0.3125, 0.609375], [0.484375, 1.390625]], [[0.34375, 1.125], [0.46875, 1.953125]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-          for m in range(i):
-            for n in range(j):
-              for p in range(k):
-                temporal += a_in[m][n][p] * b_in[i-m][j-n][k-p]
 
-          data_out[i][j].append(temporal)
+def test_accelerator_tensor_integration():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_integration.py")
+  actual = model.accelerator_tensor_integration([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], 0.5)
+  expected = [[[0.25, 0.6875], [0.875, 1.25]], [[1.375, 1.6875], [1.75, 2.0]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    return data_out
 
-  def accelerator_tensor_inverse(self):
+def test_accelerator_tensor_differentiation():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_differentiation.py")
+  actual = model.accelerator_tensor_differentiation([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], 0.5, 0.5, 0.5, 0)
+  expected = [[[0.0, 0.0], [0.0, 0.0]], [[-0.5, -0.5], [-0.5, -0.5]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    m, n, p = self.data_in.shape
 
-    matrix_in_int = np.zeros((n, p))
-    tensor_in_int = np.zeros((m, n, 2*p))
+def test_accelerator_tensor_softmax():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_softmax.py")
+  actual = model.accelerator_tensor_softmax([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]])
+  expected = [[[1.0, 0.5926665999540698], [0.26441947318162606, 0.2778365467729137]], [[0.1442139676541534, 0.17343764834437203], [0.09518250385938834, 0.12164336908992367]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    data_out = np.zeros((m, n, p))
 
-    # Augmenting Identity Matrix of Order SIZE_IN
-    for i in range(m):
-      for j in range(n):
-        for k in range(p):
-          tensor_in_int[i][j][k] = self.data_in[i][j][k]
+def test_accelerator_tensor_transpose():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_transpose.py")
+  actual = model.accelerator_tensor_transpose([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]])
+  expected = [[[0.5, 0.375], [0.875, 0.75]], [[0.25, 0.125], [0.625, 0.5]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-          if i == j and j == k and k == i:
-            tensor_in_int[i][j][k + p] = 1
-          else:
-            tensor_in_int[i][j][k + p] = 0
 
-    for i in range(m):
-      # Row swapping
-      u = 1
+def test_accelerator_tensor_product():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_product.py")
+  actual = model.accelerator_tensor_product([[[0.625, 0.125], [0.5, 0.875]], [[0.375, 0.75], [0.25, 0.625]]], [[[0.75, 0.25], [0.625, 0.125]], [[0.5, 0.875], [0.375, 0.75]]])
+  expected = [[[0.546875, 0.171875], [0.921875, 0.234375]], [[0.46875, 0.890625], [0.359375, 0.6875]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-      while self.data_in[i][i][i] == 0:
-        for j in range(n):
-          for k in range(p):
-            matrix_in_int[j][k] = tensor_in_int[i][j][k]
 
-        if i < m - 1:
-          for j in range(n):
-            for k in range(p):
-              tensor_in_int[i][j][k] = tensor_in_int[i + u][j][k]
+def test_accelerator_tensor_inverse():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_inverse.py")
+  actual = model.accelerator_tensor_inverse([[[0.0, 0.75], [0.25, 1.625]], [[0.0, 0.5], [0.875, 1.375]]])
+  expected = [[[-8.666666666666666, 4.0], [1.3333333333333333, 0.0]], [[-3.142857142857143, 1.1428571428571428], [2.0, 0.0]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-          for j in range(n):
-            for k in range(p):
-              tensor_in_int[i + u][j][k] = matrix_in_int[j][k]
-        else:
-          for j in range(n):
-            for k in range(p):
-              tensor_in_int[i][j][k] = tensor_in_int[i - u][j][k]
 
-          for j in range(n):
-            for k in range(p):
-              tensor_in_int[i - u][j][k] = matrix_in_int[j][k]
+def test_accelerator_tensor_matrix_product():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_matrix_product.py")
+  actual = model.accelerator_tensor_matrix_product([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.421875, 0.328125], [0.671875, 0.5]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-        u += 1
 
-      # Applying Gauss Jordan Elimination
-      for j in range(n):
-        for k in range(p):
-          if j != k:
-            scalar_ratio_int = tensor_in_int[i][k][j] / tensor_in_int[i][j][j]
-
-            for v in range(2*p):
-              scalar_sum_int = scalar_ratio_int*tensor_in_int[i][j][v]
-
-              tensor_in_int[i][j][v] -= scalar_sum_int
-
-    # Row Operation to Make Principal Diagonal to 1
-    for i in range(m):
-      for j in range(n):
-        for k in range(p, 2*p):
-          tensor_in_int[i][j][k] = tensor_in_int[i][j][k] / tensor_in_int[i][i][i]
-
-    # Output
-    for i in range(m):
-      for j in range(n):
-        for k in range(p):
-          data_out[i][j][k] = tensor_in_int[i][j][k + p]
-
-    return data_out
-
-  def accelerator_tensor_matrix_convolution(self):
-
-    a_in = np.array(self.tensor_data_a_in)
-    b_in = np.array(self.matrix_data_b_in)
-
-    data_out = []
-
-    # calculating convolution
-    for i in range(len(self.tensor_data_a_in)):
-      data_out.append([])
-      for j in range(len(self.tensor_data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.matrix_data_b_in[i])):
-          temporal = 0.0
-
-          for m in range(i):
-            for n in range(j):
-              for p in range(k):
-                temporal += a_in[m][n][p] * b_in[i-m][j-n]
-
-          data_out[i][j].append(temporal)
-
-    return data_out
-
-  def accelerator_tensor_matrix_product(self):
-
-    a_in = np.array(self.tensor_data_a_in)
-    b_in = np.array(self.matrix_data_b_in)
-
-    data_out = []
-
-    # calculating product
-    for i in range(len(self.tensor_data_a_in)):
-      data_out.append([])
-      for j in range(len(self.tensor_data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.matrix_data_b_in[i])):
-          temporal = 0.0
-
-          for m in range(len(self.tensor_data_a_in[i][j])):
-            temporal += a_in[i][j][m] * b_in[i][m]
-
-          data_out[i][j].append(temporal)
-
-    return data_out
-
-  def accelerator_tensor_multiplication(self):
-
-    data_out = []
-
-    # calculating multiplication
-    for i in range(len(self.array4_data_in)):
-      data_out.append([])
-
-      for j in range(len(self.array4_data_in[i])):
-        data_out[i].append([])
-
-        for k in range(len(self.array4_data_in[i][j])):
-          temporal = 1.0
-
-          for t in range(len(self.array4_data_in[i][j][k])):
-            temporal *= self.array4_data_in[i][j][k][t]
-
-          data_out[i][j].append(temporal)
-
-    return data_out
-
-  def accelerator_tensor_product(self):
-
-    a_in = np.array(self.tensor_data_a_in)
-    b_in = np.array(self.tensor_data_b_in)
-
-    data_out = []
-
-    # calculating product
-    for i in range(len(self.tensor_data_a_in)):
-      data_out.append([])
-      for j in range(len(self.tensor_data_a_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.tensor_data_b_in[i])):
-          temporal = 0.0
-
-          for m in range(len(self.tensor_data_a_in[i][j])):
-            temporal += a_in[i][j][m] * b_in[i][m][k]
-
-          data_out[i][j].append(temporal)
-
-    return data_out
-
-  def accelerator_tensor_summation(self):
-
-    data_out = []
-
-    # calculating summation
-    for i in range(len(self.array4_data_in)):
-      data_out.append([])
-
-      for j in range(len(self.array4_data_in[i])):
-        data_out[i].append([])
-
-        for k in range(len(self.array4_data_in[i][j])):
-          temporal = 1.0
-
-          for t in range(len(self.array4_data_in[i][j][k])):
-            temporal += self.array4_data_in[i][j][k][t]
-
-          data_out[i][j].append(temporal)
-
-    return data_out
-
-  def accelerator_tensor_transpose(self):
-
-    data_out = []
-
-    # calculating transpose
-    for i in range(len(self.tensor_data_in)):
-      data_out.append([])
-      for j in range(len(self.tensor_data_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.tensor_data_in[i][j])):
-          data_out[i][j].append(self.tensor_data_in[i][k][j])
-
-    return data_out
-
-  def accelerator_tensor_differentiation(self):
-    temporal = 0.0
-
-    data_out = []
-
-    # calculating differentiation
-    for i in range(len(self.data_in)):
-      data_out.append([])
-      for j in range(len(self.data_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.data_in[i][j])):
-          if self.control == 0:
-            temporal = (self.data_in[i][j][k] - self.data_in[i-1][j][k])/self.length_i_in
-          elif self.control == 1:
-            temporal = (self.data_in[i][j][k] - self.data_in[i][j-1][k])/self.length_j_in
-        else:
-            temporal = (self.data_in[i][j][k] - self.data_in[i][j][k-1])/self.length_k_in
-
-            data_out[i][j].append(temporal)
-
-    return data_out
-
-  def accelerator_tensor_integration(self):
-    temporal = 0.0
-
-    data_out = []
-
-    # calculating integration
-    for i in range(len(self.data_in)):
-      data_out.append([])
-      for j in range(len(self.data_in[i])):
-        data_out[i].append([])
-        for k in range(len(self.data_in[i][j])):
-          temporal += self.data_in[i][j][k]
-
-          data_out[i][j].append(temporal*self.length_in)
-
-    return data_out
-
-  def accelerator_tensor_softmax(self):
-    temporal0 = 0.0
-    temporal1 = 0.0
-
-    inputs = np.array(self.data_in)
-
-    data_int = []
-
-    data_out = []
-
-    # calculating softmax
-    for i in range(len(self.data_in)):
-      data_int.append([])
-      data_out.append([])
-      for j in range(len(self.data_in[i])):
-        data_int[i].append([])
-        data_out[i].append([])
-        for k in range(len(self.data_in[i][j])):
-          temporal0 += np.exp(self.data_in[i][j][k])
-
-          temporal1 = np.exp(self.data_in[i][j][k])
-
-          data_int[i][j].append(temporal1)
-
-        for k in range(len(self.data_in[i][j])):
-          data_out[i][j].append(data_int[i][j][k]/temporal0)
-
-    return data_out
+def test_accelerator_tensor_matrix_convolution():
+  model = _load(LIBRARY / "algebra/tensor/accelerator_tensor_matrix_convolution.py")
+  actual = model.accelerator_tensor_matrix_convolution([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[1.171875, 1.171875], [1.640625, 3.0]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_tensor_multiplication()
+  test_accelerator_tensor_summation()
+  test_accelerator_tensor_convolution()
+  test_accelerator_tensor_integration()
+  test_accelerator_tensor_differentiation()
+  test_accelerator_tensor_softmax()
+  test_accelerator_tensor_transpose()
+  test_accelerator_tensor_product()
+  test_accelerator_tensor_inverse()
+  test_accelerator_tensor_matrix_product()
+  test_accelerator_tensor_matrix_convolution()

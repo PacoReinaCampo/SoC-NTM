@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -43,24 +43,34 @@
 ###################################################################################
 
 import math
+
 import numpy as np
 
-def accelerator_vector_cosine_similarity(data_a_in, data_b_in):
-  dot_result = 0.0
 
-  input_a_result = 0.0
-  input_b_result = 0.0
-
-  # calculating vector_cosine_similarity
-  for i in range(len(data_a_in)):
-    dot_result += data_a_in[i] * data_b_in[i]
-
-  # calculating vector_cosine_similarity a
-  for i in range(len(data_a_in)):
-    input_a_result += data_a_in[i] * data_a_in[i]
-
-  # calculating vector_cosine_similarity b
-  for i in range(len(data_b_in)):
-    input_b_result += data_b_in[i] * data_b_in[i]
-
-  return dot_result/(math.sqrt(input_a_result)*math.sqrt(input_b_result));
+def accelerator_vector_cosine_similarity(left, right):
+  """Normalized inner product with zero for a zero norm.
+  left[n], right[n] -> scalar."""
+  left = np.asarray(left, dtype=float)
+  if left.ndim == 2 and 1 in left.shape:
+    left = left.reshape(-1)
+  if left.ndim != 1 or not left.size:
+    raise ValueError("Invalid rank or empty left")
+  n = left.shape[0]
+  right = np.asarray(right, dtype=float)
+  if right.ndim == 2 and 1 in right.shape:
+    right = right.reshape(-1)
+  if right.ndim != 1 or not right.size:
+    raise ValueError("Invalid rank or empty right")
+  if right.shape != (n,):
+    raise ValueError("Incompatible right dimensions")
+  dot = 0.0
+  aa = 0.0
+  bb = 0.0
+  for i in range(n):
+    dot += left[i] * right[i]
+    aa += left[i] * left[i]
+    bb += right[i] * right[i]
+  result = 0.0
+  if aa > 0.0 and bb > 0.0:
+    result = dot / math.sqrt(aa) / math.sqrt(bb)
+  return result

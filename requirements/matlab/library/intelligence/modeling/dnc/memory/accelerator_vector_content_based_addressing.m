@@ -1,71 +1,82 @@
-###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                            __ _      _     _                  %%
+%%                                           / _(_)    | |   | |                 %%
+%%                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 %%
+%%               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 %%
+%%              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 %%
+%%               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 %%
+%%                  | |                                                          %%
+%%                  |_|                                                          %%
+%%                                                                               %%
+%%                                                                               %%
+%%              PU-NTM                                                           %%
+%%              Numerical accelerator model                                      %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-###################################################################################
-##                                                                               ##
-## Copyright (c) 2020-2024 by the author(s)                                      ##
-##                                                                               ##
-## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
-## of this software and associated documentation files (the "Software"), to deal ##
-## in the Software without restriction, including without limitation the rights  ##
-## to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     ##
-## copies of the Software, and to permit persons to whom the Software is         ##
-## furnished to do so, subject to the following conditions:                      ##
-##                                                                               ##
-## The above copyright notice and this permission notice shall be included in    ##
-## all copies or substantial portions of the Software.                           ##
-##                                                                               ##
-## THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    ##
-## IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      ##
-## FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   ##
-## AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        ##
-## LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, ##
-## OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     ##
-## THE SOFTWARE.                                                                 ##
-##                                                                               ##
-## ============================================================================= ##
-## Author(s):                                                                    ##
-##   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                               %%
+%% Copyright (c) 2020-2024 by the author(s)                                      %%
+%%                                                                               %%
+%% Permission is hereby granted, free of charge, to any person obtaining a copy  %%
+%% of this software and associated documentation files (the "Software"), to deal %%
+%% in the Software without restriction, including without limitation the rights  %%
+%% to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     %%
+%% copies of the Software, and to permit persons to whom the Software is         %%
+%% furnished to do so, subject to the following conditions:                      %%
+%%                                                                               %%
+%% The above copyright notice and this permission notice shall be included in    %%
+%% all copies or substantial portions of the Software.                           %%
+%%                                                                               %%
+%% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    %%
+%% IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      %%
+%% FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   %%
+%% AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        %%
+%% LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, %%
+%% OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     %%
+%% THE SOFTWARE.                                                                 %%
+%%                                                                               %%
+%% ============================================================================= %%
+%% Author(s):                                                                    %%
+%%   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-function C_OUT = accelerator_vector_content_based_addressing(K_IN, BETA_IN, M_IN)
-  # Constants
-  [SIZE_N_IN, SIZE_W_IN] = size(M_IN);
-
-  # Internal Signals
-  vector_beta_int = zeros(SIZE_N_IN, 1);
-
-  vector_j_operation_int = zeros(SIZE_N_IN, 1);
-  vector_k_operation_int = zeros(SIZE_W_IN, 1);
-
-  # Body
-  # C(M[j,·],k,beta)[j] = softmax(cosine_similarity(k,M[j,·])·beta)[j]
-
-  for j = 1:SIZE_N_IN
-    vector_beta_int(j) = BETA_IN;
-
-    for k = 1:SIZE_W_IN
-      vector_k_operation_int(k) = M_IN(j, k);
+function result = accelerator_vector_content_based_addressing(keys, strength, memory)
+% Softmax of strength-scaled cosine similarities.
+% keys[n], strength, memory[m,n] -> result[m].
+  assert(isvector(keys) && ~isempty(keys));
+  keys = keys(:);
+  n = size(keys, 1);
+  assert(isscalar(strength));
+  assert(ndims(memory) <= 2 && ~isempty(memory));
+  m = size(memory, 1);
+  assert(size(memory, 2) == n);
+  scores = zeros(m, 1);
+  result = zeros(m, 1);
+  for i = 0:(m - 1)
+    dot = 0.0;
+    aa = 0.0;
+    bb = 0.0;
+    for j = 0:(n - 1)
+      dot = dot + (keys(j + 1) * memory(i + 1, j + 1));
+      aa = aa + (keys(j + 1) * keys(j + 1));
+      bb = bb + (memory(i + 1, j + 1) * memory(i + 1, j + 1));
     end
-
-    vector_j_operation_int(j) = accelerator_vector_cosine_similarity(K_IN, vector_k_operation_int);
+    scores(i + 1) = ((strength * dot) / (sqrt((aa * bb)) + 1e-08));
   end
-
-  vector_j_operation_int = vector_j_operation_int.*vector_beta_int;
-
-  C_OUT = accelerator_vector_softmax(vector_j_operation_int);
+  peak = scores(0 + 1);
+  for i = 0:(m - 1)
+    if scores(i + 1) > peak
+      peak = scores(i + 1);
+    end
+  end
+  total = 0.0;
+  for i = 0:(m - 1)
+    scores(i + 1) = exp((scores(i + 1) - peak));
+    total = total + scores(i + 1);
+  end
+  for i = 0:(m - 1)
+    result(i + 1) = (scores(i + 1) / total);
+  end
 end

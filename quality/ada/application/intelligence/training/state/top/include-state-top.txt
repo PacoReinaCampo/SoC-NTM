@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# State-Feedback Sources
-#####################################################################
-
-SOURCES_STATE =	-I../../../library \
-		-I../../../library/arithmetic/matrix \
-		-I../../../library/algebra/matrix \
-		-I../../../library/state/feedback \
-		-I../../../library/state/outputs \
-		-I../../../library/state/top
+SOURCES_STATE = -gnat2012 -I../../../../../library/intelligence/training/state/feedback -I../../../../../library/intelligence/training/state/outputs -I../../../../../library/intelligence/training/state/top

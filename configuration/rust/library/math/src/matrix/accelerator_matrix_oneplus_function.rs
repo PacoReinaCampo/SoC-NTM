@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,126 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_matrix_oneplus_function(data_in: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
-
-    const ONE: f64 = 1.0;
-
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        for j in 0..data_in[0].len() {
-            let temporal0 = ONE + data_in[i][j].exp();
-            let temporal1 = ONE + temporal0.ln();
-
-            vector.push(temporal1);
-        }
-        data_out.push(vector);
+// Apply one plus softplus to each element.
+// data[m,n] -> result[m,n].
+pub fn accelerator_matrix_oneplus_function(m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_oneplus_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..m {
+    for j in 0..n {
+      value = data[i * n + j];
+      answer = 1.0 + (1.0 + (-(value).abs()).exp()).ln();
+      if value > 0.0 {
+        answer = answer + value;
+      }
+      result[i * n + j] = answer;
     }
-    data_out
+  }
+  result
+}
+
+// Apply cosh to each element.
+// data[m,n] -> result[m,n].
+pub fn accelerator_matrix_cosh_function(m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_cosh_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..m {
+    for j in 0..n {
+      value = data[i * n + j];
+      answer = (value).cosh();
+      result[i * n + j] = answer;
+    }
+  }
+  result
+}
+
+// Apply sinh to each element.
+// data[m,n] -> result[m,n].
+pub fn accelerator_matrix_sinh_function(m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_sinh_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..m {
+    for j in 0..n {
+      value = data[i * n + j];
+      answer = (value).sinh();
+      result[i * n + j] = answer;
+    }
+  }
+  result
+}
+
+// Apply tanh to each element.
+// data[m,n] -> result[m,n].
+pub fn accelerator_matrix_tanh_function(m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_tanh_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..m {
+    for j in 0..n {
+      value = data[i * n + j];
+      answer = (value).tanh();
+      result[i * n + j] = answer;
+    }
+  }
+  result
+}
+
+// Apply exponentiator to each element.
+// data[m,n] -> result[m,n].
+pub fn accelerator_matrix_exponentiator_function(m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_exponentiator_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..m {
+    for j in 0..n {
+      value = data[i * n + j];
+      answer = (value).exp();
+      result[i * n + j] = answer;
+    }
+  }
+  result
+}
+
+// Apply logarithm to each element.
+// data[m,n] -> result[m,n].
+pub fn accelerator_matrix_logarithm_function(m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_logarithm_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..m {
+    for j in 0..n {
+      value = data[i * n + j];
+      assert!(value > 0.0, "matrix_logarithm_function");
+      answer = (value).ln();
+      result[i * n + j] = answer;
+    }
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,35 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_state.hpp"
-
-#include <iostream>
-
-using namespace std;
-
-double accelerator_state_top::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+#include <cmath>
+#include <stdexcept>
+namespace ntm {
+Sample accelerator_state_top(const Plant& s, const Input& in) {
+  detail::check(s);
+  const size_t n = s.A.size(), m = s.K.size();
+  if (in.u.size() != m || in.initial_x.size() != n)
+    throw std::invalid_argument("Invalid input dimensions");
+  const size_t count = in.u.front().size();
+  if (count != 1 && count <= in.k) throw std::invalid_argument("Missing u(k)");
+  for (const auto& row : in.u) {
+    if (row.size() != count) throw std::invalid_argument("Ragged input");
+    for (double v : row)
+      if (!std::isfinite(v)) throw std::invalid_argument("Invalid input sample");
+  }
+  Vector x = in.initial_x;
+  for (double v : x)
+    if (!std::isfinite(v)) throw std::invalid_argument("Invalid initial state");
+  const auto c = accelerator_state_matrix_output(s), d = accelerator_state_matrix_feedforward(s);
+  const auto a = detail::correct(s, s.A, c), b = detail::correct(s, s.B, d);
+  auto apply = [&](const Matrix& l, const Matrix& r, size_t step) {
+    Vector out(l.size());
+    for (size_t i = 0; i < out.size(); i++) {
+      for (size_t j = 0; j < n; j++) out[i] += l[i][j] * x[j];
+      for (size_t j = 0; j < m; j++) out[i] += r[i][j] * in.u[j][count == 1 ? 0 : step];
+    }
+    return out;
+  };
+  for (size_t j = 0; j < in.k; j++) x = apply(a, b, j);
+  return {x, apply(c, d, in.k)};
 }
-
-double accelerator_state_top::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_state_top::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_state_top::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
-}
+}  // namespace ntm

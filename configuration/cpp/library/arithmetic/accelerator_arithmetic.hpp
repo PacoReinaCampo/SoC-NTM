@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,59 +42,96 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#pragma once
+
+#include <cstddef>
 #include <vector>
 
-using namespace std;
+// Row-major arrays. Invalid inputs throw std::invalid_argument.
 
-double accelerator_scalar_adder(double, double);
-double accelerator_scalar_subtract(double, double);
-double accelerator_scalar_multiplier(double, double);
-double accelerator_scalar_divider(double, double);
+// Element-wise addition.
+// left[m,n], right[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_adder(std::size_t m, std::size_t n, const std::vector<double>& left,
+                                             const std::vector<double>& right);
 
-vector<double> accelerator_vector_adder(vector<double>, vector<double>);
-vector<double> accelerator_vector_subtract(vector<double>, vector<double>);
-vector<double> accelerator_vector_multiplier(vector<double>, vector<double>);
-vector<double> accelerator_vector_divider(vector<double>, vector<double>);
+// Element-wise division.
+// left[m,n], right[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_divider(std::size_t m, std::size_t n, const std::vector<double>& left,
+                                               const std::vector<double>& right);
 
-vector<vector<double>> accelerator_matrix_adder(vector<vector<double>>, vector<vector<double>>);
-vector<vector<double>> accelerator_matrix_subtract(vector<vector<double>>, vector<vector<double>>);
-vector<vector<double>> accelerator_matrix_multiplier(vector<vector<double>>, vector<vector<double>>);
-vector<vector<double>> accelerator_matrix_divider(vector<vector<double>>, vector<vector<double>>);
+// Element-wise multiplication.
+// left[m,n], right[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_multiplier(std::size_t m, std::size_t n,
+                                                  const std::vector<double>& left,
+                                                  const std::vector<double>& right);
 
-vector<vector<vector<double>>> accelerator_tensor_adder(vector<vector<vector<double>>>, vector<vector<vector<double>>>);
-vector<vector<vector<double>>> accelerator_tensor_subtract(vector<vector<vector<double>>>, vector<vector<vector<double>>>);
-vector<vector<vector<double>>> accelerator_tensor_multiplier(vector<vector<vector<double>>>, vector<vector<vector<double>>>);
-vector<vector<vector<double>>> accelerator_tensor_divider(vector<vector<vector<double>>>, vector<vector<vector<double>>>);
+// Element-wise subtraction.
+// left[m,n], right[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_subtractor(std::size_t m, std::size_t n,
+                                                  const std::vector<double>& left,
+                                                  const std::vector<double>& right);
 
-class ScalarArithmetic {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Element-wise addition.
+// left, right -> scalar.
+double accelerator_scalar_adder(double left, double right);
 
-class VectorArithmetic {
- public:
-  vector<double> accelerator_vector_adder(vector<double> data_a_in, vector<double> data_b_in);
-  vector<double> accelerator_vector_subtract(vector<double> data_a_in, vector<double> data_b_in);
-  vector<double> accelerator_vector_multiplier(vector<double> data_a_in, vector<double> data_b_in);
-  vector<double> accelerator_vector_divider(vector<double> data_a_in, vector<double> data_b_in);
-};
+// Element-wise division.
+// left, right -> scalar.
+double accelerator_scalar_divider(double left, double right);
 
-class MatrixArithmetic {
- public:
-  vector<vector<double>> accelerator_matrix_adder(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in);
-  vector<vector<double>> accelerator_matrix_subtract(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in);
-  vector<vector<double>> accelerator_matrix_multiplier(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in);
-  vector<vector<double>> accelerator_matrix_divider(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in);
-};
+// Element-wise multiplication.
+// left, right -> scalar.
+double accelerator_scalar_multiplier(double left, double right);
 
-class TensorArithmetic {
- public:
-  vector<vector<vector<double>>> accelerator_tensor_adder(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in);
-  vector<vector<vector<double>>> accelerator_tensor_subtract(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in);
-  vector<vector<vector<double>>> accelerator_tensor_multiplier(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in);
-  vector<vector<vector<double>>> accelerator_tensor_divider(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in);
-};
+// Element-wise subtraction.
+// left, right -> scalar.
+double accelerator_scalar_subtractor(double left, double right);
+
+// Element-wise addition.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+std::vector<double> accelerator_tensor_adder(std::size_t b, std::size_t m, std::size_t n,
+                                             const std::vector<double>& left,
+                                             const std::vector<double>& right);
+
+// Element-wise division.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+std::vector<double> accelerator_tensor_divider(std::size_t b, std::size_t m, std::size_t n,
+                                               const std::vector<double>& left,
+                                               const std::vector<double>& right);
+
+// Element-wise multiplication.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+std::vector<double> accelerator_tensor_multiplier(std::size_t b, std::size_t m, std::size_t n,
+                                                  const std::vector<double>& left,
+                                                  const std::vector<double>& right);
+
+// Element-wise subtraction.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+std::vector<double> accelerator_tensor_subtractor(std::size_t b, std::size_t m, std::size_t n,
+                                                  const std::vector<double>& left,
+                                                  const std::vector<double>& right);
+
+// Element-wise addition.
+// left[n], right[n] -> result[n].
+std::vector<double> accelerator_vector_adder(std::size_t n, const std::vector<double>& left,
+                                             const std::vector<double>& right);
+
+// Element-wise division.
+// left[n], right[n] -> result[n].
+std::vector<double> accelerator_vector_divider(std::size_t n, const std::vector<double>& left,
+                                               const std::vector<double>& right);
+
+// Element-wise multiplication.
+// left[n], right[n] -> result[n].
+std::vector<double> accelerator_vector_multiplier(std::size_t n, const std::vector<double>& left,
+                                                  const std::vector<double>& right);
+
+// Element-wise subtraction.
+// left[n], right[n] -> result[n].
+std::vector<double> accelerator_vector_subtractor(std::size_t n, const std::vector<double>& left,
+                                                  const std::vector<double>& right);
+
+bool check_arithmetic_matrix();
+bool check_arithmetic_scalar();
+bool check_arithmetic_tensor();
+bool check_arithmetic_vector();

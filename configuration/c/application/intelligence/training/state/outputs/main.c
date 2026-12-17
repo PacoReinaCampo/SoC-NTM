@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#include "accelerator_state.h"
+#include <assert.h>
 #include <stdio.h>
-
-int main() {
-  printf("Hello QueenField!\n");
+int main(void) {
+  double K[] = {1, -1}, A[] = {1, 2, 0, 1}, B[] = {1, 2, 3, 1}, C[] = {2, -1}, D[] = {2, 1}, z[4];
+  ntm_plant s = {2, 2, 1, K, A, B, C, D};
+  double u[] = {1, -2, 3, 2, 1, 0}, x0[] = {1, -1};
+  ntm_input in = {u, x0, 3, 2};
+  assert(accelerator_state_vector_state(&s, &in, z) == ANN_OK && z[0] == 9 && z[1] == -23);
+  assert(accelerator_state_vector_output(&s, &in, z) == ANN_OK && z[0] == 23.5);
+  in.k = 0;
+  assert(accelerator_state_vector_output(&s, &in, z) == ANN_OK && z[0] == 3.5);
+  puts("PASS state outputs");
   return 0;
 }

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,37 +42,43 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_scalar_math is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_logistic_function (
-    data_in : in float;
-    
-    data_out : out float
-  );
+  -- Apply logistic to each element.
+  -- data -> scalar.
+  function accelerator_scalar_logistic_function (data: Long_Float) return Long_Float;
 
-  procedure accelerator_scalar_oneplus_function (
-    data_in : in float;
-    
-    data_out : out float
-  );
+  -- Apply one plus softplus to each element.
+  -- data -> scalar.
+  function accelerator_scalar_oneplus_function (data: Long_Float) return Long_Float;
 
-  procedure accelerator_scalar_mean_function (
-    data_in : in vector;
-    
-    data_out : out float
-  );
+  -- Apply cosh to each element.
+  -- data -> scalar.
+  function accelerator_scalar_cosh_function (data: Long_Float) return Long_Float;
 
-  procedure accelerator_scalar_deviation_function (
-    data_in : in vector;
-    mean_in : in float;
-    
-    data_out : out float
-  );
+  -- Apply sinh to each element.
+  -- data -> scalar.
+  function accelerator_scalar_sinh_function (data: Long_Float) return Long_Float;
 
+  -- Apply tanh to each element.
+  -- data -> scalar.
+  function accelerator_scalar_tanh_function (data: Long_Float) return Long_Float;
+
+  -- Apply exponentiator to each element.
+  -- data -> scalar.
+  function accelerator_scalar_exponentiator_function (data: Long_Float) return Long_Float;
+
+  -- Apply logarithm to each element.
+  -- data -> scalar.
+  function accelerator_scalar_logarithm_function (data: Long_Float) return Long_Float;
+
+  -- Population mean along the last axis.
+  -- data[q] -> scalar.
+  function accelerator_scalar_mean_function (q: Natural; data: Vector) return Long_Float;
+
+  -- Population standard deviation along the last axis.
+  -- data[q], mean -> scalar.
+  function accelerator_scalar_deviation_function (q: Natural; data: Vector; mean: Long_Float) return Long_Float;
 end accelerator_scalar_math;

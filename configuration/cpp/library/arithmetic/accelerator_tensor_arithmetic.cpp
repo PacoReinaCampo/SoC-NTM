@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,97 +42,48 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
-
 #include "accelerator_arithmetic.hpp"
+#include <cmath>
 
-using namespace std;
-
-vector<vector<vector<double>>> TensorArithmetic::accelerator_tensor_adder(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in) {
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      vector<double> vector;
-
-      for (int k = 0; k < data_a_in[0][0].size(); k++) {
-        double temporal = data_a_in[i][j][k] + data_b_in[i][j][k];
-
-        vector.push_back(temporal);
-      }
-      matrix.push_back(vector);
-    }
-    data_out.push_back(matrix);
+// Verify the group with a deterministic numerical example per operation.
+bool check_arithmetic_tensor() {
+  {
+    const auto actual = accelerator_tensor_adder(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+    const auto expected = std::vector<double>{1.125, 1.0, 0.875, 1.625, 0.625, 1.375, 0.375, 1.125};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<vector<double>>> TensorArithmetic::accelerator_tensor_subtract(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in) {
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      vector<double> vector;
-
-      for (int k = 0; k < data_a_in[0][0].size(); k++) {
-        double temporal = data_a_in[i][j][k] - data_b_in[i][j][k];
-
-        vector.push_back(temporal);
-      }
-      matrix.push_back(vector);
-    }
-    data_out.push_back(matrix);
+  {
+    const auto actual = accelerator_tensor_subtractor(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+    const auto expected = std::vector<double>{-0.125, 0.75, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<vector<double>>> TensorArithmetic::accelerator_tensor_multiplier(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in) {
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      vector<double> vector;
-
-      for (int k = 0; k < data_a_in[0][0].size(); k++) {
-        double temporal = data_a_in[i][j][k] * data_b_in[i][j][k];
-
-        vector.push_back(temporal);
-      }
-      matrix.push_back(vector);
-    }
-    data_out.push_back(matrix);
+  {
+    const auto actual = accelerator_tensor_multiplier(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+    const auto expected =
+        std::vector<double>{0.3125, 0.109375, 0.1875, 0.65625, 0.09375, 0.46875, 0.03125, 0.3125};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
-}
-
-vector<vector<vector<double>>> TensorArithmetic::accelerator_tensor_divider(vector<vector<vector<double>>> data_a_in, vector<vector<vector<double>>> data_b_in) {
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_a_in[0].size(); j++) {
-      vector<double> vector;
-
-      for (int k = 0; k < data_a_in[0][0].size(); k++) {
-        double temporal = data_a_in[i][j][k] / data_b_in[i][j][k];
-
-        vector.push_back(temporal);
-      }
-      matrix.push_back(vector);
-    }
-    data_out.push_back(matrix);
+  {
+    const auto actual = accelerator_tensor_divider(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625});
+    const auto expected = std::vector<double>{
+        0.8, 7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334, 0.5, 0.8};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
   }
-
-  return data_out;
+  return true;
 }

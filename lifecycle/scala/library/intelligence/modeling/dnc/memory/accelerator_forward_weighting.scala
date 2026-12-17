@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_forward_weighting {
+  // Follow temporal links in the forward direction.
+  // links[m,m], weights[h,m] -> result[h,m].
+  def accelerator_forward_weighting(m: Int, h: Int, links: Array[Double], weights: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || h <= 0 || links.length != m * m || weights.length != h * m), "Invalid forward_weighting dimensions")
+    val result = new Array[Double](h * m)
+    for (i <- 0 until h) {
+      for (j <- 0 until m) {
+        for (k <- 0 until m) {
+          result((i) * m + j) = result((i) * m + j) + (weights((i) * m + k) * links((j) * m + k))
+        }
+      }
+    }
+    result
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_usage_vector {
+  // Update usage after writes and frees.
+  // usage[m], weights[m], retention[m] -> result[m].
+  public static double[] accelerator_usage_vector(
+      int m, double[] usage, double[] weights, double[] retention) {
+    if (m <= 0 || usage == null || usage.length != m || weights == null || weights.length != m
+        || retention == null || retention.length != m)
+      throw new IllegalArgumentException("Invalid usage_vector dimensions");
+    double[] result = new double[m];
+    for (int i = 0; i < m; ++i) {
+      result[i] = (((usage[i] + weights[i]) - (usage[i] * weights[i])) * retention[i]);
+    }
+    return result;
   }
 }

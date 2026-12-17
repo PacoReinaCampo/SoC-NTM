@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_lstm_adder(double, double);
-double accelerator_lstm_subtractor(double, double);
-double accelerator_lstm_multiplier(double, double);
-double accelerator_lstm_divider(double, double);
+// Standard LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+bool ntm_modeling_ann_controller_lstm_lstm(size_t m, size_t n, const double *weights, const double *recurrent,
+                                          const double *bias, const double *previous, const double *hidden,
+                                          const double *data, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+// recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+// queries[heads,width], rho[heads,depth], xi[channels], hidden[length], previous[length] ->
+// result[2 * length].
+// Mode 0 selects standard products and mode 1 selects causal convolution.
+// Pass zero previous cells after reset or resize. The result contains H followed by the new cells.
+bool accelerator_lstm_frame(size_t length, size_t inputs, size_t heads, size_t width, size_t depth,
+    size_t channels, size_t mode, const double *weights, const double *keys, const double *values,
+    const double *recurrent, const double *projection, const double *bias, const double *data,
+    const double *queries, const double *rho, const double *xi, const double *hidden,
+    const double *previous, double *result);

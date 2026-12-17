@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,23 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_interface_matrix::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_interface_matrix::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_interface_matrix::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_interface_matrix::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Project controller state to interface parameters.
+// weights[h,m,n], hidden[n] -> result[h,m].
+std::vector<double> ntm_modeling_ntm_top_interface_matrix(std::size_t h, std::size_t m, std::size_t n,
+                                                         const std::vector<double>& weights,
+                                                         const std::vector<double>& hidden) {
+  if (h == 0 || m == 0 || n == 0 || weights.size() != h * m * n || hidden.size() != n)
+    throw std::invalid_argument("Invalid interface_matrix dimensions");
+  std::vector<double> result(h * m);
+  for (size_t z = 0; z < h; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      for (size_t j = 0; j < n; ++j) {
+        result[z * m + i] = result[z * m + i] + (weights[(z * m + i) * n + j] * hidden[j]);
+      }
+    }
+  }
+  return result;
 }

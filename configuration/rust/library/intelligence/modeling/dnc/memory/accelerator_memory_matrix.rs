@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Erase and add a single write head.
+// memory[m,n], weights[m], value[n], erase[n] -> result[m,n].
+pub fn accelerator_memory_matrix(
+  m: usize,
+  n: usize,
+  memory: &[f64],
+  weights: &[f64],
+  value: &[f64],
+  erase: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(m == 0
+      || n == 0
+      || memory.len() != m * n
+      || weights.len() != m
+      || value.len() != n
+      || erase.len() != n),
+    "Invalid memory_matrix dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  for i in 0..m {
+    for j in 0..n {
+      result[i * n + j] = (memory[i * n + j] * (1.0 - (weights[i] * erase[j]))) + (weights[i] * value[j]);
+    }
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_temporal_link_matrix {
+  // Update directed write links and clear self-links.
+  // links[m,m], weights[m], previous[m] -> result[m,m].
+  def accelerator_temporal_link_matrix(m: Int, links: Array[Double], weights: Array[Double], previous: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || links.length != m * m || weights.length != m || previous.length != m), "Invalid temporal_link_matrix dimensions")
+    val result = new Array[Double](m * m)
+    for (i <- 0 until m) {
+      for (j <- 0 until m) {
+        if (i != j) {
+          result((i) * m + j) = (((1.0 - weights(i)) - weights(j)) * links((i) * m + j)) + (weights(i) * previous(j))
+        }
+      }
+    }
+    result
   }
 }

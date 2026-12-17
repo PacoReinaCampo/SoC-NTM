@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,41 +42,28 @@
 ##                                                                               ##
 ###################################################################################
 
+from pathlib import Path
+import sys
+
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
 import numpy as np
+from numpy.testing import assert_allclose
 
-from outputs import accelerator_state_vector_output as state_vector_output
-from outputs import accelerator_state_vector_state as state_vector_state
-
-def test_state_vector_output():
-
-  data_k_in = np.random.rand(3,3)
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-  data_c_in = np.random.rand(3,3)
-  data_d_in = np.random.rand(3,3)
-  data_u_in = np.random.rand(3,3)
-
-  initial_x = np.random.rand(3,1)
-
-  k = 4
-
-  np.testing.assert_array_equal(state_vector_output.accelerator_state_vector_output(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k), state_vector_output.accelerator_state_vector_output(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k))
-
-def test_state_vector_state():
-
-  data_k_in = np.random.rand(3,3)
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-  data_c_in = np.random.rand(3,3)
-  data_d_in = np.random.rand(3,3)
-  data_u_in = np.random.rand(3,3)
-
-  initial_x = np.random.rand(3,1)
-
-  k = 4
-
-  np.testing.assert_array_equal(state_vector_state.accelerator_state_vector_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k), state_vector_state.accelerator_state_vector_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k))
+from library.intelligence.training.state.outputs.accelerator_state_vector_state import accelerator_state_vector_state
+from library.intelligence.training.state.outputs.accelerator_state_vector_output import accelerator_state_vector_output
 
 
-#test_state_vector_output()
-#test_state_vector_state()
+def test_state_outputs():
+  gain = [[1], [-1]]
+  a, b = [[1, 2], [0, 1]], [[1, 2], [3, 1]]
+  c, d = [[2, -1]], [[2, 1]]
+  case = (gain, a, b, c, d, [[1, -2, 3], [2, 1, 0]], [1, -1])
+  assert_allclose(accelerator_state_vector_state(*case, 2), [9, -23])
+  assert_allclose(accelerator_state_vector_output(*case, 2), [23.5])
+  assert_allclose(accelerator_state_vector_output(*case, 0), [3.5])
+
+
+if __name__ == "__main__":
+  test_state_outputs()

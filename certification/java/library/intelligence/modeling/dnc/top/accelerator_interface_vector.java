@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.top;
+
+public final class accelerator_interface_vector {
+  // Project controller state to interface parameters.
+  // weights[m,n], hidden[n] -> result[m].
+  public static double[] accelerator_interface_vector(int m, int n, double[] weights, double[] hidden) {
+    if (m <= 0 || n <= 0 || weights == null || weights.length != m * n || hidden == null
+        || hidden.length != n)
+      throw new IllegalArgumentException("Invalid interface_vector dimensions");
+    double[] result = new double[m];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[i] = result[i] + (weights[i * n + j] * hidden[j]);
+      }
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,5 +42,7 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub mod accelerator_state_vector_output;
-pub mod accelerator_state_vector_state;
+mod accelerator_state_vector_state;
+pub use accelerator_state_vector_state::accelerator_state_vector_state;
+mod accelerator_state_vector_output;
+pub use accelerator_state_vector_output::accelerator_state_vector_output;

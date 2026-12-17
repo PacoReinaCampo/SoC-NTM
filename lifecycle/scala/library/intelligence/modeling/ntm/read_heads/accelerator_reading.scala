@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ntm.read_heads
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_reading {
+  // Read memory with a bank of heads.
+  // weights[h,m], memory[m,n] -> result[h,n].
+  def accelerator_reading(h: Int, m: Int, n: Int, weights: Array[Double], memory: Array[Double]): Array[Double] = {
+    require(!(h <= 0 || m <= 0 || n <= 0 || weights.length != h * m || memory.length != m * n), "Invalid reading dimensions")
+    val result = new Array[Double](h * n)
+    for (i <- 0 until h) {
+      for (j <- 0 until n) {
+        for (k <- 0 until m) {
+          result((i) * n + j) = result((i) * n + j) + (weights((i) * m + k) * memory((k) * n + j))
+        }
+      }
+    }
+    result
   }
 }

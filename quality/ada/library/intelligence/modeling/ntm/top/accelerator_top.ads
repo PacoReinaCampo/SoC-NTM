@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,37 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package accelerator_top is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Read external memory and project controller output.
+  -- keys[h,n], memory[m,n], projection[p,h,n], direct[p,d], hidden[d] -> result[p].
+  function Evaluate (h: Natural; n: Natural; m: Natural; p: Natural; d: Natural; keys: Vector; memory: Vector; projection: Vector; direct: Vector; hidden: Vector) return Vector;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
+  -- PU-NTM frame. Use flat row-major arrays and extents from 1 to 4.
+  -- Pass X, Y, N, W, L, R sizes and the W, K, U, V, D, B, X, P, Q input streams.
+  -- Return Y after the two updates of model_top. Each call starts from reset.
+  -- weights[neurons * inputs], keys[heads * neurons * width], recurrent[neurons * neurons],
+  -- projection[neurons * 2 * width], decoder[heads * neurons * (slots + width + 3)],
+  -- bias[neurons], data[inputs], readout[heads * outputs * width], direct[outputs * neurons] ->
+  -- result[outputs].
+  function Evaluate_Frame(inputs : Natural; outputs : Natural; slots : Natural; width : Natural;
+      neurons : Natural; heads : Natural; weights : Vector; keys : Vector; recurrent : Vector;
+      projection : Vector; decoder : Vector; bias : Vector; data : Vector; readout : Vector;
+      direct : Vector) return Vector;
 end accelerator_top;

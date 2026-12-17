@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,25 +44,21 @@
 
 import numpy as np
 
+
+def _matrix(value):
+  a = np.asarray(value, dtype=float)
+  if a.ndim != 2 or not a.size or not np.isfinite(a).all():
+    raise ValueError("Expected a nonempty finite matrix")
+  return a
+
+
+def _solve(gain, direct, rhs):
+  # Solve (I + D K) Z = RHS in output space, even for rectangular D.
+  gain, direct, rhs = map(_matrix, (gain, direct, rhs))
+  if gain.shape != direct.T.shape or rhs.shape[0] != direct.shape[0]:
+    raise ValueError("Incompatible feedback dimensions")
+  return np.linalg.solve(np.eye(direct.shape[0]) + direct @ gain, rhs)
+
+
 def accelerator_state_matrix_feedforward(data_k_in, data_d_in):
-  # Package
-
-  # Constants
-  # SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  # SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
-
-  SIZE_D_I_IN, SIZE_D_J_IN = data_d_in.shape
-
-  accelerator_matrix_eye = np.eye(SIZE_D_I_IN)
-
-  # Body
-  # d = inv(I + D·K)·D
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in)
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int)
-
-  data_d_out = accelerator_matrix_product(matrix_operation_int, data_d_in)
-
-  return data_d_out
+  return _solve(data_k_in, data_d_in, data_d_in)

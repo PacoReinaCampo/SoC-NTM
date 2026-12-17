@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,29 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_output_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_output_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_output_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_output_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Combine read vectors and direct controller output.
+// projection[p,h,n], reads[h,n], direct[p,d], hidden[d] -> result[p].
+std::vector<double> ntm_modeling_ntm_top_output_vector(std::size_t p, std::size_t h, std::size_t n,
+                                                      std::size_t d, const std::vector<double>& projection,
+                                                      const std::vector<double>& reads,
+                                                      const std::vector<double>& direct,
+                                                      const std::vector<double>& hidden) {
+  if (p == 0 || h == 0 || n == 0 || d == 0 || projection.size() != p * h * n || reads.size() != h * n ||
+      direct.size() != p * d || hidden.size() != d)
+    throw std::invalid_argument("Invalid output_vector dimensions");
+  std::vector<double> result(p);
+  for (size_t i = 0; i < p; ++i) {
+    for (size_t j = 0; j < h; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[i] = result[i] + (projection[(i * h + j) * n + k] * reads[j * n + k]);
+      }
+    }
+    for (size_t j = 0; j < d; ++j) {
+      result[i] = result[i] + (direct[i * d + j] * hidden[j]);
+    }
+  }
+  return result;
 }

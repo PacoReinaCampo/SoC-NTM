@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,291 +42,129 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_tensor_algebra;
-use accelerator_tensor_algebra;
 
 procedure test_tensor_algebra is
-
-  tensor_data_in : tensor := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                               ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                               ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  tensor_data_a_in : tensor := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  tensor_data_b_in : tensor := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  matrix_data_b_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  array4_data_in : array4 := ( ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) ),
-                          
-                               ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) ),
-                          
-                               ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                                 ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) ) );
-
-  tensor_data_out : tensor := ( ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
-                                ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
-                                ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)) );
-
-  matrix_data_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
-  control : integer := 0;
-
-  length_in : float := 1.0;
-
-  length_i_in : float := 1.0;
-  length_j_in : float := 1.0;
-  length_k_in : float := 1.0;
-
-  data_in : tensor := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                        ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                        ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  data_out : tensor := ( ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
-                         ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
-                         ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)) );
-
 begin
-
-  accelerator_tensor_algebra.accelerator_tensor_convolution (
-    data_a_in => tensor_data_a_in,
-    data_b_in => tensor_data_b_in,
-
-    data_out => tensor_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Convolution");
-
-  for i in tensor_data_out'Range(1) loop
-    for j in tensor_data_out'Range(2) loop
-      for k in tensor_data_out'Range(3) loop
-        Put(float'Image(tensor_data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_multiplication(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.078125, 0.4375, 0.28125, 0.15625, 0.0625, 0.328125, 0.1875, 0.078125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_multiplication";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_inverse (
-    data_in => tensor_data_in,
-
-    data_out => tensor_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Inverse");
-
-  for i in tensor_data_out'Range(1) loop
-    for j in tensor_data_out'Range(2) loop
-      for k in tensor_data_out'Range(3) loop
-        Put(float'Image(tensor_data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_summation(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.75, 1.375, 1.125, 0.875, 0.625, 1.25, 1.0, 0.75);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_summation";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_matrix_convolution (
-    data_a_in => tensor_data_a_in,
-    data_b_in => matrix_data_b_in,
-
-    data_out => matrix_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Convolution");
-
-  for i in matrix_data_out'Range(1) loop
-    for j in matrix_data_out'Range(2) loop
-      Put(float'Image(matrix_data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_convolution(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5), (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.3125, 0.609375, 0.484375, 1.390625, 0.34375, 1.125, 0.46875, 1.953125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_convolution";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_matrix_product (
-    data_a_in => tensor_data_a_in,
-    data_b_in => matrix_data_b_in,
-
-    data_out => matrix_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Product");
-
-  for i in matrix_data_out'Range(1) loop
-    for j in matrix_data_out'Range(2) loop
-      Put(float'Image(matrix_data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_integration(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5), 0.5);
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.25, 0.6875, 0.875, 1.25, 1.375, 1.6875, 1.75, 2.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_integration";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_multiplication (
-    data_in => array4_data_in,
-
-    data_out => tensor_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Multiplication");
-
-  for i in tensor_data_out'Range(1) loop
-    for j in tensor_data_out'Range(2) loop
-      for k in tensor_data_out'Range(3) loop
-        Put(float'Image(tensor_data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_differentiation(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5), 0.5, 0.5, 0.5, 0);
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.0, 0.0, 0.0, 0.0, (-0.5), (-0.5), (-0.5), (-0.5));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_differentiation";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_summation (
-    data_in => array4_data_in,
-
-    data_out => tensor_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Summation");
-
-  for i in tensor_data_out'Range(1) loop
-    for j in tensor_data_out'Range(2) loop
-      for k in tensor_data_out'Range(3) loop
-        Put(float'Image(tensor_data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_softmax(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (1.0, 0.5926665999540698, 0.26441947318162606, 0.2778365467729137, 0.1442139676541534, 0.17343764834437203, 0.09518250385938834, 0.12164336908992367);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_softmax";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_product (
-    data_a_in => tensor_data_a_in,
-    data_b_in => tensor_data_b_in,
-
-    data_out => tensor_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Product");
-
-  for i in tensor_data_out'Range(1) loop
-    for j in tensor_data_out'Range(2) loop
-      for k in tensor_data_out'Range(3) loop
-        Put(float'Image(tensor_data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_transpose(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.5, 0.375, 0.875, 0.75, 0.25, 0.125, 0.625, 0.5);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_transpose";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_transpose (
-    data_in => tensor_data_in,
-
-    data_out => tensor_data_out
-  );
-
-  pragma Assert (tensor_data_out = tensor_data_out, "Tensor Transpose");
-
-  for i in tensor_data_out'Range(1) loop
-    for j in tensor_data_out'Range(2) loop
-      for k in tensor_data_out'Range(3) loop
-        Put(float'Image(tensor_data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_product(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), (0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := (0.546875, 0.171875, 0.921875, 0.234375, 0.46875, 0.890625, 0.359375, 0.6875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_product";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_differentiation (
-    data_in => data_in,
-
-    length_i_in => length_i_in,
-    length_j_in => length_j_in,
-    length_k_in => length_k_in,
-
-    control => control,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Tensor Differentiation");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      for k in data_out'Range(3) loop
-        Put(float'Image(data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_inverse(2, 2, (0.0, 0.75, 0.25, 1.625, 0.0, 0.5, 0.875, 1.375));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 7) := ((-8.666666666666666), 4.0, 1.3333333333333333, 0.0, (-3.142857142857143), 1.1428571428571428, 2.0, 0.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_inverse";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_integration (
-    data_in => data_in,
-
-    length_in => length_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Tensor Integration");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      for k in data_out'Range(3) loop
-        Put(float'Image(data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_matrix_product(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 3) := (0.421875, 0.328125, 0.671875, 0.5);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_matrix_product";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_tensor_algebra.accelerator_tensor_softmax (
-    data_in => data_in,
-
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Tensor Softmax");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      for k in data_out'Range(3) loop
-        Put(float'Image(data_out(i, j, k)));
-      end loop;
-
-      New_Line;
+  end;
+  declare
+    actual : constant accelerator_tensor_algebra.Vector := accelerator_tensor_algebra.accelerator_tensor_matrix_convolution(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_tensor_algebra.Vector (0 .. 3) := (1.171875, 1.171875, 1.640625, 3.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "tensor_matrix_convolution";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
+  end;
 end test_tensor_algebra;

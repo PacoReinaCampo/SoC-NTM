@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,14 +42,28 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_hidden_gate_vector(S_IN, O_IN):
-  # Body
-  # h(t;l) = o(t;l) o tanh(s(t;l))
-  # h(t=0;l) = 0; h(t;l=0) = 0
-  vector_operation_int = np.tanh(S_IN)
 
-  h_out = accelerator_vector_multiplier(O_IN, vector_operation_int)
-
-  return h_out
+def accelerator_hidden_gate_vector(cell, outputs):
+  """Expose gated cell state.
+  cell[m], outputs[m] -> result[m]."""
+  cell = np.asarray(cell, dtype=float)
+  if cell.ndim == 2 and 1 in cell.shape:
+    cell = cell.reshape(-1)
+  if cell.ndim != 1 or not cell.size:
+    raise ValueError("Invalid rank or empty cell")
+  m = cell.shape[0]
+  outputs = np.asarray(outputs, dtype=float)
+  if outputs.ndim == 2 and 1 in outputs.shape:
+    outputs = outputs.reshape(-1)
+  if outputs.ndim != 1 or not outputs.size:
+    raise ValueError("Invalid rank or empty outputs")
+  if outputs.shape != (m,):
+    raise ValueError("Incompatible outputs dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    result[i] = math.tanh(cell[i]) * outputs[i]
+  return result

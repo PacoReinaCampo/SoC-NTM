@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,17 +42,12 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package accelerator_size is
+  -- Use the same binary64 samples and zero-based indices as the frame models.
+  subtype Sample is Long_Float;
 
-  type vector is array (positive range <>) of float;
-
-  type matrix is array (positive range <>, positive range <>) of float;
-
-  type tensor is array (positive range <>, positive range <>, positive range <>) of float;
-
-  type array4 is array (positive range <>, positive range <>, positive range <>, positive range <>) of float;
-
+  type Vector is array (Natural range <>) of Sample;
+  type Matrix is array (Natural range <>, Natural range <>) of Sample;
+  type Tensor is array (Natural range <>, Natural range <>, Natural range <>) of Sample;
+  type Array4 is array (Natural range <>, Natural range <>, Natural range <>, Natural range <>) of Sample;
 end accelerator_size;

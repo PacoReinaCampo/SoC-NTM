@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,42 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Decode read keys into soft memory reads.
+// keys[h,n], memory[m,n] -> result[h,n].
+pub fn accelerator_interface_top(h: usize, n: usize, m: usize, keys: &[f64], memory: &[f64]) -> Vec<f64> {
+  assert!(
+    !(h == 0 || n == 0 || m == 0 || keys.len() != h * n || memory.len() != m * n),
+    "Invalid interface_top dimensions"
+  );
+  let mut scores = vec![0.0_f64; m];
+  let mut result = vec![0.0_f64; h * n];
+  let mut peak: f64;
+  let mut total: f64;
+  let mut dot: f64;
+  for i in 0..h {
+    for j in 0..m {
+      dot = 0.0;
+      for k in 0..n {
+        dot = dot + (keys[i * n + k] * memory[j * n + k]);
+      }
+      scores[j] = dot / (n as f64).sqrt();
+    }
+    peak = scores[0];
+    for j in 0..m {
+      if scores[j] > peak {
+        peak = scores[j];
+      }
+    }
+    total = 0.0;
+    for j in 0..m {
+      scores[j] = (scores[j] - peak).exp();
+      total = total + scores[j];
+    }
+    for j in 0..m {
+      for k in 0..n {
+        result[i * n + k] = result[i * n + k] + ((scores[j] / total) * memory[j * n + k]);
+      }
+    }
+  }
+  result
 }

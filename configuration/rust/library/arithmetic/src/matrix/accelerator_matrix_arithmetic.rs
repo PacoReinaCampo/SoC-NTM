@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,107 +42,7 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub struct MatrixArithmetic {
-    pub data_a_in: Vec<Vec<f64>>,
-    pub data_b_in: Vec<Vec<f64>>,
-
-    pub data_out: Vec<Vec<f64>>
-}
-
-impl MatrixArithmetic {
-    pub fn accelerator_matrix_adder(&self) -> Vec<Vec<f64>> {
-        // Add two matching matrices.
-        let mut data_out: Vec<Vec<f64>> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Matrix dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let mut vector: Vec<f64> = vec![];
-
-            if self.data_a_in[i].len() != self.data_b_in[i].len() {
-                panic!("Matrix dimensions do not match");
-            }
-            for j in 0..self.data_a_in[0].len() {
-                let temporal = self.data_a_in[i][j] + self.data_b_in[i][j];
-
-                vector.push(temporal);
-            }
-            data_out.push(vector);
-        }
-        data_out
-    }
-
-    pub fn accelerator_matrix_subtractor(&self) -> Vec<Vec<f64>> {
-        // Add two matching matrices.
-        let mut data_out: Vec<Vec<f64>> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Matrix dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let mut vector: Vec<f64> = vec![];
-
-            if self.data_a_in[i].len() != self.data_b_in[i].len() {
-                panic!("Matrix dimensions do not match");
-            }
-            for j in 0..self.data_a_in[0].len() {
-                let temporal = self.data_a_in[i][j] - self.data_b_in[i][j];
-
-                vector.push(temporal);
-            }
-            data_out.push(vector);
-        }
-        data_out
-    }
-
-    pub fn accelerator_matrix_multiplier(&self) -> Vec<Vec<f64>> {
-        // Multiply two matching matrices.
-        let mut data_out: Vec<Vec<f64>> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Matrix dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let mut vector: Vec<f64> = vec![];
-
-            if self.data_a_in[i].len() != self.data_b_in[i].len() {
-                panic!("Matrix dimensions do not match");
-            }
-            for j in 0..self.data_a_in[0].len() {
-                let temporal = self.data_a_in[i][j] * self.data_b_in[i][j];
-
-                vector.push(temporal);
-            }
-            data_out.push(vector);
-        }
-        data_out
-    }
-
-    pub fn accelerator_matrix_divider(&self) -> Vec<Vec<f64>> {
-        // Divide two matching matrices.
-        let mut data_out: Vec<Vec<f64>> = vec![];
-
-        if self.data_a_in.len() != self.data_b_in.len() {
-            panic!("Matrix dimensions do not match");
-        }
-
-        for i in 0..self.data_a_in.len() {
-            let mut vector: Vec<f64> = vec![];
-
-            if self.data_a_in[i].len() != self.data_b_in[i].len() {
-                panic!("Matrix dimensions do not match");
-            }
-            for j in 0..self.data_a_in[0].len() {
-                let temporal = self.data_a_in[i][j] / self.data_b_in[i][j];
-
-                vector.push(temporal);
-            }
-            data_out.push(vector);
-        }
-        data_out
-    }
-}
+pub use super::accelerator_matrix_adder::*;
+pub use super::accelerator_matrix_divider::*;
+pub use super::accelerator_matrix_multiplier::*;
+pub use super::accelerator_matrix_subtractor::*;

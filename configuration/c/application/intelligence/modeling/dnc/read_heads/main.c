@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,40 +42,41 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/modeling/dnc/read_heads/accelerator_read_content_weighting.h"
+#include "../../../../../library/intelligence/modeling/dnc/read_heads/accelerator_read_weighting.h"
+#include "../../../../../library/intelligence/modeling/dnc/read_heads/accelerator_read_vectors.h"
+#include <math.h>
 
-#include "../../../../library/nn/dnc/read_heads/accelerator_read_content_weighting.h"
-#include "../../../../library/nn/dnc/read_heads/accelerator_read_vectors.h"
-#include "../../../../library/nn/dnc/read_heads/accelerator_read_weighting.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_read_content_weighting_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_read_content_weighting_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_read_content_weighting_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_read_content_weighting_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.5138184442206989, 0.4861815557793012, 0.5029114098607035,
+                               0.4970885901392965};
+    if (!ntm_modeling_dnc_read_heads_read_content_weighting(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                                           (double[]){0.625, 0.125},
+                                                           (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.84375, 0.484375, 0.609375, 0.640625};
+    if (!ntm_modeling_dnc_read_heads_read_weighting(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125, 0.5, 0.875}, (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.359375, 0.640625, 0.578125, 1.09375};
+    if (!ntm_modeling_dnc_read_heads_read_vectors(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                                 (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

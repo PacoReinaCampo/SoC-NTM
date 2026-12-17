@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,29 +44,26 @@
 
 import numpy as np
 
-def accelerator_write_weighting(A_IN, C_IN, GA_IN, GW_IN):
-  # Constants
-  SIZE_N_IN = A_IN.shape
 
-  # Signals
-  vector_ga_int = np.zeros(SIZE_N_IN)
-  vector_gw_int = np.zeros(SIZE_N_IN)
-
-  # Body
-  # w(t;j) = gw(t)·(ga(t)·a(t;j) + (1 - ga(t))·c(t;j))
-
-  for j in range(len(SIZE_N_IN)):
-    vector_ga_int[j] = GA_IN
-    vector_gw_int[j] = GW_IN
-  
-  vector_cga_int = np.ones(SIZE_N_IN) - vector_ga_int
-
-  vector_ga_int = accelerator_vector_multiplier(vector_ga_int, A_IN)
-
-  vector_cga_int = accelerator_vector_multiplier(vector_cga_int, C_IN)
-
-  vector_operation_int = vector_ga_int + vector_cga_int
-
-  W_OUT = accelerator_vector_multiplier(vector_gw_int, vector_operation_int)
-
-  return W_OUT
+def accelerator_write_weighting(allocation, content, allocation_gate, write_gate):
+  """Gate the mixture of allocation and content weights.
+  allocation[m], content[m], allocation_gate, write_gate -> result[m]."""
+  allocation = np.asarray(allocation, dtype=float)
+  if allocation.ndim == 2 and 1 in allocation.shape:
+    allocation = allocation.reshape(-1)
+  if allocation.ndim != 1 or not allocation.size:
+    raise ValueError("Invalid rank or empty allocation")
+  m = allocation.shape[0]
+  content = np.asarray(content, dtype=float)
+  if content.ndim == 2 and 1 in content.shape:
+    content = content.reshape(-1)
+  if content.ndim != 1 or not content.size:
+    raise ValueError("Invalid rank or empty content")
+  if content.shape != (m,):
+    raise ValueError("Incompatible content dimensions")
+  allocation_gate = float(allocation_gate)
+  write_gate = float(write_gate)
+  result = np.zeros((m,))
+  for i in range(m):
+    result[i] = write_gate * (allocation_gate * allocation[i] + (1.0 - allocation_gate) * content[i])
+  return result

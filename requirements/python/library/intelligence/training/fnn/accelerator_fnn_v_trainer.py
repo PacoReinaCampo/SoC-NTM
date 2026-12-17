@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,24 +44,32 @@
 
 import numpy as np
 
-def accelerator_fnn_v_trainer(XI_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_S_IN = XI_IN.shape
 
-  _, SIZE_L_IN = H_IN.shape
-
-  # Output Signals
-  V_OUT = np.zeros((SIZE_L_IN, SIZE_S_IN))
-
-  # Body
-  # dV(l;s) = summation(d*(t;l) · xi(t;s))[t in 0 to T-1]
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      for s in range(len(SIZE_S_IN)):
-        scalar_operation_int = vector_dh_int[t][l]*XI_IN[t][s]
-
-        V_OUT[l][s] = V_OUT[l][s] + scalar_operation_int
-
-  return V_OUT
+def accelerator_fnn_v_trainer(context, upstream, activation):
+  """Accumulate fnn gradients for context weights.
+  context[t, n], upstream[t, m], activation[t, m] -> result[m, n]."""
+  context = np.asarray(context, dtype=float)
+  if context.ndim != 2 or not context.size:
+    raise ValueError("Invalid rank or empty context")
+  t = context.shape[0]
+  n = context.shape[1]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  activation = np.asarray(activation, dtype=float)
+  if activation.ndim != 2 or not activation.size:
+    raise ValueError("Invalid rank or empty activation")
+  if activation.shape != (t, m):
+    raise ValueError("Incompatible activation dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for z in range(t):
+        delta = upstream[z, i] * activation[z, i] * (1.0 - activation[z, i])
+        total += delta * context[z, j]
+      result[i, j] = total
+  return result

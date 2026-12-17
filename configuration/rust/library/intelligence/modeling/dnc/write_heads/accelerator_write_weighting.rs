@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Gate the mixture of allocation and content weights.
+// allocation[m], content[m], allocation_gate, write_gate -> result[m].
+pub fn accelerator_write_weighting(
+  m: usize,
+  allocation: &[f64],
+  content: &[f64],
+  allocation_gate: f64,
+  write_gate: f64,
+) -> Vec<f64> {
+  assert!(
+    !(m == 0 || allocation.len() != m || content.len() != m),
+    "Invalid write_weighting dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  for i in 0..m {
+    result[i] = write_gate * ((allocation_gate * allocation[i]) + ((1.0 - allocation_gate) * content[i]));
+  }
+  result
 }

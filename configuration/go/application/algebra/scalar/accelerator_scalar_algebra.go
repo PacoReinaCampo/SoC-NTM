@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,38 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/algebra/ScalarMath"
+	"math"
+)
+
+func checkAcceleratorScalarAlgebra() {
+	{
+		actual := []float64{model.AcceleratorScalarMultiplication(2, []float64{0.25, 0.625})}
+		expected := []float64{0.15625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_multiplication")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarSummation(2, []float64{0.25, 0.625})}
+		expected := []float64{0.875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_summation")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorScalarAlgebra()
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,91 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ann.components
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+object accelerator_scaled_dot_product_attention {
+  // Scaled dot-product attention.
+  // keys[p,n], queries[m,n], values[p,d] -> result[m,d].
+  def accelerator_scaled_dot_product_attention(p: Int, n: Int, m: Int, d: Int, keys: Array[Double], queries: Array[Double], values: Array[Double]): Array[Double] = {
+    require(!(p <= 0 || n <= 0 || m <= 0 || d <= 0 || keys.length != p * n || queries.length != m * n || values.length != p * d), "Invalid scaled_dot_product_attention dimensions")
+    val scores = new Array[Double](p)
+    val result = new Array[Double](m * d)
+    var peak: Double = 0.0
+    var total: Double = 0.0
+    var dot: Double = 0.0
+    var weighted: Double = 0.0
+    for (i <- 0 until m) {
+      for (j <- 0 until p) {
+        dot = 0.0
+        for (k <- 0 until n) {
+          dot = dot + (queries((i) * n + k) * keys((j) * n + k))
+        }
+        scores(j) = dot / scala.math.sqrt(n.toDouble)
+      }
+      peak = scores(0)
+      for (j <- 0 until p) {
+        if (scores(j) > peak) {
+          peak = scores(j)
+        }
+      }
+      total = 0.0
+      for (j <- 0 until p) {
+        scores(j) = scala.math.exp((scores(j) - peak))
+        total = total + scores(j)
+      }
+      for (k <- 0 until d) {
+        weighted = 0.0
+        for (j <- 0 until p) {
+          weighted = weighted + (scores(j) * values((j) * d + k))
+        }
+        result((i) * d + k) = weighted / total
+      }
+    }
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  // keys[heads,length,width], values[heads,length,depth], queries[heads,width] -> result[heads *
+  // depth].
+  def evaluateFrame(length: Int, heads: Int, width: Int, depth: Int, keys: Array[Double],
+      values: Array[Double], queries: Array[Double]): Array[Double] = {
+    require(!(length <= 0 || heads <= 0 || width <= 0 || depth <= 0 || keys.length != heads * length * width ||
+        values.length != heads * length * depth || queries.length != heads * width), "Invalid frame dimensions")
+    val scores = new Array[Double](length)
+    val result = new Array[Double](heads * depth)
+    // Normalize each head over positions. Excluded positions keep zero weight.
+    for (i <- 0 until (heads)) {
+      var peak = 0.0
+      var active = 0.0
+      for (j <- 0 until (length)) {
+        var score = 0.0
+        for (k <- 0 until (width)) {
+          score = score + keys((i * length + j) * width + k) * queries(i * width + k)
+        }
+        scores(j) = score / math.sqrt(width.toDouble)
+        if (active == 0.0 || scores(j) > peak) {
+          peak = scores(j)
+        }
+        active = 1.0
+      }
+      var total = 0.0
+      for (j <- 0 until (length)) {
+        scores(j) = math.exp(scores(j) - peak)
+        total = total + scores(j)
+      }
+      if (total > 0.0) {
+        for (j <- 0 until (length)) {
+          scores(j) = scores(j) / total
+        }
+      }
+      for (k <- 0 until (depth)) {
+        var weighted = 0.0
+        for (j <- 0 until (length)) {
+          weighted = weighted + scores(j) * values((i * length + j) * depth + k)
+        }
+        result(i * depth + k) = weighted
+      }
+    }
+    result
   }
 }

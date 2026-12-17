@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,20 +44,21 @@
 
 import numpy as np
 
-def accelerator_matrix_multiplication(data_in):
 
-  data_out = []
-
-  # calculating multiplication
-  for i in range(len(data_in)):
-    data_out.append([])
-
-    for j in range(len(data_in[i])):
-      temporal = 1.0
-
-      for k in range(len(data_in[i][j])):
-        temporal *= data_in[i][j][k]
-
-      data_out[i].append(temporal)
-
-  return data_out
+def accelerator_matrix_multiplication(data):
+  """Reduce the last axis by product.
+  data[m, n, q] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 3 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  q = data.shape[2]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 1.0
+      for z in range(q):
+        total *= data[i, j, z]
+      result[i, j] = total
+  return result

@@ -1,62 +1,145 @@
-###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                            __ _      _     _                  %%
+%%                                           / _(_)    | |   | |                 %%
+%%                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 %%
+%%               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 %%
+%%              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 %%
+%%               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 %%
+%%                  | |                                                          %%
+%%                  |_|                                                          %%
+%%                                                                               %%
+%%                                                                               %%
+%%              PU-NTM                                                           %%
+%%              Numerical accelerator model                                      %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-###################################################################################
-##                                                                               ##
-## Copyright (c) 2020-2024 by the author(s)                                      ##
-##                                                                               ##
-## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
-## of this software and associated documentation files (the "Software"), to deal ##
-## in the Software without restriction, including without limitation the rights  ##
-## to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     ##
-## copies of the Software, and to permit persons to whom the Software is         ##
-## furnished to do so, subject to the following conditions:                      ##
-##                                                                               ##
-## The above copyright notice and this permission notice shall be included in    ##
-## all copies or substantial portions of the Software.                           ##
-##                                                                               ##
-## THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    ##
-## IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      ##
-## FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   ##
-## AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        ##
-## LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, ##
-## OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     ##
-## THE SOFTWARE.                                                                 ##
-##                                                                               ##
-## ============================================================================= ##
-## Author(s):                                                                    ##
-##   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           ##
-##                                                                               ##
-###################################################################################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                               %%
+%% Copyright (c) 2020-2024 by the author(s)                                      %%
+%%                                                                               %%
+%% Permission is hereby granted, free of charge, to any person obtaining a copy  %%
+%% of this software and associated documentation files (the "Software"), to deal %%
+%% in the Software without restriction, including without limitation the rights  %%
+%% to use, copy, modify, merge, publish, distribute, sublicense, and/or sell     %%
+%% copies of the Software, and to permit persons to whom the Software is         %%
+%% furnished to do so, subject to the following conditions:                      %%
+%%                                                                               %%
+%% The above copyright notice and this permission notice shall be included in    %%
+%% all copies or substantial portions of the Software.                           %%
+%%                                                                               %%
+%% THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR    %%
+%% IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,      %%
+%% FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE   %%
+%% AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER        %%
+%% LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, %%
+%% OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN     %%
+%% THE SOFTWARE.                                                                 %%
+%%                                                                               %%
+%% ============================================================================= %%
+%% Author(s):                                                                    %%
+%%   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           %%
+%%                                                                               %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-function U_OUT = accelerator_scaled_dot_product_attention(K_IN, Q_IN, V_IN, X_IN)
-  # Constants
-  [~, SIZE_K_IN] = size(K_IN);
+function result = accelerator_scaled_dot_product_attention(keys, queries, values)
+  if nargin == 1 && isstruct(keys)
+    frame = keys;
+    result = accelerator_scaled_dot_product_attention_frame( ...
+        frame.length, ...
+        frame.heads, ...
+        frame.width, ...
+        frame.depth, ...
+        frame.keys, ...
+        frame.values, ...
+        frame.queries);
+    return;
+  end
+% Scaled dot-product attention.
+% keys[p,n], queries[m,n], values[p,d] -> result[m,d].
+  assert(ndims(keys) <= 2 && ~isempty(keys));
+  p = size(keys, 1);
+  n = size(keys, 2);
+  assert(ndims(queries) <= 2 && ~isempty(queries));
+  m = size(queries, 1);
+  assert(size(queries, 2) == n);
+  assert(ndims(values) <= 2 && ~isempty(values));
+  assert(size(values, 1) == p);
+  d = size(values, 2);
+  scores = zeros(p, 1);
+  result = zeros(m, d);
+  for i = 0:(m - 1)
+    for j = 0:(p - 1)
+      dot = 0.0;
+      for k = 0:(n - 1)
+        dot = dot + (queries(i + 1, k + 1) * keys(j + 1, k + 1));
+      end
+      scores(j + 1) = (dot / sqrt(double(n)));
+    end
+    peak = scores(0 + 1);
+    for j = 0:(p - 1)
+      if scores(j + 1) > peak
+        peak = scores(j + 1);
+      end
+    end
+    total = 0.0;
+    for j = 0:(p - 1)
+      scores(j + 1) = exp((scores(j + 1) - peak));
+      total = total + scores(j + 1);
+    end
+    for k = 0:(d - 1)
+      weighted = 0.0;
+      for j = 0:(p - 1)
+        weighted = weighted + (scores(j + 1) * values(j + 1, k + 1));
+      end
+      result(i + 1, k + 1) = (weighted / total);
+    end
+  end
+end
 
-  # Body
-  k_int = accelerator_keys_vector(K_IN, X_IN);
-  q_int = accelerator_queries_vector(Q_IN, X_IN);
-
-  matrix_operation_int = accelerator_matrix_transpose(k_int);
-  matrix_operation_int = accelerator_matrix_product(q_int, matrix_operation_int);
-  scalar_operation_int = sqrt(SIZE_K_IN);
-  matrix_operation_int = matrix_operation_int/scalar_operation_int;
-  matrix_operation_int = accelerator_matrix_softmax(matrix_operation_int);
-
-  v_int = accelerator_values_vector(V_IN, X_IN);
-
-  U_OUT = accelerator_matrix_product(matrix_operation_int, v_int);
+% Pass one structure with the fields in the frame signature and flat row-major vectors.
+% PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+% keys[heads,length,width], values[heads,length,depth], queries[heads,width] -> result[heads *
+% depth].
+function result = accelerator_scaled_dot_product_attention_frame(length, heads, width, depth, keys, ...
+    values, queries)
+  assert(~(length <= 0 || length ~= fix(length) || heads <= 0 || heads ~= fix(heads) || width <= 0 || ...
+      width ~= fix(width) || depth <= 0 || depth ~= fix(depth) || ...
+      numel(keys) ~= heads * length * width || numel(values) ~= heads * length * depth || ...
+      numel(queries) ~= heads * width));
+  scores = zeros(1, length);
+  result = zeros(1, heads * depth);
+  % Normalize each head over positions. Excluded positions keep zero weight.
+  for i = 0:(heads - 1)
+    peak = 0.0;
+    active = 0.0;
+    for j = 0:(length - 1)
+      score = 0.0;
+      for k = 0:(width - 1)
+        score = score + keys((i * length + j) * width + k + 1) * queries(i * width + k + 1);
+      end
+      scores(j + 1) = score / sqrt(width);
+      if active == 0.0 || scores(j + 1) > peak
+        peak = scores(j + 1);
+      end
+      active = 1.0;
+    end
+    total = 0.0;
+    for j = 0:(length - 1)
+      scores(j + 1) = exp(scores(j + 1) - peak);
+      total = total + scores(j + 1);
+    end
+    if total > 0.0
+      for j = 0:(length - 1)
+        scores(j + 1) = scores(j + 1) / total;
+      end
+    end
+    for k = 0:(depth - 1)
+      weighted = 0.0;
+      for j = 0:(length - 1)
+        weighted = weighted + scores(j + 1) * values((i * length + j) * depth + k + 1);
+      end
+      result(i * depth + k + 1) = weighted;
+    end
+  end
 end

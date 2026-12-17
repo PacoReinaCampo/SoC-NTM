@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,83 +42,43 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate arithmetic;
-
-use arithmetic::vector::accelerator_vector_adder::*;
-use arithmetic::vector::accelerator_vector_subtractor::*;
-use arithmetic::vector::accelerator_vector_multiplier::*;
-use arithmetic::vector::accelerator_vector_divider::*;
-
-use arithmetic::vector::accelerator_vector_arithmetic::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_a_in: Vec<f64>;
-    let mut data_b_in: Vec<f64>;
-
-    let mut data_out: Vec<f64>;
-
-    data_a_in = vec![2.0, 0.0, 4.0];
-    data_b_in = vec![1.0, 1.0, 2.0];
-
-    data_out = vec![3.0, 1.0, 6.0];
-
-    assert_eq!(accelerator_vector_adder(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![2.0, 0.0, 4.0];
-    data_b_in = vec![1.0, 1.0, 2.0];
-
-    data_out = vec![1.0, -1.0, 2.0];
-
-    assert_eq!(accelerator_vector_subtractor(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![2.0, 0.0, 4.0];
-    data_b_in = vec![1.0, 1.0, 2.0];
-
-    data_out = vec![2.0, 0.0, 8.0];
-
-    assert_eq!(accelerator_vector_multiplier(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![2.0, 0.0, 4.0];
-    data_b_in = vec![1.0, 1.0, 2.0];
-
-    data_out = vec![2.0, 0.0, 2.0];
-
-    assert_eq!(accelerator_vector_divider(data_a_in, data_b_in), data_out);
-
-
-    let addition = VectorArithmetic {
-        data_a_in: vec![2.0, 0.0, 4.0],
-        data_b_in: vec![1.0, 1.0, 2.0],
-
-        data_out: vec![3.0, 1.0, 6.0]
-    };
-
-    assert_eq!(addition.accelerator_vector_adder(), addition.data_out);
-
-    let subtraction = VectorArithmetic {
-        data_a_in: vec![2.0, 0.0, 4.0],
-        data_b_in: vec![1.0, 1.0, 2.0],
-
-        data_out: vec![1.0, -1.0, 2.0]
-    };
-
-    assert_eq!(subtraction.accelerator_vector_subtractor(), subtraction.data_out);
-
-    let multiplication = VectorArithmetic {
-        data_a_in: vec![2.0, 0.0, 4.0],
-        data_b_in: vec![1.0, 1.0, 2.0],
-
-        data_out: vec![2.0, 0.0, 8.0]
-    };
-
-    assert_eq!(multiplication.accelerator_vector_multiplier(), multiplication.data_out);
-
-    let division = VectorArithmetic {
-        data_a_in: vec![2.0, 0.0, 4.0],
-        data_b_in: vec![1.0, 1.0, 2.0],
-
-        data_out: vec![2.0, 0.0, 2.0]
-    };
-
-    assert_eq!(division.accelerator_vector_divider(), division.data_out);
+  {
+    let actual = arithmetic::vector::accelerator_vector_adder(2, &[0.25, 0.625], &[0.375, 0.75]);
+    let expected = &[0.625, 1.375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_adder");
+    }
+  }
+  {
+    let actual = arithmetic::vector::accelerator_vector_subtractor(2, &[0.25, 0.625], &[0.375, 0.75]);
+    let expected = &[-0.125, -0.125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_subtractor");
+    }
+  }
+  {
+    let actual = arithmetic::vector::accelerator_vector_multiplier(2, &[0.25, 0.625], &[0.375, 0.75]);
+    let expected = &[0.09375, 0.46875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_multiplier");
+    }
+  }
+  {
+    let actual = arithmetic::vector::accelerator_vector_divider(2, &[0.25, 0.625], &[0.375, 0.75]);
+    let expected = &[0.6666666666666666, 0.8333333333333334];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_divider");
+    }
+  }
 }

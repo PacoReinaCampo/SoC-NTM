@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,56 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_trained_top is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (h: Natural; n: Natural; m: Natural; p: Natural; d: Natural; keys: Vector; memory: Vector; projection: Vector; direct: Vector; hidden: Vector; bias: Vector) return Vector is
+    reads : Vector (0 .. h * n - 1) := (others => 0.0);
+    scores : Vector (0 .. m - 1) := (others => 0.0);
+    result : Vector (0 .. p - 1) := (others => 0.0);
+    peak : Long_Float;
+    total : Long_Float;
+    dot : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if h = 0 or else n = 0 or else m = 0 or else p = 0 or else d = 0 or else keys'First /= 0 or else keys'Length /= h * n or else memory'First /= 0 or else memory'Length /= m * n or else projection'First /= 0 or else projection'Length /= p * h * n or else direct'First /= 0 or else direct'Length /= p * d or else hidden'First /= 0 or else hidden'Length /= d or else bias'First /= 0 or else bias'Length /= p then raise Constraint_Error with "Invalid trained_top dimensions"; end if;
+    for i in 0 .. h - 1 loop
+      for j in 0 .. m - 1 loop
+        dot := 0.0;
+        for k in 0 .. n - 1 loop
+          dot := dot + (keys((i) * n + k) * memory((j) * n + k));
+        end loop;
+        scores(j) := dot / sqrt(Long_Float (n));
+      end loop;
+      peak := scores(0);
+      for j in 0 .. m - 1 loop
+        if scores(j) > peak then
+          peak := scores(j);
+        end if;
+      end loop;
+      total := 0.0;
+      for j in 0 .. m - 1 loop
+        scores(j) := exp((scores(j) - peak));
+        total := total + scores(j);
+      end loop;
+      for j in 0 .. m - 1 loop
+        for k in 0 .. n - 1 loop
+          reads((i) * n + k) := reads((i) * n + k) + ((scores(j) / total) * memory((j) * n + k));
+        end loop;
+      end loop;
+    end loop;
+    for i in 0 .. p - 1 loop
+      for j in 0 .. h - 1 loop
+        for k in 0 .. n - 1 loop
+          result(i) := result(i) + (projection(((i) * h + j) * n + k) * reads((j) * n + k));
+        end loop;
+      end loop;
+      for j in 0 .. d - 1 loop
+        result(i) := result(i) + (direct((i) * d + j) * hidden(j));
+      end loop;
+    end loop;
+    for i in 0 .. p - 1 loop
+      result(i) := result(i) + bias(i);
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_trained_top;

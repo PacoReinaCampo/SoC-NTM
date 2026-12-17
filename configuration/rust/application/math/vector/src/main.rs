@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,78 +42,84 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate math;
-
-use math::vector::accelerator_vector_logistic_function::*;
-use math::vector::accelerator_vector_oneplus_function::*;
-use math::vector::accelerator_vector_mean_function::*;
-use math::vector::accelerator_vector_deviation_function::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_in_0: Vec<f64>;
-    let mut data_in_1: Vec<f64>;
-
-    let mut data_out_0: Vec<f64>;
-    let mut data_out_1: Vec<f64>;
-
-    data_in_0 = vec![6.3226113886226751, 3.1313826152262876, 8.3512687816132226];
-    data_in_1 = vec![4.3132651822261687, 5.3132616875182226, 6.6931471805599454];
-
-    data_out_0 = vec![0.9982079678583020, 0.9581688450893644, 0.9997639589554603];
-    data_out_1 = vec![0.9867871586112067, 0.9950983109503272, 0.9987621580633643];
-
-    assert_eq!(accelerator_vector_logistic_function(data_in_0), data_out_0);
-    assert_eq!(accelerator_vector_logistic_function(data_in_1), data_out_1);
-
-    data_in_0 = vec![6.3226113886226751, 3.1313826152262876, 8.3512687816132226];
-    data_in_1 = vec![4.3132651822261687, 5.3132616875182226, 6.6931471805599454];
-
-    data_out_0 = vec![7.324405028374851, 4.174113884283648, 9.351504850519834];
-    data_out_1 = vec![5.326566089800315, 6.318175429247454, 7.694385789255728];
-
-    assert_eq!(accelerator_vector_oneplus_function(data_in_0), data_out_0);
-    assert_eq!(accelerator_vector_oneplus_function(data_in_1), data_out_1);
-
-    let mut data_in_0: Vec<Vec<f64>>;
-    let mut data_in_1: Vec<Vec<f64>>;
-
-    let mut data_out_0: Vec<f64>;
-    let mut data_out_1: Vec<f64>;
-
-    data_in_0 = vec![
-        vec![3.0, 1.0, 2.0],
-        vec![1.0, 2.0, 0.0],
-        vec![5.0, 3.0, 4.0]
-    ];
-    data_in_1 = vec![
-        vec![1.0, 1.0, 1.0],
-        vec![1.0, 1.0, 1.0],
-        vec![1.0, 1.0, 1.0]
-    ];
-
-    data_out_0 = vec![2.0, 1.0, 4.0];
-    data_out_1 = vec![1.0, 1.0, 1.0];
-
-    assert_eq!(accelerator_vector_mean_function(data_in_0), data_out_0);
-    assert_eq!(accelerator_vector_mean_function(data_in_1), data_out_1);
-
-    data_in_0 = vec![
-        vec![3.0, 2.0, 2.0],
-        vec![0.0, 2.0, 0.0],
-        vec![5.0, 4.0, 1.0]
-    ];
-    data_in_1 = vec![
-        vec![1.0, 0.0, 0.0],
-        vec![0.0, 1.0, 0.0],
-        vec![0.0, 0.0, 1.0]
-    ];
-
-    let mean_0: Vec<f64> = vec![11.0, 12.0, 10.0];
-    let mean_1: Vec<f64> = vec![10.0, 11.0, 12.0];
-
-    data_out_0 = vec![8.679477710861024, 11.372481406154654, 6.879922480183431];
-    data_out_1 = vec![9.678154093971983, 10.677078252031311, 11.67618659209133];
-
-    assert_eq!(accelerator_vector_deviation_function(data_in_0, mean_0), data_out_0);
-    assert_eq!(accelerator_vector_deviation_function(data_in_1, mean_1), data_out_1);
+  {
+    let actual = math::vector::accelerator_vector_logistic_function(2, &[0.25, 0.625]);
+    let expected = &[0.5621765008857981, 0.6513548646660542];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_logistic_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_oneplus_function(2, &[0.25, 0.625]);
+    let expected = &[1.8259394198788437, 2.0537006782765186];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_oneplus_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_cosh_function(2, &[0.25, 0.625]);
+    let expected = &[1.0314130998795732, 1.2017536929756063];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_cosh_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_sinh_function(2, &[0.25, 0.625]);
+    let expected = &[0.2526123168081683, 0.666492264456616];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_sinh_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_tanh_function(2, &[0.25, 0.625]);
+    let expected = &[0.24491866240370913, 0.5545997223493823];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_tanh_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_exponentiator_function(2, &[0.25, 0.625]);
+    let expected = &[1.2840254166877414, 1.8682459574322223];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_exponentiator_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_logarithm_function(2, &[0.25, 0.625]);
+    let expected = &[-1.3862943611198906, -0.4700036292457356];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_logarithm_function");
+    }
+  }
+  {
+    let actual = math::vector::accelerator_vector_mean_function(2, 2, &[0.375, 0.75, 0.25, 0.625]);
+    let expected = &[0.5625, 0.4375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_mean_function");
+    }
+  }
+  {
+    let actual =
+      math::vector::accelerator_vector_deviation_function(2, 2, &[0.375, 0.75, 0.25, 0.625], &[0.5, 0.875]);
+    let expected = &[0.19764235376052372, 0.4759858191164943];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "vector_deviation_function");
+    }
+  }
 }

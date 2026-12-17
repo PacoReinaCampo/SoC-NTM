@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_temporal_link_matrix {
+  // Update directed write links and clear self-links.
+  // links[m,m], weights[m], previous[m] -> result[m,m].
+  public static double[] accelerator_temporal_link_matrix(
+      int m, double[] links, double[] weights, double[] previous) {
+    if (m <= 0 || links == null || links.length != m * m || weights == null || weights.length != m
+        || previous == null || previous.length != m)
+      throw new IllegalArgumentException("Invalid temporal_link_matrix dimensions");
+    double[] result = new double[m * m];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < m; ++j) {
+        if (i != j) {
+          result[i * m + j] =
+              ((((1.0 - weights[i]) - weights[j]) * links[i * m + j]) + (weights[i] * previous[j]));
+        }
+      }
+    }
+    return result;
   }
 }

@@ -42,7 +42,12 @@
 ##                                                                               ##
 ###################################################################################
 
-scalac scalar/accelerator_scalar_algebra.scala; scalac test_scalar_algebra.scala; scala test_scalar_algebra
-scalac vector/accelerator_vector_algebra.scala; scalac test_vector_algebra.scala; scala test_vector_algebra
-scalac matrix/accelerator_matrix_algebra.scala; scalac test_matrix_algebra.scala; scala test_matrix_algebra
-scalac tensor/accelerator_tensor_algebra.scala; scalac test_tensor_algebra.scala; scala test_tensor_algebra
+set -eu
+cd "$(dirname "$0")"
+
+classes=$(mktemp -d)
+trap 'rm -rf "$classes"' EXIT
+scalac -d "$classes" */*.scala test_*.scala
+for test in test_*.scala; do
+  scala -cp "$classes" ntm.algebra.${test%.scala}
+done

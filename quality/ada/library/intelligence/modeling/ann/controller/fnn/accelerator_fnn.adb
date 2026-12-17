@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,134 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_fnn is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (n: Natural; p: Natural; d: Natural; m: Natural; first: Vector; bias1: Vector; second: Vector; bias2: Vector; data: Vector) return Vector is
+    hidden : Vector (0 .. p - 1) := (others => 0.0);
+    result : Vector (0 .. m * d - 1) := (others => 0.0);
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
+    if n = 0 or else p = 0 or else d = 0 or else m = 0 or else first'First /= 0 or else first'Length /= n * p or else bias1'First /= 0 or else bias1'Length /= p or else second'First /= 0 or else second'Length /= p * d or else bias2'First /= 0 or else bias2'Length /= d or else data'First /= 0 or else data'Length /= m * n then raise Constraint_Error with "Invalid fnn dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. p - 1 loop
+        hidden(j) := bias1(j);
+        for k in 0 .. n - 1 loop
+          hidden(j) := hidden(j) + (data((i) * n + k) * first((k) * p + j));
+        end loop;
+        if hidden(j) < 0.0 then
+          hidden(j) := 0.0;
+        end if;
+      end loop;
+      for j in 0 .. d - 1 loop
+        result((i) * d + j) := bias2(j);
+        for k in 0 .. p - 1 loop
+          result((i) * d + j) := result((i) * d + j) + (hidden(k) * second((k) * d + j));
+        end loop;
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  -- PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  -- weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+  -- recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+  -- queries[heads,width], rho[heads,depth], xi[channels], hidden[length] -> result[length].
+  -- Mode 0 selects standard products and mode 1 selects causal convolution.
+  function Evaluate_Frame(length : Natural; inputs : Natural; heads : Natural; width : Natural;
+      depth : Natural; channels : Natural; mode : Natural; weights : Vector; keys : Vector;
+      values : Vector; recurrent : Vector; projection : Vector; bias : Vector; data : Vector;
+      queries : Vector; rho : Vector; xi : Vector; hidden : Vector) return Vector is
+    result : Vector (0 .. length - 1) := (others => 0.0);
+    z, gate : Long_Float;
   begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if length = 0 or else inputs = 0 or else heads = 0 or else width = 0 or else depth = 0 or else
+        channels = 0 or else mode > 1 or else weights'First /= 0 or else weights'Length /= length * inputs or else
+        keys'First /= 0 or else keys'Length /= heads * length * width or else values'First /= 0 or else
+        values'Length /= heads * length * depth or else recurrent'First /= 0 or else
+        recurrent'Length /= length * length or else projection'First /= 0 or else
+        projection'Length /= length * channels or else bias'First /= 0 or else bias'Length /= length or else
+        data'First /= 0 or else data'Length /= inputs or else queries'First /= 0 or else
+        queries'Length /= heads * width or else rho'First /= 0 or else rho'Length /= heads * depth or else
+        xi'First /= 0 or else xi'Length /= channels or else hidden'First /= 0 or else
+        hidden'Length /= length then
+      raise Constraint_Error with "Invalid frame dimensions";
+    end if;
+    for j in 0 .. length - 1 loop
+      z := bias(j);
+      if mode = 0 then
+        for k in 0 .. inputs - 1 loop
+          z := z + weights(j * inputs + k) * data(k);
+        end loop;
+        for i in 0 .. heads - 1 loop
+          for k in 0 .. width - 1 loop
+            z := z + keys((i * length + j) * width + k) * queries(i * width + k);
+          end loop;
+        end loop;
+        for i in 0 .. heads - 1 loop
+          for k in 0 .. depth - 1 loop
+            z := z + values((i * length + j) * depth + k) * rho(i * depth + k);
+          end loop;
+        end loop;
+        for k in 0 .. channels - 1 loop
+          z := z + projection(j * channels + k) * xi(k);
+        end loop;
+        for k in 0 .. length - 1 loop
+          z := z + recurrent(j * length + k) * hidden(k);
+        end loop;
+      end if;
+      if mode = 1 then
+        -- Causal convolution along the position and head axes.
+        for t in 0 .. j + 1 - 1 loop
+          if j - t < inputs then
+            for k in 0 .. inputs - 1 loop
+              z := z + weights(t * inputs + k) * data(j - t);
+            end loop;
+          end if;
+        end loop;
+        for i in 0 .. heads - 1 loop
+          for g in 0 .. i + 1 - 1 loop
+            for t in 0 .. j + 1 - 1 loop
+              if j - t < width then
+                for k in 0 .. width - 1 loop
+                  z := z + keys((g * length + t) * width + k) * queries((i - g) * width + j - t);
+                end loop;
+              end if;
+            end loop;
+          end loop;
+        end loop;
+        for i in 0 .. heads - 1 loop
+          for g in 0 .. i + 1 - 1 loop
+            for t in 0 .. j + 1 - 1 loop
+              if j - t < depth then
+                for k in 0 .. depth - 1 loop
+                  z := z + values((g * length + t) * depth + k) * rho((i - g) * depth + j - t);
+                end loop;
+              end if;
+            end loop;
+          end loop;
+        end loop;
+        for t in 0 .. j + 1 - 1 loop
+          if j - t < channels then
+            for k in 0 .. channels - 1 loop
+              z := z + projection(t * channels + k) * xi(j - t);
+            end loop;
+          end if;
+        end loop;
+        for t in 0 .. j + 1 - 1 loop
+          for k in 0 .. length - 1 loop
+            z := z + recurrent(t * length + k) * hidden(j - t);
+          end loop;
+        end loop;
+      end if;
+      gate := 0.0;
+      if z >= 0.0 then
+        gate := 1.0 / (1.0 + exp(-z));
+      end if;
+      if z < 0.0 then
+        gate := exp(z) / (1.0 + exp(z));
+      end if;
+      result(j) := gate;
+    end loop;
+    return result;
+  end Evaluate_Frame;
 end accelerator_fnn;

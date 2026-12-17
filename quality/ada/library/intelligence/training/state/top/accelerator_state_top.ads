@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,40 +42,11 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Real_Arrays; use Ada.Numerics.Long_Real_Arrays;
 
-with accelerator_size;
-use accelerator_size;
-
-with accelerator_state_outputs;
-use accelerator_state_outputs;
-
-package accelerator_state_top is
-
-  procedure accelerator_state_matrix (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-
-    data_k_in : in matrix;
-    data_u_in : in matrix;
-
-    initial_x : in vector;
-
-    k : in float;
-
-    -- Variables
-    matrix_generation_int : out matrix;
-
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_x_out : out vector;
-    data_y_out : out vector
-  );
-
-end accelerator_state_top;
+package Accelerator_State_Top is
+   procedure Accelerator_State_Matrix
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural;
+      X, Y : out Real_Vector);
+end Accelerator_State_Top;

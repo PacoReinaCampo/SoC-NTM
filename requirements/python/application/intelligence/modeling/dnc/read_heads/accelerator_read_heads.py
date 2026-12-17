@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,47 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[5] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_modeling_dnc_read_heads_read_content_weighting():
+  model = _load(LIBRARY / "intelligence/modeling/dnc/read_heads/accelerator_read_content_weighting.py")
+  actual = model.accelerator_read_content_weighting([[0.5, 0.875], [0.375, 0.75]], [0.625, 0.125], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[0.5138184442206989, 0.4861815557793012], [0.5029114098607035, 0.4970885901392965]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_dnc_read_heads_read_weighting():
+  model = _load(LIBRARY / "intelligence/modeling/dnc/read_heads/accelerator_read_weighting.py")
+  actual = model.accelerator_read_weighting([[0.375, 0.75, 0.25], [0.625, 0.125, 0.5]], [[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]])
+  expected = [[0.84375, 0.484375], [0.609375, 0.640625]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_dnc_read_heads_read_vectors():
+  model = _load(LIBRARY / "intelligence/modeling/dnc/read_heads/accelerator_read_vectors.py")
+  actual = model.accelerator_read_vectors([[0.5, 0.875], [0.375, 0.75]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.359375, 0.640625], [0.578125, 1.09375]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_modeling_dnc_read_heads_read_content_weighting()
+  test_ntm_modeling_dnc_read_heads_read_weighting()
+  test_ntm_modeling_dnc_read_heads_read_vectors()

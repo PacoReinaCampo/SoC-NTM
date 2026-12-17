@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,34 +44,39 @@
 
 import numpy as np
 
-def accelerator_lstm_input_d_trainer(RHO_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_R_IN, SIZE_M_IN = RHO_IN.shape
 
-  vector_ones_int = np.ones(SIZE_L_IN)
-
-  _, SIZE_L_IN = A_IN.shape
-
-  # Output Signals
-  D_OUT = np.zeros((SIZE_L_IN, SIZE_R_IN, SIZE_M_IN))
-
-  # Body
-  # ds(t;l) = dh(t;l) o o(t;l) o (1 - (tanh(s(t;l)))^2) + ds(t+1;l) + f(t+1;l)
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-  vector_ds_int = accelerator_vector_controller_differentiation(S_IN, LENGTH_IN)
-
-  vector_ds_int = vector_dh_int*O_IN*(vector_ones_int - np.tanh(S_IN)^2) + vector_ds_int + F_IN
-  
-  # di(t;l) = ds(t;l) o a(t;l) o i(t;l) o (1 - i(t;l))
-  vector_di_int = vector_ds_int*A_IN*I_IN*(vector_ones_int - I_IN)
-
-  # dD(l;i;m) = summation(di(t;l) · rho(t;i;m))[t in 0 to T-1]
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      for i in range(len(SIZE_R_IN)):
-        for m in range(len(SIZE_M_IN)):
-          scalar_operation_int = vector_di_int[t][l]*RHO_IN[t][i][m]
-
-          D_OUT[l][i][m] = D_OUT[l][i][m] + scalar_operation_int
-
-  return D_OUT
+def accelerator_lstm_input_d_trainer(memory, upstream, candidate, inputs):
+  """Accumulate input gradients for memory weights.
+  memory[t, h, n], upstream[t, m], candidate[t, m], inputs[t, m] -> result[m, h, n]."""
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 3 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  t = memory.shape[0]
+  h = memory.shape[1]
+  n = memory.shape[2]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  candidate = np.asarray(candidate, dtype=float)
+  if candidate.ndim != 2 or not candidate.size:
+    raise ValueError("Invalid rank or empty candidate")
+  if candidate.shape != (t, m):
+    raise ValueError("Incompatible candidate dimensions")
+  inputs = np.asarray(inputs, dtype=float)
+  if inputs.ndim != 2 or not inputs.size:
+    raise ValueError("Invalid rank or empty inputs")
+  if inputs.shape != (t, m):
+    raise ValueError("Incompatible inputs dimensions")
+  result = np.zeros((m, h, n))
+  for i in range(m):
+    for j in range(h):
+      for k in range(n):
+        total = 0.0
+        for z in range(t):
+          delta = upstream[z, i] * candidate[z, i] * inputs[z, i] * (1.0 - inputs[z, i])
+          total += delta * memory[z, j, k]
+        result[i, j, k] = total
+  return result

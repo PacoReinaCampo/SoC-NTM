@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package differentiation
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Differentiate controller samples along the time axis.
+// data[t,m,n], step -> result[t,m,n].
+func AcceleratorMatrixControllerDifferentiation(t int, m int, n int, data []float64, step float64) []float64 {
+	if t <= 0 || m <= 0 || n <= 0 || len(data) != t*m*n {
+		panic("Invalid matrix_controller_differentiation dimensions")
+	}
+	result := make([]float64, t*m*n)
+	if !(step != 0.0) {
+		panic("matrix_controller_differentiation")
+	}
+	for i := 0; i < t; i++ {
+		for j := 0; j < m; j++ {
+			for k := 0; k < n; k++ {
+				if i > 0 {
+					result[(i*m+j)*n+k] = ((data[(i*m+j)*n+k] - data[((i-1)*m+j)*n+k]) / step)
+				}
+			}
+		}
+	}
+	return result
 }

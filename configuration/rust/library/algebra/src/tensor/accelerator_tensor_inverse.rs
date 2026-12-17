@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,117 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-// Tensor Inversion
-pub fn accelerator_tensor_inverse(data_in: &mut Vec<Vec<Vec<f64>>>) -> Vec<Vec<Vec<f64>>>{
-    let length = data_in.len();
-
-    let mut augmented_tensor = accelerator_zero_tensor(length, length, 2*length);
-
-    for i in 0..length {
-        for j in 0.. length {
-            for k in 0.. length {
-                augmented_tensor[i][j][k] = data_in[i][j][k];
-            }
-            augmented_tensor[i][j][j + length] = 1.0;
-        }
+// Gauss-Jordan inverse with partial pivoting.
+// data[b,n,n] -> result[b,n,n].
+pub fn accelerator_tensor_inverse(b: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(b == 0 || n == 0 || data.len() != b * n * n),
+    "Invalid tensor_inverse dimensions"
+  );
+  let mut work = vec![0.0_f64; n * n];
+  let mut result = vec![0.0_f64; b * n * n];
+  let mut pivot: usize;
+  let mut divisor: f64;
+  let mut swap: f64;
+  let mut factor: f64;
+  for z in 0..b {
+    for i in 0..n {
+      for j in 0..n {
+        work[i * n + j] = data[(z * n + i) * n + j];
+      }
+      result[(z * n + i) * n + i] = 1.0;
     }
-
-    accelerator_gauss_jordan_general(&mut augmented_tensor);
-
-    let mut data_out = accelerator_zero_tensor(length, length, length);
-
-    for i in 0..length {
-        for j in 0..length {
-            for k in 0..length {
-                data_out[i][j][k] = augmented_tensor[i][j][k+length];
-            }
+    for i in 0..n {
+      pivot = i;
+      for j in (i + 1)..n {
+        if (work[j * n + i]).abs() > (work[(pivot) * n + i]).abs() {
+          pivot = j;
         }
-    }
-    data_out
-}
-
-// Generalised Reduced Row Echelon Form
-pub fn accelerator_gauss_jordan_general(data_in: &mut Vec<Vec<Vec<f64>>>) {
-    let mut lead = 0;
-
-    let i_counter = data_in.len();
-    let j_counter = data_in[0].len();
-    let k_counter = data_in[0][0].len();
-
-    for i in 0..i_counter {
-        for r in 0..j_counter {
-            if k_counter <= lead {
-                break;
-            }
-
-            let mut j = r;
-
-            while data_in[i][j][lead] == 0.0 {
-                j = j + 1;
-
-                if j_counter == j {
-                    j = r;
-                    lead = lead + 1;
-
-                    if k_counter == lead {
-                        break;
-                    }
-                }
-            }
-
-            let temporal = data_in[i][j].to_owned();
-
-            data_in[i][j] = data_in[i][r].to_owned();
-            data_in[i][r] = temporal.to_owned();
-
-            if data_in[i][r][lead] != 0.0 {
-                let divider_ratio = data_in[i][r][lead];
-
-                for k in 0..k_counter {
-                    data_in[i][r][k] = data_in[i][r][k] / divider_ratio;
-                }
-            }
-
-            for m in 0..j_counter {
-                if m != r {
-                    let multiplier_ratio = data_in[i][m][lead];
-
-                    for k in 0..k_counter {
-                        data_in[i][m][k] = data_in[i][m][k] - data_in[i][r][k] * multiplier_ratio;
-                    }
-                }
-            }
-            lead = lead + 1;
+      }
+      divisor = work[(pivot) * n + i];
+      assert!(divisor != 0.0, "tensor_inverse");
+      for k in 0..n {
+        swap = work[i * n + k];
+        work[i * n + k] = work[(pivot) * n + k];
+        work[(pivot) * n + k] = swap;
+        swap = result[(z * n + i) * n + k];
+        result[(z * n + i) * n + k] = result[(z * n + pivot) * n + k];
+        result[(z * n + pivot) * n + k] = swap;
+        work[i * n + k] = work[i * n + k] / divisor;
+        result[(z * n + i) * n + k] = result[(z * n + i) * n + k] / divisor;
+      }
+      for j in 0..n {
+        if j != i {
+          factor = work[j * n + i];
+          for k in 0..n {
+            work[j * n + k] = work[j * n + k] - (factor * work[i * n + k]);
+            result[(z * n + j) * n + k] =
+              result[(z * n + j) * n + k] - (factor * result[(z * n + i) * n + k]);
+          }
         }
+      }
     }
-}
-
-// Zero Tensor
-pub fn accelerator_zero_tensor(size_i_in: usize, size_j_in: usize, size_k_in: usize) -> Vec<Vec<Vec<f64>>> {
-    let mut data_in = Vec::with_capacity(size_i_in);
-
-    for _ in 0..size_i_in {
-        let mut matrix = Vec::with_capacity(size_j_in);
-
-        for _ in 0..size_j_in {
-            let mut vector = Vec::with_capacity(size_k_in);
-
-            for _ in 0..size_k_in {
-                vector.push(0.0);
-            }
-            matrix.push(vector);
-        }
-        data_in.push(matrix);
-    }
-    data_in
-}
-
-// Printed Tensor
-pub fn accelerator_print_tensor(data_in: &mut Vec<Vec<Vec<f64>>>) {
-    for i in 0..data_in.len(){
-        for j in 0..data_in.len(){
-            println!("{:?}", data_in[i][j]);
-        }
-        println!("\n");
-    }
+  }
+  result
 }

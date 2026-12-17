@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,53 +45,61 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/arithmetic/TensorArithmetic"
+	model "go/library/arithmetic/TensorArithmetic"
+	"math"
 )
 
+func checkTestTensorArithmetic() {
+	{
+		actual := model.AcceleratorTensorAdder(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625})
+		expected := []float64{1.125, 1.0, 0.875, 1.625, 0.625, 1.375, 0.375, 1.125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_adder")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorSubtractor(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625})
+		expected := []float64{-0.125, 0.75, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_subtractor")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorMultiplier(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625})
+		expected := []float64{0.3125, 0.109375, 0.1875, 0.65625, 0.09375, 0.46875, 0.03125, 0.3125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_multiplier")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorDivider(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625})
+		expected := []float64{0.8, 7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334, 0.5, 0.8}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_divider")
+			}
+		}
+	}
+}
+
 func main() {
-
-  var data_a_in = [][][]float64 {
-    {
-        { 2.0, 2.0, 2.0 },
-        { 0.0, 0.0, 0.0 },
-        { 4.0, 4.0, 4.0 },
-    },
-    {
-        { 2.0, 2.0, 2.0 },
-        { 0.0, 0.0, 0.0 },
-        { 4.0, 4.0, 4.0 },
-    },
-    {
-        { 2.0, 2.0, 2.0 },
-        { 0.0, 0.0, 0.0 },
-        { 4.0, 4.0, 4.0 },
-    },
-  }
-  var data_b_in = [][][]float64 {
-    {
-        { 1.0, 1.0, 1.0 },
-        { 1.0, 1.0, 1.0 },
-        { 2.0, 2.0, 2.0 },
-    },
-    {
-        { 1.0, 1.0, 1.0 },
-        { 1.0, 1.0, 1.0 },
-        { 2.0, 2.0, 2.0 },
-    },
-    {
-        { 1.0, 1.0, 1.0 },
-        { 1.0, 1.0, 1.0 },
-        { 2.0, 2.0, 2.0 },
-    },
-  }
-
-  fmt.Println("data_a_in:", data_a_in)
-  fmt.Println("data_b_in:", data_b_in)
-
-  fmt.Println("adder: data_a_in + data_b_in: ", TensorArithmetic.TensorAdder(data_a_in, data_b_in))
-  fmt.Println("substractor: data_a_in - data_b_in: ", TensorArithmetic.TensorSubstractor(data_a_in, data_b_in))
-  fmt.Println("multiplier: data_a_in * data_b_in: ", TensorArithmetic.TensorMultiplier(data_a_in, data_b_in))
-  fmt.Println("divider: data_a_in / data_b_in: ", TensorArithmetic.TensorDivider(data_a_in, data_b_in))
+	checkTestTensorArithmetic()
 }

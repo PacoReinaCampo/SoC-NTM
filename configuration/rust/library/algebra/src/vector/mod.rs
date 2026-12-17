@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,11 +43,21 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 pub mod accelerator_dot_product;
+pub mod accelerator_vector_algebra;
 pub mod accelerator_vector_convolution;
 pub mod accelerator_vector_cosine_similarity;
-pub mod accelerator_vector_module;
-pub mod accelerator_vector_multiplication;
-pub mod accelerator_vector_summation;
 pub mod accelerator_vector_differentiation;
 pub mod accelerator_vector_integration;
+pub mod accelerator_vector_module;
+pub mod accelerator_vector_multiplication;
 pub mod accelerator_vector_softmax;
+pub mod accelerator_vector_summation;
+pub use self::accelerator_dot_product::*;
+pub use self::accelerator_vector_convolution::*;
+pub use self::accelerator_vector_cosine_similarity::*;
+pub use self::accelerator_vector_differentiation::*;
+pub use self::accelerator_vector_integration::*;
+pub use self::accelerator_vector_module::*;
+pub use self::accelerator_vector_multiplication::*;
+pub use self::accelerator_vector_softmax::*;
+pub use self::accelerator_vector_summation::*;

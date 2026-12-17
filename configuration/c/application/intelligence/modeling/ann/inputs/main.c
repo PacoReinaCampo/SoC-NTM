@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,41 +42,89 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/modeling/ann/inputs/accelerator_keys_vector.h"
+#include "../../../../../library/intelligence/modeling/ann/inputs/accelerator_queries_vector.h"
+#include "../../../../../library/intelligence/modeling/ann/inputs/accelerator_values_vector.h"
+#include "../../../../../library/intelligence/modeling/ann/inputs/accelerator_inputs_vector.h"
+#include <math.h>
 
-#include "../../../../library/nn/ann/inputs/accelerator_inputs_vector.h"
-#include "../../../../library/nn/ann/inputs/accelerator_keys_vector.h"
-#include "../../../../library/nn/ann/inputs/accelerator_queries_vector.h"
-#include "../../../../library/nn/ann/inputs/accelerator_values_vector.h"
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.359375, 0.640625, 0.578125, 1.09375};
+    if (!ntm_modeling_ann_inputs_keys_vector(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                            (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.359375, 0.640625, 0.578125, 1.09375};
+    if (!ntm_modeling_ann_inputs_queries_vector(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                               (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.359375, 0.640625, 0.578125, 1.09375};
+    if (!ntm_modeling_ann_inputs_values_vector(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                              (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {1.109375, 0.890625, 1.328125, 1.34375};
+    if (!ntm_modeling_ann_inputs_inputs_vector(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                              (double[]){0.625, 0.125, 0.5, 0.875}, (double[]){0.75, 0.25},
+                                              actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-int main() {
-  srand(time(NULL));
+  // Two-position PU-NTM frame.
+  {
+    double actual[2];
+    if (!accelerator_values_vector_frame(
+            2, 2, (double[]){0.5, 0.0, 0.0, 0.25}, (double[]){1.0, -1.0}, actual)) return 1;
+    const double expected[] = {0.5, -0.25};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
+  // Two-position PU-NTM frame.
+  {
+    double actual[2];
+    if (!accelerator_queries_vector_frame(
+            2, (double[]){0.0, 1.0, 1.0, 0.0}, (double[]){0.25, -0.5}, actual)) return 1;
+    const double expected[] = {-0.5, 0.25};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  double data_out;
+  // Two-position PU-NTM frame.
+  {
+    double actual[2];
+    if (!accelerator_inputs_vector_frame(
+            2, 2, (double[]){1.0, 0.5, -0.5, 1.0}, (double[]){1.0, 1.0}, (double[]){0.5, -0.25}, actual)) return 1;
+    const double expected[] = {1.375, 0.5};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_inputs_vector_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_inputs_vector_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_inputs_vector_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_inputs_vector_divider(data_a_in, data_b_in) == data_out);
-
+  // Two-position PU-NTM frame.
+  {
+    double actual[2];
+    if (!accelerator_keys_vector_frame(
+            2, 2, (double[]){1.0, 0.5, -0.5, 1.0}, (double[]){0.5, -0.25}, actual)) return 1;
+    const double expected[] = {0.375, -0.5};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

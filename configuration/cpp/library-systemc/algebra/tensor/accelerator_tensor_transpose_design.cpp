@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,37 +42,40 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../library/algebra/accelerator_algebra.hpp"
+#include <systemc>
+#include <exception>
 
-#define SIZE_I_IN 4
-#define SIZE_J_IN 4
-#define SIZE_K_IN 4
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_tensor_transpose_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  std::size_t b{};
+  std::size_t m{};
+  std::size_t n{};
+  std::vector<double> data{};
+  std::vector<double> result{};
 
-SC_MODULE(tensor_transpose) {
-  sc_in_clk clock;
-  sc_in<sc_int<64>> data_in[SIZE_I_IN][SIZE_J_IN][SIZE_K_IN];
-
-  sc_out<sc_int<64>> data_out[SIZE_I_IN][SIZE_J_IN][SIZE_K_IN];
-
-  SC_CTOR(tensor_transpose) {
-    SC_METHOD(transpose);
-    sensitive << clock.pos();
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        for (int k = 0; k < SIZE_K_IN; k++) {
-          sensitive << data_in[i][j][k];
-        }
-      }
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
     }
+    if (!start.read()) return;
+    try {
+      result = accelerator_tensor_transpose(b, m, n, data);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void transpose() {
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        for (int k = 0; k < SIZE_K_IN; k++) {
-          data_out[i][j][k].write(data_in[i][k][j].read());
-        }
-      }
-    }
+  SC_CTOR(accelerator_tensor_transpose_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

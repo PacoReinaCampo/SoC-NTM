@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,27 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_sort_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_sort_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_sort_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_sort_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Stable ascending usage permutation with zero-based indices.
+// usage[m] -> result[m].
+std::vector<double> ntm_modeling_dnc_memory_sort_vector(std::size_t m, const std::vector<double>& usage) {
+  if (m == 0 || usage.size() != m) throw std::invalid_argument("Invalid sort_vector dimensions");
+  std::vector<std::size_t> order(m);
+  std::vector<double> result(m);
+  std::size_t position;
+  for (size_t i = 0; i < m; ++i) {
+    position = 0;
+    for (size_t j = 0; j < m; ++j) {
+      if ((usage[j] < usage[i] || (usage[j] == usage[i] && j < i))) {
+        position = position + 1;
+      }
+    }
+    order[position] = i;
+  }
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = (double)order[i];
+  }
+  return result;
 }

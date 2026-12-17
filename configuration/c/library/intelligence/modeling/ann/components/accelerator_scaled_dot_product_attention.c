@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,91 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_scaled_dot_product_attention.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_scaled_dot_product_attention_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Scaled dot-product attention.
+// keys[p,n], queries[m,n], values[p,d] -> result[m,d].
+bool ntm_modeling_ann_components_scaled_dot_product_attention(size_t p, size_t n, size_t m, size_t d,
+                                                             const double *keys, const double *queries,
+                                                             const double *values, double *result) {
+  if (p == 0 || n == 0 || m == 0 || d == 0 || !keys || !queries || !values || !result) return false;
+  for (size_t idx = 0; idx < m * d; ++idx) result[idx] = 0.0;
+  double scores[p];
+  double peak;
+  double total;
+  double dot;
+  double weighted;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < p; ++j) {
+      dot = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        dot = dot + (queries[i * n + k] * keys[j * n + k]);
+      }
+      scores[j] = dot / sqrt((double)n);
+    }
+    peak = scores[0];
+    for (size_t j = 0; j < p; ++j) {
+      if (scores[j] > peak) {
+        peak = scores[j];
+      }
+    }
+    total = 0.0;
+    for (size_t j = 0; j < p; ++j) {
+      scores[j] = exp((scores[j] - peak));
+      total = total + scores[j];
+    }
+    for (size_t k = 0; k < d; ++k) {
+      weighted = 0.0;
+      for (size_t j = 0; j < p; ++j) {
+        weighted = weighted + (scores[j] * values[j * d + k]);
+      }
+      result[i * d + k] = weighted / total;
+    }
+  }
+  return true;
 }
 
-double accelerator_scaled_dot_product_attention_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_scaled_dot_product_attention_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_scaled_dot_product_attention_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// keys[heads,length,width], values[heads,length,depth], queries[heads,width] -> result[heads *
+// depth].
+bool accelerator_scaled_dot_product_attention_frame(size_t length, size_t heads, size_t width,
+    size_t depth, const double *keys, const double *values, const double *queries, double *result) {
+  if (length == 0 || heads == 0 || width == 0 || depth == 0 || !keys || !values || !queries ||
+      !result)
+    return false;
+  double scores[length];
+  // Normalize each head over positions. Excluded positions keep zero weight.
+  for (size_t i = 0; i < heads; ++i) {
+    double peak = 0.0;
+    double active = 0.0;
+    for (size_t j = 0; j < length; ++j) {
+      double score = 0.0;
+      for (size_t k = 0; k < width; ++k) {
+        score = score + keys[(i * length + j) * width + k] * queries[i * width + k];
+      }
+      scores[j] = score / sqrt(width);
+      if (active == 0.0 || scores[j] > peak) {
+        peak = scores[j];
+      }
+      active = 1.0;
+    }
+    double total = 0.0;
+    for (size_t j = 0; j < length; ++j) {
+      scores[j] = exp(scores[j] - peak);
+      total = total + scores[j];
+    }
+    if (total > 0.0) {
+      for (size_t j = 0; j < length; ++j) {
+        scores[j] = scores[j] / total;
+      }
+    }
+    for (size_t k = 0; k < depth; ++k) {
+      double weighted = 0.0;
+      for (size_t j = 0; j < length; ++j) {
+        weighted = weighted + scores[j] * values[(i * length + j) * depth + k];
+      }
+      result[i * depth + k] = weighted;
+    }
+  }
+  return true;
 }

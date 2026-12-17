@@ -1,22 +1,17 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "accelerator_state_vector_state_behavioral_interaction" {
+  graph [bgcolor="white", fontname="DejaVu Sans", fontsize=17, fontcolor="#1D374F", pad=0.32, nodesep=0.42, ranksep=0.60, labelloc=t, rankdir=LR, label="PU-NTM /  State vector  /  Interaction overview"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", color="#516B81", fontcolor="#14334E"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526D83", fontcolor="#31485F", arrowsize=0.75];
+  take [shape=box, fillcolor="#edf4fc", label="«ref» Capture A, B, C, D, K, U, x(0), k"];
+  choice [shape=diamond, fillcolor="#fef1d8", label="Valid sizes?"];
+  solve [shape=box, fillcolor="#edf4fc", label="«ref» Solve H Z = R\nH = I + D K"];
+  calc [shape=box, fillcolor="#e2f5ee", label="«ref» Advance the state k times\nx(j+1) = Ax x(j) + Bx u(j)"];
+  emit [shape=box, fillcolor="#eae5fb", label="«ref» Publish x(k)"];
+  error [shape=box, fillcolor="#fbe6e6", label="Reject request"];
+  take -> choice [label=""];
+  choice -> solve [label="valid"];
+  choice -> error [label="invalid"];
+  solve -> error [label="singular"];
+  solve -> calc [label=""];
+  calc -> emit [label=""];
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,50 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package vector;
+package ntm.library.arithmetic.vector;
 
-public class accelerator_vector_arithmetic {
-  public static double[] accelerator_vector_adder(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] + data_b_in[i];
- 
-    return data_out;
+public final class accelerator_vector_arithmetic {
+  // Element-wise addition.
+  // left[n], right[n] -> result[n].
+  public static double[] accelerator_vector_adder(int n, double[] left, double[] right) {
+    if (n <= 0 || left == null || left.length != n || right == null || right.length != n)
+      throw new IllegalArgumentException("Invalid vector_adder dimensions");
+    double[] result = new double[n];
+    for (int i = 0; i < n; ++i) {
+      result[i] = (left[i] + right[i]);
+    }
+    return result;
   }
 
-  public static double[] accelerator_vector_subtractor(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] - data_b_in[i];
- 
-    return data_out;
+  // Element-wise subtraction.
+  // left[n], right[n] -> result[n].
+  public static double[] accelerator_vector_subtractor(int n, double[] left, double[] right) {
+    if (n <= 0 || left == null || left.length != n || right == null || right.length != n)
+      throw new IllegalArgumentException("Invalid vector_subtractor dimensions");
+    double[] result = new double[n];
+    for (int i = 0; i < n; ++i) {
+      result[i] = (left[i] - right[i]);
+    }
+    return result;
   }
 
-  public static double[] accelerator_vector_multiplier(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] * data_b_in[i];
- 
-    return data_out;
+  // Element-wise multiplication.
+  // left[n], right[n] -> result[n].
+  public static double[] accelerator_vector_multiplier(int n, double[] left, double[] right) {
+    if (n <= 0 || left == null || left.length != n || right == null || right.length != n)
+      throw new IllegalArgumentException("Invalid vector_multiplier dimensions");
+    double[] result = new double[n];
+    for (int i = 0; i < n; ++i) {
+      result[i] = (left[i] * right[i]);
+    }
+    return result;
   }
 
-  public static double[] accelerator_vector_divider(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] / data_b_in[i];
- 
-    return data_out;
+  // Element-wise division.
+  // left[n], right[n] -> result[n].
+  public static double[] accelerator_vector_divider(int n, double[] left, double[] right) {
+    if (n <= 0 || left == null || left.length != n || right == null || right.length != n)
+      throw new IllegalArgumentException("Invalid vector_divider dimensions");
+    double[] result = new double[n];
+    for (int i = 0; i < n; ++i) {
+      if (!(right[i] != 0.0))
+        throw new IllegalArgumentException("vector_divider");
+      result[i] = (left[i] / right[i]);
+    }
+    return result;
   }
 }

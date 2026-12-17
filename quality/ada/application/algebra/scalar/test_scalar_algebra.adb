@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,47 +42,30 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_scalar_algebra;
-use accelerator_scalar_algebra;
 
 procedure test_scalar_algebra is
-
-  data_in : vector := (3.0, 2.0, 2.0);
- 
-  data_out : float;
-
 begin
-
-  accelerator_scalar_algebra.accelerator_scalar_multiplication (
-    data_in => data_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Scalar Multiplication");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_algebra.accelerator_scalar_summation (
-    data_in => data_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Scalar Summation");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_scalar_algebra.Vector := (0 => accelerator_scalar_algebra.accelerator_scalar_multiplication(2, (0.25, 0.625)));
+    expected : constant accelerator_scalar_algebra.Vector (0 .. 0) := (0 => 0.15625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_multiplication";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_algebra.Vector := (0 => accelerator_scalar_algebra.accelerator_scalar_summation(2, (0.25, 0.625)));
+    expected : constant accelerator_scalar_algebra.Vector (0 .. 0) := (0 => 0.875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_summation";
+      end if;
+    end loop;
+  end;
 end test_scalar_algebra;

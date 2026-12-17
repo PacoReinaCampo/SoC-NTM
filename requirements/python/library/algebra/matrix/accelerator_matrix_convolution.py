@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,25 +42,28 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_matrix_convolution(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating convolution
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_b_in[i])):
-      temporal = 0.0
-
-      for m in range(i):
-        for n in range(j):
-          temporal += a_in[m][n] * b_in[i-m][j-n]
-
-      data_out[i].append(temporal)
-
-  return data_out
+def accelerator_matrix_convolution(left, right):
+  """Causal convolution truncated to the input shape.
+  left[m, n], right[m, n] -> result[m, n]."""
+  left = np.asarray(left, dtype=float)
+  if left.ndim != 2 or not left.size:
+    raise ValueError("Invalid rank or empty left")
+  m = left.shape[0]
+  n = left.shape[1]
+  right = np.asarray(right, dtype=float)
+  if right.ndim != 2 or not right.size:
+    raise ValueError("Invalid rank or empty right")
+  if right.shape != (m, n):
+    raise ValueError("Incompatible right dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for ui in range(i + 1):
+        for uj in range(j + 1):
+          total += left[ui, uj] * right[i - ui, j - uj]
+      result[i, j] = total
+  return result

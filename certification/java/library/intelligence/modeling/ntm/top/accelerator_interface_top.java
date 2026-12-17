@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,45 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.ntm.top;
+
+public final class accelerator_interface_top {
+  // Decode read keys into soft memory reads.
+  // keys[h,n], memory[m,n] -> result[h,n].
+  public static double[] accelerator_interface_top(int h, int n, int m, double[] keys, double[] memory) {
+    if (h <= 0 || n <= 0 || m <= 0 || keys == null || keys.length != h * n || memory == null
+        || memory.length != m * n)
+      throw new IllegalArgumentException("Invalid interface_top dimensions");
+    double[] scores = new double[m];
+    double[] result = new double[h * n];
+    double peak;
+    double total;
+    double dot;
+    for (int i = 0; i < h; ++i) {
+      for (int j = 0; j < m; ++j) {
+        dot = 0.0;
+        for (int k = 0; k < n; ++k) {
+          dot = dot + (keys[i * n + k] * memory[j * n + k]);
+        }
+        scores[j] = (dot / Math.sqrt((double) n));
+      }
+      peak = scores[0];
+      for (int j = 0; j < m; ++j) {
+        if (scores[j] > peak) {
+          peak = scores[j];
+        }
+      }
+      total = 0.0;
+      for (int j = 0; j < m; ++j) {
+        scores[j] = Math.exp((scores[j] - peak));
+        total = total + scores[j];
+      }
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[i * n + k] = result[i * n + k] + ((scores[j] / total) * memory[j * n + k]);
+        }
+      }
+    }
+    return result;
   }
 }

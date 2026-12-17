@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,37 +42,17 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package accelerator_multi_head_attention is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+  -- Scaled dot-product attention per head.
+  -- keys[h,p,n], queries[h,m,n], values[h,p,d] -> result[h,m,d].
+  function Evaluate (h: Natural; p: Natural; n: Natural; m: Natural; d: Natural; keys: Vector; queries: Vector; values: Vector) return Vector;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
-
+  -- PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  -- weights[length,heads,depth], keys[heads,length,width], values[heads,length,depth],
+  -- queries[heads,width] -> result[length].
+  function Evaluate_Frame(length : Natural; heads : Natural; width : Natural; depth : Natural;
+      weights : Vector; keys : Vector; values : Vector; queries : Vector) return Vector;
 end accelerator_multi_head_attention;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,29 +42,124 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_oneplus_function(vector<vector<double>> data_in) {
-  double ONE = 1.0;
-
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      double temporal0 = ONE + exp(data_in[i][j]);
-      double temporal1 = ONE + log(temporal0);
-
-      vector.push_back(temporal1);
+// Apply one plus softplus to each element.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_oneplus_function(std::size_t m, std::size_t n,
+                                                        const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_oneplus_function dimensions");
+  std::vector<double> result(m * n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = 1.0 + std::log((1.0 + std::exp((-std::abs(value)))));
+      if (value > 0.0) {
+        answer = answer + value;
+      }
+      result[i * n + j] = answer;
     }
-    data_out.push_back(vector);
   }
+  return result;
+}
 
-  return data_out;
+// Apply cosh to each element.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_cosh_function(std::size_t m, std::size_t n,
+                                                     const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_cosh_function dimensions");
+  std::vector<double> result(m * n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = std::cosh(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return result;
+}
+
+// Apply sinh to each element.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_sinh_function(std::size_t m, std::size_t n,
+                                                     const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_sinh_function dimensions");
+  std::vector<double> result(m * n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = std::sinh(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return result;
+}
+
+// Apply tanh to each element.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_tanh_function(std::size_t m, std::size_t n,
+                                                     const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_tanh_function dimensions");
+  std::vector<double> result(m * n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = std::tanh(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return result;
+}
+
+// Apply exponentiator to each element.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_exponentiator_function(std::size_t m, std::size_t n,
+                                                              const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_exponentiator_function dimensions");
+  std::vector<double> result(m * n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      answer = std::exp(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return result;
+}
+
+// Apply logarithm to each element.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_logarithm_function(std::size_t m, std::size_t n,
+                                                          const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_logarithm_function dimensions");
+  std::vector<double> result(m * n);
+  double value;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      if (!(value > 0.0)) throw std::invalid_argument("matrix_logarithm_function");
+      answer = std::log(value);
+      result[i * n + j] = answer;
+    }
+  }
+  return result;
 }

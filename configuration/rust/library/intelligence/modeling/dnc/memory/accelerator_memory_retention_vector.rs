@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Combine all read-head free gates.
+// weights[h,m], free[h] -> result[m].
+pub fn accelerator_memory_retention_vector(h: usize, m: usize, weights: &[f64], free: &[f64]) -> Vec<f64> {
+  assert!(
+    !(h == 0 || m == 0 || weights.len() != h * m || free.len() != h),
+    "Invalid memory_retention_vector dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  for i in 0..m {
+    result[i] = 1.0;
+    for j in 0..h {
+      result[i] = result[i] * (1.0 - (weights[j * m + i] * free[j]));
+    }
+  }
+  result
 }

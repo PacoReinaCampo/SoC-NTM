@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,54 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ann/controller/fnn"
+	"math"
+)
+
+func checkAcceleratorFnn() {
+	// Two-position PU-NTM frame with causal convolution.
+	{
+		actual := model.AcceleratorFnnFrame(
+			2, 2, 1, 1, 2, 2, 1, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0},
+			[]float64{1.0, 0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0,
+				0.0, 0.25}, []float64{1.0, 1.0}, []float64{0.5, -0.25}, []float64{0.5},
+			[]float64{1.0, -1.0}, []float64{1.0, -1.0}, []float64{0.25, -0.5})
+		expected := []float64{0.9820137900379085, 0.46879062662624377}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("fnn frame")
+			}
+		}
+	}
+	// Two-position PU-NTM frame with standard products.
+	{
+		actual := model.AcceleratorFnnFrame(
+			2, 2, 1, 1, 2, 2, 0, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0},
+			[]float64{1.0, 0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0,
+				0.0, 0.25}, []float64{1.0, 1.0}, []float64{0.5, -0.25}, []float64{0.5},
+			[]float64{1.0, -1.0}, []float64{1.0, -1.0}, []float64{0.25, -0.5})
+		expected := []float64{0.9465966702001758, 0.2689414213699951}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("fnn frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorFnn(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875}, []float64{0.75, 0.25}, []float64{0.875, 0.375, 0.75, 0.25}, []float64{0.125, 0.5}, []float64{0.25, 0.625, 0.125, 0.5})
+		expected := []float64{1.8125, 1.1640625, 1.595703125, 1.080078125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("fnn")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorFnn()
 }

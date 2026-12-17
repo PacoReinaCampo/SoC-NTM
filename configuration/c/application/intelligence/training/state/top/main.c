@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#include "accelerator_state.h"
+#include <assert.h>
 #include <stdio.h>
-
-int main() {
-  printf("Hello QueenField!\n");
+int main(void) {
+  double K[] = {1, -1}, A[] = {1, 2, 0, 1}, B[] = {1, 2, 3, 1}, C[] = {2, -1}, D[] = {2, 1}, z[4];
+  ntm_plant s = {2, 2, 1, K, A, B, C, D};
+  double u[] = {1, -2, 3, 2, 1, 0}, x0[] = {1, -1};
+  ntm_input in = {u, x0, 3, 2};
+  double y[2];
+  assert(accelerator_state_top(&s, &in, z, y) == ANN_OK && z[0] == 9 && z[1] == -23 && y[0] == 23.5);
+  in.k = 3;
+  assert(accelerator_state_top(&s, &in, z, y) == ANN_DIMENSION);
+  double one = 1, two = 2, three = 3, four = 4, zero = 0;
+  ntm_plant scalar = {1, 1, 1, &one, &two, &three, &four, &one};
+  ntm_input held = {&two, &zero, 1, 2};
+  assert(accelerator_state_top(&scalar, &held, z, y) == ANN_OK && z[0] == -9 && y[0] == -17);
+  scalar.K = &zero;
+  assert(accelerator_state_top(&scalar, &held, z, y) == ANN_OK && z[0] == 18 && y[0] == 74);
+  ntm_plant pivot = {1, 1, 2, (double[]){1, 1}, &one, &two, (double[]){1, 3}, (double[]){-1, 1}};
+  ntm_input sequence = {(double[]){1, 2, 3}, &two, 3, 2};
+  assert(accelerator_state_top(&pivot, &sequence, z, y) == ANN_OK && z[0] == 88 && y[0] == 437 &&
+         y[1] == -85);
+  puts("PASS state top");
   return 0;
 }

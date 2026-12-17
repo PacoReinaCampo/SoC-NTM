@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,48 +42,45 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<vector<double>>> accelerator_tensor_differentiation(vector<vector<vector<double>>> data_in, double length_i_in, double length_j_in, double length_k_in, int control) {
-  double temporal;
-
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_in[0].size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      vector<double> vector;
-
-      for (int k = 0; k < data_in[0][0].size(); k++) {
-        if (control == 0) {
-          if (i == 0) {
-            temporal = 0.0;
-          } else {
-            temporal = (data_in[i][j][k] - data_in[i - 1][j][k]) / length_i_in;
-          }
-        } else if (control == 1) {
-          if (j == 0) {
-            temporal = 0.0;
-          } else {
-            temporal = (data_in[i][j][k] - data_in[i][j - 1][k]) / length_j_in;
-          }
-        } else {
-          if (k == 0) {
-            temporal = 0.0;
-          } else {
-            temporal = (data_in[i][j][k] - data_in[i][j][k - 1]) / length_k_in;
+// Backward difference with zero initial sample.
+// data[b,m,n], step0, step1, step2, axis -> result[b,m,n].
+std::vector<double> accelerator_tensor_differentiation(std::size_t b, std::size_t m, std::size_t n,
+                                                       const std::vector<double>& data, double step0,
+                                                       double step1, double step2, std::size_t axis) {
+  if (b == 0 || m == 0 || n == 0 || data.size() != b * m * n)
+    throw std::invalid_argument("Invalid tensor_differentiation dimensions");
+  std::vector<double> result(b * m * n);
+  if (!(axis < 3)) throw std::invalid_argument("tensor_differentiation");
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        if (axis == 0) {
+          if (!(step0 != 0.0)) throw std::invalid_argument("tensor_differentiation");
+          if (i > 0) {
+            result[(i * m + j) * n + k] =
+                (data[(i * m + j) * n + k] - data[(((i - 1)) * m + j) * n + k]) / step0;
           }
         }
-        vector.push_back(temporal);
+        if (axis == 1) {
+          if (!(step1 != 0.0)) throw std::invalid_argument("tensor_differentiation");
+          if (j > 0) {
+            result[(i * m + j) * n + k] =
+                (data[(i * m + j) * n + k] - data[(i * m + (j - 1)) * n + k]) / step1;
+          }
+        }
+        if (axis == 2) {
+          if (!(step2 != 0.0)) throw std::invalid_argument("tensor_differentiation");
+          if (k > 0) {
+            result[(i * m + j) * n + k] =
+                (data[(i * m + j) * n + k] - data[(i * m + j) * n + (k - 1)]) / step2;
+          }
+        }
       }
-      matrix.push_back(vector);
     }
-    data_out.push_back(matrix);
   }
-
-  return data_out;
+  return result;
 }

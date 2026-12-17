@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,30 +42,67 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_layer_norm(Z_IN, GAMMA_IN, BETA_IN):
-  # Constants
-  SIZE_N_IN, SIZE_D_IN = Z_IN.shape
 
-  # Output Signals
-  N_OUT = np.zeros((SIZE_N_IN, SIZE_D_IN))
+def accelerator_layer_norm(data, gain, bias):
+  """Normalize each token and apply learned scale and bias.
+  data[m, n], gain[n], bias[n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  gain = np.asarray(gain, dtype=float)
+  if gain.ndim == 2 and 1 in gain.shape:
+    gain = gain.reshape(-1)
+  if gain.ndim != 1 or not gain.size:
+    raise ValueError("Invalid rank or empty gain")
+  if gain.shape != (n,):
+    raise ValueError("Incompatible gain dimensions")
+  bias = np.asarray(bias, dtype=float)
+  if bias.ndim == 2 and 1 in bias.shape:
+    bias = bias.reshape(-1)
+  if bias.ndim != 1 or not bias.size:
+    raise ValueError("Invalid rank or empty bias")
+  if bias.shape != (n,):
+    raise ValueError("Incompatible bias dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    total = 0.0
+    for j in range(n):
+      total += data[i, j]
+    mean = total / float(n)
+    variance = 0.0
+    for j in range(n):
+      diff = data[i, j] - mean
+      variance += diff * diff
+    scale = math.sqrt(variance / float(n) + 1.0e-5)
+    for j in range(n):
+      result[i, j] = (data[i, j] - mean) / scale * gain[j] + bias[j]
+  return result
 
-  # Body
-  vector_operation_int = accelerator_vector_mean_function(Z_IN)
-
-  for n in range(len(SIZE_N_IN)):
-    for d in range(len(SIZE_D_IN)):
-      N_OUT[n][d] = Z_IN[n][d] - vector_operation_int[n]
-      
-  vector_operation_int = accelerator_vector_deviation_function(Z_IN, vector_operation_int)
-
-  for n in range(len(SIZE_N_IN)):
-    for d in range(len(SIZE_D_IN)):
-      N_OUT[n][d] = N_OUT[n][d]/vector_operation_int[n]
-      
-  N_OUT = accelerator_matrix_multiplier(GAMMA_IN, N_OUT)
-
-  N_OUT = N_OUT + BETA_IN;
-
-  return N_OUT
+# PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+# bias[length], xi[length], hidden[length] -> result[length].
+def accelerator_layer_norm_frame(length, bias, xi, hidden):
+  bias = np.asarray(bias, dtype=float).reshape(-1)
+  xi = np.asarray(xi, dtype=float).reshape(-1)
+  hidden = np.asarray(hidden, dtype=float).reshape(-1)
+  if (length <= 0 or not isinstance(length, (int, np.integer)) or bias.size != length or
+      xi.size != length or hidden.size != length):
+    raise ValueError("Invalid frame dimensions")
+  result = np.zeros(length)
+  mean = 0.0
+  for j in range(length):
+    mean = mean + hidden[j]
+  mean = mean / float(length)
+  variance = 0.0
+  for j in range(length):
+    diff = hidden[j] - mean
+    variance = variance + diff * diff
+  scale = 1.0 / math.sqrt(variance / float(length) + 0.00001)
+  for j in range(length):
+    result[j] = (hidden[j] - mean) * scale * xi[j] + bias[j]
+  return result

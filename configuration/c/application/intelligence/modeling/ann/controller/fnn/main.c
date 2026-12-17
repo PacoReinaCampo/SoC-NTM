@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,48 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../../library/intelligence/modeling/ann/controller/fnn/accelerator_fnn.h"
+#include <math.h>
 
-#include "../../../../../library/nn/ann/controller/fnn/accelerator_fnn.h"
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {1.8125, 1.1640625, 1.595703125, 1.080078125};
+    if (!ntm_modeling_ann_controller_fnn_fnn(2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875},
+                                            (double[]){0.75, 0.25}, (double[]){0.875, 0.375, 0.75, 0.25},
+                                            (double[]){0.125, 0.5}, (double[]){0.25, 0.625, 0.125, 0.5},
+                                            actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-int main() {
-  srand(time(NULL));
+  // Two-position PU-NTM frame with standard products.
+  {
+    double actual[2];
+    if (!accelerator_fnn_frame(
+            2, 2, 1, 1, 2, 2, 0, (double[]){1.0, 0.5, -0.5, 1.0}, (double[]){1.0, -1.0},
+            (double[]){1.0, 0.0, 0.0, 1.0}, (double[]){0.0, 1.0, 1.0, 0.0},
+            (double[]){0.5, 0.0, 0.0, 0.25}, (double[]){1.0, 1.0}, (double[]){0.5, -0.25},
+            (double[]){0.5}, (double[]){1.0, -1.0}, (double[]){1.0, -1.0},
+            (double[]){0.25, -0.5}, actual)) return 1;
+    const double expected[] = {0.9465966702001758, 0.2689414213699951};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_fnn_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_fnn_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_fnn_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_fnn_divider(data_a_in, data_b_in) == data_out);
-
+  // Two-position PU-NTM frame with causal convolution.
+  {
+    double actual[2];
+    if (!accelerator_fnn_frame(
+            2, 2, 1, 1, 2, 2, 1, (double[]){1.0, 0.5, -0.5, 1.0}, (double[]){1.0, -1.0},
+            (double[]){1.0, 0.0, 0.0, 1.0}, (double[]){0.0, 1.0, 1.0, 0.0},
+            (double[]){0.5, 0.0, 0.0, 0.25}, (double[]){1.0, 1.0}, (double[]){0.5, -0.25},
+            (double[]){0.5}, (double[]){1.0, -1.0}, (double[]){1.0, -1.0},
+            (double[]){0.25, -0.5}, actual)) return 1;
+    const double expected[] = {0.9820137900379085, 0.46879062662624377};
+    for (int i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

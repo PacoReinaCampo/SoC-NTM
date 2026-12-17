@@ -1,22 +1,12 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph matrix_mean_function_profile {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=LR, label="PU-NTM /  math/matrix  /  matrix_mean_function  /  Profile"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  num [label="«metaclass» Operation", shape=box, fillcolor="#e7f2fe"];
+  profile [label="«stereotype» matrix_mean_function\nPopulation mean along the last axis", shape=box, fillcolor="#e0f6ed"];
+  con [label="«constraint»\ndata[m,n,q]\n→ result[m,n]", shape=note, fillcolor="#fff0d5"];
+  repr [label="«datatype» Binary64\nRow-major interchange", shape=box, fillcolor="#efe8fc"];
+  profile -> num [label="«extend»", style=solid];
+  profile -> con [label="conforms to", style=dashed];
+  profile -> repr [label="uses", style=solid];
 }

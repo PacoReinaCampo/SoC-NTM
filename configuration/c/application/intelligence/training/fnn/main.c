@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,86 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_w_trainer.h"
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_k_trainer.h"
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_d_trainer.h"
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_v_trainer.h"
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_u_trainer.h"
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_b_trainer.h"
+#include "../../../../library/intelligence/training/fnn/accelerator_fnn_trainer.h"
+#include <math.h>
 
-#include "../../../library/trainer/fnn/accelerator_fnn_trainer.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_fnn_trainer_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_fnn_trainer_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_fnn_trainer_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_fnn_trainer_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625};
+    if (!ntm_training_fnn_fnn_w_trainer(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                       (double[]){0.625, 0.125, 0.5, 0.875},
+                                       (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.09521484375, 0.09814453125, 0.0703125,  0.14501953125,
+                               0.04541015625, 0.02490234375, 0.03515625, 0.06591796875};
+    if (!ntm_training_fnn_fnn_k_trainer(
+            2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.09521484375, 0.09814453125, 0.0703125,  0.14501953125,
+                               0.04541015625, 0.02490234375, 0.03515625, 0.06591796875};
+    if (!ntm_training_fnn_fnn_d_trainer(
+            2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625};
+    if (!ntm_training_fnn_fnn_v_trainer(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                       (double[]){0.625, 0.125, 0.5, 0.875},
+                                       (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.0673828125, 0.146484375, 0.056396484375, 0.123046875};
+    if (!ntm_training_fnn_fnn_u_trainer(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                       (double[]){0.5, 0.875, 0.375, 0.75},
+                                       (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.15234375, 0.19921875};
+    if (!ntm_training_fnn_fnn_b_trainer(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                       (double[]){0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625};
+    if (!ntm_training_fnn_fnn_trainer(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                     (double[]){0.625, 0.125, 0.5, 0.875},
+                                     (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

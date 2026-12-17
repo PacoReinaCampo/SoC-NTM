@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_matrix_convolution(data_a_in: Vec<Vec<f64>>, data_b_in: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
-    // Multiply two matching matrices.
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    for i in 0..data_a_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        if data_a_in[i].len() != data_b_in.len() {
-            panic!("Matrix dimensions do not match");
+// Causal convolution truncated to the input shape.
+// left[m,n], right[m,n] -> result[m,n].
+pub fn accelerator_matrix_convolution(m: usize, n: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || left.len() != m * n || right.len() != m * n),
+    "Invalid matrix_convolution dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut total: f64;
+  for i in 0..m {
+    for j in 0..n {
+      total = 0.0;
+      for ui in 0..(i + 1) {
+        for uj in 0..(j + 1) {
+          total = total + (left[ui * n + uj] * right[(i - ui) * n + (j - uj)]);
         }
-
-        for j in 0..data_b_in[0].len() {
-            let mut temporal: f64 = 0.0;
-
-            for m in 0..i+1 {
-                for n in 0..j+1 {
-                    if data_b_in[0].len() != data_b_in[m].len() {
-                        panic!("Matrix dimensions do not match");
-                    }
-                    temporal += data_a_in[m][n] * data_b_in[i-m][j-n];
-                }
-            }
-            vector.push(temporal);
-        }
-        data_out.push(vector);
+      }
+      result[i * n + j] = total;
     }
-    data_out
+  }
+  result
 }

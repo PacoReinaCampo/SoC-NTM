@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,74 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "peripheral_design.hpp"
+#include "accelerator_fnn.hpp"
+#include <cmath>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_fnn::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_fnn::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_fnn::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_fnn::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Verify the group with a deterministic numerical example per operation.
+bool check_intelligence_training_fnn() {
+  {
+    const auto actual = ntm_training_fnn_fnn_w_trainer(2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+                                                      std::vector<double>{0.625, 0.125, 0.5, 0.875},
+                                                      std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected = std::vector<double>{0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_fnn_fnn_k_trainer(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25});
+    const auto expected = std::vector<double>{0.09521484375, 0.09814453125, 0.0703125,  0.14501953125,
+                                              0.04541015625, 0.02490234375, 0.03515625, 0.06591796875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_fnn_fnn_d_trainer(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25});
+    const auto expected = std::vector<double>{0.09521484375, 0.09814453125, 0.0703125,  0.14501953125,
+                                              0.04541015625, 0.02490234375, 0.03515625, 0.06591796875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_fnn_fnn_v_trainer(2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+                                                      std::vector<double>{0.625, 0.125, 0.5, 0.875},
+                                                      std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected = std::vector<double>{0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_fnn_fnn_u_trainer(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                      std::vector<double>{0.5, 0.875, 0.375, 0.75},
+                                                      std::vector<double>{0.625, 0.125, 0.5, 0.875});
+    const auto expected = std::vector<double>{0.0673828125, 0.146484375, 0.056396484375, 0.123046875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_fnn_fnn_b_trainer(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                      std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{0.15234375, 0.19921875};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_fnn_fnn_trainer(2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+                                                    std::vector<double>{0.625, 0.125, 0.5, 0.875},
+                                                    std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected = std::vector<double>{0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  return true;
 }

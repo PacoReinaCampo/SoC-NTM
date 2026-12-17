@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,50 +42,29 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_convolution(vector<vector<double>> data_a_in, vector<vector<double>> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_b_in[0].size(); j++) {
-      double temporal = 0.0;
-
-      for (int m = 0; m < i + 1; m++) {
-        for (int n = 0; n < j + 1; n++) {
-          temporal += data_a_in[m][n] * data_b_in[i - m][j - n];
+// Sum causal matrix and vector convolutions over columns.
+// weights[m,n], data[n] -> result[m].
+std::vector<double> accelerator_matrix_vector_convolution(std::size_t m, std::size_t n,
+                                                          const std::vector<double>& weights,
+                                                          const std::vector<double>& data) {
+  if (m == 0 || n == 0 || weights.size() != m * n || data.size() != n)
+    throw std::invalid_argument("Invalid matrix_vector_convolution dimensions");
+  std::vector<double> result(m);
+  double total;
+  for (size_t i = 0; i < m; ++i) {
+    total = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      for (size_t k = 0; k < (i + 1); ++k) {
+        for (size_t l = 0; l < (j + 1); ++l) {
+          total = total + (weights[k * n + l] * data[(j - l)]);
         }
       }
-      vector.push_back(temporal);
     }
-    data_out.push_back(vector);
+    result[i] = total;
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<vector<double>> data_a_in{
-      {1.0, 2.0, 3.0},
-      {4.0, 2.0, 6.0},
-      {3.0, 4.0, 1.0}};
-  vector<vector<double>> data_b_in{
-      {1.0},
-      {7.0},
-      {3.0}};
-
-  vector<vector<double>> data_out{
-      {1.0},
-      {11.0},
-      {34.0}};
-
-  assert(accelerator_matrix_convolution(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  return result;
 }

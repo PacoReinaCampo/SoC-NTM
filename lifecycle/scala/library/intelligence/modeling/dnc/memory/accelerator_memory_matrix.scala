@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_memory_matrix {
+  // Erase and add a single write head.
+  // memory[m,n], weights[m], value[n], erase[n] -> result[m,n].
+  def accelerator_memory_matrix(m: Int, n: Int, memory: Array[Double], weights: Array[Double], value: Array[Double], erase: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || memory.length != m * n || weights.length != m || value.length != n || erase.length != n), "Invalid memory_matrix dimensions")
+    val result = new Array[Double](m * n)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        result((i) * n + j) = (memory((i) * n + j) * (1.0 - (weights(i) * erase(j)))) + (weights(i) * value(j))
+      }
+    }
+    result
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.read_heads
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_read_weighting {
+  // Mix backward, content and forward read modes.
+  // modes[h,3], backward[h,m], content[h,m], forward[h,m] -> result[h,m].
+  def accelerator_read_weighting(h: Int, m: Int, modes: Array[Double], backward: Array[Double], content: Array[Double], forward: Array[Double]): Array[Double] = {
+    require(!(h <= 0 || m <= 0 || modes.length != h * 3 || backward.length != h * m || content.length != h * m || forward.length != h * m), "Invalid read_weighting dimensions")
+    val result = new Array[Double](h * m)
+    for (i <- 0 until h) {
+      for (j <- 0 until m) {
+        result((i) * m + j) = ((modes((i) * 3 + 0) * backward((i) * m + j)) + (modes((i) * 3 + 1) * content((i) * m + j))) + (modes((i) * 3 + 2) * forward((i) * m + j))
+      }
+    }
+    result
   }
 }

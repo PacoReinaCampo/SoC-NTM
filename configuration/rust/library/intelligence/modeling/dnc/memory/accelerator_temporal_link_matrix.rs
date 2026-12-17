@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Update directed write links and clear self-links.
+// links[m,m], weights[m], previous[m] -> result[m,m].
+pub fn accelerator_temporal_link_matrix(
+  m: usize,
+  links: &[f64],
+  weights: &[f64],
+  previous: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(m == 0 || links.len() != m * m || weights.len() != m || previous.len() != m),
+    "Invalid temporal_link_matrix dimensions"
+  );
+  let mut result = vec![0.0_f64; m * m];
+  for i in 0..m {
+    for j in 0..m {
+      if i != j {
+        result[i * m + j] =
+          (((1.0 - weights[i]) - weights[j]) * links[i * m + j]) + (weights[i] * previous[j]);
+      }
+    }
+  }
+  result
 }

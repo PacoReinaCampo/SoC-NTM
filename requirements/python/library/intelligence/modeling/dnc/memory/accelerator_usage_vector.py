@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,16 +44,31 @@
 
 import numpy as np
 
-def accelerator_usage_vector(U_IN, W_IN, PSI_IN):
-  # Body
-  # u(t;j) = (u(t-1;j) + w(t-1;j) - u(t-1;j) o w(t-1;j)) o psi(t;j)
 
-  vector_operation_int = accelerator_vector_multiplier(U_IN, W_IN)
-
-  vector_operation_int = W_IN - vector_operation_int
-
-  vector_operation_int = U_IN - vector_operation_int
-
-  U_OUT = accelerator_vector_multiplier(vector_operation_int, PSI_IN)
-
-  return U_OUT
+def accelerator_usage_vector(usage, weights, retention):
+  """Update usage after writes and frees.
+  usage[m], weights[m], retention[m] -> result[m]."""
+  usage = np.asarray(usage, dtype=float)
+  if usage.ndim == 2 and 1 in usage.shape:
+    usage = usage.reshape(-1)
+  if usage.ndim != 1 or not usage.size:
+    raise ValueError("Invalid rank or empty usage")
+  m = usage.shape[0]
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim == 2 and 1 in weights.shape:
+    weights = weights.reshape(-1)
+  if weights.ndim != 1 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  if weights.shape != (m,):
+    raise ValueError("Incompatible weights dimensions")
+  retention = np.asarray(retention, dtype=float)
+  if retention.ndim == 2 and 1 in retention.shape:
+    retention = retention.reshape(-1)
+  if retention.ndim != 1 or not retention.size:
+    raise ValueError("Invalid rank or empty retention")
+  if retention.shape != (m,):
+    raise ValueError("Incompatible retention dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    result[i] = (usage[i] + weights[i] - usage[i] * weights[i]) * retention[i]
+  return result

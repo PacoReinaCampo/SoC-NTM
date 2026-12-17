@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,26 +42,30 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_tensor_product(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating product
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_a_in[i])):
-      data_out[i].append([])
-      for k in range(len(data_b_in[i])):
-        temporal = 0.0
-
-        for m in range(len(data_a_in[i][j])):
-          temporal += a_in[i][j][m] * b_in[i][m][k]
-
-        data_out[i][j].append(temporal)
-
-  return data_out
+def accelerator_tensor_product(left, right):
+  """Contract the inner matrix dimensions.
+  left[b, m, n], right[b, n, p] -> result[b, m, p]."""
+  left = np.asarray(left, dtype=float)
+  if left.ndim != 3 or not left.size:
+    raise ValueError("Invalid rank or empty left")
+  b = left.shape[0]
+  m = left.shape[1]
+  n = left.shape[2]
+  right = np.asarray(right, dtype=float)
+  if right.ndim != 3 or not right.size:
+    raise ValueError("Invalid rank or empty right")
+  p = right.shape[2]
+  if right.shape != (b, n, p):
+    raise ValueError("Incompatible right dimensions")
+  result = np.zeros((b, m, p))
+  for z in range(b):
+    for i in range(m):
+      for j in range(p):
+        total = 0.0
+        for k in range(n):
+          total += left[z, i, k] * right[z, k, j]
+        result[z, i, j] = total
+  return result

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,9 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# ANN-FNN Sources
-#####################################################################
-
-SOURCES_FNN =	../../../../../library/nn/ann/ann_controller.hpp \
-		../../../../../library/nn/ann/controller/fnn/accelerator_fnn.cpp
+SOURCES = ../../../../../../library/intelligence/modeling/ann/controller/fnn/accelerator_fnn.cpp

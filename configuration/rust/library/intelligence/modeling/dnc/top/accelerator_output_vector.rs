@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Combine read vectors and direct controller output.
+// projection[p,h,n], reads[h,n], direct[p,d], hidden[d] -> result[p].
+pub fn accelerator_output_vector(
+  p: usize,
+  h: usize,
+  n: usize,
+  d: usize,
+  projection: &[f64],
+  reads: &[f64],
+  direct: &[f64],
+  hidden: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(p == 0
+      || h == 0
+      || n == 0
+      || d == 0
+      || projection.len() != p * h * n
+      || reads.len() != h * n
+      || direct.len() != p * d
+      || hidden.len() != d),
+    "Invalid output_vector dimensions"
+  );
+  let mut result = vec![0.0_f64; p];
+  for i in 0..p {
+    for j in 0..h {
+      for k in 0..n {
+        result[i] = result[i] + (projection[(i * h + j) * n + k] * reads[j * n + k]);
+      }
+    }
+    for j in 0..d {
+      result[i] = result[i] + (direct[i * d + j] * hidden[j]);
+    }
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,26 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_read_weighting::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_read_weighting::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_read_weighting::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_read_weighting::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Mix backward, content and forward read modes.
+// modes[h,3], backward[h,m], content[h,m], forward[h,m] -> result[h,m].
+std::vector<double> ntm_modeling_dnc_read_heads_read_weighting(std::size_t h, std::size_t m,
+                                                              const std::vector<double>& modes,
+                                                              const std::vector<double>& backward,
+                                                              const std::vector<double>& content,
+                                                              const std::vector<double>& forward) {
+  if (h == 0 || m == 0 || modes.size() != h * 3 || backward.size() != h * m || content.size() != h * m ||
+      forward.size() != h * m)
+    throw std::invalid_argument("Invalid read_weighting dimensions");
+  std::vector<double> result(h * m);
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      result[i * m + j] =
+          ((modes[i * 3 + 0] * backward[i * m + j]) + (modes[i * 3 + 1] * content[i * m + j])) +
+          (modes[i * 3 + 2] * forward[i * m + j]);
+    }
+  }
+  return result;
 }

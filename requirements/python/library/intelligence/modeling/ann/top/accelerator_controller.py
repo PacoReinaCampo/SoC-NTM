@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,28 +42,162 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_controller(K_IN, Q_IN, V_IN, W_OH_IN, W1_IN, B1_IN, W2_IN, B2_IN, W_I_IN, K_I_IN, V_I_IN, D_I_IN, X_I_IN, R_I_IN, XI_I_IN, RHO_I_IN, W_O_IN, K_O_IN, V_O_IN, D_O_IN, X_O_IN, R_O_IN, XI_O_IN, RHO_O_IN, PE_IN):
-  # Body
-  # Input Embedding
-  x_in_int = accelerator_inputs_vector(W_I_IN, K_I_IN, V_I_IN, D_I_IN, X_I_IN, R_I_IN, XI_I_IN, RHO_I_IN)
 
-  y_int = accelerator_positional_encoding(x_in_int, PE_IN)
+def accelerator_controller(data, context, first, bias1, second, bias2, projection):
+  """Cross attention with residual feed-forward block and output projection.
+  data[m, n], context[p, n], first[n, h], bias1[h], second[h, n], bias2[n], projection[n, d] -> result[m, d]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  context = np.asarray(context, dtype=float)
+  if context.ndim != 2 or not context.size:
+    raise ValueError("Invalid rank or empty context")
+  p = context.shape[0]
+  if context.shape != (p, n):
+    raise ValueError("Incompatible context dimensions")
+  first = np.asarray(first, dtype=float)
+  if first.ndim != 2 or not first.size:
+    raise ValueError("Invalid rank or empty first")
+  h = first.shape[1]
+  if first.shape != (n, h):
+    raise ValueError("Incompatible first dimensions")
+  bias1 = np.asarray(bias1, dtype=float)
+  if bias1.ndim == 2 and 1 in bias1.shape:
+    bias1 = bias1.reshape(-1)
+  if bias1.ndim != 1 or not bias1.size:
+    raise ValueError("Invalid rank or empty bias1")
+  if bias1.shape != (h,):
+    raise ValueError("Incompatible bias1 dimensions")
+  second = np.asarray(second, dtype=float)
+  if second.ndim != 2 or not second.size:
+    raise ValueError("Invalid rank or empty second")
+  if second.shape != (h, n):
+    raise ValueError("Incompatible second dimensions")
+  bias2 = np.asarray(bias2, dtype=float)
+  if bias2.ndim == 2 and 1 in bias2.shape:
+    bias2 = bias2.reshape(-1)
+  if bias2.ndim != 1 or not bias2.size:
+    raise ValueError("Invalid rank or empty bias2")
+  if bias2.shape != (n,):
+    raise ValueError("Incompatible bias2 dimensions")
+  projection = np.asarray(projection, dtype=float)
+  if projection.ndim != 2 or not projection.size:
+    raise ValueError("Invalid rank or empty projection")
+  d = projection.shape[1]
+  if projection.shape != (n, d):
+    raise ValueError("Incompatible projection dimensions")
+  scores = np.zeros((p,))
+  attended = np.zeros((m, n))
+  hidden = np.zeros((h,))
+  layer = np.zeros((m, n))
+  result = np.zeros((m, d))
+  for i in range(m):
+    for j in range(p):
+      dot = 0.0
+      for k in range(n):
+        dot += data[i, k] * context[j, k]
+      scores[j] = dot / math.sqrt(float(n))
+    peak = scores[0]
+    for j in range(p):
+      if scores[j] > peak:
+        peak = scores[j]
+    total = 0.0
+    for j in range(p):
+      scores[j] = math.exp(scores[j] - peak)
+      total += scores[j]
+    for k in range(n):
+      weighted = 0.0
+      for j in range(p):
+        weighted += scores[j] * context[j, k]
+      attended[i, k] = data[i, k] + weighted / total
+  for i in range(m):
+    for j in range(h):
+      hidden[j] = bias1[j]
+      for k in range(n):
+        hidden[j] += attended[i, k] * first[k, j]
+      if hidden[j] < 0.0:
+        hidden[j] = 0.0
+    for j in range(n):
+      layer[i, j] = attended[i, j] + bias2[j]
+      for k in range(h):
+        layer[i, j] += hidden[k] * second[k, j]
+  for i in range(m):
+    for j in range(d):
+      for k in range(n):
+        result[i, j] += layer[i, k] * projection[k, j]
+  return result
 
-  x_in_int = x_in_int + y_int
-
-  # Output Embedding
-  x_out_int = accelerator_inputs_vector(W_O_IN, K_O_IN, V_O_IN, D_O_IN, X_O_IN, R_O_IN, XI_O_IN, RHO_O_IN)
-
-  y_int = accelerator_positional_encoding(x_out_int, PE_IN)
-
-  x_out_int = x_out_int + y_int
-
-  # Encoder
-  z_int = accelerator_encoder(K_IN, Q_IN, V_IN, W_OH_IN, W1_IN, B1_IN, W2_IN, B2_IN, x_in_int)
-
-  # Decoder
-  Z_OUT = accelerator_decoder(K_IN, Q_IN, V_IN, W_OH_IN, W1_IN, B1_IN, W2_IN, B2_IN, x_out_int, z_int)
-
-  return Z_OUT
+# PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+# weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+# recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+# queries[heads,width], rho[heads,depth], xi[channels], hidden[length] -> result[length].
+def accelerator_controller_frame(length, inputs, heads, width, depth, channels, weights, keys,
+    values, recurrent, projection, bias, data, queries, rho, xi, hidden):
+  weights = np.asarray(weights, dtype=float).reshape(-1)
+  keys = np.asarray(keys, dtype=float).reshape(-1)
+  values = np.asarray(values, dtype=float).reshape(-1)
+  recurrent = np.asarray(recurrent, dtype=float).reshape(-1)
+  projection = np.asarray(projection, dtype=float).reshape(-1)
+  bias = np.asarray(bias, dtype=float).reshape(-1)
+  data = np.asarray(data, dtype=float).reshape(-1)
+  queries = np.asarray(queries, dtype=float).reshape(-1)
+  rho = np.asarray(rho, dtype=float).reshape(-1)
+  xi = np.asarray(xi, dtype=float).reshape(-1)
+  hidden = np.asarray(hidden, dtype=float).reshape(-1)
+  if (length <= 0 or not isinstance(length, (int, np.integer)) or inputs <= 0 or
+      not isinstance(inputs, (int, np.integer)) or heads <= 0 or
+      not isinstance(heads, (int, np.integer)) or width <= 0 or
+      not isinstance(width, (int, np.integer)) or depth <= 0 or
+      not isinstance(depth, (int, np.integer)) or channels <= 0 or
+      not isinstance(channels, (int, np.integer)) or weights.size != length * inputs or
+      keys.size != heads * length * width or values.size != heads * length * depth or
+      recurrent.size != length * length or projection.size != length * channels or
+      bias.size != length or data.size != inputs or queries.size != heads * width or
+      rho.size != heads * depth or xi.size != channels or hidden.size != length):
+    raise ValueError("Invalid frame dimensions")
+  scores = np.zeros(length)
+  result = np.zeros(length)
+  # Normalize each head over positions. Excluded positions keep zero weight.
+  for i in range(heads):
+    peak = 0.0
+    active = 0.0
+    for j in range(length):
+      score = 0.0
+      for k in range(width):
+        score = score + keys[(i * length + j) * width + k] * queries[i * width + k]
+      scores[j] = score / math.sqrt(float(width))
+      if active == 0.0 or scores[j] > peak:
+        peak = scores[j]
+      active = 1.0
+    total = 0.0
+    for j in range(length):
+      scores[j] = math.exp(scores[j] - peak)
+      total = total + scores[j]
+    if total > 0.0:
+      for j in range(length):
+        scores[j] = scores[j] / total
+    for j in range(length):
+      for k in range(depth):
+        result[j] = result[j] + scores[j] * (values[(i * length + j) * depth + k] * rho[i * depth + k])
+  for j in range(length):
+    z = bias[j]
+    for k in range(inputs):
+      z = z + weights[j * inputs + k] * data[k]
+    for k in range(length):
+      z = z + recurrent[j * length + k] * hidden[k]
+    for k in range(channels):
+      z = z + projection[j * channels + k] * xi[k]
+    z = z + result[j]
+    gate = 0.0
+    if z >= 0.0:
+      gate = 1.0 / (1.0 + math.exp(-z))
+    if z < 0.0:
+      gate = math.exp(z) / (1.0 + math.exp(z))
+    result[j] = gate
+  return result

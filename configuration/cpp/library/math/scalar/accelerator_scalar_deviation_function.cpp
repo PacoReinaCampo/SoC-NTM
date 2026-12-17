@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,19 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-double accelerator_scalar_deviation_function(vector<double> vector, double mean) {
-  double data_out = 0.0;
-
-  for (int i = 0; i < vector.size(); i++) {
-    data_out += (vector[i] - mean) * (vector[i] - mean) / (double)vector.size();
+// Population standard deviation along the last axis.
+// data[q], mean -> scalar.
+double accelerator_scalar_deviation_function(std::size_t q, const std::vector<double>& data, double mean) {
+  if (q == 0 || data.size() != q) throw std::invalid_argument("Invalid scalar_deviation_function dimensions");
+  double result;
+  double total;
+  double diff;
+  total = 0.0;
+  for (size_t z = 0; z < q; ++z) {
+    diff = data[z] - mean;
+    total = total + (diff * diff);
   }
-
-  return sqrt(data_out);
+  result = std::sqrt((total / (double)q));
+  return result;
 }

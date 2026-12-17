@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.fnn.standard;
+
+public final class accelerator_controller {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.fnn.standard.accelerator_controller.accelerator_controller(2, 2,
+              new double[] {0.375, 0.75, 0.25, 0.625}, new double[] {0.5, 0.875, 0.375, 0.75},
+              new double[] {0.625, 0.125}, new double[] {0.75, 0.25}, new double[] {0.875, 0.375});
+      double[] expected = new double[] {0.8615382094310357, 0.7401743620390163};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("controller");
+    }
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,47 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_matrix_content_based_addressing {
+  // Softmax of strength-scaled cosine similarities.
+  // keys[h,n], strength[h], memory[m,n] -> result[h,m].
+  def accelerator_matrix_content_based_addressing(h: Int, n: Int, m: Int, keys: Array[Double], strength: Array[Double], memory: Array[Double]): Array[Double] = {
+    require(!(h <= 0 || n <= 0 || m <= 0 || keys.length != h * n || strength.length != h || memory.length != m * n), "Invalid matrix_content_based_addressing dimensions")
+    val scores = new Array[Double](m)
+    val result = new Array[Double](h * m)
+    var peak: Double = 0.0
+    var total: Double = 0.0
+    var dot: Double = 0.0
+    var aa: Double = 0.0
+    var bb: Double = 0.0
+    for (z <- 0 until h) {
+      for (i <- 0 until m) {
+        dot = 0.0
+        aa = 0.0
+        bb = 0.0
+        for (j <- 0 until n) {
+          dot = dot + (keys((z) * n + j) * memory((i) * n + j))
+          aa = aa + (keys((z) * n + j) * keys((z) * n + j))
+          bb = bb + (memory((i) * n + j) * memory((i) * n + j))
+        }
+        scores(i) = (strength(z) * dot) / (scala.math.sqrt((aa * bb)) + 1.0e-08)
+      }
+      peak = scores(0)
+      for (i <- 0 until m) {
+        if (scores(i) > peak) {
+          peak = scores(i)
+        }
+      }
+      total = 0.0
+      for (i <- 0 until m) {
+        scores(i) = scala.math.exp((scores(i) - peak))
+        total = total + scores(i)
+      }
+      for (i <- 0 until m) {
+        result((z) * m + i) = scores(i) / total
+      }
+    }
+    result
   }
 }

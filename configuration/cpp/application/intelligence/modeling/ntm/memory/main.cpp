@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../../library/intelligence/modeling/ntm/accelerator_controller.hpp"
+#include <cmath>
 
-#include "../../../../library/nn/ntm/accelerator_controller.hpp"
+int main(void) {
+  {
+    const auto actual = ntm_modeling_ntm_memory_vector_content_based_addressing(
+        2, 2, std::vector<double>{0.375, 0.75}, 0.5, std::vector<double>{0.625, 0.125, 0.5, 0.875});
+    const auto expected = std::vector<double>{1.0, 0.5479174571414954};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_ntm_memory_matrix_content_based_addressing(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75}, std::vector<double>{0.625, 0.125},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125});
+    const auto expected =
+        std::vector<double>{1.0, 0.48618155591529183, 0.2605190043801861, 0.20477305243769692};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_ntm_memory_addressing(
+        2, 2, std::vector<double>{0.375, 0.75}, 0.5, 0.5, std::vector<double>{0.75, 0.25}, 1.25,
+        std::vector<double>{0.125, 0.5, 0.875, 0.375}, std::vector<double>{0.25, 0.625});
+    const auto expected = std::vector<double>{0.4401839684682953, 0.5598160315317047};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-using namespace std;
+  // PU-NTM reset case.
+  {
+    const auto actual = accelerator_addressing_frame(
+        2, 1, 1, {0.375}, {0.0}, {0.25}, {0.375, 0.125}, {0.0}, {0.25, 0.125}, {0.375, 0.375});
+    const double expected[] = {0.5, 0.5};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_addressing addressing;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(addressing.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(addressing.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(addressing.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(addressing.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+  // PU-NTM asymmetric multi-head case.
+  {
+    const auto actual = accelerator_addressing_frame(
+        3, 2, 2, {0.25, 0.25, 0.375, 0.0}, {0.25, 0.125}, {0.5, 0.5}, {0.0, 0.25, 0.5, 0.0, 0.5,
+        0.0}, {1.0, 1.25}, {0.375, 0.125, 0.375, 0.5, 0.5, 0.0}, {0.375, 0.0, 0.0, 0.25,
+        0.375, 0.25});
+    const double expected[] = {0.0, 0.29691404641046865, 0.7030859535895313, 0.0, 0.4551059056587813, 0.5448940943412186};
+    for (int i = 0; i < 6; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

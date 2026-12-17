@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,44 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_tensor_softmax(data_in: Vec<Vec<Vec<f64>>>) -> Vec<Vec<Vec<f64>>> {
-    let mut temporal0: f64 = 0.0;
-
-    let mut data_int: Vec<Vec<Vec<f64>>> = vec![];
-
-    let mut data_out: Vec<Vec<Vec<f64>>> = vec![];
-
-    for i in 0..data_in.len() {
-
-        let mut matrix0: Vec<Vec<f64>> = vec![];
-
-        for j in 0..data_in[0].len() {
-
-            let mut vector0: Vec<f64> = vec![];
-
-            for k in 0..data_in[0][0].len() {
-                temporal0 += data_in[i][j][k].exp();
-
-                let temporal1: f64 = data_in[i][j][k].exp();
-
-                vector0.push(temporal1);
-            }
-            matrix0.push(vector0);
+// Stable prefix softmax in row-major stream order.
+// data[b,m,n] -> result[b,m,n].
+pub fn accelerator_tensor_softmax(b: usize, m: usize, n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(b == 0 || m == 0 || n == 0 || data.len() != b * m * n),
+    "Invalid tensor_softmax dimensions"
+  );
+  let mut result = vec![0.0_f64; b * m * n];
+  let mut peak: f64;
+  let mut total: f64;
+  peak = data[((0) * m + 0) * n + 0];
+  total = 0.0;
+  for i in 0..b {
+    for j in 0..m {
+      for k in 0..n {
+        if data[((i) * m + j) * n + k] > peak {
+          total = total * ((peak - data[((i) * m + j) * n + k])).exp();
+          peak = data[((i) * m + j) * n + k];
         }
-        data_int.push(matrix0);
-
-        let mut matrix1: Vec<Vec<f64>> = vec![];
-
-        for j in 0..data_in[0].len() {
-
-            let mut vector1: Vec<f64> = vec![];
-
-            for k in 0..data_in[0][0].len() {
-                vector1.push(data_int[i][j][k]/temporal0);
-            }
-            matrix1.push(vector1);
-        }
-        data_out.push(matrix1);
+        result[((i) * m + j) * n + k] = ((data[((i) * m + j) * n + k] - peak)).exp();
+        total = total + result[((i) * m + j) * n + k];
+        result[((i) * m + j) * n + k] = result[((i) * m + j) * n + k] / total;
+      }
     }
-    data_out
+  }
+  result
 }

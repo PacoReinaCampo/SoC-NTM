@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,45 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_transpose(vector<vector<double>> data_in) {
-  double ONE = 1.0;
-
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      double temporal = data_in[j][i];
-
-      vector.push_back(temporal);
+// Swap the final two axes.
+// data[m,n] -> result[n,m].
+std::vector<double> accelerator_matrix_transpose(std::size_t m, std::size_t n,
+                                                 const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_transpose dimensions");
+  std::vector<double> result(n * m);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[j * m + i] = data[i * n + j];
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<vector<double>> data_in{
-      {1.0, 1.0, -2.0},
-      {1.0, 3.0, -2.0},
-      {1.0, -3.0, -4.0}};
-
-  vector<vector<double>> data_out{
-      {1.0, 1.0, 1.0},
-      {1.0, 3.0, -3.0},
-      {-2.0, -2.0, -4.0}};
-
-  assert(accelerator_matrix_transpose(data_in) == data_out);
-
-  return 0;
+  return result;
 }

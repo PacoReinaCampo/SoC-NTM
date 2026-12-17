@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,33 +42,112 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_masked_multi_head_attention(K_IN, Q_IN, V_IN, M_IN, W_OH_IN, X_IN):
-  # Constants
-  SIZE_N_IN, _ = X_IN.shape
 
-  _, _, SIZE_K_IN = K_IN.shape
-  SIZE_H_IN, SIZE_D_IN, SIZE_V_IN = V_IN.shape
+def accelerator_masked_multi_head_attention(keys, queries, values, mask):
+  """Scaled dot-product attention per head with additive mask.
+  keys[h, p, n], queries[h, m, n], values[h, p, d], mask[m, p] -> result[h, m, d]."""
+  keys = np.asarray(keys, dtype=float)
+  if keys.ndim != 3 or not keys.size:
+    raise ValueError("Invalid rank or empty keys")
+  h = keys.shape[0]
+  p = keys.shape[1]
+  n = keys.shape[2]
+  queries = np.asarray(queries, dtype=float)
+  if queries.ndim != 3 or not queries.size:
+    raise ValueError("Invalid rank or empty queries")
+  m = queries.shape[1]
+  if queries.shape != (h, m, n):
+    raise ValueError("Incompatible queries dimensions")
+  values = np.asarray(values, dtype=float)
+  if values.ndim != 3 or not values.size:
+    raise ValueError("Invalid rank or empty values")
+  d = values.shape[2]
+  if values.shape != (h, p, d):
+    raise ValueError("Incompatible values dimensions")
+  mask = np.asarray(mask, dtype=float)
+  if mask.ndim != 2 or not mask.size:
+    raise ValueError("Invalid rank or empty mask")
+  if mask.shape != (m, p):
+    raise ValueError("Incompatible mask dimensions")
+  scores = np.zeros((p,))
+  result = np.zeros((h, m, d))
+  for z in range(h):
+    for i in range(m):
+      for j in range(p):
+        dot = 0.0
+        for k in range(n):
+          dot += queries[z, i, k] * keys[z, j, k]
+        scores[j] = dot / math.sqrt(float(n)) + mask[i, j]
+      peak = scores[0]
+      for j in range(p):
+        if scores[j] > peak:
+          peak = scores[j]
+      total = 0.0
+      for j in range(p):
+        scores[j] = math.exp(scores[j] - peak)
+        total += scores[j]
+      for k in range(d):
+        weighted = 0.0
+        for j in range(p):
+          weighted += scores[j] * values[z, j, k]
+        result[z, i, k] = weighted / total
+  return result
 
-  # Internal Signals
-  k_int = np.zeros((SIZE_D_IN, SIZE_K_IN))
-  q_int = np.zeros((SIZE_D_IN, SIZE_K_IN))
-  v_int = np.zeros((SIZE_D_IN, SIZE_V_IN))
-
-  multi_head_int = np.zeros(SIZE_N_IN, SIZE_H_IN*SIZE_V_IN)
-
-  # Body
-  for h in range(len(SIZE_H_IN)):
-    for d in range(len(SIZE_D_IN)):
-      k_int[d] = K_IN[h][d]
-      q_int[d] = Q_IN[h][d]
-      v_int[d] = V_IN[h][d]
-    
-    head_int = accelerator_masked_scaled_dot_product_attention(k_int, q_int, v_int, M_IN, X_IN)
-    
-    multi_head_int[:, 1+SIZE_V_IN*(h-1):SIZE_V_IN*h] = head_int;
-  
-  Y_OUT = accelerator_matrix_product(multi_head_int, W_OH_IN)
-
-  return Y_OUT
+# PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+# weights[length,heads,depth], keys[heads,length,width], values[heads,length,depth],
+# queries[heads,width], mask[length] -> result[length].
+def accelerator_masked_multi_head_attention_frame(length, heads, width, depth, weights, keys,
+    values, queries, mask):
+  weights = np.asarray(weights, dtype=float).reshape(-1)
+  keys = np.asarray(keys, dtype=float).reshape(-1)
+  values = np.asarray(values, dtype=float).reshape(-1)
+  queries = np.asarray(queries, dtype=float).reshape(-1)
+  mask = np.asarray(mask, dtype=float).reshape(-1)
+  if (length <= 0 or not isinstance(length, (int, np.integer)) or heads <= 0 or
+      not isinstance(heads, (int, np.integer)) or width <= 0 or
+      not isinstance(width, (int, np.integer)) or depth <= 0 or
+      not isinstance(depth, (int, np.integer)) or weights.size != length * heads * depth or
+      keys.size != heads * length * width or values.size != heads * length * depth or
+      queries.size != heads * width or mask.size != length):
+    raise ValueError("Invalid frame dimensions")
+  scores = np.zeros(length)
+  attended = np.zeros(heads * depth)
+  result = np.zeros(length)
+  # Normalize each head over positions. Excluded positions keep zero weight.
+  for i in range(heads):
+    peak = 0.0
+    active = 0.0
+    for j in range(length):
+      score = 0.0
+      for k in range(width):
+        score = score + keys[(i * length + j) * width + k] * queries[i * width + k]
+      scores[j] = score / math.sqrt(float(width))
+      if mask[j] != 0.0:
+        if active == 0.0 or scores[j] > peak:
+          peak = scores[j]
+        active = 1.0
+    total = 0.0
+    for j in range(length):
+      if mask[j] == 0.0:
+        scores[j] = 0.0
+      if mask[j] != 0.0:
+        scores[j] = math.exp(scores[j] - peak)
+      total = total + scores[j]
+    if total > 0.0:
+      for j in range(length):
+        scores[j] = scores[j] / total
+    for k in range(depth):
+      weighted = 0.0
+      for j in range(length):
+        weighted = weighted + scores[j] * values[(i * length + j) * depth + k]
+      attended[i * depth + k] = weighted
+  for j in range(length):
+    z = 0.0
+    for k in range(heads * depth):
+      z = z + weights[j * heads * depth + k] * attended[k]
+    result[j] = z
+  return result

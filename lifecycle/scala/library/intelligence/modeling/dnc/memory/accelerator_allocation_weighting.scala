@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,33 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_allocation_weighting {
+  // Allocate free locations in ascending usage order.
+  // usage[m] -> result[m].
+  def accelerator_allocation_weighting(m: Int, usage: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || usage.length != m), "Invalid allocation_weighting dimensions")
+    val order = new Array[Int](m)
+    val result = new Array[Double](m)
+    var prefix: Double = 0.0
+    var position: Int = 0
+    var slot: Int = 0
+    for (i <- 0 until m) {
+      position = 0
+      for (j <- 0 until m) {
+        if ((usage(j) < usage(i) || (usage(j) == usage(i) && j < i))) {
+          position = position + 1
+        }
+      }
+      order(position) = i
+    }
+    prefix = 1.0
+    for (i <- 0 until m) {
+      slot = order(i)
+      result(slot) = (1.0 - usage(slot)) * prefix
+      prefix = prefix * usage(slot)
+    }
+    result
   }
 }

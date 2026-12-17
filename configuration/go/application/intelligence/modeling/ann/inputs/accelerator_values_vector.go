@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,33 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ann/inputs"
+	"math"
+)
+
+func checkAcceleratorValuesVector() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorValuesVectorFrame(
+			2, 2, []float64{0.5, 0.0, 0.0, 0.25}, []float64{1.0, -1.0})
+		expected := []float64{0.5, -0.25}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("values_vector frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorValuesVector(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{0.359375, 0.640625, 0.578125, 1.09375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("values_vector")
+			}
+		}
+	}
 }

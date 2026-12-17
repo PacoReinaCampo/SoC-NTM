@@ -1,27 +1,18 @@
 [workspace]
+resolver = "2"
 members = [
-"library/arithmetic",
-
-"library/math",
-
-"library/algebra",
-
-#"library/state",
-
-#"library/nn,
-
-#"library/trainer,
-
-"application/arithmetic/vector",
-"application/arithmetic/matrix",
-"application/arithmetic/tensor",
-
-"application/math/scalar",
-"application/math/vector",
-"application/math/matrix",
-
-"application/algebra/scalar",
-"application/algebra/vector",
-"application/algebra/matrix",
-"application/algebra/tensor"
+  "application/algebra/matrix",
+  "application/algebra/scalar",
+  "application/algebra/tensor",
+  "application/algebra/vector",
+  "application/arithmetic/matrix",
+  "application/arithmetic/scalar",
+  "application/arithmetic/tensor",
+  "application/arithmetic/vector",
+  "application/math/matrix",
+  "application/math/scalar",
+  "application/math/vector",
+  "library/algebra",
+  "library/arithmetic",
+  "library/math",
 ]

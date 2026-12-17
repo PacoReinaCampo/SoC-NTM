@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,195 +42,66 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Accelerator_State_Feedback; use Accelerator_State_Feedback;
 
-with Ada.Numerics;
-use Ada.Numerics;
+package body Accelerator_State_Outputs is
+   procedure Evaluate
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural;
+      X, Y : out Real_Vector) is
+      N : constant Natural := A'Length (1);
+      M : constant Natural := B'Length (2);
+      P : constant Natural := C'Length (1);
 
-with Ada.Numerics.Elementary_Functions;
-use Ada.Numerics.Elementary_Functions;
+      function Sample (J : Natural) return Real_Vector is
+         Col : constant Integer := U'First (2) + (if U'Length (2) = 1 then 0 else J);
+         V : Real_Vector (U'Range (1));
+      begin
+         for I in V'Range loop
+            V (I) := U (I, Col);
+         end loop;
+         return V;
+      end Sample;
+   begin
+      if N = 0 or A'Length (2) /= N or B'Length (1) /= N or C'Length (2) /= N
+        or D'Length (1) /= P or D'Length (2) /= M or U'Length (1) /= M
+        or Initial_X'Length /= N or X'Length /= N or Y'Length /= P
+        or (U'Length (2) /= 1 and U'Length (2) <= Steps)
+      then
+         raise Constraint_Error with "Invalid plant or sample dimensions";
+      end if;
+      declare
+         Cy : constant Real_Matrix := Accelerator_State_Matrix_Output (K, C, D);
+         Dy : constant Real_Matrix := Accelerator_State_Matrix_Feedforward (K, D);
+         Ax : constant Real_Matrix := A - B * K * Cy;
+         Bx : constant Real_Matrix := B - B * K * Dy;
+         Current : Real_Vector := Initial_X;
+      begin
+         for J in 1 .. Steps loop
+            Current := Ax * Current + Bx * Sample (J - 1);
+         end loop;
+         X := Current;
+         Y := Cy * Current + Dy * Sample (Steps);
+      end;
+   end Evaluate;
 
-package body accelerator_state_outputs is
+   function Accelerator_State_Vector_State
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural) return Real_Vector is
+      X : Real_Vector (A'Range (1));
+      Y : Real_Vector (C'Range (1));
+   begin
+      Evaluate (K, A, B, C, D, U, Initial_X, Steps, X, Y);
+      return X;
+   end Accelerator_State_Vector_State;
 
-  procedure accelerator_state_vector_state (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-
-    data_k_in : in matrix;
-    data_u_in : in matrix;
-
-    initial_x : in vector;
-
-    k : in float;
-
-    -- Variables
-    matrix_generation_int : out matrix;
-
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_x_out : out vector
-  ) is
-
-  begin
-
-  -- Body
-  -- x(k) = exp(A,k)·x(0) + summation(exp(A,k-j-1)·B·u(j))[j in 0 to k-1]
-
-  accelerator_state_feedback.accelerator_state_matrix_feedforward (
-    -- Inputs
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_d_out => matrix_generation_int
-  );
-
-  accelerator_state_feedback.accelerator_state_matrix_input (
-    -- Inputs
-    data_b_in => data_b_in,
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_b_out => matrix_generation_int
-  );
-
-  accelerator_state_feedback.accelerator_state_matrix_output (
-    -- Inputs
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_c_in => data_c_in,
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_c_out  => matrix_generation_int
-  );
-
-  accelerator_state_feedback.accelerator_state_matrix_state (
-    -- Inputs
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_c_in => data_c_in,
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_a_out => matrix_generation_int
-  );
-
-  end accelerator_state_vector_state;
-
-  procedure accelerator_state_vector_output (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-
-    data_k_in : in matrix;
-    data_u_in : in matrix;
-
-    initial_x : in vector;
-
-    k : in float;
-
-    -- Variables
-    matrix_generation_int : out matrix;
-
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_y_out : out vector
-  ) is
-
-  begin
-
-    -- Body
-    -- y(k) = C·exp(A,k)·x(0) + summation(C·exp(A,k-j)·B·u(j))[j in 0 to k-1] + D·u(k)
-
-    accelerator_state_feedback.accelerator_state_matrix_feedforward (
-      -- Inputs
-      data_d_in => data_d_in,
-      data_k_in => data_k_in,
-
-      -- Variables
-      matrix_operation_int => matrix_operation_int,
-      matrix_eye_int       => matrix_eye_int,
-
-      -- Outputs
-      data_d_out => matrix_generation_int
-    );
-
-    accelerator_state_feedback.accelerator_state_matrix_input (
-      -- Inputs
-      data_b_in => data_b_in,
-      data_d_in => data_d_in,
-      data_k_in => data_k_in,
-
-      -- Variables
-      matrix_operation_int => matrix_operation_int,
-      matrix_eye_int       => matrix_eye_int,
-
-      -- Outputs
-      data_b_out => matrix_generation_int
-    );
-
-    accelerator_state_feedback.accelerator_state_matrix_output (
-      -- Inputs
-      data_a_in => data_a_in,
-      data_b_in => data_b_in,
-      data_c_in => data_c_in,
-      data_d_in => data_d_in,
-      data_k_in => data_k_in,
-
-      -- Variables
-      matrix_operation_int => matrix_operation_int,
-      matrix_eye_int       => matrix_eye_int,
-
-      -- Outputs
-      data_c_out  => matrix_generation_int
-    );
-
-    accelerator_state_feedback.accelerator_state_matrix_state (
-    -- Inputs
-      data_a_in => data_a_in,
-      data_b_in => data_b_in,
-      data_c_in => data_c_in,
-      data_d_in => data_d_in,
-      data_k_in => data_k_in,
-
-      -- Variables
-      matrix_operation_int => matrix_operation_int,
-      matrix_eye_int       => matrix_eye_int,
-
-      -- Outputs
-      data_a_out => matrix_generation_int
-    );
-
-  end accelerator_state_vector_output;
-
-end accelerator_state_outputs;
+   function Accelerator_State_Vector_Output
+     (K, A, B, C, D, U : Real_Matrix;
+      Initial_X : Real_Vector; Steps : Natural) return Real_Vector is
+      X : Real_Vector (A'Range (1));
+      Y : Real_Vector (C'Range (1));
+   begin
+      Evaluate (K, A, B, C, D, U, Initial_X, Steps, X, Y);
+      return Y;
+   end Accelerator_State_Vector_Output;
+end Accelerator_State_Outputs;

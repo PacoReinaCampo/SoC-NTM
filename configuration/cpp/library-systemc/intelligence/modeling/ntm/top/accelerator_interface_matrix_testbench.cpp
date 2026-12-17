@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,35 +43,45 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_interface_matrix_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  adder adder("ADDER");
-
-  sc_signal<int> Ain;
-  sc_signal<int> Bin;
-  sc_signal<bool> clock;
-  sc_signal<int> out;
-
-  adder(clock, Ain, Bin, out);
-
-  Ain = 1;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
-  Ain = 2;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  ntm_modeling_ntm_top_interface_matrix_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.h = 2;
+  dut.m = 2;
+  dut.n = 3;
+  dut.weights =
+      std::vector<double>{0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625};
+  dut.hidden = std::vector<double>{0.125, 0.5, 0.875};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{0.953125, 0.453125, 0.828125, 0.765625};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  // An invalid dimension must complete with an error and clear the previous result.
+  dut.h = 0;
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || !error.read() || !dut.result.empty()) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
   return 0;
 }

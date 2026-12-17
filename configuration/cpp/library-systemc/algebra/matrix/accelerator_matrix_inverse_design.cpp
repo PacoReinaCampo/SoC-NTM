@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,103 +42,38 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../library/algebra/accelerator_algebra.hpp"
+#include <systemc>
+#include <exception>
 
-#define SIZE_I_IN 4
-#define SIZE_J_IN 4
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_matrix_inverse_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  std::size_t n{};
+  std::vector<double> data{};
+  std::vector<double> result{};
 
-SC_MODULE(matrix_inverse) {
-  sc_in_clk clock;
-  sc_in<sc_int<64>> data_in[SIZE_I_IN][SIZE_J_IN];
-
-  sc_out<sc_int<64>> data_out[SIZE_I_IN][SIZE_J_IN];
-
-  SC_CTOR(matrix_inverse) {
-    SC_METHOD(inverse);
-    sensitive << clock.pos();
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        sensitive << data_in[i][j];
-      }
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
     }
+    if (!start.read()) return;
+    try {
+      result = accelerator_matrix_inverse(n, data);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void inverse() {
-    sc_signal<sc_int<64>> vector_in_int[8];
-    sc_signal<sc_int<64>> matrix_in_int[8][8];
-
-    sc_signal<int> scalar_ratio_int;
-    sc_signal<int> scalar_sum_int;
-
-    // Augmenting Identity Matrix of Order SIZE_IN
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        matrix_in_int[i][j].write(data_in[i][j].read());
-
-        if (i = j) {
-          matrix_in_int[i][j + 4].write(1);
-        } else {
-          matrix_in_int[i][j + 4].write(0);
-        }
-      }
-    }
-
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      // Row swapping
-      int n = 1;
-
-      while (data_in[i][i].read() == 0) {
-        for (int j = 0; j < 8; j++) {
-          vector_in_int[j].write(matrix_in_int[i][j].read());
-        }
-
-        if (i < 8) {
-          for (int j = 0; j < 8; j++) {
-            matrix_in_int[i][j].write(matrix_in_int[i + n][j].read());
-          }
-
-          for (int j = 0; j < 8; j++) {
-            matrix_in_int[i + n][j].write(vector_in_int[j].read());
-          }
-        } else {
-          for (int j = 0; j < 8; j++) {
-            matrix_in_int[i][j].write(matrix_in_int[i - n][j].read());
-          }
-
-          for (int j = 0; j < 8; j++) {
-            matrix_in_int[i - n][j].write(vector_in_int[j].read());
-          }
-        }
-
-        n++;
-      }
-
-      // Applying Gauss Jordan Elimination
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        if (i != j) {
-          scalar_ratio_int.write(matrix_in_int[j][i].read() / matrix_in_int[i][i].read());
-
-          for (int m = 0; m < 8; m++) {
-            scalar_sum_int.write(scalar_ratio_int.read() * matrix_in_int[i][m].read());
-
-            matrix_in_int[j][m].write(matrix_in_int[j][m].read() - scalar_sum_int.read());
-          }
-        }
-      }
-    }
-
-    // Row Operation to Make Principal Diagonal to 1
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        matrix_in_int[i][j].write(matrix_in_int[i][j].read() / matrix_in_int[i][i].read());
-      }
-    }
-
-    // Output
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        data_out[i][j].write(matrix_in_int[i][j + 4].read());
-      }
-    }
+  SC_CTOR(accelerator_matrix_inverse_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

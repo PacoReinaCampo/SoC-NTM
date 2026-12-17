@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,89 +42,54 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_inverse(vector<vector<double>> data_in) {
-  double ratio;
-
-  vector<vector<double>> matrix;
-
-  vector<vector<double>> data_out;
-
-  if (data_in.size() != data_in[0].size()) {
-    throw std::runtime_error("Non-invertible matrix");
+// Gauss-Jordan inverse with partial pivoting.
+// data[n,n] -> result[n,n].
+std::vector<double> accelerator_matrix_inverse(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n * n) throw std::invalid_argument("Invalid matrix_inverse dimensions");
+  std::vector<double> work(n * n);
+  std::vector<double> result(n * n);
+  std::size_t pivot;
+  double divisor;
+  double swap;
+  double factor;
+  for (size_t i = 0; i < n; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      work[i * n + j] = data[i * n + j];
+    }
+    result[i * n + i] = 1.0;
   }
-
-  // Augmenting Identity Matrix of Order SIZE_IN
-  for (int i = 0; i < data_in.size(); i++) {
-    for (int j = 0; j < data_in.size(); j++) {
-      matrix[i][j] = data_in[i][j];
-
-      if (i == j) {
-        matrix[i][j + data_in.size()] = 1.0;
-      } else {
-        matrix[i][j + data_in.size()] = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    pivot = i;
+    for (size_t j = (i + 1); j < n; ++j) {
+      if (std::abs(work[j * n + i]) > std::abs(work[(pivot)*n + i])) {
+        pivot = j;
       }
     }
-  }
-
-  // Applying Gauss Jordan Elimination
-  for (int i = 0; i < data_in.size(); i++) {
-    if (data_in[i][i] == 0.0) {
-      throw std::runtime_error("Mathematical Error!");
+    divisor = work[(pivot)*n + i];
+    if (!(divisor != 0.0)) throw std::invalid_argument("matrix_inverse");
+    for (size_t k = 0; k < n; ++k) {
+      swap = work[i * n + k];
+      work[i * n + k] = work[(pivot)*n + k];
+      work[(pivot)*n + k] = swap;
+      swap = result[i * n + k];
+      result[i * n + k] = result[(pivot)*n + k];
+      result[(pivot)*n + k] = swap;
+      work[i * n + k] = work[i * n + k] / divisor;
+      result[i * n + k] = result[i * n + k] / divisor;
     }
-    for (int j = 0; j < data_in.size(); j++) {
-      if (i != j) {
-        ratio = matrix[j][i] / matrix[i][i];
-        for (int m = 0; m < 2 * data_in.size(); m++) {
-          matrix[j][m] = matrix[j][m] - ratio * matrix[i][m];
+    for (size_t j = 0; j < n; ++j) {
+      if (j != i) {
+        factor = work[j * n + i];
+        for (size_t k = 0; k < n; ++k) {
+          work[j * n + k] = work[j * n + k] - (factor * work[i * n + k]);
+          result[j * n + k] = result[j * n + k] - (factor * result[i * n + k]);
         }
       }
     }
   }
-
-  // Row Operation to Make Principal Diagonal to 1
-  for (int i = 0; i < data_in.size(); i++) {
-    for (int j = data_in.size(); j < 2 * data_in.size(); j++) {
-      matrix[i][j] = matrix[i][j] / matrix[i][i];
-    }
-  }
-
-  // Output
-  for (int i = 0; i < data_in.size(); i++) {
-    for (int j = 0; j < data_in.size(); j++) {
-      data_out[i][j] = matrix[i][j + data_in.size()];
-    }
-  }
-
-  for (int i = 0; i < data_in.size(); i++) {
-    for (int j = 0; j < data_in.size(); j++) {
-      std::cout << "\t" << data_out[i][j];
-    }
-    std::cout << "\n";
-  }
-
-  return data_out;
-}
-
-int main() {
-  vector<vector<double>> data_in{
-      {-1.0, 1.0, -2.0},
-      {1.0, 3.0, -3.0},
-      {-2.0, -4.0, -4.0}};
-
-  vector<vector<double>> data_out{
-      {3.00, 1.00, 1.50},
-      {-1.25, -0.25, -0.75},
-      {-0.25, -0.25, -0.25}};
-
-  assert(accelerator_matrix_inverse(data_in) == data_out);
-
-  return 0;
+  return result;
 }

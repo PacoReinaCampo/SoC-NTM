@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,24 +42,15 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_scalar_algebra is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_scalar_multiplication (
-    data_in : in vector;
-    
-    data_out : out float
-  );
+  -- Reduce the last axis by product.
+  -- data[q] -> scalar.
+  function accelerator_scalar_multiplication (q: Natural; data: Vector) return Long_Float;
 
-  procedure accelerator_scalar_summation (
-    data_in : in vector;
-    
-    data_out : out float
-  );
-
+  -- Reduce the last axis by sum.
+  -- data[q] -> scalar.
+  function accelerator_scalar_summation (q: Natural; data: Vector) return Long_Float;
 end accelerator_scalar_algebra;

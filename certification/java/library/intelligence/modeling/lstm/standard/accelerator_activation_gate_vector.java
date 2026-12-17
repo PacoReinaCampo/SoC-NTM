@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,29 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.lstm.standard;
+
+public final class accelerator_activation_gate_vector {
+  // Standard LSTM activation gate.
+  // weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+  public static double[] accelerator_activation_gate_vector(
+      int m, int n, double[] weights, double[] recurrent, double[] bias, double[] hidden, double[] data) {
+    if (m <= 0 || n <= 0 || weights == null || weights.length != m * n || recurrent == null
+        || recurrent.length != m * m || bias == null || bias.length != m || hidden == null
+        || hidden.length != m || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid activation_gate_vector dimensions");
+    double[] result = new double[m];
+    double value;
+    for (int i = 0; i < m; ++i) {
+      value = bias[i];
+      for (int j = 0; j < n; ++j) {
+        value = value + (weights[i * n + j] * data[j]);
+      }
+      for (int j = 0; j < m; ++j) {
+        value = value + (recurrent[i * m + j] * hidden[j]);
+      }
+      result[i] = Math.tanh(value);
+    }
+    return result;
   }
 }

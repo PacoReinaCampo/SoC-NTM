@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,103 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.training.lstm.input;
+
+public final class accelerator_lstm_input_trainer {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_w_trainer
+              .accelerator_lstm_input_w_trainer(2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75},
+                  new double[] {0.625, 0.125, 0.5, 0.875}, new double[] {0.75, 0.25, 0.625, 0.125},
+                  new double[] {0.875, 0.375, 0.75, 0.25});
+      double[] expected = new double[] {0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_w_trainer");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_k_trainer
+              .accelerator_lstm_input_k_trainer(2, 2, 2, 2,
+                  new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+                  new double[] {0.75, 0.25, 0.625, 0.125}, new double[] {0.875, 0.375, 0.75, 0.25},
+                  new double[] {0.125, 0.5, 0.875, 0.375});
+      double[] expected = new double[] {0.0640869140625, 0.04742431640625, 0.0487060546875, 0.0948486328125,
+          0.01739501953125, 0.0084228515625, 0.0135498046875, 0.02508544921875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_k_trainer");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_d_trainer
+              .accelerator_lstm_input_d_trainer(2, 2, 2, 2,
+                  new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+                  new double[] {0.75, 0.25, 0.625, 0.125}, new double[] {0.875, 0.375, 0.75, 0.25},
+                  new double[] {0.125, 0.5, 0.875, 0.375});
+      double[] expected = new double[] {0.0640869140625, 0.04742431640625, 0.0487060546875, 0.0948486328125,
+          0.01739501953125, 0.0084228515625, 0.0135498046875, 0.02508544921875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_d_trainer");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_v_trainer
+              .accelerator_lstm_input_v_trainer(2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75},
+                  new double[] {0.625, 0.125, 0.5, 0.875}, new double[] {0.75, 0.25, 0.625, 0.125},
+                  new double[] {0.875, 0.375, 0.75, 0.25});
+      double[] expected = new double[] {0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_v_trainer");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_u_trainer
+              .accelerator_lstm_input_u_trainer(2, 2, new double[] {0.375, 0.75, 0.25, 0.625},
+                  new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875},
+                  new double[] {0.75, 0.25, 0.625, 0.125});
+      double[] expected = new double[] {0.032958984375, 0.0714111328125, 0.025634765625, 0.06024169921875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_u_trainer");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_b_trainer
+              .accelerator_lstm_input_b_trainer(2, 2, new double[] {0.375, 0.75, 0.25, 0.625},
+                  new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.0673828125, 0.123046875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_b_trainer");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.training.lstm.input.accelerator_lstm_input_trainer
+              .accelerator_lstm_input_trainer(2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75},
+                  new double[] {0.625, 0.125, 0.5, 0.875}, new double[] {0.75, 0.25, 0.625, 0.125},
+                  new double[] {0.875, 0.375, 0.75, 0.25});
+      double[] expected = new double[] {0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("lstm_input_trainer");
+    }
   }
 }

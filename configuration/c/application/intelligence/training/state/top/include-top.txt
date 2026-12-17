@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,12 +42,11 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# State-Feedback Sources
-#####################################################################
-
-SOURCES_FEEDBACK =	../../../library/state/accelerator_state.h
-			../../../library/state/feedback/accelerator_state_matrix_feedforward.c \
-			../../../library/state/feedback/accelerator_state_matrix_input.c \
-			../../../library/state/feedback/accelerator_state_matrix_output.c \
-			../../../library/state/feedback/accelerator_state_matrix_state.c
+SOURCES_TOP = -I../../../../../library/intelligence/training/state \
+	../../../../../library/intelligence/training/state/feedback/accelerator_state_matrix_feedforward.c \
+	../../../../../library/intelligence/training/state/feedback/accelerator_state_matrix_input.c \
+	../../../../../library/intelligence/training/state/feedback/accelerator_state_matrix_output.c \
+	../../../../../library/intelligence/training/state/feedback/accelerator_state_matrix_state.c \
+	../../../../../library/intelligence/training/state/outputs/accelerator_state_vector_state.c \
+	../../../../../library/intelligence/training/state/outputs/accelerator_state_vector_output.c \
+	../../../../../library/intelligence/training/state/top/accelerator_state_top.c

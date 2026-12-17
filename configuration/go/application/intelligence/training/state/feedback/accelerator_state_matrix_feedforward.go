@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,29 @@
 
 package main
 
-import "fmt"
+import (
+	"go/library/intelligence/training/state/feedback"
+	"reflect"
+)
+
+func checkMatrixFeedforward(s feedback.Plant) {
+	actual, err := s.MatrixFeedforward()
+	if err != nil || !reflect.DeepEqual(actual, M{{1, 0.5}}) {
+		panic("MatrixFeedforward mismatch")
+	}
+}
+
+type M = feedback.Matrix
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	s := feedback.Plant{K: M{{1}, {-1}}, A: M{{1, 2}, {0, 1}}, B: M{{1, 2}, {3, 1}}, C: M{{2, -1}}, D: M{{2, 1}}}
+	checkMatrixFeedforward(s)
+	checkMatrixInput(s)
+	checkMatrixOutput(s)
+	checkMatrixState(s)
+	s.K[0][0] = 0
+	if _, err := s.MatrixFeedforward(); err != feedback.ErrSingular {
+		panic("singular loop accepted")
+	}
+	println("PASS feedback")
 }

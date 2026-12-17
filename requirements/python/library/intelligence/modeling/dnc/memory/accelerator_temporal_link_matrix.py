@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,32 +44,33 @@
 
 import numpy as np
 
-def accelerator_temporal_link_matrix(L_IN, W_IN, P_IN):
-  # Constants
-  SIZE_N_IN = W_IN.shape
 
-  # Internal Signals
-  matrix_w_i_int = np.zeros((SIZE_N_IN, SIZE_N_IN))
-  matrix_w_j_int = np.zeros((SIZE_N_IN, SIZE_N_IN))
-
-  # Body
-  # L(t)[g;j] = (1 - w(t;j)[i] - w(t;j)[j])·L(t-1)[g;j] + w(t;j)[i]·p(t-1;j)[j]
-
-  # L(t=0)[g,j] = 0
-
-  for g in range(len(SIZE_N_IN)):
-    for j in range(len(SIZE_N_IN)):
-      matrix_w_i_int[g][j] = W_IN(g)
-      matrix_w_j_int[g][j] = W_IN[j]
-      
-  matrix_first_operation_int = ones(SIZE_N_IN, SIZE_N_IN) - matrix_w_i_int
-
-  matrix_first_operation_int = matrix_first_operation_int - matrix_w_j_int
-
-  matrix_first_operation_int = accelerator_matrix_multiplier(matrix_first_operation_int, L_IN)
-
-  matrix_second_operation_int = accelerator_transpose_vector_product(W_IN, P_IN)
-
-  L_OUT = matrix_first_operation_int + matrix_second_operation_int
-
-  return L_OUT
+def accelerator_temporal_link_matrix(links, weights, previous):
+  """Update directed write links and clear self-links.
+  links[m, m], weights[m], previous[m] -> result[m, m]."""
+  links = np.asarray(links, dtype=float)
+  if links.ndim != 2 or not links.size:
+    raise ValueError("Invalid rank or empty links")
+  m = links.shape[0]
+  if links.shape != (m, m):
+    raise ValueError("Incompatible links dimensions")
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim == 2 and 1 in weights.shape:
+    weights = weights.reshape(-1)
+  if weights.ndim != 1 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  if weights.shape != (m,):
+    raise ValueError("Incompatible weights dimensions")
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim == 2 and 1 in previous.shape:
+    previous = previous.reshape(-1)
+  if previous.ndim != 1 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  if previous.shape != (m,):
+    raise ValueError("Incompatible previous dimensions")
+  result = np.zeros((m, m))
+  for i in range(m):
+    for j in range(m):
+      if i != j:
+        result[i, j] = (1.0 - weights[i] - weights[j]) * links[i, j] + weights[i] * previous[j]
+  return result

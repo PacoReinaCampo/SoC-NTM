@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,41 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../../../library/intelligence/modeling/ann/ann_controller.hpp"
+#include <cmath>
 
-#include "../../../../../library/nn/ann/ann_controller.hpp"
+int main(void) {
+  {
+    const auto actual = ntm_modeling_ann_controller_fnn_fnn(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875}, std::vector<double>{0.75, 0.25},
+        std::vector<double>{0.875, 0.375, 0.75, 0.25}, std::vector<double>{0.125, 0.5},
+        std::vector<double>{0.25, 0.625, 0.125, 0.5});
+    const auto expected = std::vector<double>{1.8125, 1.1640625, 1.595703125, 1.080078125};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-using namespace std;
+  // Two-position PU-NTM frame with standard products.
+  {
+    const auto actual = accelerator_fnn_frame(
+        2, 2, 1, 1, 2, 2, 0, {1.0, 0.5, -0.5, 1.0}, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.0,
+        1.0, 1.0, 0.0}, {0.5, 0.0, 0.0, 0.25}, {1.0, 1.0}, {0.5, -0.25}, {0.5}, {1.0,
+        -1.0}, {1.0, -1.0}, {0.25, -0.5});
+    const double expected[] = {0.9465966702001758, 0.2689414213699951};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_fnn fnn;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(fnn.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(fnn.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(fnn.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(fnn.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+  // Two-position PU-NTM frame with causal convolution.
+  {
+    const auto actual = accelerator_fnn_frame(
+        2, 2, 1, 1, 2, 2, 1, {1.0, 0.5, -0.5, 1.0}, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.0,
+        1.0, 1.0, 0.0}, {0.5, 0.0, 0.0, 0.25}, {1.0, 1.0}, {0.5, -0.25}, {0.5}, {1.0,
+        -1.0}, {1.0, -1.0}, {0.25, -0.5});
+    const double expected[] = {0.9820137900379085, 0.46879062662624377};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

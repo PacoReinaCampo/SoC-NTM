@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,6 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# ANN-Top Sources
-#####################################################################
-
-SOURCES_TOP =	../../../../library/nn/ann/top/accelerator_controller.h \
-		../../../../library/nn/ann/top/accelerator_controller.c \
-		../../../../library/nn/ann/top/accelerator_decoder.h \
-		../../../../library/nn/ann/top/accelerator_decoder.c \
-		../../../../library/nn/ann/top/accelerator_encoder.h \
-		../../../../library/nn/ann/top/accelerator_encoder.c
+SOURCES = ../../../../../library/intelligence/modeling/ann/top/accelerator_encoder.c \
+          ../../../../../library/intelligence/modeling/ann/top/accelerator_decoder.c \
+          ../../../../../library/intelligence/modeling/ann/top/accelerator_controller.c

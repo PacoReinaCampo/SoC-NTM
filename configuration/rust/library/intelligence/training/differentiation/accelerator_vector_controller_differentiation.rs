@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Differentiate controller samples along the time axis.
+// data[t,n], step -> result[t,n].
+pub fn accelerator_vector_controller_differentiation(
+  t: usize,
+  n: usize,
+  data: &[f64],
+  step: f64,
+) -> Vec<f64> {
+  assert!(
+    !(t == 0 || n == 0 || data.len() != t * n),
+    "Invalid vector_controller_differentiation dimensions"
+  );
+  let mut result = vec![0.0_f64; t * n];
+  assert!(step != 0.0, "vector_controller_differentiation");
+  for i in 0..t {
+    for j in 0..n {
+      if i > 0 {
+        result[i * n + j] = (data[i * n + j] - data[(i - 1) * n + j]) / step;
+      }
+    }
+  }
+  result
 }

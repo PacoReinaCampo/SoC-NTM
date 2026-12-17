@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,46 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ann/components"
+	"math"
+)
+
+func checkAcceleratorMaskedScaledDotProductAttention() {
+	// Two-position PU-NTM frame with all positions masked.
+	{
+		actual := model.AcceleratorMaskedScaledDotProductAttentionFrame(
+			2, 1, 1, 2, []float64{1.0, -1.0}, []float64{1.0, 0.0, 0.0, 1.0}, []float64{0.75},
+			[]float64{0.0, 0.0})
+		expected := []float64{0.0, 0.0}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("masked_scaled_dot_product_attention frame")
+			}
+		}
+	}
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorMaskedScaledDotProductAttentionFrame(
+			2, 1, 1, 2, []float64{1.0, -1.0}, []float64{1.0, 0.0, 0.0, 1.0}, []float64{0.5},
+			[]float64{1.0, 1.0})
+		expected := []float64{0.7310585786300049, 0.2689414213699951}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("masked_scaled_dot_product_attention frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMaskedScaledDotProductAttention(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875}, []float64{0.75, 0.25, 0.625, 0.125}, []float64{0.875, 0.375, 0.75, 0.25}, []float64{-1.0, -4.0, -7.0, -3.0})
+		expected := []float64{0.8686859806906851, 0.3686859806906852, 0.7522240123137308, 0.2522240123137308}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("masked_scaled_dot_product_attention")
+			}
+		}
+	}
 }

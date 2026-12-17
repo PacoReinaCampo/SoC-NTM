@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,46 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../library/intelligence/modeling/ntm/write_heads/accelerator_erasing.rs"]
+pub mod unit_ntm_modeling_ntm_write_heads_erasing;
+#[path = "../../../../../library/intelligence/modeling/ntm/write_heads/accelerator_writing.rs"]
+pub mod unit_ntm_modeling_ntm_write_heads_writing;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual = unit_ntm_modeling_ntm_write_heads_erasing::accelerator_erasing(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25, 0.625, 0.125],
+    );
+    let expected = &[0.109375, 0.68359375, 0.134765625, 0.64453125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "erasing");
+    }
+  }
+  {
+    let actual = unit_ntm_modeling_ntm_write_heads_writing::accelerator_writing(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25, 0.625, 0.125],
+    );
+    let expected = &[1.28125, 1.09375, 1.015625, 0.890625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "writing");
+    }
+  }
 }

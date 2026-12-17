@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,110 +42,258 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub struct ConvolutionalLstm {
-    pub data_a_in: f64,
-    pub data_b_in: f64,
+#[path = "lstm/convolutional/accelerator_activation_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_activation_gate_vector;
+#[path = "lstm/convolutional/accelerator_controller.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_controller;
+#[path = "lstm/convolutional/accelerator_forget_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_forget_gate_vector;
+#[path = "lstm/convolutional/accelerator_hidden_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_hidden_gate_vector;
+#[path = "lstm/convolutional/accelerator_input_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_input_gate_vector;
+#[path = "lstm/convolutional/accelerator_output_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_output_gate_vector;
+#[path = "lstm/convolutional/accelerator_state_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_convolutional_state_gate_vector;
+#[path = "lstm/standard/accelerator_activation_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_standard_activation_gate_vector;
+#[path = "lstm/standard/accelerator_controller.rs"]
+pub mod unit_ntm_modeling_lstm_standard_controller;
+#[path = "lstm/standard/accelerator_forget_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_standard_forget_gate_vector;
+#[path = "lstm/standard/accelerator_hidden_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_standard_hidden_gate_vector;
+#[path = "lstm/standard/accelerator_input_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_standard_input_gate_vector;
+#[path = "lstm/standard/accelerator_output_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_standard_output_gate_vector;
+#[path = "lstm/standard/accelerator_state_gate_vector.rs"]
+pub mod unit_ntm_modeling_lstm_standard_state_gate_vector;
 
-    pub data_out: f64
-}
-
-pub struct StandardLstm {
-    pub data_a_in: f64,
-    pub data_b_in: f64,
-
-    pub data_out: f64
-}
-
-impl ConvolutionalLstm {
-    pub fn accelerator_convolutional_lstm_controller(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+#[test]
+fn check_model() {
+  {
+    let actual = unit_ntm_modeling_lstm_standard_activation_gate_vector::accelerator_activation_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.9496423165987963, 0.7805884522440585];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "activation_gate_vector");
     }
-
-    pub fn accelerator_convolutional_activation_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_standard_forget_gate_vector::accelerator_forget_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.7401743620390163];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "forget_gate_vector");
     }
-
-    pub fn accelerator_convolutional_forget_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_standard_input_gate_vector::accelerator_input_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.7401743620390163];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "input_gate_vector");
     }
-
-    pub fn accelerator_convolutional_hidden_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_standard_output_gate_vector::accelerator_output_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.7401743620390163];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "output_gate_vector");
     }
-
-    pub fn accelerator_convolutional_input_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_standard_state_gate_vector::accelerator_state_gate_vector(
+      2,
+      &[0.25, 0.625],
+      &[0.375, 0.75],
+      &[0.5, 0.875],
+      &[0.625, 0.125],
+    );
+    let expected = &[0.359375, 0.640625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "state_gate_vector");
     }
-
-    pub fn accelerator_convolutional_output_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_standard_hidden_gate_vector::accelerator_hidden_gate_vector(
+      2,
+      &[0.25, 0.625],
+      &[0.375, 0.75],
+    );
+    let expected = &[0.09184449840139092, 0.4159497917620367];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "hidden_gate_vector");
     }
-
-    pub fn accelerator_convolutional_state_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_standard_controller::accelerator_controller(
+      2,
+      2,
+      &[
+        0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75,
+      ],
+      &[
+        0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875,
+      ],
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+      &[0.125, 0.5],
+    );
+    let expected = &[0.6922681498165542, 0.5957021855465491];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "controller");
     }
-}
-
-impl StandardLstm {
-    pub fn accelerator_standard_lstm_controller(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual =
+      unit_ntm_modeling_lstm_convolutional_activation_gate_vector::accelerator_activation_gate_vector(
+        2,
+        2,
+        &[0.375, 0.75, 0.25, 0.625],
+        &[0.5, 0.875, 0.375, 0.75],
+        &[0.625, 0.125],
+        &[0.75, 0.25],
+        &[0.875, 0.375],
+      );
+    let expected = &[0.9496423165987963, 0.8899894234130917];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "activation_gate_vector");
     }
-
-    pub fn accelerator_standard_activation_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_convolutional_forget_gate_vector::accelerator_forget_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.8056321889812553];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "forget_gate_vector");
     }
-
-    pub fn accelerator_standard_forget_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_convolutional_input_gate_vector::accelerator_input_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.8056321889812553];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "input_gate_vector");
     }
-
-    pub fn accelerator_standard_hidden_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_convolutional_output_gate_vector::accelerator_output_gate_vector(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.8056321889812553];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "output_gate_vector");
     }
-
-    pub fn accelerator_standard_input_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_convolutional_state_gate_vector::accelerator_state_gate_vector(
+      2,
+      &[0.25, 0.625],
+      &[0.375, 0.75],
+      &[0.5, 0.875],
+      &[0.625, 0.125],
+    );
+    let expected = &[0.359375, 0.640625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "state_gate_vector");
     }
-
-    pub fn accelerator_standard_output_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_convolutional_hidden_gate_vector::accelerator_hidden_gate_vector(
+      2,
+      &[0.25, 0.625],
+      &[0.375, 0.75],
+    );
+    let expected = &[0.09184449840139092, 0.4159497917620367];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "hidden_gate_vector");
     }
-
-    pub fn accelerator_standard_state_gate_vector(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_lstm_convolutional_controller::accelerator_controller(
+      2,
+      2,
+      &[
+        0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75,
+      ],
+      &[
+        0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875,
+      ],
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+      &[0.125, 0.5],
+    );
+    let expected = &[0.6922681498165542, 0.6222660774038885];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "controller");
     }
-}
-
-#[allow(dead_code)]
-fn main() {
-    let convolutional_lstm = ConvolutionalLstm {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 64.0
-    };
-    let standard_lstm = StandardLstm {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 64.0
-    };
-
-    assert_eq!(convolutional_lstm.accelerator_convolutional_lstm_controller(), convolutional_lstm.data_out);
-
-    assert_eq!(standard_lstm.accelerator_standard_lstm_controller(), standard_lstm.data_out);
+  }
 }

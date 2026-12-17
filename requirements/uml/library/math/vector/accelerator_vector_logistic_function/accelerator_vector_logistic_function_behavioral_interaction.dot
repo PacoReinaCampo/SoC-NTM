@@ -1,22 +1,17 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph vector_logistic_function_interaction {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=TB, label="PU-NTM /  math/vector  /  vector_logistic_function  /  Interaction overview"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  load [label="«ref» Prepare\ndata[n]", shape=box, fillcolor="#e7f2fe"];
+  evaluate [label="«ref» Apply logistic to each element", shape=box, fillcolor="#e0f6ed"];
+  simulate [label="«ref» VHDL procedure bench", shape=box, fillcolor="#fff0d5"];
+  compare [label="Compare result[n]", shape=box, fillcolor="#efe8fc"];
+  failure [label="Report first difference", shape=box, fillcolor="#fae6e5"];
+  passcase [label="Accept vector", shape=box, fillcolor="#e0f6ed"];
+  load -> evaluate [label="", style=solid];
+  load -> simulate [label="", style=solid];
+  evaluate -> compare [label="expected", style=solid];
+  simulate -> compare [label="actual", style=solid];
+  compare -> failure [label="different", style=solid];
+  compare -> passcase [label="equal within tolerance", style=solid];
 }

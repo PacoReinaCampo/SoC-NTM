@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,69 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.dnc.top;
+
+public final class accelerator_top {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.top.accelerator_interface_vector.accelerator_interface_vector(
+              2, 2, new double[] {0.375, 0.75, 0.25, 0.625}, new double[] {0.5, 0.875});
+      double[] expected = new double[] {0.84375, 0.671875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("interface_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.top.accelerator_interface_matrix.accelerator_interface_matrix(
+              2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5},
+              new double[] {0.625, 0.125});
+      double[] expected = new double[] {0.421875, 0.328125, 0.234375, 0.140625};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("interface_matrix");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.top.accelerator_output_vector.accelerator_output_vector(2, 2,
+              2, 2, new double[] {0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+              new double[] {0.75, 0.25, 0.625, 0.125}, new double[] {0.875, 0.375, 0.75, 0.25},
+              new double[] {0.125, 0.5});
+      double[] expected = new double[] {1.21875, 0.921875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("output_vector");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.dnc.top.accelerator_interface_top.accelerator_interface_top(
+              2, 2, 2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected =
+          new double[] {0.5495692405381538, 0.5775845567710773, 0.551230753215612, 0.5676154807063281};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("interface_top");
+    }
+    {
+      double[] actual = ntm.library.intelligence.modeling.dnc.top.accelerator_top.accelerator_top(2, 2, 2, 2,
+          2, new double[] {0.75, 0.25, 0.625, 0.125}, new double[] {0.875, 0.375, 0.75, 0.25},
+          new double[] {0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125},
+          new double[] {0.25, 0.625, 0.125, 0.5}, new double[] {0.375, 0.75});
+      double[] expected = new double[] {1.6527512663613795, 1.6605634716932394};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("top");
+    }
   }
 }

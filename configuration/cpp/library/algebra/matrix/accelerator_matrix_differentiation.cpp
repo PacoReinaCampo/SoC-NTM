@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,37 +42,34 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_differentiation(vector<vector<double>> data_in, double length_i_in, double length_j_in, int control) {
-  double temporal;
-
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      if (control == 0) {
-        if (i == 0) {
-          temporal = 0.0;
-        } else {
-          temporal = (data_in[i][j] - data_in[i - 1][j]) / length_i_in;
-        }
-      } else {
-        if (j == 0) {
-          temporal = 0.0;
-        } else {
-          temporal = (data_in[i][j] - data_in[i][j - 1]) / length_j_in;
+// Backward difference with zero initial sample.
+// data[m,n], step0, step1, axis -> result[m,n].
+std::vector<double> accelerator_matrix_differentiation(std::size_t m, std::size_t n,
+                                                       const std::vector<double>& data, double step0,
+                                                       double step1, std::size_t axis) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_differentiation dimensions");
+  std::vector<double> result(m * n);
+  if (!(axis < 2)) throw std::invalid_argument("matrix_differentiation");
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      if (axis == 0) {
+        if (!(step0 != 0.0)) throw std::invalid_argument("matrix_differentiation");
+        if (i > 0) {
+          result[i * n + j] = (data[i * n + j] - data[((i - 1)) * n + j]) / step0;
         }
       }
-      vector.push_back(temporal);
+      if (axis == 1) {
+        if (!(step1 != 0.0)) throw std::invalid_argument("matrix_differentiation");
+        if (j > 0) {
+          result[i * n + j] = (data[i * n + j] - data[i * n + (j - 1)]) / step1;
+        }
+      }
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
+  return result;
 }

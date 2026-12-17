@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.differentiation;
+
+public final class accelerator_matrix_controller_differentiation {
+  // Differentiate controller samples along the time axis.
+  // data[t,m,n], step -> result[t,m,n].
+  public static double[] accelerator_matrix_controller_differentiation(
+      int t, int m, int n, double[] data, double step) {
+    if (t <= 0 || m <= 0 || n <= 0 || data == null || data.length != t * m * n)
+      throw new IllegalArgumentException("Invalid matrix_controller_differentiation dimensions");
+    double[] result = new double[t * m * n];
+    if (!(step != 0.0))
+      throw new IllegalArgumentException("matrix_controller_differentiation");
+    for (int i = 0; i < t; ++i) {
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          if (i > 0) {
+            result[(i * m + j) * n + k] =
+                ((data[(i * m + j) * n + k] - data[(((i - 1)) * m + j) * n + k]) / step);
+          }
+        }
+      }
+    }
+    return result;
   }
 }

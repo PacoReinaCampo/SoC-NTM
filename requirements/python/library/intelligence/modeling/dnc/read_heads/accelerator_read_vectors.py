@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,29 +44,24 @@
 
 import numpy as np
 
-def accelerator_read_vectors(M_IN, W_IN):
-  # Constants
-  SIZE_N_IN, SIZE_W_IN = M_IN.shape
-  SIZE_R_IN, _ = W_IN.shape
 
-  # Internal Signals
-  vector_operation_int = np.zeros(SIZE_N_IN)
-
-  # Output Signals
-  R_OUT = np.zeros((SIZE_R_IN, SIZE_W_IN))
-
-  # Body
-  # r(t;i;k) = transpose(M(t;j;k))·w(t;i;j)
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      vector_operation_int[j] = W_IN[i][j]
-    
-    matrix_operation_int = accelerator_matrix_transpose(M_IN)
-
-    vector_operation_int = accelerator_matrix_vector_product(matrix_operation_int, vector_operation_int)
-
-    for k in range(len(SIZE_W_IN)):
-      R_OUT[i][k] = vector_operation_int[k]
-
-  return R_OUT
+def accelerator_read_vectors(memory, weights):
+  """Weighted read from each memory head.
+  memory[m, n], weights[h, m] -> result[h, n]."""
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  n = memory.shape[1]
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  h = weights.shape[0]
+  if weights.shape != (h, m):
+    raise ValueError("Incompatible weights dimensions")
+  result = np.zeros((h, n))
+  for i in range(h):
+    for j in range(n):
+      for k in range(m):
+        result[i, j] += weights[i, k] * memory[k, j]
+  return result

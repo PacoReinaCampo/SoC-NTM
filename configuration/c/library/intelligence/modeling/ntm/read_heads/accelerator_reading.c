@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,20 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_reading.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_reading_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_reading_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_reading_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_reading_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Read memory with a bank of heads.
+// weights[h,m], memory[m,n] -> result[h,n].
+bool ntm_modeling_ntm_read_heads_reading(size_t h, size_t m, size_t n, const double *weights,
+                                        const double *memory, double *result) {
+  if (h == 0 || m == 0 || n == 0 || !weights || !memory || !result) return false;
+  for (size_t idx = 0; idx < h * n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      for (size_t k = 0; k < m; ++k) {
+        result[i * n + j] = result[i * n + j] + (weights[i * m + k] * memory[k * n + j]);
+      }
+    }
+  }
+  return true;
 }

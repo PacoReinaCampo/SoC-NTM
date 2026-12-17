@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "peripheral_design.hpp"
+#include "accelerator_differentiation.hpp"
+#include <cmath>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_fnn::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_fnn::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_fnn::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_fnn::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Verify the group with a deterministic numerical example per operation.
+bool check_intelligence_training_differentiation() {
+  {
+    const auto actual = ntm_training_differentiation_vector_controller_differentiation(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, 0.5);
+    const auto expected = std::vector<double>{0.0, 0.0, -0.25, -0.25};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  {
+    const auto actual = ntm_training_differentiation_matrix_controller_differentiation(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, 0.5);
+    const auto expected = std::vector<double>{0.0, 0.0, 0.0, 0.0, -0.5, -0.5, -0.5, -0.5};
+    if (actual.size() != expected.size()) return false;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return false;
+  }
+  return true;
 }

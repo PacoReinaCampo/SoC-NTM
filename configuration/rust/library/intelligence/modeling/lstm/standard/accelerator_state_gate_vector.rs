@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Update cell state from the candidate and retained memory.
+// previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+pub fn accelerator_state_gate_vector(
+  m: usize,
+  previous: &[f64],
+  inputs: &[f64],
+  forget: &[f64],
+  candidate: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(m == 0 || previous.len() != m || inputs.len() != m || forget.len() != m || candidate.len() != m),
+    "Invalid state_gate_vector dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  for i in 0..m {
+    result[i] = (previous[i] * forget[i]) + (inputs[i] * candidate[i]);
+  }
+  result
 }

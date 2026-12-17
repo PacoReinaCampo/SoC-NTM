@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,15 +42,10 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# Trainer-Output Sources
-#####################################################################
-
-SOURCES_OUTPUT =	../../../../library/trainer/accelerator_lstm.hpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_b_trainer.cpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_d_trainer.cpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_k_trainer.cpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_u_trainer.cpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_v_trainer.cpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_w_trainer.cpp \
-			../../../../library/trainer/lstm/output/accelerator_lstm_output_trainer.cpp
+SOURCES = ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_w_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_k_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_d_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_v_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_u_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_b_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/output/accelerator_lstm_output_trainer.cpp

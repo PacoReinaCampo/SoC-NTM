@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,9 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# NTM-Trained Sources
-#####################################################################
-
-SOURCES_TRAINED =	../../../../library/nn/ntm/accelerator_controller.hpp \
-			../../../../library/nn/ntm/trained/accelerator_trained_top.cpp
+SOURCES = ../../../../../library/intelligence/modeling/ntm/trained/accelerator_trained_top.cpp

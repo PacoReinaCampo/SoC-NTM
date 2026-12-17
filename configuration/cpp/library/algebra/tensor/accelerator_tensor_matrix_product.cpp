@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-int main() {
-  std::cout << "Hello QueenField!\n";
-  return 0;
+// Apply one matrix per batch to one vector per batch.
+// weights[b,m,n], data[b,n] -> result[b,m].
+std::vector<double> accelerator_tensor_matrix_product(std::size_t b, std::size_t m, std::size_t n,
+                                                      const std::vector<double>& weights,
+                                                      const std::vector<double>& data) {
+  if (b == 0 || m == 0 || n == 0 || weights.size() != b * m * n || data.size() != b * n)
+    throw std::invalid_argument("Invalid tensor_matrix_product dimensions");
+  std::vector<double> result(b * m);
+  double total;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      total = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        total = total + (weights[(i * m + j) * n + k] * data[i * n + k]);
+      }
+      result[i * m + j] = total;
+    }
+  }
+  return result;
 }

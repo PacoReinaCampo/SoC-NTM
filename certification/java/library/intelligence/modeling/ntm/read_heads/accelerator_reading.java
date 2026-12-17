@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.ntm.read_heads;
+
+public final class accelerator_reading {
+  // Read memory with a bank of heads.
+  // weights[h,m], memory[m,n] -> result[h,n].
+  public static double[] accelerator_reading(int h, int m, int n, double[] weights, double[] memory) {
+    if (h <= 0 || m <= 0 || n <= 0 || weights == null || weights.length != h * m || memory == null
+        || memory.length != m * n)
+      throw new IllegalArgumentException("Invalid reading dimensions");
+    double[] result = new double[h * n];
+    for (int i = 0; i < h; ++i) {
+      for (int j = 0; j < n; ++j) {
+        for (int k = 0; k < m; ++k) {
+          result[i * n + j] = result[i * n + j] + (weights[i * m + k] * memory[k * n + j]);
+        }
+      }
+    }
+    return result;
   }
 }

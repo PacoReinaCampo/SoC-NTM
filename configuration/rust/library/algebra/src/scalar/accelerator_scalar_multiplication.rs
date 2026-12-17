@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,11 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_scalar_multiplication(data_in: Vec<f64>) -> f64 {
-    let mut data_out: f64 = 1.0;
-
-    for i in 0..data_in.len() {
-        data_out *= data_in[i];
-    }
-    data_out
+// Reduce the last axis by product.
+// data[q] -> scalar.
+pub fn accelerator_scalar_multiplication(q: usize, data: &[f64]) -> f64 {
+  assert!(
+    !(q == 0 || data.len() != q),
+    "Invalid scalar_multiplication dimensions"
+  );
+  let result: f64;
+  let mut total: f64;
+  total = 1.0;
+  for z in 0..q {
+    total = total * data[z];
+  }
+  result = total;
+  result
 }

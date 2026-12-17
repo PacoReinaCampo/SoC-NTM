@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import scala.util.Random
-
-import scalar.accelerator_scalar_algebra
+package ntm.algebra
 
 object test_scalar_algebra {
   def main(args: Array[String]): Unit = {
-    val data_a_in: Double = Random.nextDouble()
-    val data_b_in: Double = Random.nextDouble()
-
-    assert(accelerator_scalar_algebra.accelerator_scalar_adder(data_a_in, data_b_in) == data_a_in + data_b_in)
-
-    assert(accelerator_scalar_algebra.accelerator_scalar_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in)
-
-    assert(accelerator_scalar_algebra.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in)
-
-    assert(accelerator_scalar_algebra.accelerator_scalar_divider(data_a_in, data_b_in) == data_a_in / data_b_in)
+    locally {
+      val actual = Array(ntm.algebra.scalar.accelerator_scalar_algebra.accelerator_scalar_multiplication(2, Array(0.75, 0.25)))
+      val expected = Array(0.1875)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_multiplication")
+    }
+    locally {
+      val actual = Array(ntm.algebra.scalar.accelerator_scalar_algebra.accelerator_scalar_summation(2, Array(0.75, 0.25)))
+      val expected = Array(1.0)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "scalar_summation")
+    }
   }
 }

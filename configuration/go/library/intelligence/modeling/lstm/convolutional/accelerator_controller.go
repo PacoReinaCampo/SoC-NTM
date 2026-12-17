@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package convolutional
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Convolutional LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+func AcceleratorController(m int, n int, weights []float64, recurrent []float64, bias []float64, previous []float64, hidden []float64, data []float64) []float64 {
+	if m <= 0 || n <= 0 || len(weights) != 4*m*n || len(recurrent) != 4*m*m || len(bias) != 4*m || len(previous) != m || len(hidden) != m || len(data) != n {
+		panic("Invalid controller dimensions")
+	}
+	gates := make([]float64, 4)
+	result := make([]float64, m)
+	var cell float64
+	var value float64
+	for i := 0; i < m; i++ {
+		for z := 0; z < 4; z++ {
+			value = bias[z*m+i]
+			for j := 0; j < n; j++ {
+				value = value + (weights[(z*m+i)*n+j] * data[(((i+n)-j)%n)])
+			}
+			for j := 0; j < m; j++ {
+				value = value + (recurrent[(z*m+i)*m+j] * hidden[(((i+m)-j)%m)])
+			}
+			if z == 0 {
+				gates[z] = math.Tanh(value)
+			} else {
+				gates[z] = (0.5 + (0.5 * math.Tanh((value * 0.5))))
+			}
+		}
+		cell = ((gates[2] * previous[i]) + (gates[1] * gates[0]))
+		result[i] = (gates[3] * math.Tanh(cell))
+	}
+	return result
 }

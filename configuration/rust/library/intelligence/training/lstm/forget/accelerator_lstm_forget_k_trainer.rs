@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,44 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Accumulate forget gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,h,n].
+pub fn accelerator_lstm_forget_k_trainer(
+  t: usize,
+  h: usize,
+  n: usize,
+  m: usize,
+  reads: &[f64],
+  upstream: &[f64],
+  previous: &[f64],
+  forget: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(t == 0
+      || h == 0
+      || n == 0
+      || m == 0
+      || reads.len() != t * h * n
+      || upstream.len() != t * m
+      || previous.len() != t * m
+      || forget.len() != t * m),
+    "Invalid lstm_forget_k_trainer dimensions"
+  );
+  let mut result = vec![0.0_f64; m * h * n];
+  let mut total: f64;
+  let mut delta: f64;
+  for i in 0..m {
+    for j in 0..h {
+      for k in 0..n {
+        total = 0.0;
+        for z in 0..t {
+          delta =
+            ((upstream[z * m + i] * previous[z * m + i]) * forget[z * m + i]) * (1.0 - forget[z * m + i]);
+          total = total + (delta * reads[(z * h + j) * n + k]);
+        }
+        result[(i * h + j) * n + k] = total;
+      }
+    }
+  }
+  result
 }

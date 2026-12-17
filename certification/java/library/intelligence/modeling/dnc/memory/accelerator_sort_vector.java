@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,29 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_sort_vector {
+  // Stable ascending usage permutation with zero-based indices.
+  // usage[m] -> result[m].
+  public static double[] accelerator_sort_vector(int m, double[] usage) {
+    if (m <= 0 || usage == null || usage.length != m)
+      throw new IllegalArgumentException("Invalid sort_vector dimensions");
+    int[] order = new int[m];
+    double[] result = new double[m];
+    int position;
+    for (int i = 0; i < m; ++i) {
+      position = 0;
+      for (int j = 0; j < m; ++j) {
+        if ((usage[j] < usage[i] || (usage[j] == usage[i] && j < i))) {
+          position = position + 1;
+        }
+      }
+      order[position] = i;
+    }
+    for (int i = 0; i < m; ++i) {
+      result[i] = (double) order[i];
+    }
+    return result;
   }
 }

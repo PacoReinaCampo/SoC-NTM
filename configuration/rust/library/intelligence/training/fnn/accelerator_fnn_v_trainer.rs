@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Accumulate fnn gradients for context weights.
+// context[t,n], upstream[t,m], activation[t,m] -> result[m,n].
+pub fn accelerator_fnn_v_trainer(
+  t: usize,
+  n: usize,
+  m: usize,
+  context: &[f64],
+  upstream: &[f64],
+  activation: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(t == 0
+      || n == 0
+      || m == 0
+      || context.len() != t * n
+      || upstream.len() != t * m
+      || activation.len() != t * m),
+    "Invalid fnn_v_trainer dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut total: f64;
+  let mut delta: f64;
+  for i in 0..m {
+    for j in 0..n {
+      total = 0.0;
+      for z in 0..t {
+        delta = (upstream[z * m + i] * activation[z * m + i]) * (1.0 - activation[z * m + i]);
+        total = total + (delta * context[z * n + j]);
+      }
+      result[i * n + j] = total;
+    }
+  }
+  result
 }

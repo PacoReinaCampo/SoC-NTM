@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package read_heads
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Weighted read from each memory head.
+// memory[m,n], weights[h,m] -> result[h,n].
+func AcceleratorReadVectors(m int, n int, h int, memory []float64, weights []float64) []float64 {
+	if m <= 0 || n <= 0 || h <= 0 || len(memory) != m*n || len(weights) != h*m {
+		panic("Invalid read_vectors dimensions")
+	}
+	result := make([]float64, h*n)
+	for i := 0; i < h; i++ {
+		for j := 0; j < n; j++ {
+			for k := 0; k < m; k++ {
+				result[i*n+j] = result[i*n+j] + (weights[i*m+k] * memory[k*n+j])
+			}
+		}
+	}
+	return result
 }

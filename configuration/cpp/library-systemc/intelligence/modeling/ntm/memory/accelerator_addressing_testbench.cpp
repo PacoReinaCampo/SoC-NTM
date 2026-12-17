@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,35 +43,126 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_addressing_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  adder adder("ADDER");
-
-  sc_signal<int> Ain;
-  sc_signal<int> Bin;
-  sc_signal<bool> clock;
-  sc_signal<int> out;
-
-  adder(clock, Ain, Bin, out);
-
-  Ain = 1;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
-  Ain = 2;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  ntm_modeling_ntm_memory_addressing_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.n = 3;
+  dut.m = 2;
+  dut.keys = std::vector<double>{0.75, 0.25, 0.625};
+  dut.strength = 0.5;
+  dut.gate = 0.5;
+  dut.shift = std::vector<double>{0.25, 0.625};
+  dut.gamma = 1.25;
+  dut.memory = std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625};
+  dut.previous = std::vector<double>{0.625, 0.125};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{0.2088178232660215, 0.7911821767339785};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  // An invalid dimension must complete with an error and clear the previous result.
+  dut.n = 0;
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || !error.read() || !dut.result.empty()) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.use_frame = true;
+  dut.frame.slots = 2;
+  dut.frame.width = 1;
+  dut.frame.heads = 1;
+  dut.frame.keys = {0.375};
+  dut.frame.strength = {0.0};
+  dut.frame.gate = {0.25};
+  dut.frame.shift = {0.375, 0.125};
+  dut.frame.gamma = {0.0};
+  dut.frame.memory = {0.25, 0.125};
+  dut.frame.previous = {0.375, 0.375};
+  {
+    start.write(true);
+    sc_start(10, SC_NS);
+    const std::vector<double> expected = {0.5, 0.5};
+    if (!ready.read() || error.read() || dut.result.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(dut.result[i] - expected[i]) < 1e-10)) return 1;
+    start.write(false);
+    sc_start(10, SC_NS);
+    if (ready.read() || error.read()) return 1;
+  }
+  dut.frame.slots = 3;
+  dut.frame.width = 2;
+  dut.frame.heads = 2;
+  dut.frame.keys = {0.25, 0.25, 0.375, 0.0};
+  dut.frame.strength = {0.25, 0.125};
+  dut.frame.gate = {0.5, 0.5};
+  dut.frame.shift = {0.0, 0.25, 0.5, 0.0, 0.5, 0.0};
+  dut.frame.gamma = {1.0, 1.25};
+  dut.frame.memory = {0.375, 0.125, 0.375, 0.5, 0.5, 0.0};
+  dut.frame.previous = {0.375, 0.0, 0.0, 0.25, 0.375, 0.25};
+  {
+    start.write(true);
+    sc_start(10, SC_NS);
+    const std::vector<double> expected = {0.0, 0.29691404641046865, 0.7030859535895313, 0.0, 0.4551059056587813, 0.5448940943412186};
+    if (!ready.read() || error.read() || dut.result.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(dut.result[i] - expected[i]) < 1e-10)) return 1;
+    start.write(false);
+    sc_start(10, SC_NS);
+    if (ready.read() || error.read()) return 1;
+  }
+  dut.frame.slots = 1;
+  dut.frame.width = 3;
+  dut.frame.heads = 1;
+  dut.frame.keys = {0.5, 0.125, 0.5};
+  dut.frame.strength = {0.5};
+  dut.frame.gate = {0.25};
+  dut.frame.shift = {0.0};
+  dut.frame.gamma = {1.0};
+  dut.frame.memory = {0.375, 0.0, 0.0};
+  dut.frame.previous = {0.375};
+  {
+    start.write(true);
+    sc_start(10, SC_NS);
+    const std::vector<double> expected = {0.0};
+    if (!ready.read() || error.read() || dut.result.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(dut.result[i] - expected[i]) < 1e-10)) return 1;
+    start.write(false);
+    sc_start(10, SC_NS);
+    if (ready.read() || error.read()) return 1;
+  }
+  rst_n.write(false);
+  sc_start(10, SC_NS);
+  rst_n.write(true);
+  {
+    start.write(true);
+    sc_start(10, SC_NS);
+    const std::vector<double> expected = {0.0};
+    if (!ready.read() || error.read() || dut.result.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(dut.result[i] - expected[i]) < 1e-10)) return 1;
+    start.write(false);
+    sc_start(10, SC_NS);
+    if (ready.read() || error.read()) return 1;
+  }
   return 0;
 }

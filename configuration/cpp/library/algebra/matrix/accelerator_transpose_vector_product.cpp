@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,40 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_product(vector<double> data_a_in, vector<double> data_b_in) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < data_b_in.size(); j++) {
-      double temporal = data_a_in[i] * data_b_in[j];
-
-      vector.push_back(temporal);
+// Outer product of two vectors.
+// left[m], right[n] -> result[m,n].
+std::vector<double> accelerator_transpose_vector_product(std::size_t m, std::size_t n,
+                                                         const std::vector<double>& left,
+                                                         const std::vector<double>& right) {
+  if (m == 0 || n == 0 || left.size() != m || right.size() != n)
+    throw std::invalid_argument("Invalid transpose_vector_product dimensions");
+  std::vector<double> result(m * n);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = left[i] * right[j];
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<double> data_a_in{1.0, 2.0, 3.0, 4.0};
-  vector<double> data_b_in{1.0, 3.0, 2.0};
-
-  vector<vector<double>> data_out{
-      {1.0, 3.0, 2.0},
-      {2.0, 6.0, 4.0},
-      {3.0, 9.0, 6.0},
-      {4.0, 12.0, 8.0}};
-
-  assert(accelerator_matrix_product(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  return result;
 }

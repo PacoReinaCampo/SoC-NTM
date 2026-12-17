@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,26 +42,65 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_controller(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, S_IN, h_in, x_in):
-  # Body
-  # a(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_a_int = accelerator_activation_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
 
-  # f(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_f_int = accelerator_forget_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # i(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_i_int = accelerator_input_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # s(t;l) = f(t;l) o s(t-1,l) + i(t;l) o a(t;l)
-  vector_s_int = accelerator_state_gate_vector(S_IN, vector_i_int, vector_f_int, vector_a_int)
-
-  # o(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1,l) + b(l))
-  vector_o_int = accelerator_output_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in)
-
-  # h(t;l) = o(t;l) o tanh(s(t;l))
-  h_out = accelerator_hidden_gate_vector(vector_s_int, vector_o_int)
-
-  return h_out
+def accelerator_controller(weights, recurrent, bias, previous, hidden, data):
+  """Convolutional LSTM step with candidate, input, forget and output rows.
+  weights[4, m, n], recurrent[4, m, m], bias[4, m], previous[m], hidden[m], data[n] -> result[m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 3 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  m = weights.shape[1]
+  n = weights.shape[2]
+  if weights.shape != (4, m, n):
+    raise ValueError("Incompatible weights dimensions")
+  recurrent = np.asarray(recurrent, dtype=float)
+  if recurrent.ndim != 3 or not recurrent.size:
+    raise ValueError("Invalid rank or empty recurrent")
+  if recurrent.shape != (4, m, m):
+    raise ValueError("Incompatible recurrent dimensions")
+  bias = np.asarray(bias, dtype=float)
+  if bias.ndim != 2 or not bias.size:
+    raise ValueError("Invalid rank or empty bias")
+  if bias.shape != (4, m):
+    raise ValueError("Incompatible bias dimensions")
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim == 2 and 1 in previous.shape:
+    previous = previous.reshape(-1)
+  if previous.ndim != 1 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  if previous.shape != (m,):
+    raise ValueError("Incompatible previous dimensions")
+  hidden = np.asarray(hidden, dtype=float)
+  if hidden.ndim == 2 and 1 in hidden.shape:
+    hidden = hidden.reshape(-1)
+  if hidden.ndim != 1 or not hidden.size:
+    raise ValueError("Invalid rank or empty hidden")
+  if hidden.shape != (m,):
+    raise ValueError("Incompatible hidden dimensions")
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  if data.shape != (n,):
+    raise ValueError("Incompatible data dimensions")
+  gates = np.zeros((4,))
+  result = np.zeros((m,))
+  for i in range(m):
+    for z in range(4):
+      value = bias[z, i]
+      for j in range(n):
+        value += weights[z, i, j] * data[(i + n - j) % n]
+      for j in range(m):
+        value += recurrent[z, i, j] * hidden[(i + m - j) % m]
+      if z == 0:
+        gates[z] = math.tanh(value)
+      else:
+        gates[z] = 0.5 + 0.5 * math.tanh(value * 0.5)
+    cell = gates[2] * previous[i] + gates[1] * gates[0]
+    result[i] = gates[3] * math.tanh(cell)
+  return result

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,15 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_integration(data_in: Vec<f64>, length_in: f64) -> Vec<f64> {
-    let mut temporal: f64 = 0.0;
-
-    let mut data_out: Vec<f64> = vec![];
-
-    for i in 0..data_in.len() {
-        temporal += data_in[i];
-
-        data_out.push(temporal*length_in);
-    }
-    data_out
+// Accumulate rectangular samples in row-major stream order.
+// data[n], step -> result[n].
+pub fn accelerator_vector_integration(n: usize, data: &[f64], step: f64) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_integration dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut total: f64;
+  total = 0.0;
+  for i in 0..n {
+    total = total + (data[i] * step);
+    result[i] = total;
+  }
+  result
 }

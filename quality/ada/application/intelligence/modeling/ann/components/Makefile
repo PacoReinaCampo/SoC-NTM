@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,22 +42,14 @@
 ##                                                                               ##
 ###################################################################################
 
-#########################################################################
-# Includes
-#########################################################################
-
 -include include-components.txt
 
 TARGET=accelerator_components
 
-#########################################################################
-# Targets
-#########################################################################
-
 all: x86
 
 x86:
-	gnatmake ${TARGET}_test.adb ${PERIPHERAL_SOURCES} -o ${TARGET}-x86.run
+	gnatmake accelerator_components_test.adb ${SOURCES_STATE} -o ${TARGET}-x86.run
 
 clean:
 	rm -rf *.run *.ali *.o

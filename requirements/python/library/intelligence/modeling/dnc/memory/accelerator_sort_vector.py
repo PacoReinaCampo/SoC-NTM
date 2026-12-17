@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,34 +44,24 @@
 
 import numpy as np
 
-def accelerator_sort_vector(U_IN):
-  # Constants
-  SIZE_IN = U_IN.shape
 
-  # Internal Signals
-  vector_index_int = np.zeros(SIZE_IN)
-
-  # Body
-  vector_operation_int = U_IN
-
-  for i in range(len(SIZE_IN)):
-    vector_index_int[i] = i;
-  
-  for i in range(len(SIZE_IN)):
-    for j in range(len(SIZE_IN)-i):
-      if (vector_operation_int[j] > vector_operation_int[j + 1]):
-        scalar_operation_int = vector_operation_int[j]
-
-        vector_operation_int[j] = vector_operation_int[j + 1]
-
-        vector_operation_int[j + 1] = scalar_operation_int
-
-        scalar_index_int = vector_index_int[j]
-
-        vector_index_int[j] = vector_index_int[j + 1]
-
-        vector_index_int[j + 1] = scalar_index_int
-            
-  PHI_OUT = vector_index_int
-
-  return PHI_OUT
+def accelerator_sort_vector(usage):
+  """Stable ascending usage permutation with zero-based indices.
+  usage[m] -> result[m]."""
+  usage = np.asarray(usage, dtype=float)
+  if usage.ndim == 2 and 1 in usage.shape:
+    usage = usage.reshape(-1)
+  if usage.ndim != 1 or not usage.size:
+    raise ValueError("Invalid rank or empty usage")
+  m = usage.shape[0]
+  order = np.zeros((m,), dtype=int)
+  result = np.zeros((m,))
+  for i in range(m):
+    position = 0
+    for j in range(m):
+      if usage[j] < usage[i] or (usage[j] == usage[i] and j < i):
+        position += 1
+    order[position] = i
+  for i in range(m):
+    result[i] = float(order[i])
+  return result

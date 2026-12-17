@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,22 +44,30 @@
 
 import numpy as np
 
-def accelerator_writing(M_IN, W_IN, A_IN):
-  # Constants
-  SIZE_N_IN, SIZE_W_IN = M_IN.shape
 
-  SIZE_R_IN, _ = W_IN.shaoe
-
-  # Internal Signals
-  matrix_first_operation_int = np.zeros((SIZE_N_IN, SIZE_W_IN))
-
-  # Body
-  # M(t;j;k) = M(t;j;k) + w(t;i;j)·a(t;k)
-  for i in range(len(SIZE_R_IN)):
-    matrix_second_operation_int = accelerator_transpose_vector_product(W_IN[i, :], A_IN)
-
-    matrix_first_operation_int = matrix_first_operation_int + matrix_second_operation_int
-    
-  M_OUT = M_IN + matrix_first_operation_int
-
-  return M_OUT
+def accelerator_writing(memory, weights, value):
+  """Add the write vectors from all heads.
+  memory[m, n], weights[h, m], value[h, n] -> result[m, n]."""
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  n = memory.shape[1]
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  h = weights.shape[0]
+  if weights.shape != (h, m):
+    raise ValueError("Incompatible weights dimensions")
+  value = np.asarray(value, dtype=float)
+  if value.ndim != 2 or not value.size:
+    raise ValueError("Invalid rank or empty value")
+  if value.shape != (h, n):
+    raise ValueError("Incompatible value dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      result[i, j] = memory[i, j]
+      for k in range(h):
+        result[i, j] += weights[k, i] * value[k, j]
+  return result

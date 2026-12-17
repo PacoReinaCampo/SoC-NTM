@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_matrix_logistic_function(double **data_a_in, double **data_b_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // calculating addition
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_a_in[i][j] + data_b_in[i][j];
+// Apply logistic to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_logistic_function(size_t m, size_t n, const double *data, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double value;
+  double decay;
+  double answer;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      value = data[i * n + j];
+      decay = exp((-fabs(value)));
+      if (value < 0.0) {
+        answer = decay / (1.0 + decay);
+      } else {
+        answer = 1.0 / (1.0 + decay);
+      }
+      result[i * n + j] = answer;
     }
   }
-
-  return **data_out;
+  return true;
 }

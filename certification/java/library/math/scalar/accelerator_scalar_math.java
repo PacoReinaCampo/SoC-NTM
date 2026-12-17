@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,133 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar;
+package ntm.library.math.scalar;
 
-public class accelerator_scalar_math {
-  public static double accelerator_scalar_logistic_function(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in + data_b_in;
- 
-    return data_out;
+public final class accelerator_scalar_math {
+  // Apply logistic to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_logistic_function(double data) {
+    double result;
+    double value;
+    double decay;
+    double answer;
+    value = data;
+    decay = Math.exp((-Math.abs(value)));
+    if (value < 0.0) {
+      answer = (decay / (1.0 + decay));
+    } else {
+      answer = (1.0 / (1.0 + decay));
+    }
+    result = answer;
+    return result;
   }
 
-  public static double accelerator_scalar_oneplus_function(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in - data_b_in;
- 
-    return data_out;
+  // Apply one plus softplus to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_oneplus_function(double data) {
+    double result;
+    double value;
+    double answer;
+    value = data;
+    answer = (1.0 + Math.log((1.0 + Math.exp((-Math.abs(value))))));
+    if (value > 0.0) {
+      answer = answer + value;
+    }
+    result = answer;
+    return result;
   }
 
-  public static double accelerator_scalar_mean_function(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in * data_b_in;
- 
-    return data_out;
+  // Apply cosh to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_cosh_function(double data) {
+    double result;
+    double value;
+    double answer;
+    value = data;
+    answer = Math.cosh(value);
+    result = answer;
+    return result;
   }
 
-  public static double accelerator_scalar_deviation_function(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in / data_b_in;
- 
-    return data_out;
+  // Apply sinh to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_sinh_function(double data) {
+    double result;
+    double value;
+    double answer;
+    value = data;
+    answer = Math.sinh(value);
+    result = answer;
+    return result;
+  }
+
+  // Apply tanh to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_tanh_function(double data) {
+    double result;
+    double value;
+    double answer;
+    value = data;
+    answer = Math.tanh(value);
+    result = answer;
+    return result;
+  }
+
+  // Apply exponentiator to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_exponentiator_function(double data) {
+    double result;
+    double value;
+    double answer;
+    value = data;
+    answer = Math.exp(value);
+    result = answer;
+    return result;
+  }
+
+  // Apply logarithm to each element.
+  // data -> scalar.
+  public static double accelerator_scalar_logarithm_function(double data) {
+    double result;
+    double value;
+    double answer;
+    value = data;
+    if (!(value > 0.0))
+      throw new IllegalArgumentException("scalar_logarithm_function");
+    answer = Math.log(value);
+    result = answer;
+    return result;
+  }
+
+  // Population mean along the last axis.
+  // data[q] -> scalar.
+  public static double accelerator_scalar_mean_function(int q, double[] data) {
+    if (q <= 0 || data == null || data.length != q)
+      throw new IllegalArgumentException("Invalid scalar_mean_function dimensions");
+    double result;
+    double total;
+    total = 0.0;
+    for (int z = 0; z < q; ++z) {
+      total = total + data[z];
+    }
+    result = (total / (double) q);
+    return result;
+  }
+
+  // Population standard deviation along the last axis.
+  // data[q], mean -> scalar.
+  public static double accelerator_scalar_deviation_function(int q, double[] data, double mean) {
+    if (q <= 0 || data == null || data.length != q)
+      throw new IllegalArgumentException("Invalid scalar_deviation_function dimensions");
+    double result;
+    double total;
+    double diff;
+    total = 0.0;
+    for (int z = 0; z < q; ++z) {
+      diff = (data[z] - mean);
+      total = total + (diff * diff);
+    }
+    result = Math.sqrt((total / (double) q));
+    return result;
   }
 }

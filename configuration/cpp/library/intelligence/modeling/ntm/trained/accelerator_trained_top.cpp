@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,61 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_trained_top::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_trained_top::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_trained_top::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_trained_top::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Read external memory and project controller output with learned bias.
+// keys[h,n], memory[m,n], projection[p,h,n], direct[p,d], hidden[d], bias[p] -> result[p].
+std::vector<double> ntm_modeling_ntm_trained_trained_top(
+    std::size_t h, std::size_t n, std::size_t m, std::size_t p, std::size_t d,
+    const std::vector<double>& keys, const std::vector<double>& memory, const std::vector<double>& projection,
+    const std::vector<double>& direct, const std::vector<double>& hidden, const std::vector<double>& bias) {
+  if (h == 0 || n == 0 || m == 0 || p == 0 || d == 0 || keys.size() != h * n || memory.size() != m * n ||
+      projection.size() != p * h * n || direct.size() != p * d || hidden.size() != d || bias.size() != p)
+    throw std::invalid_argument("Invalid trained_top dimensions");
+  std::vector<double> reads(h * n);
+  std::vector<double> scores(m);
+  std::vector<double> result(p);
+  double peak;
+  double total;
+  double dot;
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      dot = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        dot = dot + (keys[i * n + k] * memory[j * n + k]);
+      }
+      scores[j] = dot / std::sqrt((double)n);
+    }
+    peak = scores[0];
+    for (size_t j = 0; j < m; ++j) {
+      if (scores[j] > peak) {
+        peak = scores[j];
+      }
+    }
+    total = 0.0;
+    for (size_t j = 0; j < m; ++j) {
+      scores[j] = std::exp((scores[j] - peak));
+      total = total + scores[j];
+    }
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        reads[i * n + k] = reads[i * n + k] + ((scores[j] / total) * memory[j * n + k]);
+      }
+    }
+  }
+  for (size_t i = 0; i < p; ++i) {
+    for (size_t j = 0; j < h; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[i] = result[i] + (projection[(i * h + j) * n + k] * reads[j * n + k]);
+      }
+    }
+    for (size_t j = 0; j < d; ++j) {
+      result[i] = result[i] + (direct[i * d + j] * hidden[j]);
+    }
+  }
+  for (size_t i = 0; i < p; ++i) {
+    result[i] = result[i] + bias[i];
+  }
+  return result;
 }

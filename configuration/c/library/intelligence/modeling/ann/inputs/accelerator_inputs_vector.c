@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,37 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_inputs_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_inputs_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Embed input tokens with bias.
+// weights[n,d], data[m,n], bias[d] -> result[m,d].
+bool ntm_modeling_ann_inputs_inputs_vector(size_t n, size_t d, size_t m, const double *weights,
+                                          const double *data, const double *bias, double *result) {
+  if (n == 0 || d == 0 || m == 0 || !weights || !data || !bias || !result) return false;
+  for (size_t idx = 0; idx < m * d; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < d; ++j) {
+      result[i * d + j] = bias[j];
+      for (size_t k = 0; k < n; ++k) {
+        result[i * d + j] = result[i * d + j] + (data[i * n + k] * weights[k * d + j]);
+      }
+    }
+  }
+  return true;
 }
 
-double accelerator_inputs_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_inputs_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_inputs_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,inputs], bias[length], data[inputs] -> result[length].
+bool accelerator_inputs_vector_frame(size_t length, size_t inputs, const double *weights,
+    const double *bias, const double *data, double *result) {
+  if (length == 0 || inputs == 0 || !weights || !bias || !data || !result)
+    return false;
+  for (size_t j = 0; j < length; ++j) {
+    double z = 0.0;
+    for (size_t k = 0; k < inputs; ++k) {
+      z = z + weights[j * inputs + k] * data[k];
+    }
+    result[j] = z + bias[j];
+  }
+  return true;
 }

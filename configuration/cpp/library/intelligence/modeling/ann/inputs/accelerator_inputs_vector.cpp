@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,44 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../ann_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_inputs_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Embed input tokens with bias.
+// weights[n,d], data[m,n], bias[d] -> result[m,d].
+std::vector<double> ntm_modeling_ann_inputs_inputs_vector(std::size_t n, std::size_t d, std::size_t m,
+                                                         const std::vector<double>& weights,
+                                                         const std::vector<double>& data,
+                                                         const std::vector<double>& bias) {
+  if (n == 0 || d == 0 || m == 0 || weights.size() != n * d || data.size() != m * n || bias.size() != d)
+    throw std::invalid_argument("Invalid inputs_vector dimensions");
+  std::vector<double> result(m * d);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < d; ++j) {
+      result[i * d + j] = bias[j];
+      for (size_t k = 0; k < n; ++k) {
+        result[i * d + j] = result[i * d + j] + (data[i * n + k] * weights[k * d + j]);
+      }
+    }
+  }
+  return result;
 }
 
-double accelerator_inputs_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_inputs_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_inputs_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,inputs], bias[length], data[inputs] -> result[length].
+std::vector<double> accelerator_inputs_vector_frame(std::size_t length, std::size_t inputs,
+    const std::vector<double>& weights, const std::vector<double>& bias,
+    const std::vector<double>& data) {
+  if (length == 0 || inputs == 0 || weights.size() != length * inputs || bias.size() != length ||
+      data.size() != inputs)
+    throw std::invalid_argument("Invalid frame dimensions");
+  std::vector<double> result(length);
+  for (std::size_t j = 0; j < length; ++j) {
+    double z = 0.0;
+    for (std::size_t k = 0; k < inputs; ++k) {
+      z = z + weights[j * inputs + k] * data[k];
+    }
+    result[j] = z + bias[j];
+  }
+  return result;
 }

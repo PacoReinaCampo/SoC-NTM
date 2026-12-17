@@ -42,41 +42,18 @@
 ##                                                                               ##
 ###################################################################################
 
-java application/algebra/matrix/test_matrix_algebra.java
-java application/algebra/scalar/test_scalar_algebra.java
-java application/algebra/tensor/test_tensor_algebra.java
-java application/algebra/vector/test_vector_algebra.java
-java application/arithmetic/matrix/test_matrix_arithmetic.java
-java application/arithmetic/scalar/test_scalar_arithmetic.java
-java application/arithmetic/tensor/test_tensor_arithmetic.java
-java application/arithmetic/vector/test_vector_arithmetic.java
-java application/math/matrix/test_matrix_math.java
-java application/math/scalar/test_scalar_math.java
-java application/math/vector/test_vector_math.java
-java application/intelligence/modeling/ann/components/accelerator_components.java
-java application/intelligence/modeling/ann/controller/fnn/accelerator_fnn.java
-java application/intelligence/modeling/ann/controller/lstm/accelerator_lstm.java
-java application/intelligence/modeling/ann/functions/accelerator_functions.java
-java application/intelligence/modeling/ann/inputs/accelerator_inputs.java
-java application/intelligence/modeling/ann/top/accelerator_controller.java
-java application/intelligence/modeling/dnc/memory/accelerator_memory.java
-java application/intelligence/modeling/dnc/top/accelerator_top.java
-java application/intelligence/modeling/dnc/trained/accelerator_trained_top.java
-java application/intelligence/modeling/fnn/convolutional/accelerator_controller.java
-java application/intelligence/modeling/fnn/standard/accelerator_controller.java
-java application/intelligence/modeling/lstm/convolutional/accelerator_controller.java
-java application/intelligence/modeling/lstm/standard/accelerator_controller.java
-java application/intelligence/modeling/ntm/memory/accelerator_addressing.java
-java application/intelligence/modeling/ntm/read_heads/accelerator_reading.java
-java application/intelligence/modeling/ntm/top/accelerator_top.java
-java application/intelligence/modeling/ntm/trained/accelerator_trained_top.java
-java application/intelligence/modeling/ntm/write_heads/accelerator_write_heads.java
-java application/intelligence/training/feedback/test_state_feedback.java
-java application/intelligence/training/outputs/test_state_outputs.java
-java application/intelligence/training/top/test_state_top.java
-java application/intelligence/training/differentiation/accelerator_controller_differentiation.java
-java application/intelligence/training/fnn/accelerator_fnn_trainer.java
-java application/intelligence/training/lstm/activation/accelerator_lstm_activation_trainer.java
-java application/intelligence/training/lstm/forget/accelerator_lstm_forget_trainer.java
-java application/intelligence/training/lstm/input/accelerator_lstm_input_trainer.java
-java application/intelligence/training/lstm/output/accelerator_lstm_output_trainer.java
+set -eu
+cd "$(dirname "$0")"
+
+classes=$(mktemp -d)
+trap 'rm -rf "$classes"' EXIT
+find library application -name '*.java' -print > "$classes/sources"
+javac -d "$classes" @"$classes/sources"
+while IFS= read -r source; do
+  case "$source" in
+    application/*|library/*/test_*.java)
+      package=$(sed -n 's/^package \([^;]*\);/\1/p' "$source")
+      java -cp "$classes" "$package.$(basename "$source" .java)"
+      ;;
+  esac
+done < "$classes/sources"

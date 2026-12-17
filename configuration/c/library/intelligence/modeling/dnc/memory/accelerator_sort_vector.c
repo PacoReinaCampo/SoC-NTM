@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,26 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_sort_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_sort_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_sort_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_sort_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_sort_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Stable ascending usage permutation with zero-based indices.
+// usage[m] -> result[m].
+bool ntm_modeling_dnc_memory_sort_vector(size_t m, const double *usage, double *result) {
+  if (m == 0 || !usage || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  size_t order[m];
+  size_t position;
+  for (size_t i = 0; i < m; ++i) {
+    position = 0;
+    for (size_t j = 0; j < m; ++j) {
+      if ((usage[j] < usage[i] || (usage[j] == usage[i] && j < i))) {
+        position = position + 1;
+      }
+    }
+    order[position] = i;
+  }
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = (double)order[i];
+  }
+  return true;
 }

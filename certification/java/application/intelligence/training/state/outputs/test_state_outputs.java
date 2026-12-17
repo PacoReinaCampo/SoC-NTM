@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package outputs;
+
+import static outputs.accelerator_state_outputs.*;
+
+import java.util.Arrays;
+public class test_state_outputs {
+  private static void check(double[][] actual, double[][] expected) {
+    if (!Arrays.deepEquals(actual, expected))
+      throw new AssertionError(Arrays.deepToString(actual));
+  }
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    double[][] k = {{1}, {-1}}, a = {{1, 2}, {0, 1}}, b = {{1, 2}, {3, 1}}, c = {{2, -1}},
+               d = {{2, 1}}, u = {{1, -2, 3}, {2, 1, 0}};
+    double[] x = {1, -1};
+    check(new double[][] {accelerator_state_vector_state(k, a, b, c, d, u, x, 2),
+              accelerator_state_vector_output(k, a, b, c, d, u, x, 2)},
+        new double[][] {{9, -23}, {23.5}});
+    System.out.println("PASS state outputs");
   }
 }

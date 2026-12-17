@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,22 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/dnc/memory"
+	"math"
+)
+
+func checkAcceleratorMemoryMatrix() {
+	{
+		actual := model.AcceleratorMemoryMatrix(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875}, []float64{0.625, 0.125}, []float64{0.75, 0.25})
+		expected := []float64{0.546875, 0.71875, 0.6328125, 0.59765625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("memory_matrix")
+			}
+		}
+	}
 }

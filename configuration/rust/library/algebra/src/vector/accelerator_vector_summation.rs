@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_summation(data_in: Vec<Vec<f64>>) -> Vec<f64> {
-    let mut data_out: Vec<f64> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut temporal: f64 = 0.0;
-
-        for j in 0..data_in[i].len() {
-            temporal += data_in[i][j];
-        }
-        data_out.push(temporal);
+// Reduce the last axis by sum.
+// data[n,q] -> result[n].
+pub fn accelerator_vector_summation(n: usize, q: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || q == 0 || data.len() != n * q),
+    "Invalid vector_summation dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut total: f64;
+  for i in 0..n {
+    total = 0.0;
+    for z in 0..q {
+      total = total + data[i * q + z];
     }
-    data_out
+    result[i] = total;
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<double> accelerator_vector_convolution(vector<double> data_a_in, vector<double> data_b_in) {
-  vector<double> data_out;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    double temporal = 0.0;
-
-    for (int m = 0; m < i + 1; m++) {
-      temporal += data_a_in[m] * data_b_in[i - m];
+// Causal convolution truncated to the input shape.
+// left[n], right[n] -> result[n].
+std::vector<double> accelerator_vector_convolution(std::size_t n, const std::vector<double>& left,
+                                                   const std::vector<double>& right) {
+  if (n == 0 || left.size() != n || right.size() != n)
+    throw std::invalid_argument("Invalid vector_convolution dimensions");
+  std::vector<double> result(n);
+  double total;
+  for (size_t i = 0; i < n; ++i) {
+    total = 0.0;
+    for (size_t ui = 0; ui < (i + 1); ++ui) {
+      total = total + (left[ui] * right[(i - ui)]);
     }
-    data_out.push_back(temporal);
+    result[i] = total;
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<double> data_a_in{1.0, 2.0, 3.0};
-  vector<double> data_b_in{1.0, 3.0, 3.0};
-
-  vector<double> data_out{1.0, 5.0, 12.0};
-
-  assert(accelerator_vector_convolution(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  return result;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,30 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_lstm_input_k_trainer.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_lstm_input_k_trainer_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_lstm_input_k_trainer_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_lstm_input_k_trainer_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_lstm_input_k_trainer_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Accumulate input gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], candidate[t,m], inputs[t,m] -> result[m,h,n].
+bool ntm_training_lstm_input_lstm_input_k_trainer(size_t t, size_t h, size_t n, size_t m, const double *reads,
+                                                 const double *upstream, const double *candidate,
+                                                 const double *inputs, double *result) {
+  if (t == 0 || h == 0 || n == 0 || m == 0 || !reads || !upstream || !candidate || !inputs || !result)
+    return false;
+  for (size_t idx = 0; idx < m * h * n; ++idx) result[idx] = 0.0;
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < h; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        total = 0.0;
+        for (size_t z = 0; z < t; ++z) {
+          delta =
+              ((upstream[z * m + i] * candidate[z * m + i]) * inputs[z * m + i]) * (1.0 - inputs[z * m + i]);
+          total = total + (delta * reads[(z * h + j) * n + k]);
+        }
+        result[(i * h + j) * n + k] = total;
+      }
+    }
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,54 +42,64 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package matrix;
+package ntm.library.arithmetic.matrix;
 
-public class accelerator_matrix_arithmetic {
-  public static double[][] accelerator_matrix_adder(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] + data_b_in[i][j];
- 
-    return data_out;
+public final class accelerator_matrix_arithmetic {
+  // Element-wise addition.
+  // left[m,n], right[m,n] -> result[m,n].
+  public static double[] accelerator_matrix_adder(int m, int n, double[] left, double[] right) {
+    if (m <= 0 || n <= 0 || left == null || left.length != m * n || right == null || right.length != m * n)
+      throw new IllegalArgumentException("Invalid matrix_adder dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[i * n + j] = (left[i * n + j] + right[i * n + j]);
+      }
+    }
+    return result;
   }
 
-  public static double[][] accelerator_matrix_subtractor(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] - data_b_in[i][j];
- 
-    return data_out;
+  // Element-wise subtraction.
+  // left[m,n], right[m,n] -> result[m,n].
+  public static double[] accelerator_matrix_subtractor(int m, int n, double[] left, double[] right) {
+    if (m <= 0 || n <= 0 || left == null || left.length != m * n || right == null || right.length != m * n)
+      throw new IllegalArgumentException("Invalid matrix_subtractor dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[i * n + j] = (left[i * n + j] - right[i * n + j]);
+      }
+    }
+    return result;
   }
 
-  public static double[][] accelerator_matrix_multiplier(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] * data_b_in[i][j];
- 
-    return data_out;
+  // Element-wise multiplication.
+  // left[m,n], right[m,n] -> result[m,n].
+  public static double[] accelerator_matrix_multiplier(int m, int n, double[] left, double[] right) {
+    if (m <= 0 || n <= 0 || left == null || left.length != m * n || right == null || right.length != m * n)
+      throw new IllegalArgumentException("Invalid matrix_multiplier dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[i * n + j] = (left[i * n + j] * right[i * n + j]);
+      }
+    }
+    return result;
   }
 
-  public static double[][] accelerator_matrix_divider(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] / data_b_in[i][j];
- 
-    return data_out;
+  // Element-wise division.
+  // left[m,n], right[m,n] -> result[m,n].
+  public static double[] accelerator_matrix_divider(int m, int n, double[] left, double[] right) {
+    if (m <= 0 || n <= 0 || left == null || left.length != m * n || right == null || right.length != m * n)
+      throw new IllegalArgumentException("Invalid matrix_divider dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        if (!(right[i * n + j] != 0.0))
+          throw new IllegalArgumentException("matrix_divider");
+        result[i * n + j] = (left[i * n + j] / right[i * n + j]);
+      }
+    }
+    return result;
   }
 }

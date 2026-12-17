@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_memory_matrix {
+  // Erase and add a single write head.
+  // memory[m,n], weights[m], value[n], erase[n] -> result[m,n].
+  public static double[] accelerator_memory_matrix(
+      int m, int n, double[] memory, double[] weights, double[] value, double[] erase) {
+    if (m <= 0 || n <= 0 || memory == null || memory.length != m * n || weights == null || weights.length != m
+        || value == null || value.length != n || erase == null || erase.length != n)
+      throw new IllegalArgumentException("Invalid memory_matrix dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[i * n + j] = ((memory[i * n + j] * (1.0 - (weights[i] * erase[j]))) + (weights[i] * value[j]));
+      }
+    }
+    return result;
   }
 }

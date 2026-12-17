@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,12 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_scalar_deviation_function(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Population standard deviation along the last axis.
+// data[q], mean -> scalar.
+bool accelerator_scalar_deviation_function(size_t q, const double *data, double mean, double *result) {
+  if (q == 0 || !data || !result) return false;
+  double total;
+  double diff;
+  total = 0.0;
+  for (size_t z = 0; z < q; ++z) {
+    diff = data[z] - mean;
+    total = total + (diff * diff);
+  }
+  (*result) = sqrt((total / (double)q));
+  return true;
 }

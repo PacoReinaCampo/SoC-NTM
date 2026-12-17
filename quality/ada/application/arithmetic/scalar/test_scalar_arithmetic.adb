@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,72 +42,52 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_scalar_arithmetic;
-use accelerator_scalar_arithmetic;
 
 procedure test_scalar_arithmetic is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_scalar_arithmetic.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_arithmetic.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_arithmetic.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scalar_arithmetic.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_scalar_arithmetic.Vector := (0 => accelerator_scalar_arithmetic.accelerator_scalar_adder(0.5, 0.5));
+    expected : constant accelerator_scalar_arithmetic.Vector (0 .. 0) := (0 => 1.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_adder";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_arithmetic.Vector := (0 => accelerator_scalar_arithmetic.accelerator_scalar_subtractor(0.5, 0.5));
+    expected : constant accelerator_scalar_arithmetic.Vector (0 .. 0) := (0 => 0.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_subtractor";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_arithmetic.Vector := (0 => accelerator_scalar_arithmetic.accelerator_scalar_multiplier(0.5, 0.5));
+    expected : constant accelerator_scalar_arithmetic.Vector (0 .. 0) := (0 => 0.25);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_multiplier";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_scalar_arithmetic.Vector := (0 => accelerator_scalar_arithmetic.accelerator_scalar_divider(0.5, 0.5));
+    expected : constant accelerator_scalar_arithmetic.Vector (0 .. 0) := (0 => 1.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scalar_divider";
+      end if;
+    end loop;
+  end;
 end test_scalar_arithmetic;

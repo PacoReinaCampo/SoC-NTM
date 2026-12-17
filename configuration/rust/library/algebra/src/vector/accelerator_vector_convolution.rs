@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,20 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_convolution(data_a_in: Vec<f64>, data_b_in: Vec<f64>) -> Vec<f64> {
-    let mut data_out: Vec<f64> = vec![];
-
-    if data_a_in.len() != data_b_in.len() {
-        panic!("Vector dimensions do not match");
+// Causal convolution truncated to the input shape.
+// left[n], right[n] -> result[n].
+pub fn accelerator_vector_convolution(n: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || left.len() != n || right.len() != n),
+    "Invalid vector_convolution dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut total: f64;
+  for i in 0..n {
+    total = 0.0;
+    for ui in 0..(i + 1) {
+      total = total + (left[ui] * right[i - ui]);
     }
-
-    for i in 0..data_a_in.len() {
-        let mut temporal: f64 = 0.0;
-        
-        for m in 0..i+1 {
-            temporal += data_a_in[m] * data_b_in[i-m];
-        }
-        data_out.push(temporal);
-    }
-    data_out
+    result[i] = total;
+  }
+  result
 }

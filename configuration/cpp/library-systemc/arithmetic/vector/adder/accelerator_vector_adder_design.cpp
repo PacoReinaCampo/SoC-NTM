@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,29 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../../library/arithmetic/accelerator_arithmetic.hpp"
+#include <systemc>
+#include <exception>
 
-#define SIZE_I_IN 4
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_vector_adder_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  std::size_t n{};
+  std::vector<double> left{};
+  std::vector<double> right{};
+  std::vector<double> result{};
 
-SC_MODULE(vector_adder) {
-  sc_in_clk clock;
-  sc_in<sc_int<64>> data_a_in[SIZE_I_IN];
-  sc_in<sc_int<64>> data_b_in[SIZE_I_IN];
-
-  sc_out<sc_int<64>> data_out[SIZE_I_IN];
-
-  SC_CTOR(vector_adder) {
-    SC_METHOD(adder);
-    sensitive << clock.pos();
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      sensitive << data_a_in[i];
-      sensitive << data_b_in[i];
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
     }
+    if (!start.read()) return;
+    try {
+      result = accelerator_vector_adder(n, left, right);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void adder() {
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      data_out[i].write(data_a_in[i].read() + data_b_in[i].read());
-    }
+  SC_CTOR(accelerator_vector_adder_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ntm.top
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_output_vector {
+  // Combine read vectors and direct controller output.
+  // projection[p,h,n], reads[h,n], direct[p,d], hidden[d] -> result[p].
+  def accelerator_output_vector(p: Int, h: Int, n: Int, d: Int, projection: Array[Double], reads: Array[Double], direct: Array[Double], hidden: Array[Double]): Array[Double] = {
+    require(!(p <= 0 || h <= 0 || n <= 0 || d <= 0 || projection.length != p * h * n || reads.length != h * n || direct.length != p * d || hidden.length != d), "Invalid output_vector dimensions")
+    val result = new Array[Double](p)
+    for (i <- 0 until p) {
+      for (j <- 0 until h) {
+        for (k <- 0 until n) {
+          result(i) = result(i) + (projection(((i) * h + j) * n + k) * reads((j) * n + k))
+        }
+      }
+      for (j <- 0 until d) {
+        result(i) = result(i) + (direct((i) * d + j) * hidden(j))
+      }
+    }
+    result
   }
 }

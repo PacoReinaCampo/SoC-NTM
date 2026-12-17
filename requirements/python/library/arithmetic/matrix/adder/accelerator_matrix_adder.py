@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,19 +42,24 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_matrix_adder(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating addition
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_a_in[i])):
-      data_out[i].append(a_in[i][j] + b_in[i][j])
-
-  return data_out
+def accelerator_matrix_adder(left, right):
+  """Element-wise addition.
+  left[m, n], right[m, n] -> result[m, n]."""
+  left = np.asarray(left, dtype=float)
+  if left.ndim != 2 or not left.size:
+    raise ValueError("Invalid rank or empty left")
+  m = left.shape[0]
+  n = left.shape[1]
+  right = np.asarray(right, dtype=float)
+  if right.ndim != 2 or not right.size:
+    raise ValueError("Invalid rank or empty right")
+  if right.shape != (m, n):
+    raise ValueError("Incompatible right dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      result[i, j] = left[i, j] + right[i, j]
+  return result

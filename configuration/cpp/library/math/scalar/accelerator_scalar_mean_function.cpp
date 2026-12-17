@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,17 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-double accelerator_scalar_mean_function(vector<double> data_in) {
-  double data_out = 0.0;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    data_out += data_in[i] / (double)data_in.size();
+// Population mean along the last axis.
+// data[q] -> scalar.
+double accelerator_scalar_mean_function(std::size_t q, const std::vector<double>& data) {
+  if (q == 0 || data.size() != q) throw std::invalid_argument("Invalid scalar_mean_function dimensions");
+  double result;
+  double total;
+  total = 0.0;
+  for (size_t z = 0; z < q; ++z) {
+    total = total + data[z];
   }
-
-  return data_out;
+  result = total / (double)q;
+  return result;
 }

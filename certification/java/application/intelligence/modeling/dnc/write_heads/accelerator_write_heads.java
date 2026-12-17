@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.dnc.write_heads;
+
+public final class accelerator_write_heads {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual = ntm.library.intelligence.modeling.dnc.write_heads.accelerator_write_content_weighting
+                            .accelerator_write_content_weighting(2, 2, new double[] {0.375, 0.75}, 0.5,
+                                new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.4520825428991534, 0.5479174571008466};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("write_content_weighting");
+    }
+    {
+      double[] actual = ntm.library.intelligence.modeling.dnc.write_heads.accelerator_write_weighting
+                            .accelerator_write_weighting(
+                                2, new double[] {0.25, 0.625}, new double[] {0.375, 0.75}, 0.5, 0.5);
+      double[] expected = new double[] {0.15625, 0.34375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("write_weighting");
+    }
   }
 }

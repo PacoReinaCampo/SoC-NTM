@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,24 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../../accelerator_arithmetic.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<double> accelerator_vector_adder(vector<double> data_a_in, vector<double> data_b_in) {
-  // Add two vectors of identical dimensions
-  vector<double> data_out;
-
-  if (data_a_in.size() != data_b_in.size()) {
-    throw std::runtime_error("Vector dimensions do not match");
+// Element-wise addition.
+// left[n], right[n] -> result[n].
+std::vector<double> accelerator_vector_adder(std::size_t n, const std::vector<double>& left,
+                                             const std::vector<double>& right) {
+  if (n == 0 || left.size() != n || right.size() != n)
+    throw std::invalid_argument("Invalid vector_adder dimensions");
+  std::vector<double> result(n);
+  for (size_t i = 0; i < n; ++i) {
+    result[i] = left[i] + right[i];
   }
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    double temporal = data_a_in[i] + data_b_in[i];
-
-    data_out.push_back(temporal);
-  }
-
-  return data_out;
+  return result;
 }

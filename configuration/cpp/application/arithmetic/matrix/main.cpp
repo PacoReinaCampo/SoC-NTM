@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,54 +42,42 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
 #include "../../../library/arithmetic/accelerator_arithmetic.hpp"
+#include <cmath>
 
-using namespace std;
-
-int main() {
-  vector<vector<double>> data_a_in{
-      {2.0, 2.0, 2.0},
-      {0.0, 0.0, 0.0},
-      {4.0, 4.0, 4.0}};
-  vector<vector<double>> data_b_in{
-      {1.0, 1.0, 1.0},
-      {1.0, 1.0, 1.0},
-      {2.0, 2.0, 2.0}};
-
-  vector<vector<double>> data_out;
-
-  MatrixArithmetic Arithmetic;
-
-  data_out = {
-      {3.0, 3.0, 3.0},
-      {1.0, 1.0, 1.0},
-      {6.0, 6.0, 6.0}};
-
-  assert(accelerator_matrix_adder(data_a_in, data_b_in) == data_out);
-
-  assert(Arithmetic.accelerator_matrix_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = {
-      {2.0, 2.0, 2.0},
-      {0.0, 0.0, 0.0},
-      {8.0, 8.0, 8.0}};
-
-  assert(accelerator_matrix_multiplier(data_a_in, data_b_in) == data_out);
-
-  assert(Arithmetic.accelerator_matrix_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = {
-      {2.0, 2.0, 2.0},
-      {0.0, 0.0, 0.0},
-      {2.0, 2.0, 2.0}};
-
-  assert(accelerator_matrix_divider(data_a_in, data_b_in) == data_out);
-
-  assert(Arithmetic.accelerator_matrix_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual = accelerator_matrix_adder(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                 std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{0.875, 1.625, 0.625, 1.375};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_matrix_subtractor(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                      std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{-0.125, -0.125, -0.125, -0.125};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_matrix_multiplier(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                      std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected = std::vector<double>{0.1875, 0.65625, 0.09375, 0.46875};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = accelerator_matrix_divider(2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625},
+                                                   std::vector<double>{0.5, 0.875, 0.375, 0.75});
+    const auto expected =
+        std::vector<double>{0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

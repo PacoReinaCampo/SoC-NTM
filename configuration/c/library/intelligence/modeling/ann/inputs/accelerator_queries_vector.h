@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_queries_vector_adder(double, double);
-double accelerator_queries_vector_subtractor(double, double);
-double accelerator_queries_vector_multiplier(double, double);
-double accelerator_queries_vector_divider(double, double);
+// Project tokens into queries.
+// weights[n,d], data[m,n] -> result[m,d].
+bool ntm_modeling_ann_inputs_queries_vector(size_t n, size_t d, size_t m, const double *weights,
+                                           const double *data, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// recurrent[length,length], hidden[length] -> result[length].
+bool accelerator_queries_vector_frame(size_t length, const double *recurrent, const double *hidden, double *result);

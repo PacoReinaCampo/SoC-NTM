@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,53 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Softmax of strength-scaled cosine similarities.
+// keys[h,n], strength[h], memory[m,n] -> result[h,m].
+pub fn accelerator_matrix_content_based_addressing(
+  h: usize,
+  n: usize,
+  m: usize,
+  keys: &[f64],
+  strength: &[f64],
+  memory: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(h == 0 || n == 0 || m == 0 || keys.len() != h * n || strength.len() != h || memory.len() != m * n),
+    "Invalid matrix_content_based_addressing dimensions"
+  );
+  let mut scores = vec![0.0_f64; m];
+  let mut result = vec![0.0_f64; h * m];
+  let mut peak: f64;
+  let mut total: f64;
+  let mut dot: f64;
+  let mut aa: f64;
+  let mut bb: f64;
+  for z in 0..h {
+    for i in 0..m {
+      dot = 0.0;
+      aa = 0.0;
+      bb = 0.0;
+      for j in 0..n {
+        dot = dot + (keys[z * n + j] * memory[i * n + j]);
+        aa = aa + (keys[z * n + j] * keys[z * n + j]);
+        bb = bb + (memory[i * n + j] * memory[i * n + j]);
+      }
+      scores[i] = (strength[z] * dot) / ((aa * bb).sqrt() + 1.0e-08);
+    }
+    peak = scores[0];
+    for i in 0..m {
+      if scores[i] > peak {
+        peak = scores[i];
+      }
+    }
+    total = 0.0;
+    for i in 0..m {
+      scores[i] = (scores[i] - peak).exp();
+      total = total + scores[i];
+    }
+    for i in 0..m {
+      result[z * m + i] = scores[i] / total;
+    }
+  }
+  result
 }

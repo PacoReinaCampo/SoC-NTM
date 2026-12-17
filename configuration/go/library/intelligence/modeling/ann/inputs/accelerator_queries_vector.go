@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,38 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package inputs
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Project tokens into queries.
+// weights[n,d], data[m,n] -> result[m,d].
+func AcceleratorQueriesVector(n int, d int, m int, weights []float64, data []float64) []float64 {
+	if n <= 0 || d <= 0 || m <= 0 || len(weights) != n*d || len(data) != m*n {
+		panic("Invalid queries_vector dimensions")
+	}
+	result := make([]float64, m*d)
+	for i := 0; i < m; i++ {
+		for j := 0; j < d; j++ {
+			for k := 0; k < n; k++ {
+				result[i*d+j] = result[i*d+j] + (data[i*n+k] * weights[k*d+j])
+			}
+		}
+	}
+	return result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// recurrent[length,length], hidden[length] -> result[length].
+func AcceleratorQueriesVectorFrame(length int, recurrent []float64, hidden []float64) []float64 {
+	if length <= 0 || len(recurrent) != length*length || len(hidden) != length {
+		panic("Invalid frame dimensions")
+	}
+	result := make([]float64, length)
+	for j := 0; j < length; j++ {
+		z := 0.0
+		for k := 0; k < length; k++ {
+			z = z + recurrent[j*length+k]*hidden[k]
+		}
+		result[j] = z
+	}
+	return result
 }

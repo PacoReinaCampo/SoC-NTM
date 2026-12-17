@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,48 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../library/intelligence/modeling/ann/functions/accelerator_layer_norm.rs"]
+pub mod unit_ntm_modeling_ann_functions_layer_norm;
+#[path = "../../../../../library/intelligence/modeling/ann/functions/accelerator_positional_encoding.rs"]
+pub mod unit_ntm_modeling_ann_functions_positional_encoding;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual = unit_ntm_modeling_ann_functions_layer_norm::accelerator_layer_norm(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875],
+      &[0.625, 0.125],
+    );
+    let expected = &[
+      0.12507109594433585,
+      0.9998755820974122,
+      0.12507109594433585,
+      0.9998755820974122,
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "layer_norm");
+    }
+  }
+  {
+    let actual = unit_ntm_modeling_ann_functions_positional_encoding::accelerator_positional_encoding(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+    );
+    let expected = &[0.875, 1.625, 0.625, 1.375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "positional_encoding");
+    }
+  }
 }

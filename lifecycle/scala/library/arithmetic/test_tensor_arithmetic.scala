@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,33 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import scala.util.Random
-
-import tensor.accelerator_tensor_arithmetic
+package ntm.arithmetic
 
 object test_tensor_arithmetic {
   def main(args: Array[String]): Unit = {
-    val data_a_in: Double = Random.nextDouble()
-    val data_b_in: Double = Random.nextDouble()
-
-    assert(accelerator_tensor_arithmetic.accelerator_tensor_adder(data_a_in, data_b_in) == data_a_in + data_b_in)
-
-    assert(accelerator_tensor_arithmetic.accelerator_tensor_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in)
-
-    assert(accelerator_tensor_arithmetic.accelerator_tensor_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in)
-
-    assert(accelerator_tensor_arithmetic.accelerator_tensor_divider(data_a_in, data_b_in) == data_a_in / data_b_in)
+    locally {
+      val actual = ntm.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_adder(2, 2, 3, Array(0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), Array(0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75))
+      val expected = Array(1.0, 0.875, 1.625, 0.625, 1.375, 0.375, 1.125, 1.0, 0.875, 1.625, 0.625, 1.375)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "tensor_adder")
+    }
+    locally {
+      val actual = ntm.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_subtractor(2, 2, 3, Array(0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), Array(0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75))
+      val expected = Array(0.75, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125, 0.75, -0.125, -0.125, -0.125, -0.125)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "tensor_subtractor")
+    }
+    locally {
+      val actual = ntm.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_multiplier(2, 2, 3, Array(0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), Array(0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75))
+      val expected = Array(0.109375, 0.1875, 0.65625, 0.09375, 0.46875, 0.03125, 0.3125, 0.109375, 0.1875, 0.65625, 0.09375, 0.46875)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "tensor_multiplier")
+    }
+    locally {
+      val actual = ntm.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_divider(2, 2, 3, Array(0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), Array(0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75))
+      val expected = Array(7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334, 0.5, 0.8, 7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "tensor_divider")
+    }
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ann.inputs
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+object accelerator_inputs_vector {
+  // Embed input tokens with bias.
+  // weights[n,d], data[m,n], bias[d] -> result[m,d].
+  def accelerator_inputs_vector(n: Int, d: Int, m: Int, weights: Array[Double], data: Array[Double], bias: Array[Double]): Array[Double] = {
+    require(!(n <= 0 || d <= 0 || m <= 0 || weights.length != n * d || data.length != m * n || bias.length != d), "Invalid inputs_vector dimensions")
+    val result = new Array[Double](m * d)
+    for (i <- 0 until m) {
+      for (j <- 0 until d) {
+        result((i) * d + j) = bias(j)
+        for (k <- 0 until n) {
+          result((i) * d + j) = result((i) * d + j) + (data((i) * n + k) * weights((k) * d + j))
+        }
+      }
+    }
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  // weights[length,inputs], bias[length], data[inputs] -> result[length].
+  def evaluateFrame(length: Int, inputs: Int, weights: Array[Double], bias: Array[Double],
+      data: Array[Double]): Array[Double] = {
+    require(!(length <= 0 || inputs <= 0 || weights.length != length * inputs || bias.length != length ||
+        data.length != inputs), "Invalid frame dimensions")
+    val result = new Array[Double](length)
+    for (j <- 0 until (length)) {
+      var z = 0.0
+      for (k <- 0 until (inputs)) {
+        z = z + weights(j * inputs + k) * data(k)
+      }
+      result(j) = z + bias(j)
+    }
+    result
   }
 }

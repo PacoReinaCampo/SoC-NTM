@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,31 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_lstm_forget_d_trainer.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_lstm_forget_d_trainer_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_lstm_forget_d_trainer_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_lstm_forget_d_trainer_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_lstm_forget_d_trainer_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Accumulate forget gradients for memory weights.
+// memory[t,h,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,h,n].
+bool ntm_training_lstm_forget_lstm_forget_d_trainer(size_t t, size_t h, size_t n, size_t m,
+                                                   const double *memory, const double *upstream,
+                                                   const double *previous, const double *forget,
+                                                   double *result) {
+  if (t == 0 || h == 0 || n == 0 || m == 0 || !memory || !upstream || !previous || !forget || !result)
+    return false;
+  for (size_t idx = 0; idx < m * h * n; ++idx) result[idx] = 0.0;
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < h; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        total = 0.0;
+        for (size_t z = 0; z < t; ++z) {
+          delta =
+              ((upstream[z * m + i] * previous[z * m + i]) * forget[z * m + i]) * (1.0 - forget[z * m + i]);
+          total = total + (delta * memory[(z * h + j) * n + k]);
+        }
+        result[(i * h + j) * n + k] = total;
+      }
+    }
+  }
+  return true;
 }

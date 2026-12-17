@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,21 +44,21 @@
 
 import numpy as np
 
-def accelerator_vector_controller_differentiation(DATA_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_L_IN = size(DATA_IN)
 
-  # Output Signals
-  DATA_OUT = zeros(SIZE_T_IN, SIZE_L_IN)
-
-  # Body
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      if (t == 1):
-        DATA_OUT[t][l] = 0
-      else:
-        scalar_operation_int = DATA_IN[t][l] - DATA_IN[t-1][l]
-
-        DATA_OUT[t][l] = scalar_operation_int/LENGTH_IN
-
-  return DATA_OUT
+def accelerator_vector_controller_differentiation(data, step):
+  """Differentiate controller samples along the time axis.
+  data[t, n], step -> result[t, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  t = data.shape[0]
+  n = data.shape[1]
+  step = float(step)
+  result = np.zeros((t, n))
+  if not (step != 0.0):
+    raise ValueError("Required condition: step != 0.0")
+  for i in range(t):
+    for j in range(n):
+      if i > 0:
+        result[i, j] = (data[i, j] - data[i-1, j]) / step
+  return result

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,34 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.algebra.scalar
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+object accelerator_scalar_algebra {
+  // Reduce the last axis by product.
+  // data[q] -> scalar.
+  def accelerator_scalar_multiplication(q: Int, data: Array[Double]): Double = {
+    require(!(q <= 0 || data.length != q), "Invalid scalar_multiplication dimensions")
+    var result: Double = 0.0
+    var total: Double = 0.0
+    total = 1.0
+    for (z <- 0 until q) {
+      total = total * data(z)
+    }
+    result = total
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // Reduce the last axis by sum.
+  // data[q] -> scalar.
+  def accelerator_scalar_summation(q: Int, data: Array[Double]): Double = {
+    require(!(q <= 0 || data.length != q), "Invalid scalar_summation dimensions")
+    var result: Double = 0.0
+    var total: Double = 0.0
+    total = 0.0
+    for (z <- 0 until q) {
+      total = total + data(z)
+    }
+    result = total
+    result
   }
 }

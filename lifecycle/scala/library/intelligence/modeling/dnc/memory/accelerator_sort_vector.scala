@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_sort_vector {
+  // Stable ascending usage permutation with zero-based indices.
+  // usage[m] -> result[m].
+  def accelerator_sort_vector(m: Int, usage: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || usage.length != m), "Invalid sort_vector dimensions")
+    val order = new Array[Int](m)
+    val result = new Array[Double](m)
+    var position: Int = 0
+    for (i <- 0 until m) {
+      position = 0
+      for (j <- 0 until m) {
+        if ((usage(j) < usage(i) || (usage(j) == usage(i) && j < i))) {
+          position = position + 1
+        }
+      }
+      order(position) = i
+    }
+    for (i <- 0 until m) {
+      result(i) = order(i).toDouble
+    }
+    result
   }
 }

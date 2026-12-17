@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,32 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../library/math/accelerator_math.hpp"
+#include <systemc>
+#include <exception>
 
-#define SIZE_I_IN 4
-#define SIZE_J_IN 4
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_matrix_logistic_function_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  std::size_t m{};
+  std::size_t n{};
+  std::vector<double> data{};
+  std::vector<double> result{};
 
-SC_MODULE(matrix_logistic_function) {
-  sc_in_clk clock;
-  sc_in<sc_int<64>> data_in[SIZE_I_IN][SIZE_J_IN];
-
-  sc_out<sc_int<64>> data_out[SIZE_I_IN][SIZE_J_IN];
-
-  SC_CTOR(matrix_logistic_function) {
-    SC_METHOD(logistic_function);
-    sensitive << clock.pos();
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        sensitive << data_in[i][j];
-      }
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
     }
+    if (!start.read()) return;
+    try {
+      result = accelerator_matrix_logistic_function(m, n, data);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void logistic_function() {
-    for (int i = 0; i < SIZE_I_IN; i++) {
-      for (int j = 0; j < SIZE_J_IN; j++) {
-        data_out[i][j].write(data_in[j][i].read());
-      }
-    }
+  SC_CTOR(accelerator_matrix_logistic_function_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,43 +42,89 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_activation_gate_vector.h"
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_forget_gate_vector.h"
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_input_gate_vector.h"
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_output_gate_vector.h"
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_state_gate_vector.h"
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_hidden_gate_vector.h"
+#include "../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_controller.h"
+#include <math.h>
 
-#include "../../../../library/nn/lstm/convolutional/accelerator_controller.h"
-#include "../../../../library/nn/lstm/convolutional/accelerator_forget_gate_vector.h"
-#include "../../../../library/nn/lstm/convolutional/accelerator_hidden_gate_vector.h"
-#include "../../../../library/nn/lstm/convolutional/accelerator_input_gate_vector.h"
-#include "../../../../library/nn/lstm/convolutional/accelerator_output_gate_vector.h"
-#include "../../../../library/nn/lstm/convolutional/accelerator_state_gate_vector.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_controller_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_controller_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_controller_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_controller_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[2];
+    const double expected[] = {0.9496423165987963, 0.8899894234130917};
+    if (!ntm_modeling_lstm_convolutional_activation_gate_vector(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125}, (double[]){0.75, 0.25}, (double[]){0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.8615382094310357, 0.8056321889812553};
+    if (!ntm_modeling_lstm_convolutional_forget_gate_vector(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125}, (double[]){0.75, 0.25}, (double[]){0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.8615382094310357, 0.8056321889812553};
+    if (!ntm_modeling_lstm_convolutional_input_gate_vector(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125}, (double[]){0.75, 0.25}, (double[]){0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.8615382094310357, 0.8056321889812553};
+    if (!ntm_modeling_lstm_convolutional_output_gate_vector(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125}, (double[]){0.75, 0.25}, (double[]){0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.359375, 0.640625};
+    if (!ntm_modeling_lstm_convolutional_state_gate_vector(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75},
+                                                          (double[]){0.5, 0.875}, (double[]){0.625, 0.125},
+                                                          actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.09184449840139092, 0.4159497917620367};
+    if (!ntm_modeling_lstm_convolutional_hidden_gate_vector(2, (double[]){0.25, 0.625},
+                                                           (double[]){0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.6922681498165542, 0.6222660774038885};
+    if (!ntm_modeling_lstm_convolutional_controller(
+            2, 2,
+            (double[]){0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5,
+                       0.875, 0.375, 0.75},
+            (double[]){0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625,
+                       0.125, 0.5, 0.875},
+            (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625}, (double[]){0.75, 0.25},
+            (double[]){0.875, 0.375}, (double[]){0.125, 0.5}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

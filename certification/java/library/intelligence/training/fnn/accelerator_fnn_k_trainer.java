@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.fnn;
+
+public final class accelerator_fnn_k_trainer {
+  // Accumulate fnn gradients for read-head weights.
+  // reads[t,h,n], upstream[t,m], activation[t,m] -> result[m,h,n].
+  public static double[] accelerator_fnn_k_trainer(
+      int t, int h, int n, int m, double[] reads, double[] upstream, double[] activation) {
+    if (t <= 0 || h <= 0 || n <= 0 || m <= 0 || reads == null || reads.length != t * h * n || upstream == null
+        || upstream.length != t * m || activation == null || activation.length != t * m)
+      throw new IllegalArgumentException("Invalid fnn_k_trainer dimensions");
+    double[] result = new double[m * h * n];
+    double total;
+    double delta;
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < h; ++j) {
+        for (int k = 0; k < n; ++k) {
+          total = 0.0;
+          for (int z = 0; z < t; ++z) {
+            delta = ((upstream[z * m + i] * activation[z * m + i]) * (1.0 - activation[z * m + i]));
+            total = total + (delta * reads[(z * h + j) * n + k]);
+          }
+          result[(i * h + j) * n + k] = total;
+        }
+      }
+    }
+    return result;
   }
 }

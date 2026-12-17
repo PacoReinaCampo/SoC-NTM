@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Reduce the last axis by sum.
+// data[q] -> scalar.
+bool accelerator_scalar_summation(size_t q, const double *data, double *result) {
+  if (q == 0 || !data || !result) return false;
+  double total;
+  total = 0.0;
+  for (size_t z = 0; z < q; ++z) {
+    total = total + data[z];
+  }
+  (*result) = total;
+  return true;
 }

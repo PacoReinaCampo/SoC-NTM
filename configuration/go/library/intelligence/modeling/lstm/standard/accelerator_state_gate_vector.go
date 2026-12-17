@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package standard
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Update cell state from the candidate and retained memory.
+// previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+func AcceleratorStateGateVector(m int, previous []float64, inputs []float64, forget []float64, candidate []float64) []float64 {
+	if m <= 0 || len(previous) != m || len(inputs) != m || len(forget) != m || len(candidate) != m {
+		panic("Invalid state_gate_vector dimensions")
+	}
+	result := make([]float64, m)
+	for i := 0; i < m; i++ {
+		result[i] = ((previous[i] * forget[i]) + (inputs[i] * candidate[i]))
+	}
+	return result
 }

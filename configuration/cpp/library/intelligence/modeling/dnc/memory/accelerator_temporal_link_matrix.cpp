@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,25 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_temporal_link_matrix::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_temporal_link_matrix::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_temporal_link_matrix::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_temporal_link_matrix::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Update directed write links and clear self-links.
+// links[m,m], weights[m], previous[m] -> result[m,m].
+std::vector<double> ntm_modeling_dnc_memory_temporal_link_matrix(std::size_t m,
+                                                                const std::vector<double>& links,
+                                                                const std::vector<double>& weights,
+                                                                const std::vector<double>& previous) {
+  if (m == 0 || links.size() != m * m || weights.size() != m || previous.size() != m)
+    throw std::invalid_argument("Invalid temporal_link_matrix dimensions");
+  std::vector<double> result(m * m);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      if (i != j) {
+        result[i * m + j] =
+            (((1.0 - weights[i]) - weights[j]) * links[i * m + j]) + (weights[i] * previous[j]);
+      }
+    }
+  }
+  return result;
 }

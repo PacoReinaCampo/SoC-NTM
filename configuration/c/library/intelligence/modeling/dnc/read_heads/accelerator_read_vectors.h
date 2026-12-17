@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_read_vectors_adder(double, double);
-double accelerator_read_vectors_subtractor(double, double);
-double accelerator_read_vectors_multiplier(double, double);
-double accelerator_read_vectors_divider(double, double);
+// Weighted read from each memory head.
+// memory[m,n], weights[h,m] -> result[h,n].
+bool ntm_modeling_dnc_read_heads_read_vectors(size_t m, size_t n, size_t h, const double *memory,
+                                             const double *weights, double *result);

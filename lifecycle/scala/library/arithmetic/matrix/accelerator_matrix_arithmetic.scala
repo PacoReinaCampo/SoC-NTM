@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,59 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package matrix
+package ntm.arithmetic.matrix
 
 object accelerator_matrix_arithmetic {
-  def accelerator_matrix_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+  // Element-wise addition.
+  // left[m,n], right[m,n] -> result[m,n].
+  def accelerator_matrix_adder(m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || left.length != m * n || right.length != m * n), "Invalid matrix_adder dimensions")
+    val result = new Array[Double](m * n)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        result((i) * n + j) = left((i) * n + j) + right((i) * n + j)
+      }
+    }
+    result
   }
 
-  def accelerator_matrix_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
+  // Element-wise subtraction.
+  // left[m,n], right[m,n] -> result[m,n].
+  def accelerator_matrix_subtractor(m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || left.length != m * n || right.length != m * n), "Invalid matrix_subtractor dimensions")
+    val result = new Array[Double](m * n)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        result((i) * n + j) = left((i) * n + j) - right((i) * n + j)
+      }
+    }
+    result
   }
 
-  def accelerator_matrix_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
+  // Element-wise multiplication.
+  // left[m,n], right[m,n] -> result[m,n].
+  def accelerator_matrix_multiplier(m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || left.length != m * n || right.length != m * n), "Invalid matrix_multiplier dimensions")
+    val result = new Array[Double](m * n)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        result((i) * n + j) = left((i) * n + j) * right((i) * n + j)
+      }
+    }
+    result
   }
 
-  def accelerator_matrix_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // Element-wise division.
+  // left[m,n], right[m,n] -> result[m,n].
+  def accelerator_matrix_divider(m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || left.length != m * n || right.length != m * n), "Invalid matrix_divider dimensions")
+    val result = new Array[Double](m * n)
+    for (i <- 0 until m) {
+      for (j <- 0 until n) {
+        require(right((i) * n + j) != 0.0, "matrix_divider")
+        result((i) * n + j) = left((i) * n + j) / right((i) * n + j)
+      }
+    }
+    result
   }
 }

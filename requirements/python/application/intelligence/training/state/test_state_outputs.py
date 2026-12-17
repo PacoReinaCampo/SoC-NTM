@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,27 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+from pathlib import Path
+import sys
+
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
+import numpy as np
+from numpy.testing import assert_allclose
+
+from application.intelligence.training.state.outputs.accelerator_state_outputs import accelerator_state_vector_state, accelerator_state_vector_output
+
+
+def test_state_outputs():
+  gain = [[1], [-1]]
+  a, b = [[1, 2], [0, 1]], [[1, 2], [3, 1]]
+  c, d = [[2, -1]], [[2, 1]]
+  case = (gain, a, b, c, d, [[1, -2, 3], [2, 1, 0]], [1, -1])
+  assert_allclose(accelerator_state_vector_state(*case, 2), [9, -23])
+  assert_allclose(accelerator_state_vector_output(*case, 2), [23.5])
+  assert_allclose(accelerator_state_vector_output(*case, 0), [3.5])
+
+
+if __name__ == "__main__":
+  test_state_outputs()

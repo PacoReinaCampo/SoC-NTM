@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package top
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Project controller state to interface parameters.
+// weights[m,n], hidden[n] -> result[m].
+func AcceleratorInterfaceVector(m int, n int, weights []float64, hidden []float64) []float64 {
+	if m <= 0 || n <= 0 || len(weights) != m*n || len(hidden) != n {
+		panic("Invalid interface_vector dimensions")
+	}
+	result := make([]float64, m)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			result[i] = result[i] + (weights[i*n+j] * hidden[j])
+		}
+	}
+	return result
 }

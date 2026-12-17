@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,104 +42,45 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../../../library/arithmetic/accelerator_arithmetic.h"
+#include <math.h>
 
-int main() {
-  double **data_a_in;
-  double **data_b_in;
-
-  double **data_out;
-
-  int i;
-
-  data_a_in = (double **)malloc(SIZE_I_IN * sizeof(int *));
-  data_b_in = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_a_in[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-    data_b_in[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.875, 1.625, 0.625, 1.375};
+    if (!accelerator_matrix_adder(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                  (double[]){0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
-  data_a_in[0][0] = 2.0;
-  data_a_in[1][0] = 2.0;
-  data_a_in[2][0] = 2.0;
-  data_a_in[0][1] = 0.0;
-  data_a_in[1][1] = 0.0;
-  data_a_in[2][1] = 0.0;
-  data_a_in[0][2] = 4.0;
-  data_a_in[1][2] = 4.0;
-  data_a_in[2][2] = 4.0;
-
-  data_b_in[0][0] = 1.0;
-  data_b_in[1][0] = 1.0;
-  data_b_in[2][0] = 1.0;
-  data_b_in[0][1] = 1.0;
-  data_b_in[1][1] = 1.0;
-  data_b_in[2][1] = 1.0;
-  data_b_in[0][2] = 2.0;
-  data_b_in[1][2] = 2.0;
-  data_b_in[2][2] = 2.0;
-
-  data_out[0][0] = 3.0;
-  data_out[1][0] = 3.0;
-  data_out[2][0] = 3.0;
-  data_out[0][1] = 1.0;
-  data_out[1][1] = 1.0;
-  data_out[2][1] = 1.0;
-  data_out[0][2] = 6.0;
-  data_out[1][2] = 6.0;
-  data_out[2][2] = 6.0;
-
-  assert(accelerator_matrix_adder(data_a_in, data_b_in) == **data_out);
-
-  data_out[0][0] = 1.0;
-  data_out[1][0] = 1.0;
-  data_out[2][0] = 1.0;
-  data_out[0][1] = -1.0;
-  data_out[1][1] = -1.0;
-  data_out[2][1] = -1.0;
-  data_out[0][2] = 2.0;
-  data_out[1][2] = 2.0;
-  data_out[2][2] = 2.0;
-
-  assert(accelerator_matrix_subtractor(data_a_in, data_b_in) == **data_out);
-
-  data_out[0][0] = 2.0;
-  data_out[1][0] = 2.0;
-  data_out[2][0] = 2.0;
-  data_out[0][1] = 0.0;
-  data_out[1][1] = 0.0;
-  data_out[2][1] = 0.0;
-  data_out[0][2] = 8.0;
-  data_out[1][2] = 8.0;
-  data_out[2][2] = 8.0;
-
-  assert(accelerator_matrix_multiplier(data_a_in, data_b_in) == **data_out);
-
-  data_out[0][0] = 2.0;
-  data_out[1][0] = 2.0;
-  data_out[2][0] = 2.0;
-  data_out[0][1] = 0.0;
-  data_out[1][1] = 0.0;
-  data_out[2][1] = 0.0;
-  data_out[0][2] = 2.0;
-  data_out[1][2] = 2.0;
-  data_out[2][2] = 2.0;
-
-  assert(accelerator_matrix_divider(data_a_in, data_b_in) == **data_out);
-
-  free(data_a_in);
-  free(data_b_in);
-
-  free(data_out);
-
+  {
+    double actual[4];
+    const double expected[] = {-0.125, -0.125, -0.125, -0.125};
+    if (!accelerator_matrix_subtractor(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                       (double[]){0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.1875, 0.65625, 0.09375, 0.46875};
+    if (!accelerator_matrix_multiplier(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                       (double[]){0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334};
+    if (!accelerator_matrix_divider(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                    (double[]){0.5, 0.875, 0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,21 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_precedence_weighting.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_precedence_weighting_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_precedence_weighting_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_precedence_weighting_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_precedence_weighting_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Update temporal precedence after a write.
+// weights[m], previous[m] -> result[m].
+bool ntm_modeling_dnc_memory_precedence_weighting(size_t m, const double *weights, const double *previous,
+                                                 double *result) {
+  if (m == 0 || !weights || !previous || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  double total;
+  total = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    total = total + weights[i];
+  }
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = weights[i] + ((1.0 - total) * previous[i]);
+  }
+  return true;
 }

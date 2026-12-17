@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.ntm.top;
+
+public final class accelerator_output_vector {
+  // Combine read vectors and direct controller output.
+  // projection[p,h,n], reads[h,n], direct[p,d], hidden[d] -> result[p].
+  public static double[] accelerator_output_vector(
+      int p, int h, int n, int d, double[] projection, double[] reads, double[] direct, double[] hidden) {
+    if (p <= 0 || h <= 0 || n <= 0 || d <= 0 || projection == null || projection.length != p * h * n
+        || reads == null || reads.length != h * n || direct == null || direct.length != p * d
+        || hidden == null || hidden.length != d)
+      throw new IllegalArgumentException("Invalid output_vector dimensions");
+    double[] result = new double[p];
+    for (int i = 0; i < p; ++i) {
+      for (int j = 0; j < h; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[i] = result[i] + (projection[(i * h + j) * n + k] * reads[j * n + k]);
+        }
+      }
+      for (int j = 0; j < d; ++j) {
+        result[i] = result[i] + (direct[i * d + j] * hidden[j]);
+      }
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,41 +43,90 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_matrix_oneplus_function_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  matrix_oneplus_function matrix_oneplus_function("MATRIX_ONEPLUS_FUNCTION");
-
-  sc_signal<bool> clock;
-  sc_signal<sc_int<64>> data_in[SIZE_I_IN][SIZE_J_IN];
-  sc_signal<sc_int<64>> data_out[SIZE_I_IN][SIZE_J_IN];
-
-  matrix_oneplus_function.clock(clock);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    for (int j = 0; j < SIZE_J_IN; j++) {
-      matrix_oneplus_function.data_in[i][j](data_in[i][j]);
-
-      matrix_oneplus_function.data_out[i][j](data_out[i][j]);
-    }
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  accelerator_matrix_oneplus_function_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.m = 2;
+  dut.n = 3;
+  dut.data = std::vector<double>{0.75, 0.25, 0.625, 0.125, 0.5, 0.875};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{2.1368710061149,   1.8259394198788437, 2.0537006782765186,
+                                            1.757599035317169, 1.9740769841801067, 2.223444581005056};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  {
+    dut.function = accelerator_matrix_oneplus_function_design::Cosh;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{1.2946832846768448, 1.0314130998795732, 1.2017536929756063,
+                                              1.0078226778257109, 1.1276259652063807, 1.4078686568228032};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    for (int j = 0; j < SIZE_J_IN; j++) {
-      data_in[i][j] = i + j;
-    }
+  {
+    dut.function = accelerator_matrix_oneplus_function_design::Sinh;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{0.82231673193583,    0.2526123168081683, 0.666492264456616,
+                                              0.12532577524111546, 0.5210953054937474, 0.9910066371442947};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    for (int j = 0; j < SIZE_J_IN; j++) {
-      cout << "@" << sc_time_stamp() << ": data_out[" << i << ", " << j << "] = " << data_out[i][j].read() << endl;
-    }
+  {
+    dut.function = accelerator_matrix_oneplus_function_design::Tanh;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{0.6351489523872873, 0.24491866240370913, 0.5545997223493823,
+                                              0.1243530017715962, 0.46211715726000974, 0.7039056039366212};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
   }
-
+  {
+    dut.function = accelerator_matrix_oneplus_function_design::Exponentiator;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{2.117000016612675,  1.2840254166877414, 1.8682459574322223,
+                                              1.1331484530668263, 1.6487212707001282, 2.398875293967098};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    dut.function = accelerator_matrix_oneplus_function_design::Logarithm;
+    sc_start(10, SC_NS);
+    if (!ready.read() || error.read()) return 1;
+    const auto actual = dut.result;
+    const auto expected = std::vector<double>{-0.2876820724517809, -1.3862943611198906, -0.4700036292457356,
+                                              -2.0794415416798357, -0.6931471805599453, -0.13353139262452263};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
   return 0;
 }

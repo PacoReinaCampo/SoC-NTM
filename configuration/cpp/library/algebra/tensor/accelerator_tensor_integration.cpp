@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<vector<double>>> accelerator_tensor_integration(vector<vector<vector<double>>> data_in, double length_in) {
-  vector<vector<vector<double>>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<vector<double>> matrix;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      double temporal = 0.0;
-
-      vector<double> vector;
-
-      for (int k = 0; k < data_in[0][0].size(); k++) {
-        temporal += data_in[i][j][k];
-
-        vector.push_back(temporal * length_in);
+// Accumulate rectangular samples in row-major stream order.
+// data[b,m,n], step -> result[b,m,n].
+std::vector<double> accelerator_tensor_integration(std::size_t b, std::size_t m, std::size_t n,
+                                                   const std::vector<double>& data, double step) {
+  if (b == 0 || m == 0 || n == 0 || data.size() != b * m * n)
+    throw std::invalid_argument("Invalid tensor_integration dimensions");
+  std::vector<double> result(b * m * n);
+  double total;
+  total = 0.0;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        total = total + (data[(i * m + j) * n + k] * step);
+        result[(i * m + j) * n + k] = total;
       }
-      matrix.push_back(vector);
     }
-    data_out.push_back(matrix);
   }
-
-  return data_out;
+  return result;
 }

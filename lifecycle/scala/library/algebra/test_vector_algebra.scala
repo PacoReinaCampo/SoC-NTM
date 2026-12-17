@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,63 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import scala.util.Random
-
-import vector.accelerator_vector_algebra
+package ntm.algebra
 
 object test_vector_algebra {
   def main(args: Array[String]): Unit = {
-    val data_a_in: Double = Random.nextDouble()
-    val data_b_in: Double = Random.nextDouble()
-
-    assert(accelerator_vector_algebra.accelerator_vector_adder(data_a_in, data_b_in) == data_a_in + data_b_in)
-
-    assert(accelerator_vector_algebra.accelerator_vector_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in)
-
-    assert(accelerator_vector_algebra.accelerator_vector_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in)
-
-    assert(accelerator_vector_algebra.accelerator_vector_divider(data_a_in, data_b_in) == data_a_in / data_b_in)
+    locally {
+      val actual = ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_multiplication(3, 2, Array(0.75, 0.25, 0.625, 0.125, 0.5, 0.875))
+      val expected = Array(0.1875, 0.078125, 0.4375)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_multiplication")
+    }
+    locally {
+      val actual = ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_summation(3, 2, Array(0.75, 0.25, 0.625, 0.125, 0.5, 0.875))
+      val expected = Array(1.0, 0.75, 1.375)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_summation")
+    }
+    locally {
+      val actual = ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_convolution(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625))
+      val expected = Array(0.46875, 0.25, 0.796875)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_convolution")
+    }
+    locally {
+      val actual = ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_integration(3, Array(0.625, 0.125, 0.5), 0.5)
+      val expected = Array(0.3125, 0.375, 0.625)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_integration")
+    }
+    locally {
+      val actual = ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_differentiation(3, Array(0.625, 0.125, 0.5), 0.5)
+      val expected = Array(0.0, -1.0, 0.75)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_differentiation")
+    }
+    locally {
+      val actual = ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_softmax(3, Array(0.625, 0.125, 0.5))
+      val expected = Array(1.0, 0.37754066879814546, 0.3545548936268515)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_softmax")
+    }
+    locally {
+      val actual = Array(ntm.algebra.vector.accelerator_vector_algebra.accelerator_dot_product(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625)))
+      val expected = Array(0.8125)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "dot_product")
+    }
+    locally {
+      val actual = Array(ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_module(3, Array(0.625, 0.125, 0.5)))
+      val expected = Array(0.8100925873009825)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_module")
+    }
+    locally {
+      val actual = Array(ntm.algebra.vector.accelerator_vector_algebra.accelerator_vector_cosine_similarity(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625)))
+      val expected = Array(0.9952267030562385)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_cosine_similarity")
+    }
   }
 }

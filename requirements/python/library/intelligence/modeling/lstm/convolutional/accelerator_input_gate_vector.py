@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,43 +42,51 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_input_gate_vector(w_in, k_in, v_in, d_in, u_in, b_in, r_in, xi_in, rho_in, h_in, x_in):
-  # Body
-  # i(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1;l) + b(l))
-  
-  # W(l;x)*x(t;x)
-  vector_operation_int = accelerator_matrix_vector_convolution(w_in, x_in)
 
-  # K(i;l;k)*r(t;i;k)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(k_in, r_in)
-
-  for l in range(len(k_in[i])):
-    for i in range(len(k_in)):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # D(i;l;m)*rho(t;i;m)
-  matrix_operation_int = accelerator_tensor_matrix_convolution(d_in, rho_in)
-
-  for l in range(len(k_in[i])):
-    for i in range(len(k_in)):
-      vector_operation_int[l] = vector_operation_int[l] + matrix_operation_int[i][l]
-
-  # b[l]
-  i_out = vector_operation_int + b_in
-
-  # V(l;s)*xi(t;s)
-  vector_operation_int = accelerator_matrix_vector_convolution(v_in, xi_in)
-
-  i_out = i_out + vector_operation_int
-
-  # U(l;l)*h(t-1;l)
-  vector_operation_int = accelerator_matrix_vector_convolution(u_in, h_in)
-
-  i_out = i_out + vector_operation_int
-
-  # sigmoid(.)
-  i_out = accelerator_vector_logistic_function(i_out)
-
-  return i_out
+def accelerator_input_gate_vector(weights, recurrent, bias, hidden, data):
+  """Convolutional LSTM input gate.
+  weights[m, n], recurrent[m, m], bias[m], hidden[m], data[n] -> result[m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  m = weights.shape[0]
+  n = weights.shape[1]
+  recurrent = np.asarray(recurrent, dtype=float)
+  if recurrent.ndim != 2 or not recurrent.size:
+    raise ValueError("Invalid rank or empty recurrent")
+  if recurrent.shape != (m, m):
+    raise ValueError("Incompatible recurrent dimensions")
+  bias = np.asarray(bias, dtype=float)
+  if bias.ndim == 2 and 1 in bias.shape:
+    bias = bias.reshape(-1)
+  if bias.ndim != 1 or not bias.size:
+    raise ValueError("Invalid rank or empty bias")
+  if bias.shape != (m,):
+    raise ValueError("Incompatible bias dimensions")
+  hidden = np.asarray(hidden, dtype=float)
+  if hidden.ndim == 2 and 1 in hidden.shape:
+    hidden = hidden.reshape(-1)
+  if hidden.ndim != 1 or not hidden.size:
+    raise ValueError("Invalid rank or empty hidden")
+  if hidden.shape != (m,):
+    raise ValueError("Incompatible hidden dimensions")
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  if data.shape != (n,):
+    raise ValueError("Incompatible data dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    value = bias[i]
+    for j in range(n):
+      value += weights[i, j] * data[(i + n - j) % n]
+    for j in range(m):
+      value += recurrent[i, j] * hidden[(i + m - j) % m]
+    result[i] = 0.5 + 0.5 * math.tanh(value * 0.5)
+  return result

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,19 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_lstm_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_hidden_gate_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_hidden_gate_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_hidden_gate_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_hidden_gate_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Expose gated cell state.
+// cell[m], outputs[m] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_hidden_gate_vector(std::size_t m,
+                                                                 const std::vector<double>& cell,
+                                                                 const std::vector<double>& outputs) {
+  if (m == 0 || cell.size() != m || outputs.size() != m)
+    throw std::invalid_argument("Invalid hidden_gate_vector dimensions");
+  std::vector<double> result(m);
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = std::tanh(cell[i]) * outputs[i];
+  }
+  return result;
 }

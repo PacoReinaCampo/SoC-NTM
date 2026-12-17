@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,22 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/training/fnn"
+	"math"
+)
+
+func checkAcceleratorFnnUTrainer() {
+	{
+		actual := model.AcceleratorFnnUTrainer(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{0.0673828125, 0.146484375, 0.056396484375, 0.123046875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("fnn_u_trainer")
+			}
+		}
+	}
 }

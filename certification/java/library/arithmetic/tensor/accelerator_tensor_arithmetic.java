@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,58 +42,76 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package tensor;
+package ntm.library.arithmetic.tensor;
 
-public class accelerator_tensor_arithmetic {
-  public static double[][][] accelerator_tensor_adder(double[][][] data_a_in, double[][][] data_b_in) {
-    int i, j, k;
-
-    double data_out[][][] = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        for (k = 0; k < data_a_in[0][0].length; k++)
-          data_out[i][j][k] = data_a_in[i][j][k] + data_b_in[i][j][k];
- 
-    return data_out;
+public final class accelerator_tensor_arithmetic {
+  // Element-wise addition.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  public static double[] accelerator_tensor_adder(int b, int m, int n, double[] left, double[] right) {
+    if (b <= 0 || m <= 0 || n <= 0 || left == null || left.length != b * m * n || right == null
+        || right.length != b * m * n)
+      throw new IllegalArgumentException("Invalid tensor_adder dimensions");
+    double[] result = new double[b * m * n];
+    for (int i = 0; i < b; ++i) {
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[(i * m + j) * n + k] = (left[(i * m + j) * n + k] + right[(i * m + j) * n + k]);
+        }
+      }
+    }
+    return result;
   }
 
-  public static double[][][] accelerator_tensor_subtractor(double[][][] data_a_in, double[][][] data_b_in) {
-    int i, j, k;
-
-    double data_out[][][] = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        for (k = 0; k < data_a_in[0][0].length; k++)
-          data_out[i][j][k] = data_a_in[i][j][k] - data_b_in[i][j][k];
- 
-    return data_out;
+  // Element-wise subtraction.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  public static double[] accelerator_tensor_subtractor(int b, int m, int n, double[] left, double[] right) {
+    if (b <= 0 || m <= 0 || n <= 0 || left == null || left.length != b * m * n || right == null
+        || right.length != b * m * n)
+      throw new IllegalArgumentException("Invalid tensor_subtractor dimensions");
+    double[] result = new double[b * m * n];
+    for (int i = 0; i < b; ++i) {
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[(i * m + j) * n + k] = (left[(i * m + j) * n + k] - right[(i * m + j) * n + k]);
+        }
+      }
+    }
+    return result;
   }
 
-  public static double[][][] accelerator_tensor_multiplier(double[][][] data_a_in, double[][][] data_b_in) {
-    int i, j, k;
-
-    double data_out[][][] = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        for (k = 0; k < data_a_in[0][0].length; k++)
-          data_out[i][j][k] = data_a_in[i][j][k] * data_b_in[i][j][k];
- 
-    return data_out;
+  // Element-wise multiplication.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  public static double[] accelerator_tensor_multiplier(int b, int m, int n, double[] left, double[] right) {
+    if (b <= 0 || m <= 0 || n <= 0 || left == null || left.length != b * m * n || right == null
+        || right.length != b * m * n)
+      throw new IllegalArgumentException("Invalid tensor_multiplier dimensions");
+    double[] result = new double[b * m * n];
+    for (int i = 0; i < b; ++i) {
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[(i * m + j) * n + k] = (left[(i * m + j) * n + k] * right[(i * m + j) * n + k]);
+        }
+      }
+    }
+    return result;
   }
 
-  public static double[][][] accelerator_tensor_divider(double[][][] data_a_in, double[][][] data_b_in) {
-    int i, j, k;
-
-    double data_out[][][] = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        for (k = 0; k < data_a_in[0][0].length; k++)
-          data_out[i][j][k] = data_a_in[i][j][k] / data_b_in[i][j][k];
- 
-    return data_out;
+  // Element-wise division.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  public static double[] accelerator_tensor_divider(int b, int m, int n, double[] left, double[] right) {
+    if (b <= 0 || m <= 0 || n <= 0 || left == null || left.length != b * m * n || right == null
+        || right.length != b * m * n)
+      throw new IllegalArgumentException("Invalid tensor_divider dimensions");
+    double[] result = new double[b * m * n];
+    for (int i = 0; i < b; ++i) {
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          if (!(right[(i * m + j) * n + k] != 0.0))
+            throw new IllegalArgumentException("tensor_divider");
+          result[(i * m + j) * n + k] = (left[(i * m + j) * n + k] / right[(i * m + j) * n + k]);
+        }
+      }
+    }
+    return result;
   }
 }

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,69 +42,53 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_matrix_arithmetic is
-
-  procedure accelerator_matrix_adder (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  ) is
+  function accelerator_matrix_adder (m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := data_a_in(i, j) + data_b_in(i, j);
+    if m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= m * n or else right'First /= 0 or else right'Length /= m * n then raise Constraint_Error with "Invalid matrix_adder dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((i) * n + j) := left((i) * n + j) + right((i) * n + j);
       end loop;
     end loop;
-
+    return result;
   end accelerator_matrix_adder;
 
-  procedure accelerator_matrix_substractor (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  ) is
+  function accelerator_matrix_subtractor (m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := data_a_in(i, j) - data_b_in(i, j);
+    if m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= m * n or else right'First /= 0 or else right'Length /= m * n then raise Constraint_Error with "Invalid matrix_subtractor dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((i) * n + j) := left((i) * n + j) - right((i) * n + j);
       end loop;
     end loop;
+    return result;
+  end accelerator_matrix_subtractor;
 
-  end accelerator_matrix_substractor;
-
-  procedure accelerator_matrix_multiplier (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  ) is
+  function accelerator_matrix_multiplier (m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := data_a_in(i, j) * data_b_in(i, j);
+    if m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= m * n or else right'First /= 0 or else right'Length /= m * n then raise Constraint_Error with "Invalid matrix_multiplier dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((i) * n + j) := left((i) * n + j) * right((i) * n + j);
       end loop;
     end loop;
-
+    return result;
   end accelerator_matrix_multiplier;
 
-  procedure accelerator_matrix_divider (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  ) is
+  function accelerator_matrix_divider (m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := data_a_in(i, j) / data_b_in(i, j);
+    if m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= m * n or else right'First /= 0 or else right'Length /= m * n then raise Constraint_Error with "Invalid matrix_divider dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        if not (right((i) * n + j) /= 0.0) then raise Constraint_Error with "matrix_divider"; end if;
+        result((i) * n + j) := left((i) * n + j) / right((i) * n + j);
       end loop;
     end loop;
-
+    return result;
   end accelerator_matrix_divider;
-
 end accelerator_matrix_arithmetic;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,42 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_interface_top.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_interface_top_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_interface_top_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_interface_top_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_interface_top_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Decode read keys into soft memory reads.
+// keys[h,n], memory[m,n] -> result[h,n].
+bool ntm_modeling_dnc_top_interface_top(size_t h, size_t n, size_t m, const double *keys, const double *memory,
+                                       double *result) {
+  if (h == 0 || n == 0 || m == 0 || !keys || !memory || !result) return false;
+  for (size_t idx = 0; idx < h * n; ++idx) result[idx] = 0.0;
+  double scores[m];
+  double peak;
+  double total;
+  double dot;
+  for (size_t i = 0; i < h; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      dot = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        dot = dot + (keys[i * n + k] * memory[j * n + k]);
+      }
+      scores[j] = dot / sqrt((double)n);
+    }
+    peak = scores[0];
+    for (size_t j = 0; j < m; ++j) {
+      if (scores[j] > peak) {
+        peak = scores[j];
+      }
+    }
+    total = 0.0;
+    for (size_t j = 0; j < m; ++j) {
+      scores[j] = exp((scores[j] - peak));
+      total = total + scores[j];
+    }
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        result[i * n + k] = result[i * n + k] + ((scores[j] / total) * memory[j * n + k]);
+      }
+    }
+  }
+  return true;
 }

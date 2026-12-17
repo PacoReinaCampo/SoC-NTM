@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,26 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ntm/read_heads"
+	"math"
+)
+
+func checkAcceleratorReading() {
+	{
+		actual := model.AcceleratorReading(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{0.75, 0.828125, 0.609375, 0.703125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("reading")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorReading()
 }

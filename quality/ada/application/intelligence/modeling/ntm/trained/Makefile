@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,22 +42,14 @@
 ##                                                                               ##
 ###################################################################################
 
-#########################################################################
-# Includes
-#########################################################################
-
 -include include-trained_top.txt
 
 TARGET=accelerator_trained_top
 
-#########################################################################
-# Targets
-#########################################################################
-
 all: x86
 
 x86:
-	gnatmake ${TARGET}_test.adb ${PERIPHERAL_SOURCES} -o ${TARGET}-x86.run
+	gnatmake accelerator_trained_top_test.adb ${SOURCES_STATE} -o ${TARGET}-x86.run
 
 clean:
 	rm -rf *.run *.ali *.o

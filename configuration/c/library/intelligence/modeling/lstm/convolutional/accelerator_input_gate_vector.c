@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,26 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_input_gate_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_input_gate_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_input_gate_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_input_gate_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_input_gate_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Convolutional LSTM input gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+bool ntm_modeling_lstm_convolutional_input_gate_vector(size_t m, size_t n, const double *weights,
+                                                      const double *recurrent, const double *bias,
+                                                      const double *hidden, const double *data,
+                                                      double *result) {
+  if (m == 0 || n == 0 || !weights || !recurrent || !bias || !hidden || !data || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  double value;
+  for (size_t i = 0; i < m; ++i) {
+    value = bias[i];
+    for (size_t j = 0; j < n; ++j) {
+      value = value + (weights[i * n + j] * data[(((i + n) - j) % n)]);
+    }
+    for (size_t j = 0; j < m; ++j) {
+      value = value + (recurrent[i * m + j] * hidden[(((i + m) - j) % m)]);
+    }
+    result[i] = 0.5 + (0.5 * tanh((value * 0.5)));
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,15 +42,10 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# Trainer-Activation Sources
-#####################################################################
-
-SOURCES_ACTIVATION =	../../../../library/trainer/accelerator_lstm.hpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_b_trainer.cpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_d_trainer.cpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_k_trainer.cpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_u_trainer.cpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_v_trainer.cpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_w_trainer.cpp \
-			../../../../library/trainer/lstm/activation/accelerator_lstm_activation_trainer.cpp
+SOURCES = ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_w_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_d_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_v_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_u_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_b_trainer.cpp \
+          ../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_trainer.cpp

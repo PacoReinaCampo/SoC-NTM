@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,117 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Scaled dot-product attention per head.
+// keys[h,p,n], queries[h,m,n], values[h,p,d] -> result[h,m,d].
+pub fn accelerator_multi_head_attention(
+  h: usize,
+  p: usize,
+  n: usize,
+  m: usize,
+  d: usize,
+  keys: &[f64],
+  queries: &[f64],
+  values: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(h == 0
+      || p == 0
+      || n == 0
+      || m == 0
+      || d == 0
+      || keys.len() != h * p * n
+      || queries.len() != h * m * n
+      || values.len() != h * p * d),
+    "Invalid multi_head_attention dimensions"
+  );
+  let mut scores = vec![0.0_f64; p];
+  let mut result = vec![0.0_f64; h * m * d];
+  let mut peak: f64;
+  let mut total: f64;
+  let mut dot: f64;
+  let mut weighted: f64;
+  for z in 0..h {
+    for i in 0..m {
+      for j in 0..p {
+        dot = 0.0;
+        for k in 0..n {
+          dot = dot + (queries[(z * m + i) * n + k] * keys[(z * p + j) * n + k]);
+        }
+        scores[j] = dot / (n as f64).sqrt();
+      }
+      peak = scores[0];
+      for j in 0..p {
+        if scores[j] > peak {
+          peak = scores[j];
+        }
+      }
+      total = 0.0;
+      for j in 0..p {
+        scores[j] = (scores[j] - peak).exp();
+        total = total + scores[j];
+      }
+      for k in 0..d {
+        weighted = 0.0;
+        for j in 0..p {
+          weighted = weighted + (scores[j] * values[(z * p + j) * d + k]);
+        }
+        result[(z * m + i) * d + k] = weighted / total;
+      }
+    }
+  }
+  result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,heads,depth], keys[heads,length,width], values[heads,length,depth],
+// queries[heads,width] -> result[length].
+pub fn accelerator_multi_head_attention_frame(length: usize, heads: usize, width: usize,
+    depth: usize, weights: &[f64], keys: &[f64], values: &[f64], queries: &[f64]) -> Vec<f64> {
+  assert!(!(length == 0 || heads == 0 || width == 0 || depth == 0 ||
+      weights.len() != length * heads * depth || keys.len() != heads * length * width ||
+      values.len() != heads * length * depth || queries.len() != heads * width), "Invalid frame dimensions");
+  let mut scores = vec![0.0; length];
+  let mut attended = vec![0.0; heads * depth];
+  let mut result = vec![0.0; length];
+  // Normalize each head over positions. Excluded positions keep zero weight.
+  for i in 0..heads {
+    let mut peak = 0.0;
+    let mut active = 0.0;
+    for j in 0..length {
+      let mut score = 0.0;
+      for k in 0..width {
+        score = score + keys[(i * length + j) * width + k] * queries[i * width + k];
+      }
+      scores[j] = score / f64::sqrt(width as f64);
+      if active == 0.0 || scores[j] > peak {
+        peak = scores[j];
+      }
+      active = 1.0;
+    }
+    let mut total = 0.0;
+    for j in 0..length {
+      scores[j] = f64::exp(scores[j] - peak);
+      total = total + scores[j];
+    }
+    if total > 0.0 {
+      for j in 0..length {
+        scores[j] = scores[j] / total;
+      }
+    }
+    for k in 0..depth {
+      let mut weighted = 0.0;
+      for j in 0..length {
+        weighted = weighted + scores[j] * values[(i * length + j) * depth + k];
+      }
+      attended[i * depth + k] = weighted;
+    }
+  }
+  for j in 0..length {
+    let mut z = 0.0;
+    for k in 0..heads * depth {
+      z = z + weights[j * heads * depth + k] * attended[k];
+    }
+    result[j] = z;
+  }
+  result
 }

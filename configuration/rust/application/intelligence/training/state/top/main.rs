@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,53 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+use state::top::*;
+use state::Plant;
 fn main() {
-  println!("Hello QueenField!");
+    let s = Plant {
+        k: vec![vec![1.], vec![-1.]],
+        a: vec![vec![1., 2.], vec![0., 1.]],
+        b: vec![vec![1., 2.], vec![3., 1.]],
+        c: vec![vec![2., -1.]],
+        d: vec![vec![2., 1.]],
+    };
+    let u = vec![vec![1., -2., 3.], vec![2., 1., 0.]];
+    let initial = [1., -1.];
+    assert_eq!(
+        accelerator_state_top(&s, &u, &initial, 2).unwrap(),
+        (vec![9., -23.], vec![23.5])
+    );
+    assert_eq!(
+        accelerator_state_top(&s, &u, &initial, 0).unwrap().1,
+        vec![3.5]
+    );
+    let mut scalar = Plant {
+        k: vec![vec![1.]],
+        a: vec![vec![2.]],
+        b: vec![vec![3.]],
+        c: vec![vec![4.]],
+        d: vec![vec![1.]],
+    };
+    let held = vec![vec![2.]];
+    assert_eq!(
+        accelerator_state_top(&scalar, &held, &[0.], 2).unwrap(),
+        (vec![-9.], vec![-17.])
+    );
+    scalar.k[0][0] = 0.;
+    assert_eq!(
+        accelerator_state_top(&scalar, &held, &[0.], 2).unwrap(),
+        (vec![18.], vec![74.])
+    );
+    let pivot = Plant {
+        k: vec![vec![1., 1.]],
+        a: vec![vec![1.]],
+        b: vec![vec![2.]],
+        c: vec![vec![1.], vec![3.]],
+        d: vec![vec![-1.], vec![1.]],
+    };
+    assert_eq!(
+        accelerator_state_top(&pivot, &vec![vec![1., 2., 3.]], &[2.], 2).unwrap(),
+        (vec![88.], vec![437., -85.])
+    );
+    println!("PASS top");
 }

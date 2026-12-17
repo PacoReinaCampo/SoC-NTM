@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,57 +42,56 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class VectorArithmetic:
-  def __init__(self, data_a_in, data_b_in):
-    self.data_a_in = data_a_in
-    self.data_b_in = data_b_in
+import numpy as np
 
-  def accelerator_vector_adder(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-    # calculating addition
-    for i in range(len(self.data_a_in)):
-      data_out.append(a_in[i] + b_in[i])
 
-    return data_out
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-  def accelerator_vector_subtractor(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+def test_accelerator_vector_adder():
+  model = _load(LIBRARY / "arithmetic/vector/adder/accelerator_vector_adder.py")
+  actual = model.accelerator_vector_adder([0.25, 0.625], [0.375, 0.75])
+  expected = [0.625, 1.375]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating subtraction
-    for i in range(len(self.data_a_in)):
-      data_out.append(a_in[i] - b_in[i])
 
-    return data_out
+def test_accelerator_vector_subtractor():
+  model = _load(LIBRARY / "arithmetic/vector/subtractor/accelerator_vector_subtractor.py")
+  actual = model.accelerator_vector_subtractor([0.25, 0.625], [0.375, 0.75])
+  expected = [-0.125, -0.125]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_vector_multiplier(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
+def test_accelerator_vector_multiplier():
+  model = _load(LIBRARY / "arithmetic/vector/multiplier/accelerator_vector_multiplier.py")
+  actual = model.accelerator_vector_multiplier([0.25, 0.625], [0.375, 0.75])
+  expected = [0.09375, 0.46875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating multiplication
-    for i in range(len(self.data_a_in)):
-      data_out.append(a_in[i] * b_in[i])
 
-    return data_out
+def test_accelerator_vector_divider():
+  model = _load(LIBRARY / "arithmetic/vector/divider/accelerator_vector_divider.py")
+  actual = model.accelerator_vector_divider([0.25, 0.625], [0.375, 0.75])
+  expected = [0.6666666666666666, 0.8333333333333334]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_vector_divider(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
 
-    data_out = []
-
-    # calculating division
-    for i in range(len(self.data_a_in)):
-      data_out.append(a_in[i] / b_in[i])
-
-    return data_out
+if __name__ == "__main__":
+  test_accelerator_vector_adder()
+  test_accelerator_vector_subtractor()
+  test_accelerator_vector_multiplier()
+  test_accelerator_vector_divider()

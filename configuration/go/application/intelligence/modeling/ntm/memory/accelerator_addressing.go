@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,53 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ntm/memory"
+	"math"
+)
+
+func checkAcceleratorAddressing() {
+	// PU-NTM asymmetric multi-head case.
+	{
+		actual := model.AcceleratorAddressingFrame(
+			3, 2, 2, []float64{0.25, 0.25, 0.375, 0.0}, []float64{0.25, 0.125}, []float64{0.5, 0.5},
+			[]float64{0.0, 0.25, 0.5, 0.0, 0.5, 0.0}, []float64{1.0, 1.25}, []float64{0.375,
+				0.125, 0.375, 0.5, 0.5, 0.0}, []float64{0.375, 0.0, 0.0, 0.25, 0.375, 0.25})
+		expected := []float64{0.0, 0.29691404641046865, 0.7030859535895313, 0.0, 0.4551059056587813, 0.5448940943412186}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("addressing frame")
+			}
+		}
+	}
+	// PU-NTM reset case.
+	{
+		actual := model.AcceleratorAddressingFrame(
+			2, 1, 1, []float64{0.375}, []float64{0.0}, []float64{0.25}, []float64{0.375, 0.125},
+			[]float64{0.0}, []float64{0.25, 0.125}, []float64{0.375, 0.375})
+		expected := []float64{0.5, 0.5}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("addressing frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorAddressing(2, 2, []float64{0.375, 0.75}, 0.5, 0.5, []float64{0.75, 0.25}, 1.25, []float64{0.125, 0.5, 0.875, 0.375}, []float64{0.25, 0.625})
+		expected := []float64{0.4401839684682953, 0.5598160315317047}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("addressing")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorAddressing()
+	checkAcceleratorMatrixContentBasedAddressing()
+	checkAcceleratorVectorContentBasedAddressing()
 }

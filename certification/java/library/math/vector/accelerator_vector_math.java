@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,50 +42,165 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package vector;
+package ntm.library.math.vector;
 
-public class accelerator_vector_math {
-  public static double[] accelerator_vector_logistic_function(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] + data_b_in[i];
- 
-    return data_out;
+public final class accelerator_vector_math {
+  // Apply logistic to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_logistic_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_logistic_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double decay;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      decay = Math.exp((-Math.abs(value)));
+      if (value < 0.0) {
+        answer = (decay / (1.0 + decay));
+      } else {
+        answer = (1.0 / (1.0 + decay));
+      }
+      result[i] = answer;
+    }
+    return result;
   }
 
-  public static double[] accelerator_vector_oneplus_function(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] - data_b_in[i];
- 
-    return data_out;
+  // Apply one plus softplus to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_oneplus_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_oneplus_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      answer = (1.0 + Math.log((1.0 + Math.exp((-Math.abs(value))))));
+      if (value > 0.0) {
+        answer = answer + value;
+      }
+      result[i] = answer;
+    }
+    return result;
   }
 
-  public static double[] accelerator_vector_mean_function(double[] data_a_in, double[] data_b_in) {
-    int i;
-
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] * data_b_in[i];
- 
-    return data_out;
+  // Apply cosh to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_cosh_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_cosh_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      answer = Math.cosh(value);
+      result[i] = answer;
+    }
+    return result;
   }
 
-  public static double[] accelerator_vector_deviation_function(double[] data_a_in, double[] data_b_in) {
-    int i;
+  // Apply sinh to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_sinh_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_sinh_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      answer = Math.sinh(value);
+      result[i] = answer;
+    }
+    return result;
+  }
 
-    double data_out[] = new double[data_a_in.length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      data_out[i] = data_a_in[i] / data_b_in[i];
- 
-    return data_out;
+  // Apply tanh to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_tanh_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_tanh_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      answer = Math.tanh(value);
+      result[i] = answer;
+    }
+    return result;
+  }
+
+  // Apply exponentiator to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_exponentiator_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_exponentiator_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      answer = Math.exp(value);
+      result[i] = answer;
+    }
+    return result;
+  }
+
+  // Apply logarithm to each element.
+  // data[n] -> result[n].
+  public static double[] accelerator_vector_logarithm_function(int n, double[] data) {
+    if (n <= 0 || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid vector_logarithm_function dimensions");
+    double[] result = new double[n];
+    double value;
+    double answer;
+    for (int i = 0; i < n; ++i) {
+      value = data[i];
+      if (!(value > 0.0))
+        throw new IllegalArgumentException("vector_logarithm_function");
+      answer = Math.log(value);
+      result[i] = answer;
+    }
+    return result;
+  }
+
+  // Population mean along the last axis.
+  // data[n,q] -> result[n].
+  public static double[] accelerator_vector_mean_function(int n, int q, double[] data) {
+    if (n <= 0 || q <= 0 || data == null || data.length != n * q)
+      throw new IllegalArgumentException("Invalid vector_mean_function dimensions");
+    double[] result = new double[n];
+    double total;
+    for (int i = 0; i < n; ++i) {
+      total = 0.0;
+      for (int z = 0; z < q; ++z) {
+        total = total + data[i * q + z];
+      }
+      result[i] = (total / (double) q);
+    }
+    return result;
+  }
+
+  // Population standard deviation along the last axis.
+  // data[n,q], mean[n] -> result[n].
+  public static double[] accelerator_vector_deviation_function(int n, int q, double[] data, double[] mean) {
+    if (n <= 0 || q <= 0 || data == null || data.length != n * q || mean == null || mean.length != n)
+      throw new IllegalArgumentException("Invalid vector_deviation_function dimensions");
+    double[] result = new double[n];
+    double total;
+    double diff;
+    for (int i = 0; i < n; ++i) {
+      total = 0.0;
+      for (int z = 0; z < q; ++z) {
+        diff = (data[i * q + z] - mean[i]);
+        total = total + (diff * diff);
+      }
+      result[i] = Math.sqrt((total / (double) q));
+    }
+    return result;
   }
 }

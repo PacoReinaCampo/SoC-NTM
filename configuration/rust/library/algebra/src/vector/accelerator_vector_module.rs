@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,11 +42,16 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_module(data_in: Vec<f64>) -> f64 {
-    let mut data_out: f64 = 0.0;
-
-    for i in 0..data_in.len() {
-        data_out += data_in[i] * data_in[i];
-    }
-    data_out.sqrt()
+// Euclidean norm.
+// data[n] -> scalar.
+pub fn accelerator_vector_module(n: usize, data: &[f64]) -> f64 {
+  assert!(!(n == 0 || data.len() != n), "Invalid vector_module dimensions");
+  let result: f64;
+  let mut total: f64;
+  total = 0.0;
+  for i in 0..n {
+    total = total + (data[i] * data[i]);
+  }
+  result = (total).sqrt();
+  result
 }

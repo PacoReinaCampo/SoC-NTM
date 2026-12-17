@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,61 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package functions
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Normalize each token and apply learned scale and bias.
+// data[m,n], gain[n], bias[n] -> result[m,n].
+func AcceleratorLayerNorm(m int, n int, data []float64, gain []float64, bias []float64) []float64 {
+	if m <= 0 || n <= 0 || len(data) != m*n || len(gain) != n || len(bias) != n {
+		panic("Invalid layer_norm dimensions")
+	}
+	result := make([]float64, m*n)
+	var total float64
+	var mean float64
+	var variance float64
+	var scale float64
+	var diff float64
+	for i := 0; i < m; i++ {
+		total = 0.0
+		for j := 0; j < n; j++ {
+			total = total + data[i*n+j]
+		}
+		mean = (total / float64(n))
+		variance = 0.0
+		for j := 0; j < n; j++ {
+			diff = (data[i*n+j] - mean)
+			variance = variance + (diff * diff)
+		}
+		scale = math.Sqrt(((variance / float64(n)) + 1e-05))
+		for j := 0; j < n; j++ {
+			result[i*n+j] = ((((data[i*n+j] - mean) / scale) * gain[j]) + bias[j])
+		}
+	}
+	return result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], xi[length], hidden[length] -> result[length].
+func AcceleratorLayerNormFrame(length int, bias []float64, xi []float64, hidden []float64) []float64 {
+	if length <= 0 || len(bias) != length || len(xi) != length || len(hidden) != length {
+		panic("Invalid frame dimensions")
+	}
+	result := make([]float64, length)
+	mean := 0.0
+	for j := 0; j < length; j++ {
+		mean = mean + hidden[j]
+	}
+	mean = mean / float64(length)
+	variance := 0.0
+	for j := 0; j < length; j++ {
+		diff := hidden[j] - mean
+		variance = variance + diff*diff
+	}
+	scale := 1.0 / math.Sqrt(variance/float64(length)+0.00001)
+	for j := 0; j < length; j++ {
+		result[j] = (hidden[j]-mean)*scale*xi[j] + bias[j]
+	}
+	return result
 }

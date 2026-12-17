@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,29 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+from pathlib import Path
+import sys
+
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
+import numpy as np
+from numpy.testing import assert_allclose
+
+from application.intelligence.training.state.feedback.accelerator_state_feedback import accelerator_state_matrix_feedforward, accelerator_state_matrix_input, accelerator_state_matrix_output, accelerator_state_matrix_state
+
+
+def test_state_feedback():
+  gain = [[1], [-1]]
+  a, b = [[1, 2], [0, 1]], [[1, 2], [3, 1]]
+  c, d = [[2, -1]], [[2, 1]]
+  assert_allclose(accelerator_state_matrix_state(gain, a, b, c, d), [[2, 1.5], [-2, 2]])
+  assert_allclose(accelerator_state_matrix_input(gain, b, d), [[2, 2.5], [1, 0]])
+  assert_allclose(accelerator_state_matrix_output(gain, c, d), [[1, -0.5]])
+  assert_allclose(accelerator_state_matrix_feedforward(gain, d), [[1, 0.5]])
+  with np.testing.assert_raises(np.linalg.LinAlgError):
+    accelerator_state_matrix_feedforward([[-1]], [[1]])
+
+
+if __name__ == "__main__":
+  test_state_feedback()

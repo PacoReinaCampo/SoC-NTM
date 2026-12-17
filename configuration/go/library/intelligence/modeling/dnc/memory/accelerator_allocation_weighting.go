@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,33 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Allocate free locations in ascending usage order.
+// usage[m] -> result[m].
+func AcceleratorAllocationWeighting(m int, usage []float64) []float64 {
+	if m <= 0 || len(usage) != m {
+		panic("Invalid allocation_weighting dimensions")
+	}
+	order := make([]int, m)
+	result := make([]float64, m)
+	var prefix float64
+	var position int
+	var slot int
+	for i := 0; i < m; i++ {
+		position = 0
+		for j := 0; j < m; j++ {
+			if usage[j] < usage[i] || (usage[j] == usage[i] && j < i) {
+				position = position + 1
+			}
+		}
+		order[position] = i
+	}
+	prefix = 1.0
+	for i := 0; i < m; i++ {
+		slot = order[i]
+		result[slot] = ((1.0 - usage[slot]) * prefix)
+		prefix = prefix * usage[slot]
+	}
+	return result
 }

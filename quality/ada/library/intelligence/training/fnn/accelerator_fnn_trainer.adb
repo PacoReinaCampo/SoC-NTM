@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_fnn_trainer is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (t: Natural; n: Natural; m: Natural; features: Vector; upstream: Vector; activation: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+    total : Long_Float;
+    gradient : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if t = 0 or else n = 0 or else m = 0 or else features'First /= 0 or else features'Length /= t * n or else upstream'First /= 0 or else upstream'Length /= t * m or else activation'First /= 0 or else activation'Length /= t * m then raise Constraint_Error with "Invalid fnn_trainer dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        total := 0.0;
+        for z in 0 .. t - 1 loop
+          gradient := (upstream((z) * m + i) * activation((z) * m + i)) * (1.0 - activation((z) * m + i));
+          total := total + (gradient * features((z) * n + j));
+        end loop;
+        result((i) * n + j) := total;
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_fnn_trainer;

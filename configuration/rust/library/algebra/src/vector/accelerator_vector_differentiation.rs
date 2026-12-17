@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,20 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_differentiation(data_in: Vec<f64>, length_in: f64) -> Vec<f64> {
-    let mut temporal: f64;
-
-    let mut data_out: Vec<f64> = vec![];
-
-    for i in 0..data_in.len() {
-        if i == 0 {
-            temporal = 0.0;
-        }
-        else {
-            temporal = (data_in[i] - data_in[i-1])/length_in;
-        }
-
-        data_out.push(temporal);
+// Backward difference with zero initial sample.
+// data[n], step0 -> result[n].
+pub fn accelerator_vector_differentiation(n: usize, data: &[f64], step0: f64) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_differentiation dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  for i in 0..n {
+    assert!(step0 != 0.0, "vector_differentiation");
+    if i > 0 {
+      result[i] = (data[i] - data[i - 1]) / step0;
     }
-    data_out
+  }
+  result
 }

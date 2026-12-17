@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,15 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#pragma once
+
+#include <cstddef>
 #include <vector>
 
-using namespace std;
+// Row-major arrays. Invalid inputs throw std::invalid_argument.
 
-class accelerator_controller {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Convolutional recurrent affine layer with logistic activation.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_fnn_convolutional_controller(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
+
+// Standard recurrent affine layer with logistic activation.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_fnn_standard_controller(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data);
+
+bool check_intelligence_modeling_fnn_standard();

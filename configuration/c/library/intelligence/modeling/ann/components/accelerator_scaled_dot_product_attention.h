@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_scaled_dot_product_attention_adder(double, double);
-double accelerator_scaled_dot_product_attention_subtractor(double, double);
-double accelerator_scaled_dot_product_attention_multiplier(double, double);
-double accelerator_scaled_dot_product_attention_divider(double, double);
+// Scaled dot-product attention.
+// keys[p,n], queries[m,n], values[p,d] -> result[m,d].
+bool ntm_modeling_ann_components_scaled_dot_product_attention(size_t p, size_t n, size_t m, size_t d,
+                                                             const double *keys, const double *queries,
+                                                             const double *values, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// keys[heads,length,width], values[heads,length,depth], queries[heads,width] -> result[heads *
+// depth].
+bool accelerator_scaled_dot_product_attention_frame(size_t length, size_t heads, size_t width,
+    size_t depth, const double *keys, const double *values, const double *queries, double *result);

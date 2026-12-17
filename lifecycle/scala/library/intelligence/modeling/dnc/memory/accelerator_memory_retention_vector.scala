@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.dnc.memory
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_memory_retention_vector {
+  // Combine all read-head free gates.
+  // weights[h,m], free[h] -> result[m].
+  def accelerator_memory_retention_vector(h: Int, m: Int, weights: Array[Double], free: Array[Double]): Array[Double] = {
+    require(!(h <= 0 || m <= 0 || weights.length != h * m || free.length != h), "Invalid memory_retention_vector dimensions")
+    val result = new Array[Double](m)
+    for (i <- 0 until m) {
+      result(i) = 1.0
+      for (j <- 0 until h) {
+        result(i) = result(i) * (1.0 - (weights((j) * m + i) * free(j)))
+      }
+    }
+    result
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,26 +42,119 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_scalar_logistic_function(double, double);
-double accelerator_scalar_oneplus_function(double, double);
-double accelerator_scalar_mean_function(double, double);
-double accelerator_scalar_deviation_function(double, double);
+// Population standard deviation along the last axis.
+// data[m,n,q], mean[m,n] -> result[m,n].
+bool accelerator_matrix_deviation_function(size_t m, size_t n, size_t q, const double *data,
+                                           const double *mean, double *result);
 
-double accelerator_vector_logistic_function(double *, double *);
-double accelerator_vector_oneplus_function(double *, double *);
-double accelerator_vector_mean_function(double *, double *);
-double accelerator_vector_deviation_function(double *, double *);
+// Apply logistic to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_logistic_function(size_t m, size_t n, const double *data, double *result);
 
-double accelerator_matrix_logistic_function(double **, double **);
-double accelerator_matrix_oneplus_function(double **, double **);
-double accelerator_matrix_mean_function(double **, double **);
-double accelerator_matrix_deviation_function(double **, double **);
+// Population mean along the last axis.
+// data[m,n,q] -> result[m,n].
+bool accelerator_matrix_mean_function(size_t m, size_t n, size_t q, const double *data, double *result);
+
+// Apply one plus softplus to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_oneplus_function(size_t m, size_t n, const double *data, double *result);
+
+// Apply cosh to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_cosh_function(size_t m, size_t n, const double *data, double *result);
+
+// Apply sinh to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_sinh_function(size_t m, size_t n, const double *data, double *result);
+
+// Apply tanh to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_tanh_function(size_t m, size_t n, const double *data, double *result);
+
+// Apply exponentiator to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_exponentiator_function(size_t m, size_t n, const double *data, double *result);
+
+// Apply logarithm to each element.
+// data[m,n] -> result[m,n].
+bool accelerator_matrix_logarithm_function(size_t m, size_t n, const double *data, double *result);
+
+// Population standard deviation along the last axis.
+// data[q], mean -> scalar.
+bool accelerator_scalar_deviation_function(size_t q, const double *data, double mean, double *result);
+
+// Apply logistic to each element.
+// data -> scalar.
+bool accelerator_scalar_logistic_function(double data, double *result);
+
+// Population mean along the last axis.
+// data[q] -> scalar.
+bool accelerator_scalar_mean_function(size_t q, const double *data, double *result);
+
+// Apply one plus softplus to each element.
+// data -> scalar.
+bool accelerator_scalar_oneplus_function(double data, double *result);
+
+// Apply cosh to each element.
+// data -> scalar.
+bool accelerator_scalar_cosh_function(double data, double *result);
+
+// Apply sinh to each element.
+// data -> scalar.
+bool accelerator_scalar_sinh_function(double data, double *result);
+
+// Apply tanh to each element.
+// data -> scalar.
+bool accelerator_scalar_tanh_function(double data, double *result);
+
+// Apply exponentiator to each element.
+// data -> scalar.
+bool accelerator_scalar_exponentiator_function(double data, double *result);
+
+// Apply logarithm to each element.
+// data -> scalar.
+bool accelerator_scalar_logarithm_function(double data, double *result);
+
+// Population standard deviation along the last axis.
+// data[n,q], mean[n] -> result[n].
+bool accelerator_vector_deviation_function(size_t n, size_t q, const double *data, const double *mean,
+                                           double *result);
+
+// Apply logistic to each element.
+// data[n] -> result[n].
+bool accelerator_vector_logistic_function(size_t n, const double *data, double *result);
+
+// Population mean along the last axis.
+// data[n,q] -> result[n].
+bool accelerator_vector_mean_function(size_t n, size_t q, const double *data, double *result);
+
+// Apply one plus softplus to each element.
+// data[n] -> result[n].
+bool accelerator_vector_oneplus_function(size_t n, const double *data, double *result);
+
+// Apply cosh to each element.
+// data[n] -> result[n].
+bool accelerator_vector_cosh_function(size_t n, const double *data, double *result);
+
+// Apply sinh to each element.
+// data[n] -> result[n].
+bool accelerator_vector_sinh_function(size_t n, const double *data, double *result);
+
+// Apply tanh to each element.
+// data[n] -> result[n].
+bool accelerator_vector_tanh_function(size_t n, const double *data, double *result);
+
+// Apply exponentiator to each element.
+// data[n] -> result[n].
+bool accelerator_vector_exponentiator_function(size_t n, const double *data, double *result);
+
+// Apply logarithm to each element.
+// data[n] -> result[n].
+bool accelerator_vector_logarithm_function(size_t n, const double *data, double *result);

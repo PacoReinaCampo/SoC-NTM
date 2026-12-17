@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,86 +42,101 @@
 ##                                                                               ##
 ###################################################################################
 
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 
-from vector import accelerator_dot_product as dot_product
-from vector import accelerator_vector_convolution as vector_convolution
-from vector import accelerator_vector_cosine_similarity as vector_cosine_similarity
-from vector import accelerator_vector_module as vector_module
-from vector import accelerator_vector_multiplication as vector_multiplication
-from vector import accelerator_vector_summation as vector_summation
-from vector import accelerator_vector_differentiation as vector_differentiation
-from vector import accelerator_vector_integration as vector_integration
-from vector import accelerator_vector_softmax as vector_softmax
 
-def test_dot_product():
-
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(dot_product.accelerator_dot_product(data_a_in, data_b_in), dot_product.accelerator_dot_product(data_a_in, data_b_in))
-
-def test_vector_convolution():
-  
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_convolution.accelerator_vector_convolution(data_a_in, data_b_in), vector_convolution.accelerator_vector_convolution(data_a_in, data_b_in))
-
-def test_vector_cosine_similarity():
-
-  data_a_in = np.random.rand(3,1)
-  data_b_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_cosine_similarity.accelerator_vector_cosine_similarity(data_a_in, data_b_in), vector_cosine_similarity.accelerator_vector_cosine_similarity(data_a_in, data_b_in))
-
-def test_vector_module():
-
-  data_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_module.accelerator_vector_module(data_in), vector_module.accelerator_vector_module(data_in))
-
-def test_vector_multiplication():
-
-  data_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(vector_multiplication.accelerator_vector_multiplication(data_in), vector_multiplication.accelerator_vector_multiplication(data_in))
-
-def test_vector_summation():
-
-  data_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(vector_summation.accelerator_vector_summation(data_in), vector_summation.accelerator_vector_summation(data_in))
-
-def test_vector_differentiation():
-
-  length_in = 1.0
-
-  data_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_differentiation.accelerator_vector_differentiation(data_in, length_in), vector_differentiation.accelerator_vector_differentiation(data_in, length_in))
-
-def test_vector_integration():
-
-  length_in = 1.0
-
-  data_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_integration.accelerator_vector_integration(data_in, length_in), vector_integration.accelerator_vector_integration(data_in, length_in))
-
-def test_vector_softmax():
-
-  data_in = np.random.rand(3,1)
-
-  np.testing.assert_array_equal(vector_softmax.accelerator_vector_softmax(data_in), vector_softmax.accelerator_vector_softmax(data_in))
+LIBRARY = Path(__file__).resolve().parents[2] / "library"
 
 
-test_dot_product()
-test_vector_convolution()
-test_vector_cosine_similarity()
-test_vector_module()
-test_vector_multiplication()
-test_vector_summation()
-test_vector_differentiation()
-test_vector_integration()
-test_vector_softmax()
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_accelerator_vector_multiplication():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_multiplication.py")
+  actual = model.accelerator_vector_multiplication([[0.375, 0.75], [0.25, 0.625]])
+  expected = [0.28125, 0.15625]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_summation():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_summation.py")
+  actual = model.accelerator_vector_summation([[0.375, 0.75], [0.25, 0.625]])
+  expected = [1.125, 0.875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_convolution():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_convolution.py")
+  actual = model.accelerator_vector_convolution([0.25, 0.625], [0.375, 0.75])
+  expected = [0.09375, 0.421875]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_integration():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_integration.py")
+  actual = model.accelerator_vector_integration([0.25, 0.625], 0.5)
+  expected = [0.125, 0.4375]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_differentiation():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_differentiation.py")
+  actual = model.accelerator_vector_differentiation([0.25, 0.625], 0.5)
+  expected = [0.0, 0.75]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_softmax():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_softmax.py")
+  actual = model.accelerator_vector_softmax([0.25, 0.625])
+  expected = [1.0, 0.5926665999540698]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_dot_product():
+  model = _load(LIBRARY / "algebra/vector/accelerator_dot_product.py")
+  actual = model.accelerator_dot_product([0.25, 0.625], [0.375, 0.75])
+  expected = 0.5625
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_module():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_module.py")
+  actual = model.accelerator_vector_module([0.25, 0.625])
+  expected = 0.673145600891813
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_vector_cosine_similarity():
+  model = _load(LIBRARY / "algebra/vector/accelerator_vector_cosine_similarity.py")
+  actual = model.accelerator_vector_cosine_similarity([0.25, 0.625], [0.375, 0.75])
+  expected = 0.9965457582448797
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_vector_multiplication()
+  test_accelerator_vector_summation()
+  test_accelerator_vector_convolution()
+  test_accelerator_vector_integration()
+  test_accelerator_vector_differentiation()
+  test_accelerator_vector_softmax()
+  test_accelerator_dot_product()
+  test_accelerator_vector_module()
+  test_accelerator_vector_cosine_similarity()

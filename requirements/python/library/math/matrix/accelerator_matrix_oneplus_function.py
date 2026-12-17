@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,112 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import math
 
-def accelerator_matrix_oneplus_function(data_in):
+import numpy as np
 
-  data_input = np.array(data_in)
 
-  ones = np.ones(data_input.shape)
+def accelerator_matrix_oneplus_function(data):
+  """Apply one plus softplus to each element.
+  data[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      value = data[i, j]
+      answer = 1.0 + math.log(1.0 + math.exp(-abs(value)))
+      if value > 0.0:
+        answer += value
+      result[i, j] = answer
+  return result
 
-  # calculating result
-  return (ones + np.log(ones + np.exp(data_input)))
+
+def accelerator_matrix_cosh_function(data):
+  """Apply cosh to each element.
+  data[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      value = data[i, j]
+      answer = math.cosh(value)
+      result[i, j] = answer
+  return result
+
+
+def accelerator_matrix_sinh_function(data):
+  """Apply sinh to each element.
+  data[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      value = data[i, j]
+      answer = math.sinh(value)
+      result[i, j] = answer
+  return result
+
+
+def accelerator_matrix_tanh_function(data):
+  """Apply tanh to each element.
+  data[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      value = data[i, j]
+      answer = math.tanh(value)
+      result[i, j] = answer
+  return result
+
+
+def accelerator_matrix_exponentiator_function(data):
+  """Apply exponentiator to each element.
+  data[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      value = data[i, j]
+      answer = math.exp(value)
+      result[i, j] = answer
+  return result
+
+
+def accelerator_matrix_logarithm_function(data):
+  """Apply logarithm to each element.
+  data[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      value = data[i, j]
+      if not (value > 0.0):
+        raise ValueError("Required condition: value > 0.0")
+      answer = math.log(value)
+      result[i, j] = answer
+  return result

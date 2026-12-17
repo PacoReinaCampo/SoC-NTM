@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,12 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_scalar_mean_function(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
+// Population mean along the last axis.
+// data[q] -> scalar.
+bool accelerator_scalar_mean_function(size_t q, const double *data, double *result) {
+  if (q == 0 || !data || !result) return false;
+  double total;
+  total = 0.0;
+  for (size_t z = 0; z < q; ++z) {
+    total = total + data[z];
+  }
+  (*result) = total / (double)q;
+  return true;
 }

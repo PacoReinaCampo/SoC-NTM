@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,69 +42,91 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
+with accelerator_lstm_input_w_trainer;
+with accelerator_lstm_input_k_trainer;
+with accelerator_lstm_input_d_trainer;
+with accelerator_lstm_input_v_trainer;
+with accelerator_lstm_input_u_trainer;
+with accelerator_lstm_input_b_trainer;
 with accelerator_lstm_input_trainer;
-use accelerator_lstm_input_trainer;
 
 procedure accelerator_lstm_input_trainer_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_lstm_input_trainer.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_lstm_input_trainer.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_lstm_input_trainer.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_lstm_input_trainer.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_lstm_input_w_trainer.Vector := accelerator_lstm_input_w_trainer.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25));
+    expected : constant accelerator_lstm_input_w_trainer.Vector (0 .. 3) := (0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_w_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_lstm_input_k_trainer.Vector := accelerator_lstm_input_k_trainer.Evaluate(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25), (0.125, 0.5, 0.875, 0.375));
+    expected : constant accelerator_lstm_input_k_trainer.Vector (0 .. 7) := (0.0640869140625, 0.04742431640625, 0.0487060546875, 0.0948486328125, 0.01739501953125, 0.0084228515625, 0.0135498046875, 0.02508544921875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_k_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_lstm_input_d_trainer.Vector := accelerator_lstm_input_d_trainer.Evaluate(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25), (0.125, 0.5, 0.875, 0.375));
+    expected : constant accelerator_lstm_input_d_trainer.Vector (0 .. 7) := (0.0640869140625, 0.04742431640625, 0.0487060546875, 0.0948486328125, 0.01739501953125, 0.0084228515625, 0.0135498046875, 0.02508544921875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_d_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_lstm_input_v_trainer.Vector := accelerator_lstm_input_v_trainer.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25));
+    expected : constant accelerator_lstm_input_v_trainer.Vector (0 .. 3) := (0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_v_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_lstm_input_u_trainer.Vector := accelerator_lstm_input_u_trainer.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_lstm_input_u_trainer.Vector (0 .. 3) := (0.032958984375, 0.0714111328125, 0.025634765625, 0.06024169921875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_u_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_lstm_input_b_trainer.Vector := accelerator_lstm_input_b_trainer.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_lstm_input_b_trainer.Vector (0 .. 1) := (0.0673828125, 0.123046875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_b_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_lstm_input_trainer.Vector := accelerator_lstm_input_trainer.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25));
+    expected : constant accelerator_lstm_input_trainer.Vector (0 .. 3) := (0.047607421875, 0.08880615234375, 0.0113525390625, 0.02178955078125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "lstm_input_trainer";
+      end if;
+    end loop;
+  end;
 end accelerator_lstm_input_trainer_test;

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,88 +42,52 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_matrix_arithmetic;
-use accelerator_matrix_arithmetic;
 
 procedure test_matrix_arithmetic is
-
-  data_a_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  data_b_in : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-
-  data_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
 begin
-
-  accelerator_matrix_arithmetic.accelerator_matrix_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Adder");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  declare
+    actual : constant accelerator_matrix_arithmetic.Vector := accelerator_matrix_arithmetic.accelerator_matrix_adder(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_matrix_arithmetic.Vector (0 .. 3) := (0.875, 1.625, 0.625, 1.375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_adder";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_arithmetic.accelerator_matrix_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Substractor");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_arithmetic.Vector := accelerator_matrix_arithmetic.accelerator_matrix_subtractor(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_matrix_arithmetic.Vector (0 .. 3) := ((-0.125), (-0.125), (-0.125), (-0.125));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_subtractor";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_arithmetic.accelerator_matrix_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Multiplier");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_arithmetic.Vector := accelerator_matrix_arithmetic.accelerator_matrix_multiplier(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_matrix_arithmetic.Vector (0 .. 3) := (0.1875, 0.65625, 0.09375, 0.46875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_multiplier";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_arithmetic.accelerator_matrix_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Divider");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_arithmetic.Vector := accelerator_matrix_arithmetic.accelerator_matrix_divider(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_matrix_arithmetic.Vector (0 .. 3) := (0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_divider";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
+  end;
 end test_matrix_arithmetic;

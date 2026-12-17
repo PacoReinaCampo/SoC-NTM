@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,63 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#ifndef PU_NTM_STATE_HPP
+#define PU_NTM_STATE_HPP
+#include <cstddef>
 #include <vector>
 
-using namespace std;
-
-class accelerator_state_matrix_feedforward {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
+namespace ntm {
+using Vector = std::vector<double>;
+using Matrix = std::vector<Vector>;
+// K[m,p], A[n,n], B[n,m], C[p,n], D[p,m].
+struct Plant {
+  Matrix K, A, B, C, D;
+};
+struct Sample {
+  Vector x, y;
+};
+struct Input {
+  Matrix u;
+  Vector initial_x;
+  std::size_t k;
 };
 
-class accelerator_state_matrix_input {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+Matrix accelerator_state_matrix_feedforward(const Plant&);
+Matrix accelerator_state_matrix_input(const Plant&);
+Matrix accelerator_state_matrix_output(const Plant&);
+Matrix accelerator_state_matrix_state(const Plant&);
+Vector accelerator_state_vector_state(const Plant&, const Input&);
+Vector accelerator_state_vector_output(const Plant&, const Input&);
+Sample accelerator_state_top(const Plant&, const Input&);
 
-class accelerator_state_matrix_output {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
-
-class accelerator_state_matrix_state {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
-
-class accelerator_state_vector_output {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
-
-class accelerator_state_vector_state {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
-
-class accelerator_state_top {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+namespace detail {
+void check(const Plant&);
+Matrix solve(const Plant&, const Matrix&);
+Matrix correct(const Plant&, Matrix, const Matrix&);
+}  // namespace detail
+}  // namespace ntm
+#endif

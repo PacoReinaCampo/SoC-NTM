@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package forget
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Accumulate forget gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+func AcceleratorLstmForgetTrainer(t int, n int, m int, features []float64, upstream []float64, previous []float64, forget []float64) []float64 {
+	if t <= 0 || n <= 0 || m <= 0 || len(features) != t*n || len(upstream) != t*m || len(previous) != t*m || len(forget) != t*m {
+		panic("Invalid lstm_forget_trainer dimensions")
+	}
+	result := make([]float64, m*n)
+	var total float64
+	var delta float64
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			total = 0.0
+			for z := 0; z < t; z++ {
+				delta = (((upstream[z*m+i] * previous[z*m+i]) * forget[z*m+i]) * (1.0 - forget[z*m+i]))
+				total = total + (delta * features[z*n+j])
+			}
+			result[i*n+j] = total
+		}
+	}
+	return result
 }

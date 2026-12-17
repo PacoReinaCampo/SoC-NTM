@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,102 +42,53 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-// Matrix Inversion
-pub fn accelerator_matrix_inverse(data_in: &mut Vec<Vec<f64>>) -> Vec<Vec<f64>>{
-    let length = data_in.len();
-
-    let mut augmented_matrix = accelerator_zero_matrix(length, 2*length);
-
-    for i in 0..length {
-        for j in 0.. length {
-            augmented_matrix[i][j] = data_in[i][j];
-        }
-        augmented_matrix[i][i + length] = 1.0;
+// Gauss-Jordan inverse with partial pivoting.
+// data[n,n] -> result[n,n].
+pub fn accelerator_matrix_inverse(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n * n),
+    "Invalid matrix_inverse dimensions"
+  );
+  let mut work = vec![0.0_f64; n * n];
+  let mut result = vec![0.0_f64; n * n];
+  let mut pivot: usize;
+  let mut divisor: f64;
+  let mut swap: f64;
+  let mut factor: f64;
+  for i in 0..n {
+    for j in 0..n {
+      work[i * n + j] = data[i * n + j];
     }
-
-    accelerator_gauss_jordan_general(&mut augmented_matrix);
-
-    let mut data_out = accelerator_zero_matrix(length, length);
-
-    for i in 0..length {
-        for j in 0..length {
-            data_out[i][j] = augmented_matrix[i][j+length];
-        }
+    result[i * n + i] = 1.0;
+  }
+  for i in 0..n {
+    pivot = i;
+    for j in (i + 1)..n {
+      if (work[j * n + i]).abs() > (work[(pivot) * n + i]).abs() {
+        pivot = j;
+      }
     }
-    data_out
-}
-
-// Generalised Reduced Row Echelon Form
-pub fn accelerator_gauss_jordan_general(data_in: &mut Vec<Vec<f64>>) {
-    let mut lead = 0;
-
-    let i_counter = data_in.len();
-    let j_counter = data_in[0].len();
-
-    for r in 0..i_counter {
-        if j_counter <= lead {
-            break;
-        }
-
-        let mut i = r;
-
-        while data_in[i][lead] == 0.0 {
-            i = i + 1;
-
-            if i_counter == i {
-                i = r;
-                lead = lead + 1;
-
-                if j_counter == lead {
-                    break;
-                }
-            }
-        }
-
-        let temporal = data_in[i].to_owned();
-
-        data_in[i] = data_in[r].to_owned();
-        data_in[r] = temporal.to_owned();
-
-        if data_in[r][lead] != 0.0 {
-            let divider_ratio = data_in[r][lead];
-
-            for j in 0..j_counter {
-                data_in[r][j] = data_in[r][j] / divider_ratio;
-            }
-        }
-
-        for k in 0..i_counter {
-            if k != r {
-                let multiplier_ratio = data_in[k][lead];
-
-                for j in 0..j_counter {
-                    data_in[k][j] = data_in[k][j] - data_in[r][j] * multiplier_ratio;
-                }
-            }
-        }
-        lead = lead + 1;
+    divisor = work[(pivot) * n + i];
+    assert!(divisor != 0.0, "matrix_inverse");
+    for k in 0..n {
+      swap = work[i * n + k];
+      work[i * n + k] = work[(pivot) * n + k];
+      work[(pivot) * n + k] = swap;
+      swap = result[i * n + k];
+      result[i * n + k] = result[(pivot) * n + k];
+      result[(pivot) * n + k] = swap;
+      work[i * n + k] = work[i * n + k] / divisor;
+      result[i * n + k] = result[i * n + k] / divisor;
     }
-}
-
-// Zero Matrix
-pub fn accelerator_zero_matrix(size_i_in: usize, size_j_in: usize) -> Vec<Vec<f64>> {
-    let mut data_in = Vec::with_capacity(size_i_in);
-
-    for _ in 0..size_i_in {
-        let mut vector: Vec<f64> = Vec::with_capacity(size_j_in);
-
-        for _ in 0..size_j_in {
-            vector.push(0.0);
+    for j in 0..n {
+      if j != i {
+        factor = work[j * n + i];
+        for k in 0..n {
+          work[j * n + k] = work[j * n + k] - (factor * work[i * n + k]);
+          result[j * n + k] = result[j * n + k] - (factor * result[i * n + k]);
         }
-        data_in.push(vector);
+      }
     }
-    data_in
-}
-
-// Printed Matrix
-pub fn accelerator_print_matrix(data_in: &mut Vec<Vec<f64>>) {
-    for i in 0..data_in.len(){
-        println!("{:?}", data_in[i]);
-    }
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,89 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_w_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_d_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_v_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_u_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_b_trainer.h"
+#include "../../../../../library/intelligence/training/lstm/activation/accelerator_lstm_activation_trainer.h"
+#include <math.h>
 
-#include "../../../../library/trainer/lstm/activation/accelerator_lstm_activation_trainer.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_lstm_activation_trainer_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_lstm_activation_trainer_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_lstm_activation_trainer_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_lstm_activation_trainer_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.106201171875, 0.19866943359375, 0.0518798828125, 0.10040283203125};
+    if (!ntm_training_lstm_activation_lstm_activation_w_trainer(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75}, (double[]){0.625, 0.125, 0.5, 0.875},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.4449462890625,  0.16314697265625, 0.3504638671875, 0.6339111328125,
+                               0.05401611328125, 0.0289306640625,  0.0418701171875, 0.07830810546875};
+    if (!ntm_training_lstm_activation_lstm_activation_k_trainer(
+            2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25},
+            (double[]){0.125, 0.5, 0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[8];
+    const double expected[] = {0.4449462890625,  0.16314697265625, 0.3504638671875, 0.6339111328125,
+                               0.05401611328125, 0.0289306640625,  0.0418701171875, 0.07830810546875};
+    if (!ntm_training_lstm_activation_lstm_activation_d_trainer(
+            2, 2, 2, 2, (double[]){0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25},
+            (double[]){0.125, 0.5, 0.875, 0.375}, actual))
+      return 1;
+    for (size_t i = 0; i < 8; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.106201171875, 0.19866943359375, 0.0518798828125, 0.10040283203125};
+    if (!ntm_training_lstm_activation_lstm_activation_v_trainer(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75}, (double[]){0.625, 0.125, 0.5, 0.875},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.079833984375, 0.1739501953125, 0.199951171875, 0.48065185546875};
+    if (!ntm_training_lstm_activation_lstm_activation_u_trainer(
+            2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, (double[]){0.5, 0.875, 0.375, 0.75},
+            (double[]){0.625, 0.125, 0.5, 0.875}, (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.1845703125, 0.755859375};
+    if (!ntm_training_lstm_activation_lstm_activation_b_trainer(2, 2, (double[]){0.375, 0.75, 0.25, 0.625},
+                                                               (double[]){0.5, 0.875, 0.375, 0.75},
+                                                               (double[]){0.625, 0.125, 0.5, 0.875}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {0.106201171875, 0.19866943359375, 0.0518798828125, 0.10040283203125};
+    if (!ntm_training_lstm_activation_lstm_activation_trainer(
+            2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75}, (double[]){0.625, 0.125, 0.5, 0.875},
+            (double[]){0.75, 0.25, 0.625, 0.125}, (double[]){0.875, 0.375, 0.75, 0.25}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,8 +43,11 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 pub mod accelerator_vector_adder;
-pub mod accelerator_vector_subtractor;
-pub mod accelerator_vector_multiplier;
-pub mod accelerator_vector_divider;
-
 pub mod accelerator_vector_arithmetic;
+pub mod accelerator_vector_divider;
+pub mod accelerator_vector_multiplier;
+pub mod accelerator_vector_subtractor;
+pub use self::accelerator_vector_adder::*;
+pub use self::accelerator_vector_divider::*;
+pub use self::accelerator_vector_multiplier::*;
+pub use self::accelerator_vector_subtractor::*;

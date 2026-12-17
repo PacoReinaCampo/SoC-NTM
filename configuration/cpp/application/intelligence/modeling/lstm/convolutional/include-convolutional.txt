@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,15 +42,10 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# LSTM-Convolutional Sources
-#####################################################################
-
-SOURCES_CONVOLUTIONAL =	../../../../library/nn/lstm/accelerator_lstm_controller.hpp \
-			../../../../library/nn/lstm/convolutional/accelerator_activation_gate_vector.cpp \
-			../../../../library/nn/lstm/convolutional/accelerator_forget_gate_vector.cpp \
-			../../../../library/nn/lstm/convolutional/accelerator_hidden_gate_vector.cpp \
-			../../../../library/nn/lstm/convolutional/accelerator_input_gate_vector.cpp \
-			../../../../library/nn/lstm/convolutional/accelerator_output_gate_vector.cpp \
-			../../../../library/nn/lstm/convolutional/accelerator_state_gate_vector.cpp \
-			../../../../library/nn/lstm/convolutional/accelerator_controller.cpp
+SOURCES = ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_activation_gate_vector.cpp \
+          ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_forget_gate_vector.cpp \
+          ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_input_gate_vector.cpp \
+          ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_output_gate_vector.cpp \
+          ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_state_gate_vector.cpp \
+          ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_hidden_gate_vector.cpp \
+          ../../../../../library/intelligence/modeling/lstm/convolutional/accelerator_controller.cpp

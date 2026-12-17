@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,36 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ann/top"
+	"math"
+)
+
+func checkAcceleratorEncoder() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorEncoderFrame(
+			2, 2, 1, 1, 2, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0,
+				0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0, 0.0, 0.25},
+			[]float64{1.0, 1.0}, []float64{0.5, -0.25}, []float64{0.5}, []float64{1.0, -1.0},
+			[]float64{1.0, -1.0}, []float64{0.25, -0.5})
+		expected := []float64{0.9708026193210854, 0.22703260871745434}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("encoder frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorEncoder(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875}, []float64{0.75, 0.25}, []float64{0.875, 0.375, 0.75, 0.25}, []float64{0.125, 0.5})
+		expected := []float64{4.362911282202197, 3.4721621839750583, 4.019231997924101, 3.262026850159308}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("encoder")
+			}
+		}
+	}
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_matrix_mean_function(data_in: Vec<Vec<Vec<f64>>>) -> Vec<Vec<f64>> {
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        for j in 0..data_in[i].len() {
-            let mut temporal: f64 = 0.0;
-
-            for k in 0..data_in[i][j].len() {
-                temporal += data_in[i][j][k]/data_in[0][0].len() as f64;
-            }
-            vector.push(temporal);
-        }
-        data_out.push(vector);
+// Population mean along the last axis.
+// data[m,n,q] -> result[m,n].
+pub fn accelerator_matrix_mean_function(m: usize, n: usize, q: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || q == 0 || data.len() != m * n * q),
+    "Invalid matrix_mean_function dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  let mut total: f64;
+  for i in 0..m {
+    for j in 0..n {
+      total = 0.0;
+      for z in 0..q {
+        total = total + data[(i * n + j) * q + z];
+      }
+      result[i * n + j] = total / (q as f64);
     }
-    data_out
+  }
+  result
 }

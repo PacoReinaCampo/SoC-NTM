@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,33 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import scala.util.Random
-
-import vector.accelerator_vector_arithmetic
+package ntm.arithmetic
 
 object test_vector_arithmetic {
   def main(args: Array[String]): Unit = {
-    val data_a_in: Double = Random.nextDouble()
-    val data_b_in: Double = Random.nextDouble()
-
-    assert(accelerator_vector_arithmetic.accelerator_vector_adder(data_a_in, data_b_in) == data_a_in + data_b_in)
-
-    assert(accelerator_vector_arithmetic.accelerator_vector_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in)
-
-    assert(accelerator_vector_arithmetic.accelerator_vector_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in)
-
-    assert(accelerator_vector_arithmetic.accelerator_vector_divider(data_a_in, data_b_in) == data_a_in / data_b_in)
+    locally {
+      val actual = ntm.arithmetic.vector.accelerator_vector_arithmetic.accelerator_vector_adder(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625))
+      val expected = Array(1.375, 0.375, 1.125)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_adder")
+    }
+    locally {
+      val actual = ntm.arithmetic.vector.accelerator_vector_arithmetic.accelerator_vector_subtractor(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625))
+      val expected = Array(-0.125, -0.125, -0.125)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_subtractor")
+    }
+    locally {
+      val actual = ntm.arithmetic.vector.accelerator_vector_arithmetic.accelerator_vector_multiplier(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625))
+      val expected = Array(0.46875, 0.03125, 0.3125)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_multiplier")
+    }
+    locally {
+      val actual = ntm.arithmetic.vector.accelerator_vector_arithmetic.accelerator_vector_divider(3, Array(0.625, 0.125, 0.5), Array(0.75, 0.25, 0.625))
+      val expected = Array(0.8333333333333334, 0.5, 0.8)
+      require(actual.length == expected.length)
+      require(actual.zip(expected).forall { case (x, y) => scala.math.abs(x - y) < 1e-10 }, "vector_divider")
+    }
   }
 }

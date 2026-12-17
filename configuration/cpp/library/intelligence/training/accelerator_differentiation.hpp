@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,23 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#pragma once
+
+#include <cstddef>
 #include <vector>
 
-using namespace std;
+// Row-major arrays. Invalid inputs throw std::invalid_argument.
 
-class accelerator_vector_controller_differentiation {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Differentiate controller samples along the time axis.
+// data[t,m,n], step -> result[t,m,n].
+std::vector<double> ntm_training_differentiation_matrix_controller_differentiation(
+    std::size_t t, std::size_t m, std::size_t n, const std::vector<double>& data, double step);
 
-class accelerator_matrix_controller_differentiation {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Differentiate controller samples along the time axis.
+// data[t,n], step -> result[t,n].
+std::vector<double> ntm_training_differentiation_vector_controller_differentiation(
+    std::size_t t, std::size_t n, const std::vector<double>& data, double step);
+
+bool check_intelligence_training_differentiation();

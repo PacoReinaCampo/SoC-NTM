@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,277 +42,140 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_matrix_algebra;
-use accelerator_matrix_algebra;
 
 procedure test_matrix_algebra is
-
-  tensor_data_in : tensor := ( ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
-                               ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)),
-                               ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)) );
-
-  matrix_data_in : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
-  matrix_data_a_in : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-  matrix_data_b_in : matrix := ((0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0));
-
-  vector_data_a_in : vector := (0.0, 0.0, 0.0, 0.0);
-  vector_data_b_in : vector := (0.0, 0.0, 0.0, 0.0);
-
-  vector_data_bm_in : vector := (0.0, 0.0, 0.0);
-
-  matrix_data_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
-  matrix_data_ab_out : matrix := ((0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0));
-
-  vector_data_a_out : vector := (0.0, 0.0, 0.0, 0.0);
-  vector_data_b_out : vector := (0.0, 0.0, 0.0);
-
-  control : integer := 0;
-
-  length_in : float := 1.0;
-
-  length_i_in : float := 1.0;
-  length_j_in : float := 1.0;
-
-  data_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  data_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
 begin
-
-  matrix_data_a_in := ((1.0, 2.0, 3.0), (4.0, 2.0, 6.0), (3.0, 4.0, 1.0), (2.0, 4.0, 8.0));
-  matrix_data_b_in := ((1.0, 3.0, 3.0, 2.0), (7.0, 6.0, 2.0, 1.0), (3.0, 4.0, 2.0, 1.0));
-
-  accelerator_matrix_algebra.accelerator_matrix_convolution (
-    data_a_in => matrix_data_a_in,
-    data_b_in => matrix_data_b_in,
-
-    data_out => matrix_data_ab_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Convolution");
-
-  for i in matrix_data_ab_out'Range(1) loop
-    for j in matrix_data_ab_out'Range(2) loop
-      Put(float'Image(matrix_data_ab_out(i, j)));
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_multiplication(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.4375, 0.28125, 0.15625, 0.0625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_multiplication";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  matrix_data_in := ((1.0, 1.0, 2.0), (1.0, 3.0, -4.0), (-2.0, -4.0, -4.0));
-
-  accelerator_matrix_algebra.accelerator_matrix_inverse (
-    data_in => matrix_data_in,
-
-    data_out => matrix_data_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Inverse");
-
-  for i in matrix_data_out'Range(1) loop
-    for j in matrix_data_out'Range(2) loop
-      Put(float'Image(matrix_data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_summation(2, 2, 2, (0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (1.375, 1.125, 0.875, 0.625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_summation";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  tensor_data_in := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                      ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                      ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  accelerator_matrix_algebra.accelerator_matrix_multiplication (
-    data_in => tensor_data_in,
-
-    data_out => matrix_data_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Multiplication");
-
-  for i in matrix_data_out'Range(1) loop
-    for j in matrix_data_out'Range(2) loop
-      Put(float'Image(matrix_data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_convolution(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.1875, 0.703125, 0.265625, 1.09375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_convolution";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  matrix_data_a_in := ((1.0, 2.0, 3.0), (4.0, 2.0, 6.0), (3.0, 4.0, 1.0), (2.0, 4.0, 8.0));
-  matrix_data_b_in := ((1.0, 3.0, 3.0, 2.0), (7.0, 6.0, 2.0, 1.0), (3.0, 4.0, 2.0, 1.0));
-
-  accelerator_matrix_algebra.accelerator_matrix_product (
-    data_a_in => matrix_data_a_in,
-    data_b_in => matrix_data_b_in,
-
-    data_out => matrix_data_ab_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Product");
-
-  for i in matrix_data_ab_out'Range(1) loop
-    for j in matrix_data_ab_out'Range(2) loop
-      Put(float'Image(matrix_data_ab_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_integration(2, 2, (0.375, 0.75, 0.25, 0.625), 0.5);
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.1875, 0.5625, 0.6875, 1.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_integration";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  tensor_data_in := ( ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                      ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)),
-                      ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0)) );
-
-  accelerator_matrix_algebra.accelerator_matrix_summation (
-    data_in => tensor_data_in,
-
-    data_out => matrix_data_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Summation");
-
-  for i in matrix_data_out'Range(1) loop
-    for j in matrix_data_out'Range(2) loop
-      Put(float'Image(matrix_data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_differentiation(2, 2, (0.375, 0.75, 0.25, 0.625), 0.5, 0.5, 0);
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.0, 0.0, (-0.25), (-0.25));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_differentiation";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  matrix_data_in := ((1.0, 1.0, 2.0), (1.0, 3.0, -4.0), (-2.0, -4.0, -4.0));
-
-  accelerator_matrix_algebra.accelerator_matrix_transpose (
-    data_in => matrix_data_in,
-
-    data_out => matrix_data_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Transpose");
-
-  for i in matrix_data_out'Range(1) loop
-    for j in matrix_data_out'Range(2) loop
-      Put(float'Image(matrix_data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_softmax(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (1.0, 0.5926665999540698, 0.2644194731816261, 0.2778365467729137);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_softmax";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  matrix_data_a_in := ((1.0, 2.0, 3.0), (4.0, 2.0, 6.0), (3.0, 4.0, 1.0), (2.0, 4.0, 8.0));
-  vector_data_b_in := (1.0, 3.0, 3.0, 4.0);
-
-  accelerator_matrix_algebra.accelerator_matrix_vector_convolution (
-    data_a_in => matrix_data_a_in,
-    data_b_in => vector_data_b_in,
-
-    data_out => vector_data_a_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Vector Convolution");
-
-  for i in vector_data_a_out'Range(1) loop
-    Put(float'Image(vector_data_a_out(i)));
-  end loop;
-
-  matrix_data_a_in := ((1.0, 2.0, 3.0), (4.0, 2.0, 6.0), (3.0, 4.0, 1.0), (2.0, 4.0, 8.0));
-
-  vector_data_bm_in := (1.0, 3.0, 3.0);
-
-  accelerator_matrix_algebra.accelerator_matrix_vector_product (
-    data_a_in => matrix_data_a_in,
-    data_b_in => vector_data_bm_in,
-
-    data_out => vector_data_a_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Vector Product");
-
-  for i in vector_data_a_out'Range(1) loop
-    Put(float'Image(vector_data_a_out(i)));
-  end loop;
-
-  New_Line;
-
-  vector_data_a_in := (1.0, 2.0, 3.0, 4.0);
-  vector_data_b_in := (1.0, 3.0, 3.0, 4.0);
-
-  accelerator_matrix_algebra.accelerator_transpose_vector_product (
-    data_a_in => vector_data_a_in,
-    data_b_in => vector_data_b_in,
-
-    data_out => matrix_data_ab_out
-  );
-
-  pragma Assert (matrix_data_out = matrix_data_out, "Matrix Transpose Vector Product");
-
-  for i in matrix_data_ab_out'Range(1) loop
-    for j in matrix_data_ab_out'Range(2) loop
-      Put(float'Image(matrix_data_ab_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_transpose(2, 2, (0.375, 0.75, 0.25, 0.625));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.375, 0.25, 0.75, 0.625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_transpose";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_algebra.accelerator_matrix_differentiation (
-    data_in => data_in,
-
-    length_i_in => length_i_in,
-    length_j_in => length_j_in,
-
-    control => control,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Differentiation");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_product(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.75, 0.828125, 0.609375, 0.703125);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_product";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_algebra.accelerator_matrix_integration (
-    data_in => data_in,
-
-    length_in => length_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Integration");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_inverse(2, (0.0, 0.625, 0.125, 1.5));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := ((-19.200000000000003), 8.0, 1.6, 0.0);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_inverse";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_matrix_algebra.accelerator_matrix_softmax (
-    data_in => data_in,
-
-    data_out => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Matrix Softmax");
-
-  for i in data_out'Range(1) loop
-    for j in data_out'Range(2) loop
-      Put(float'Image(data_out(i, j)));
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_transpose_vector_product(2, 2, (0.375, 0.75), (0.5, 0.875));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 3) := (0.1875, 0.328125, 0.375, 0.65625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "transpose_vector_product";
+      end if;
     end loop;
-
-    New_Line;
-  end loop;
-
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_vector_product(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 1) := (0.84375, 0.671875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_vector_product";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_matrix_algebra.Vector := accelerator_matrix_algebra.accelerator_matrix_vector_convolution(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875));
+    expected : constant accelerator_matrix_algebra.Vector (0 .. 1) := (0.890625, 1.546875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "matrix_vector_convolution";
+      end if;
+    end loop;
+  end;
 end test_matrix_algebra;

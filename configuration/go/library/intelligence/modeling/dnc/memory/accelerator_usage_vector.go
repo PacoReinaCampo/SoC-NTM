@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Update usage after writes and frees.
+// usage[m], weights[m], retention[m] -> result[m].
+func AcceleratorUsageVector(m int, usage []float64, weights []float64, retention []float64) []float64 {
+	if m <= 0 || len(usage) != m || len(weights) != m || len(retention) != m {
+		panic("Invalid usage_vector dimensions")
+	}
+	result := make([]float64, m)
+	for i := 0; i < m; i++ {
+		result[i] = (((usage[i] + weights[i]) - (usage[i] * weights[i])) * retention[i])
+	}
+	return result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,36 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar;
+package ntm.library.algebra.scalar;
 
-public class accelerator_scalar_algebra {
-  public static double accelerator_scalar_adder(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in + data_b_in;
- 
-    return data_out;
+public final class accelerator_scalar_algebra {
+  // Reduce the last axis by product.
+  // data[q] -> scalar.
+  public static double accelerator_scalar_multiplication(int q, double[] data) {
+    if (q <= 0 || data == null || data.length != q)
+      throw new IllegalArgumentException("Invalid scalar_multiplication dimensions");
+    double result;
+    double total;
+    total = 1.0;
+    for (int z = 0; z < q; ++z) {
+      total = total * data[z];
+    }
+    result = total;
+    return result;
   }
 
-  public static double accelerator_scalar_subtractor(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in - data_b_in;
- 
-    return data_out;
-  }
-
-  public static double accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in * data_b_in;
- 
-    return data_out;
-  }
-
-  public static double accelerator_scalar_divider(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in / data_b_in;
- 
-    return data_out;
+  // Reduce the last axis by sum.
+  // data[q] -> scalar.
+  public static double accelerator_scalar_summation(int q, double[] data) {
+    if (q <= 0 || data == null || data.length != q)
+      throw new IllegalArgumentException("Invalid scalar_summation dimensions");
+    double result;
+    double total;
+    total = 0.0;
+    for (int z = 0; z < q; ++z) {
+      total = total + data[z];
+    }
+    result = total;
+    return result;
   }
 }

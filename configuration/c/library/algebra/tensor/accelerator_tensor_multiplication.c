@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-
-double accelerator_tensor_summation(double **data_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // Output
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_in[j][i];
+// Reduce the last axis by product.
+// data[b,m,n,q] -> result[b,m,n].
+bool accelerator_tensor_multiplication(size_t b, size_t m, size_t n, size_t q, const double *data,
+                                       double *result) {
+  if (b == 0 || m == 0 || n == 0 || q == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < b * m * n; ++idx) result[idx] = 0.0;
+  double total;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        total = 1.0;
+        for (size_t z = 0; z < q; ++z) {
+          total = total * data[((i * m + j) * n + k) * q + z];
+        }
+        result[(i * m + j) * n + k] = total;
+      }
     }
   }
-
-  return **data_out;
+  return true;
 }

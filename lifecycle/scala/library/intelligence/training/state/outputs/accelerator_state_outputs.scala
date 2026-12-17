@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package outputs
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+import feedback.accelerator_state_feedback._
+
+object accelerator_state_outputs {
+  def evaluate(k: Matrix, a: Matrix, b: Matrix, c: Matrix, d: Matrix,
+      u: Matrix, initial: Array[Double], steps: Int): (Array[Double], Array[Double]) = {
+    val n = a.length
+    shape(a, n, n)
+    shape(b, n, k.length)
+    shape(c, d.length, n)
+    shape(d, d.length, k.length)
+    shape(Array(initial), 1, n)
+    require(steps >= 0 && u.length == k.length && (u.head.length == 1 || u.head.length > steps))
+    shape(u, k.length, u.head.length)
+    val cy = accelerator_state_matrix_output(k, c, d)
+    val dy = accelerator_state_matrix_feedforward(k, d)
+    val ax = correct(a, b, k, cy)
+    val bx = correct(b, b, k, dy)
+    def sample(l: Matrix, r: Matrix, x: Array[Double], step: Int): Array[Double] = {
+      val t = if (u.head.length == 1) 0 else step
+      Array.tabulate(l.length) { i =>
+        x.indices.map(j => l(i)(j) * x(j)).sum + u.indices.map(j => r(i)(j) * u(j)(t)).sum
+      }
+    }
+    val x = (0 until steps).foldLeft(initial.clone())((v, t) => sample(ax, bx, v, t))
+    (x, sample(cy, dy, x, steps))
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
-  }
+  def accelerator_state_vector_state(k: Matrix, a: Matrix, b: Matrix, c: Matrix, d: Matrix,
+      u: Matrix, initial: Array[Double], steps: Int): Array[Double] =
+    evaluate(k, a, b, c, d, u, initial, steps)._1
+  def accelerator_state_vector_output(k: Matrix, a: Matrix, b: Matrix, c: Matrix, d: Matrix,
+      u: Matrix, initial: Array[Double], steps: Int): Array[Double] =
+    evaluate(k, a, b, c, d, u, initial, steps)._2
 }

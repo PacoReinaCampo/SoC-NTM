@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,20 +44,35 @@
 
 import numpy as np
 
-def accelerator_positional_encoding(X_IN, PE_IN):
-  # Constants
-  SIZE_L_IN, SIZE_N_IN, SIZE_D_IN = X_IN.shape
 
-  # Output Signals
-  Y_OUT = np.zeros((SIZE_L_IN, SIZE_N_IN, SIZE_D_IN))
+def accelerator_positional_encoding(data, encoding):
+  """Add positional embeddings to tokens.
+  data[m, n], encoding[m, n] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  encoding = np.asarray(encoding, dtype=float)
+  if encoding.ndim != 2 or not encoding.size:
+    raise ValueError("Invalid rank or empty encoding")
+  if encoding.shape != (m, n):
+    raise ValueError("Incompatible encoding dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      result[i, j] = data[i, j] + encoding[i, j]
+  return result
 
-  # Body
-  for l in range(len(SIZE_L_IN)):
-    for n in range(len(SIZE_N_IN)):
-      for d in range(len(SIZE_D_IN)):
-        if ((-1)^X_IN([l][n][d]) == 0):
-          Y_OUT[l][n][d] = sin(PE_IN([l][n][d])/10000^(2*X_IN([l][n][d])/SIZE_D_IN))
-        else:
-          Y_OUT[l][n][d] = cos(PE_IN([l][n][d])/10000^(2*X_IN([l][n][d])/SIZE_D_IN))
-
-  return Y_OUT
+# PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+# bias[length], hidden[length] -> result[length].
+def accelerator_positional_encoding_frame(length, bias, hidden):
+  bias = np.asarray(bias, dtype=float).reshape(-1)
+  hidden = np.asarray(hidden, dtype=float).reshape(-1)
+  if (length <= 0 or not isinstance(length, (int, np.integer)) or bias.size != length or
+      hidden.size != length):
+    raise ValueError("Invalid frame dimensions")
+  result = np.zeros(length)
+  for j in range(length):
+    result[j] = hidden[j] + bias[j]
+  return result

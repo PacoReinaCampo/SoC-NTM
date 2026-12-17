@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+use state::outputs::*;
+use state::Plant;
 fn main() {
-  println!("Hello QueenField!");
+    let s = Plant {
+        k: vec![vec![1.], vec![-1.]],
+        a: vec![vec![1., 2.], vec![0., 1.]],
+        b: vec![vec![1., 2.], vec![3., 1.]],
+        c: vec![vec![2., -1.]],
+        d: vec![vec![2., 1.]],
+    };
+    let u = vec![vec![1., -2., 3.], vec![2., 1., 0.]];
+    let initial = [1., -1.];
+    assert_eq!(
+        accelerator_state_vector_state(&s, &u, &initial, 2).unwrap(),
+        vec![9., -23.]
+    );
+    assert_eq!(
+        accelerator_state_vector_output(&s, &u, &initial, 2).unwrap(),
+        vec![23.5]
+    );
+    println!("PASS outputs");
 }

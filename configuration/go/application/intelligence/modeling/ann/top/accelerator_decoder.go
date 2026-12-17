@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,50 @@
 
 package main
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import (
+	model "go/library/intelligence/modeling/ann/top"
+	"math"
+)
+
+func checkAcceleratorDecoder() {
+	// Two-position PU-NTM frame with all positions masked.
+	{
+		actual := model.AcceleratorDecoderFrame(
+			2, 2, 1, 1, 2, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0,
+				0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0, 0.0, 0.25},
+			[]float64{0.75, -0.25}, []float64{0.75}, []float64{1.0, -1.0}, []float64{1.0, -1.0},
+			[]float64{0.25, -0.5}, []float64{0.0, 0.0})
+		expected := []float64{0.6513548646660543, 0.34864513533394575}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("decoder frame")
+			}
+		}
+	}
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorDecoderFrame(
+			2, 2, 1, 1, 2, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0}, []float64{1.0,
+				0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0, 0.0, 0.25},
+			[]float64{0.5, -0.25}, []float64{0.5}, []float64{1.0, -1.0}, []float64{1.0, -1.0},
+			[]float64{0.25, -0.5}, []float64{1.0, 1.0})
+		expected := []float64{0.7513935786809519, 0.3167081425530559}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("decoder frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorDecoder(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875}, []float64{0.75, 0.25, 0.625, 0.125}, []float64{0.875, 0.375, 0.75, 0.25}, []float64{0.125, 0.5}, []float64{0.25, 0.625, 0.125, 0.5}, []float64{0.375, 0.75})
+		expected := []float64{2.2013160959508995, 2.5448602452282527, 2.2097321960526215, 3.652385891703585}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("decoder")
+			}
+		}
+	}
 }

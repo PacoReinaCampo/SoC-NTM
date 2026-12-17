@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#include "accelerator_state.hpp"
 #include <cassert>
+#include <stdexcept>
 #include <iostream>
-#include <random>
-
-#include "../../../library/state/accelerator_state.hpp"
-
-using namespace std;
-
+using namespace ntm;
 int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_state_top state_top;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(state_top.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(state_top.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(state_top.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(state_top.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  ntm::Plant s = {{{1}, {-1}}, {{1, 2}, {0, 1}}, {{1, 2}, {3, 1}}, {{2, -1}}, {{2, 1}}};
+  ntm::Input in = {{{1, -2, 3}, {2, 1, 0}}, {1, -1}, 2};
+  auto result = accelerator_state_top(s, in);
+  assert((result.x == Vector{9, -23} && result.y == Vector{23.5}));
+  in.k = 0;
+  assert(accelerator_state_top(s, in).y[0] == 3.5);
+  Plant scalar = {{{1}}, {{2}}, {{3}}, {{4}}, {{1}}};
+  Input held = {{{2}}, {0}, 2};
+  result = accelerator_state_top(scalar, held);
+  assert(result.x[0] == -9 && result.y[0] == -17);
+  scalar.K[0][0] = 0;
+  result = accelerator_state_top(scalar, held);
+  assert(result.x[0] == 18 && result.y[0] == 74);
+  result = accelerator_state_top({{{1, 1}}, {{1}}, {{2}}, {{1}, {3}}, {{-1}, {1}}},
+                                 {{{1, 2, 3}}, {2}, 2});
+  assert((result.x[0] == 88 && result.y == Vector{437, -85}));
+  std::cout << "PASS state top\n";
 }

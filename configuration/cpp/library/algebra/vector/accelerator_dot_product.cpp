@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,29 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <vector>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-double accelerator_dot_product(vector<double> data_a_in, vector<double> data_b_in) {
-  double data_out = 0;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    data_out += data_a_in[i] * data_b_in[i];
+// Inner product.
+// left[n], right[n] -> scalar.
+double accelerator_dot_product(std::size_t n, const std::vector<double>& left,
+                               const std::vector<double>& right) {
+  if (n == 0 || left.size() != n || right.size() != n)
+    throw std::invalid_argument("Invalid dot_product dimensions");
+  double result;
+  result = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    result = result + (left[i] * right[i]);
   }
-
-  return data_out;
-}
-
-int main() {
-  vector<double> data_a_in{1.0, 2.0, 3.0};
-  vector<double> data_b_in{1.0, 3.0, 3.0};
-
-  double data_out = 16.0;
-
-  assert(accelerator_dot_product(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  return result;
 }

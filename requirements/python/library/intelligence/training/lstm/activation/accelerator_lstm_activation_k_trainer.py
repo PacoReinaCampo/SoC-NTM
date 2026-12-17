@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,34 +44,39 @@
 
 import numpy as np
 
-def accelerator_lstm_activation_k_trainer(R_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_R_IN, SIZE_W_IN = R_IN.shape
 
-  _, SIZE_L_IN = A_IN.shape
-
-  vector_ones_int = np.ones(SIZE_L_IN)
-
-  # Output Signals
-  K_OUT = np.zeros((SIZE_L_IN, SIZE_R_IN, SIZE_W_IN))
-
-  # Body
-  # ds(t;l) = dh(t;l) o o(t;l) o (1 - (tanh(s(t;l)))^2) + ds(t+1;l) + f(t+1;l)
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-  vector_ds_int = accelerator_vector_controller_differentiation(S_IN, LENGTH_IN)
-
-  vector_ds_int = vector_dh_int*O_IN*(vector_ones_int - np.tanh(S_IN)^2) + vector_ds_int + F_IN
-
-  # da(t;l) = ds(t;l) o i(t;l) o (1 - a(t;l)^2)
-  vector_da_int = vector_ds_int*I_IN*(vector_ones_int - A_IN)^2;
-
-  # dK(l;i;k) = summation(da(t;l) · r(t;i;k))[t in 0 to T-1]
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      for i in range(len(SIZE_R_IN)):
-        for k in range(len(SIZE_W_IN)):
-          scalar_operation_int = vector_da_int(t, l)*R_IN[t][i][k]
-
-          K_OUT[l][i][k] = K_OUT[l][i][k] + scalar_operation_int
-
-  return K_OUT
+def accelerator_lstm_activation_k_trainer(reads, upstream, inputs, candidate):
+  """Accumulate activation gradients for read-head weights.
+  reads[t, h, n], upstream[t, m], inputs[t, m], candidate[t, m] -> result[m, h, n]."""
+  reads = np.asarray(reads, dtype=float)
+  if reads.ndim != 3 or not reads.size:
+    raise ValueError("Invalid rank or empty reads")
+  t = reads.shape[0]
+  h = reads.shape[1]
+  n = reads.shape[2]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  inputs = np.asarray(inputs, dtype=float)
+  if inputs.ndim != 2 or not inputs.size:
+    raise ValueError("Invalid rank or empty inputs")
+  if inputs.shape != (t, m):
+    raise ValueError("Incompatible inputs dimensions")
+  candidate = np.asarray(candidate, dtype=float)
+  if candidate.ndim != 2 or not candidate.size:
+    raise ValueError("Invalid rank or empty candidate")
+  if candidate.shape != (t, m):
+    raise ValueError("Incompatible candidate dimensions")
+  result = np.zeros((m, h, n))
+  for i in range(m):
+    for j in range(h):
+      for k in range(n):
+        total = 0.0
+        for z in range(t):
+          delta = upstream[z, i] * inputs[z, i] * (1.0 - candidate[z, i] * candidate[z, i])
+          total += delta * reads[z, j, k]
+        result[i, j, k] = total
+  return result

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Stable ascending usage permutation with zero-based indices.
+// usage[m] -> result[m].
+func AcceleratorSortVector(m int, usage []float64) []float64 {
+	if m <= 0 || len(usage) != m {
+		panic("Invalid sort_vector dimensions")
+	}
+	order := make([]int, m)
+	result := make([]float64, m)
+	var position int
+	for i := 0; i < m; i++ {
+		position = 0
+		for j := 0; j < m; j++ {
+			if usage[j] < usage[i] || (usage[j] == usage[i] && j < i) {
+				position = position + 1
+			}
+		}
+		order[position] = i
+	}
+	for i := 0; i < m; i++ {
+		result[i] = float64(order[i])
+	}
+	return result
 }

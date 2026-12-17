@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package read_heads
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Mix backward, content and forward read modes.
+// modes[h,3], backward[h,m], content[h,m], forward[h,m] -> result[h,m].
+func AcceleratorReadWeighting(h int, m int, modes []float64, backward []float64, content []float64, forward []float64) []float64 {
+	if h <= 0 || m <= 0 || len(modes) != h*3 || len(backward) != h*m || len(content) != h*m || len(forward) != h*m {
+		panic("Invalid read_weighting dimensions")
+	}
+	result := make([]float64, h*m)
+	for i := 0; i < h; i++ {
+		for j := 0; j < m; j++ {
+			result[i*m+j] = (((modes[i*3+0] * backward[i*m+j]) + (modes[i*3+1] * content[i*m+j])) + (modes[i*3+2] * forward[i*m+j]))
+		}
+	}
+	return result
 }

@@ -1,22 +1,61 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "accelerator_state_matrix_input_behavioral_sequence" {
+  graph [bgcolor="white", fontname="DejaVu Sans", fontsize=17, fontcolor="#1D374F", pad=0.32, nodesep=0.42, ranksep=0.60, labelloc=t, rankdir=TB, label="PU-NTM /  Input matrix  /  Sequence"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", color="#516B81", fontcolor="#14334E"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526D83", fontcolor="#31485F", arrowsize=0.75];
+  a0_0 [shape=box, fillcolor="#eae5fb", label="Driver"];
+  a1_0 [shape=box, fillcolor="#edf4fc", label="Input matrix"];
+  a2_0 [shape=box, fillcolor="#e2f5ee", label="Solver"];
+  a3_0 [shape=box, fillcolor="#eae5fb", label="Consumer"];
+  {rank=same; a0_0; a1_0; a2_0; a3_0;}
+  a0_0 -> a1_0 -> a2_0 -> a3_0 [style=invis];
+  a0_1 [shape=point, width=0.06, label="", group="g0"];
+  a0_0 -> a0_1 [label="", style=dashed, arrowhead=none, weight=40];
+  a1_1 [shape=point, width=0.06, label="", group="g1"];
+  a1_0 -> a1_1 [label="", style=dashed, arrowhead=none, weight=40];
+  a2_1 [shape=point, width=0.06, label="", group="g2"];
+  a2_0 -> a2_1 [label="", style=dashed, arrowhead=none, weight=40];
+  a3_1 [shape=point, width=0.06, label="", group="g3"];
+  a3_0 -> a3_1 [label="", style=dashed, arrowhead=none, weight=40];
+  {rank=same; a0_1; a1_1; a2_1; a3_1;}
+  a0_2 [shape=point, width=0.06, label="", group="g0"];
+  a0_1 -> a0_2 [label="", style=dashed, arrowhead=none, weight=40];
+  a1_2 [shape=point, width=0.06, label="", group="g1"];
+  a1_1 -> a1_2 [label="", style=dashed, arrowhead=none, weight=40];
+  a2_2 [shape=point, width=0.06, label="", group="g2"];
+  a2_1 -> a2_2 [label="", style=dashed, arrowhead=none, weight=40];
+  a3_2 [shape=point, width=0.06, label="", group="g3"];
+  a3_1 -> a3_2 [label="", style=dashed, arrowhead=none, weight=40];
+  {rank=same; a0_2; a1_2; a2_2; a3_2;}
+  a0_3 [shape=point, width=0.06, label="", group="g0"];
+  a0_2 -> a0_3 [label="", style=dashed, arrowhead=none, weight=40];
+  a1_3 [shape=point, width=0.06, label="", group="g1"];
+  a1_2 -> a1_3 [label="", style=dashed, arrowhead=none, weight=40];
+  a2_3 [shape=point, width=0.06, label="", group="g2"];
+  a2_2 -> a2_3 [label="", style=dashed, arrowhead=none, weight=40];
+  a3_3 [shape=point, width=0.06, label="", group="g3"];
+  a3_2 -> a3_3 [label="", style=dashed, arrowhead=none, weight=40];
+  {rank=same; a0_3; a1_3; a2_3; a3_3;}
+  a0_4 [shape=point, width=0.06, label="", group="g0"];
+  a0_3 -> a0_4 [label="", style=dashed, arrowhead=none, weight=40];
+  a1_4 [shape=point, width=0.06, label="", group="g1"];
+  a1_3 -> a1_4 [label="", style=dashed, arrowhead=none, weight=40];
+  a2_4 [shape=point, width=0.06, label="", group="g2"];
+  a2_3 -> a2_4 [label="", style=dashed, arrowhead=none, weight=40];
+  a3_4 [shape=point, width=0.06, label="", group="g3"];
+  a3_3 -> a3_4 [label="", style=dashed, arrowhead=none, weight=40];
+  {rank=same; a0_4; a1_4; a2_4; a3_4;}
+  a0_5 [shape=point, width=0.06, label="", group="g0"];
+  a0_4 -> a0_5 [label="", style=dashed, arrowhead=none, weight=40];
+  a1_5 [shape=point, width=0.06, label="", group="g1"];
+  a1_4 -> a1_5 [label="", style=dashed, arrowhead=none, weight=40];
+  a2_5 [shape=point, width=0.06, label="", group="g2"];
+  a2_4 -> a2_5 [label="", style=dashed, arrowhead=none, weight=40];
+  a3_5 [shape=point, width=0.06, label="", group="g3"];
+  a3_4 -> a3_5 [label="", style=dashed, arrowhead=none, weight=40];
+  {rank=same; a0_5; a1_5; a2_5; a3_5;}
+  a0_1 -> a1_1 [label="B, D, K", constraint=false];
+  a1_2 -> a2_2 [label="Solve with I + D K", constraint=false];
+  a2_3 -> a1_3 [label="Closed-loop terms", constraint=false];
+  a1_4 -> a3_4 [label="Bx", constraint=false];
+  a1_5 -> a0_5 [label="Complete", constraint=false];
 }

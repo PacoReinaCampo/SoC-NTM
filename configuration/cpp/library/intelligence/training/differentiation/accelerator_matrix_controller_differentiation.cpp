@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,26 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_differentiation.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_matrix_controller_differentiation::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_matrix_controller_differentiation::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_matrix_controller_differentiation::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_matrix_controller_differentiation::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Differentiate controller samples along the time axis.
+// data[t,m,n], step -> result[t,m,n].
+std::vector<double> ntm_training_differentiation_matrix_controller_differentiation(
+    std::size_t t, std::size_t m, std::size_t n, const std::vector<double>& data, double step) {
+  if (t == 0 || m == 0 || n == 0 || data.size() != t * m * n)
+    throw std::invalid_argument("Invalid matrix_controller_differentiation dimensions");
+  std::vector<double> result(t * m * n);
+  if (!(step != 0.0)) throw std::invalid_argument("matrix_controller_differentiation");
+  for (size_t i = 0; i < t; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        if (i > 0) {
+          result[(i * m + j) * n + k] =
+              (data[(i * m + j) * n + k] - data[(((i - 1)) * m + j) * n + k]) / step;
+        }
+      }
+    }
+  }
+  return result;
 }

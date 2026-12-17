@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,25 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_tensor_integration(data_in: Vec<Vec<Vec<f64>>>, length_in: f64) -> Vec<Vec<Vec<f64>>> {
-    let mut data_out: Vec<Vec<Vec<f64>>> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut matrix: Vec<Vec<f64>> = vec![];
-
-        for j in 0..data_in[0].len() {
-            let mut temporal = 0.0;
-
-            let mut vector: Vec<f64> = vec![];
-
-            for k in 0..data_in[0][0].len() {
-                temporal += data_in[i][j][k];
-
-                vector.push(temporal*length_in);
-            }
-            matrix.push(vector);
-        }
-        data_out.push(matrix);
+// Accumulate rectangular samples in row-major stream order.
+// data[b,m,n], step -> result[b,m,n].
+pub fn accelerator_tensor_integration(b: usize, m: usize, n: usize, data: &[f64], step: f64) -> Vec<f64> {
+  assert!(
+    !(b == 0 || m == 0 || n == 0 || data.len() != b * m * n),
+    "Invalid tensor_integration dimensions"
+  );
+  let mut result = vec![0.0_f64; b * m * n];
+  let mut total: f64;
+  total = 0.0;
+  for i in 0..b {
+    for j in 0..m {
+      for k in 0..n {
+        total = total + (data[(i * m + j) * n + k] * step);
+        result[(i * m + j) * n + k] = total;
+      }
     }
-    data_out
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,80 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../../library/intelligence/modeling/lstm/accelerator_lstm_controller.hpp"
+#include <cmath>
 
-#include "../../../../library/nn/lstm/accelerator_lstm_controller.hpp"
-
-using namespace std;
-
-int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_controller controller;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(controller.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(controller.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(controller.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(controller.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_activation_gate_vector(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.625, 0.125}, std::vector<double>{0.75, 0.25},
+        std::vector<double>{0.875, 0.375});
+    const auto expected = std::vector<double>{0.9496423165987963, 0.8899894234130917};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_forget_gate_vector(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.625, 0.125}, std::vector<double>{0.75, 0.25},
+        std::vector<double>{0.875, 0.375});
+    const auto expected = std::vector<double>{0.8615382094310357, 0.8056321889812553};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_input_gate_vector(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.625, 0.125}, std::vector<double>{0.75, 0.25},
+        std::vector<double>{0.875, 0.375});
+    const auto expected = std::vector<double>{0.8615382094310357, 0.8056321889812553};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_output_gate_vector(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, std::vector<double>{0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.625, 0.125}, std::vector<double>{0.75, 0.25},
+        std::vector<double>{0.875, 0.375});
+    const auto expected = std::vector<double>{0.8615382094310357, 0.8056321889812553};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_state_gate_vector(
+        2, std::vector<double>{0.25, 0.625}, std::vector<double>{0.375, 0.75},
+        std::vector<double>{0.5, 0.875}, std::vector<double>{0.625, 0.125});
+    const auto expected = std::vector<double>{0.359375, 0.640625};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_hidden_gate_vector(2, std::vector<double>{0.25, 0.625},
+                                                                          std::vector<double>{0.375, 0.75});
+    const auto expected = std::vector<double>{0.09184449840139092, 0.4159497917620367};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_lstm_convolutional_controller(
+        2, 2,
+        std::vector<double>{0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5,
+                            0.875, 0.375, 0.75},
+        std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625,
+                            0.125, 0.5, 0.875},
+        std::vector<double>{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+        std::vector<double>{0.75, 0.25}, std::vector<double>{0.875, 0.375}, std::vector<double>{0.125, 0.5});
+    const auto expected = std::vector<double>{0.6922681498165542, 0.6222660774038885};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

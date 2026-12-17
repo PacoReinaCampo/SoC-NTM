@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,9 +44,24 @@
 
 import numpy as np
 
-def accelerator_interface_vector(U_IN, H_IN):
-  # Body
-  # xi(t;s) = U(s;l)·h(t;l)
-  XI_OUT = accelerator_matrix_vector_product(U_IN, H_IN)
 
-  return XI_OUT
+def accelerator_interface_vector(weights, hidden):
+  """Project controller state to interface parameters.
+  weights[m, n], hidden[n] -> result[m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  m = weights.shape[0]
+  n = weights.shape[1]
+  hidden = np.asarray(hidden, dtype=float)
+  if hidden.ndim == 2 and 1 in hidden.shape:
+    hidden = hidden.reshape(-1)
+  if hidden.ndim != 1 or not hidden.size:
+    raise ValueError("Invalid rank or empty hidden")
+  if hidden.shape != (n,):
+    raise ValueError("Incompatible hidden dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    for j in range(n):
+      result[i] += weights[i, j] * hidden[j]
+  return result

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,23 +42,38 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../../library/arithmetic/accelerator_arithmetic.hpp"
+#include <systemc>
+#include <exception>
 
-SC_MODULE(scalar_subtractor) {
-  sc_in_clk clock;
-  sc_in<int> data_a_in;
-  sc_in<int> data_b_in;
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_scalar_subtractor_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  double left{};
+  double right{};
+  double result{};
 
-  sc_out<int> data_out;
-
-  SC_CTOR(scalar_subtractor) {
-    SC_METHOD(subtractor);
-    sensitive << clock.pos();
-    sensitive << data_a_in;
-    sensitive << data_b_in;
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
+    }
+    if (!start.read()) return;
+    try {
+      result = accelerator_scalar_subtractor(left, right);
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void subtractor() {
-    data_out.write(data_a_in.read() - data_b_in.read());
+  SC_CTOR(accelerator_scalar_subtractor_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

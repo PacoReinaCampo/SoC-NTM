@@ -1,22 +1,24 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "accelerator_state_vector_state_behavioral_activity" {
+  graph [bgcolor="white", fontname="DejaVu Sans", fontsize=17, fontcolor="#1D374F", pad=0.32, nodesep=0.42, ranksep=0.60, labelloc=t, rankdir=TB, label="PU-NTM /  State vector  /  Activity"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", color="#516B81", fontcolor="#14334E"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526D83", fontcolor="#31485F", arrowsize=0.75];
+  start [shape=point, fillcolor="#e2f5ee", label=""];
+  take [shape=box, fillcolor="#edf4fc", label="Read A, B, C, D, K, U, x(0), k"];
+  ok [shape=diamond, fillcolor="#fef1d8", label="Dimensions valid?"];
+  loop [shape=box, fillcolor="#edf4fc", label="Form H = I + D K"];
+  pivot [shape=diamond, fillcolor="#fef1d8", label="H nonsingular?"];
+  reject [shape=box, fillcolor="#fbe6e6", label="Reject input"];
+  op [shape=box, fillcolor="#e2f5ee", label="Advance the state k times\nx(j+1) = Ax x(j) + Bx u(j)"];
+  finish [shape=box, fillcolor="#eae5fb", label="x(k)  ·  n × 1"];
+  endnode [shape=doublecircle, fillcolor="#e2f5ee", label=""];
+  start -> take [label=""];
+  take -> ok [label=""];
+  ok -> loop [label="yes"];
+  ok -> reject [label="no"];
+  loop -> pivot [label=""];
+  pivot -> reject [label="no"];
+  pivot -> op [label="yes"];
+  op -> finish [label=""];
+  finish -> endnode [label=""];
+  reject -> endnode [label=""];
 }

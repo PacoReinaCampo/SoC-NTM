@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,27 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_mean_function(vector<vector<vector<double>>> tensor) {
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < tensor.size(); i++) {
-    vector<double> vector;
-
-    for (int j = 0; j < tensor[0].size(); j++) {
-      double temporal = 0.0;
-
-      for (int k = 0; k < tensor[0][0].size(); k++) {
-        temporal += tensor[i][j][k] / (double)tensor[0][0].size();
+// Population mean along the last axis.
+// data[m,n,q] -> result[m,n].
+std::vector<double> accelerator_matrix_mean_function(std::size_t m, std::size_t n, std::size_t q,
+                                                     const std::vector<double>& data) {
+  if (m == 0 || n == 0 || q == 0 || data.size() != m * n * q)
+    throw std::invalid_argument("Invalid matrix_mean_function dimensions");
+  std::vector<double> result(m * n);
+  double total;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < q; ++z) {
+        total = total + data[(i * n + j) * q + z];
       }
-      vector.push_back(temporal);
+      result[i * n + j] = total / (double)q;
     }
-    data_out.push_back(vector);
   }
-
-  return data_out;
+  return result;
 }

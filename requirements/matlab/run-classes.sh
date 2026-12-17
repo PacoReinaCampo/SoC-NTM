@@ -42,7 +42,19 @@
 ##                                                                               ##
 ###################################################################################
 
-cd application/arithmetic; octave accelerator_scalar_arithmetic_test.m; cd ../..
-cd application/arithmetic; octave accelerator_vector_arithmetic_test.m; cd ../..
-cd application/arithmetic; octave accelerator_matrix_arithmetic_test.m; cd ../..
-cd application/arithmetic; octave accelerator_tensor_arithmetic_test.m; cd ../..
+set -eu
+cd "$(dirname "$0")"
+
+# Use absolute paths because different controllers share function names.
+octave --quiet --no-history --eval '
+  root = pwd();
+  tests = glob("application/arithmetic/*_test.m");
+  for i = 1:numel(tests)
+    [folder, name] = fileparts(tests{i});
+    cd(fullfile(root, folder));
+    clear("-functions", name);
+    feval(name);
+    cd(root);
+  endfor
+  printf("PASS %d MATLAB tests\n", numel(tests));
+'

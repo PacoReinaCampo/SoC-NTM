@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package fnn
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Accumulate fnn gradients for bias.
+// upstream[t,m], activation[t,m] -> result[m].
+func AcceleratorFnnBTrainer(t int, m int, upstream []float64, activation []float64) []float64 {
+	if t <= 0 || m <= 0 || len(upstream) != t*m || len(activation) != t*m {
+		panic("Invalid fnn_b_trainer dimensions")
+	}
+	result := make([]float64, m)
+	var total float64
+	var delta float64
+	for i := 0; i < m; i++ {
+		total = 0.0
+		for z := 0; z < t; z++ {
+			delta = ((upstream[z*m+i] * activation[z*m+i]) * (1.0 - activation[z*m+i]))
+			total = total + delta
+		}
+		result[i] = total
+	}
+	return result
 }

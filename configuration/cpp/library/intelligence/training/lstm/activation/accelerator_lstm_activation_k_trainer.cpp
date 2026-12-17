@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,33 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../../accelerator_lstm.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_lstm_activation_k_trainer::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_lstm_activation_k_trainer::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_lstm_activation_k_trainer::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_lstm_activation_k_trainer::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Accumulate activation gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_lstm_activation_lstm_activation_k_trainer(
+    std::size_t t, std::size_t h, std::size_t n, std::size_t m, const std::vector<double>& reads,
+    const std::vector<double>& upstream, const std::vector<double>& inputs,
+    const std::vector<double>& candidate) {
+  if (t == 0 || h == 0 || n == 0 || m == 0 || reads.size() != t * h * n || upstream.size() != t * m ||
+      inputs.size() != t * m || candidate.size() != t * m)
+    throw std::invalid_argument("Invalid lstm_activation_k_trainer dimensions");
+  std::vector<double> result(m * h * n);
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < h; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        total = 0.0;
+        for (size_t z = 0; z < t; ++z) {
+          delta = (upstream[z * m + i] * inputs[z * m + i]) *
+                  (1.0 - (candidate[z * m + i] * candidate[z * m + i]));
+          total = total + (delta * reads[(z * h + j) * n + k]);
+        }
+        result[(i * h + j) * n + k] = total;
+      }
+    }
+  }
+  return result;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,28 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package activation
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Accumulate activation gradients for memory weights.
+// memory[t,h,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,h,n].
+func AcceleratorLstmActivationDTrainer(t int, h int, n int, m int, memory []float64, upstream []float64, inputs []float64, candidate []float64) []float64 {
+	if t <= 0 || h <= 0 || n <= 0 || m <= 0 || len(memory) != t*h*n || len(upstream) != t*m || len(inputs) != t*m || len(candidate) != t*m {
+		panic("Invalid lstm_activation_d_trainer dimensions")
+	}
+	result := make([]float64, m*h*n)
+	var total float64
+	var delta float64
+	for i := 0; i < m; i++ {
+		for j := 0; j < h; j++ {
+			for k := 0; k < n; k++ {
+				total = 0.0
+				for z := 0; z < t; z++ {
+					delta = ((upstream[z*m+i] * inputs[z*m+i]) * (1.0 - (candidate[z*m+i] * candidate[z*m+i])))
+					total = total + (delta * memory[(z*h+j)*n+k])
+				}
+				result[(i*h+j)*n+k] = total
+			}
+		}
+	}
+	return result
 }

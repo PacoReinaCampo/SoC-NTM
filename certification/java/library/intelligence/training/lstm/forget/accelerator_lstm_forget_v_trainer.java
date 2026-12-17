@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.lstm.forget;
+
+public final class accelerator_lstm_forget_v_trainer {
+  // Accumulate forget gradients for context weights.
+  // context[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+  public static double[] accelerator_lstm_forget_v_trainer(
+      int t, int n, int m, double[] context, double[] upstream, double[] previous, double[] forget) {
+    if (t <= 0 || n <= 0 || m <= 0 || context == null || context.length != t * n || upstream == null
+        || upstream.length != t * m || previous == null || previous.length != t * m || forget == null
+        || forget.length != t * m)
+      throw new IllegalArgumentException("Invalid lstm_forget_v_trainer dimensions");
+    double[] result = new double[m * n];
+    double total;
+    double delta;
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        total = 0.0;
+        for (int z = 0; z < t; ++z) {
+          delta =
+              (((upstream[z * m + i] * previous[z * m + i]) * forget[z * m + i]) * (1.0 - forget[z * m + i]));
+          total = total + (delta * context[z * n + j]);
+        }
+        result[i * n + j] = total;
+      }
+    }
+    return result;
   }
 }

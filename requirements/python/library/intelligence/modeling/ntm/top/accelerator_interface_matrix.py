@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,19 +44,26 @@
 
 import numpy as np
 
-def accelerator_interface_matrix(U_IN, H_IN):
-  # Constants
-  SIZE_R_IN, _, SIZE_L_IN = U_IN.shape
 
-  # Internal Signals
-  matrix_h_int = np.zeros((SIZE_R_IN, SIZE_L_IN))
-
-  # Body
-  # rho(t;i;m) = U(i;m;l)·h(t;i;l)
-  for i in range(len(SIZE_R_IN)):
-    for l in range(len(SIZE_L_IN)):
-      matrix_h_int[i][l] = H_IN[l]
-      
-  RHO_OUT = accelerator_tensor_matrix_product(U_IN, matrix_h_int)
-
-  return RHO_OUT
+def accelerator_interface_matrix(weights, hidden):
+  """Project controller state to interface parameters.
+  weights[h, m, n], hidden[n] -> result[h, m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 3 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  h = weights.shape[0]
+  m = weights.shape[1]
+  n = weights.shape[2]
+  hidden = np.asarray(hidden, dtype=float)
+  if hidden.ndim == 2 and 1 in hidden.shape:
+    hidden = hidden.reshape(-1)
+  if hidden.ndim != 1 or not hidden.size:
+    raise ValueError("Invalid rank or empty hidden")
+  if hidden.shape != (n,):
+    raise ValueError("Incompatible hidden dimensions")
+  result = np.zeros((h, m))
+  for z in range(h):
+    for i in range(m):
+      for j in range(n):
+        result[z, i] += weights[z, i, j] * hidden[j]
+  return result

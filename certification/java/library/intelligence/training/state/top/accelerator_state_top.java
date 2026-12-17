@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,52 +44,11 @@
 
 package top;
 
-public class accelerator_state_top {
-  public static double[][] accelerator_matrix_adder(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] + data_b_in[i][j];
- 
-    return data_out;
-  }
-
-  public static double[][] accelerator_matrix_subtractor(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] - data_b_in[i][j];
- 
-    return data_out;
-  }
-
-  public static double[][] accelerator_matrix_multiplier(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] * data_b_in[i][j];
- 
-    return data_out;
-  }
-
-  public static double[][] accelerator_matrix_divider(double[][] data_a_in, double[][] data_b_in) {
-    int i, j;
-
-    double data_out[][] = new double[data_a_in.length][data_a_in[0].length];
- 
-    for (i = 0; i < data_a_in.length; i++)
-      for (j = 0; j < data_a_in[0].length; j++)
-        data_out[i][j] = data_a_in[i][j] / data_b_in[i][j];
- 
-    return data_out;
+import outputs.accelerator_state_outputs;
+public final class accelerator_state_top {
+  private accelerator_state_top() {}
+  public static double[][] accelerator_state_top(double[][] k, double[][] a, double[][] b,
+      double[][] c, double[][] d, double[][] u, double[] initial, int steps) {
+    return accelerator_state_outputs.evaluate(k, a, b, c, d, u, initial, steps);
   }
 }

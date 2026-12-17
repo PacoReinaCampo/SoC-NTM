@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,74 +42,60 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import java.util.Arrays;
-import java.util.Random;
+package ntm.library.arithmetic;
 
-import tensor.accelerator_tensor_arithmetic;
-
-class test_tensor_arithmetic {
+public final class test_tensor_arithmetic {
   public static void main(String[] args) {
-    Random random = new Random();
-
-    double[][][] data_a_in = new double[3][3][3];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i;
-      for (int j = 0; j < data_a_in[0].length; j++) {
-        final int column = j;
-        Arrays.setAll(data_a_in[row][column], k -> random.nextDouble());
-      }
+    {
+      double[] actual = ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_adder(2,
+          2, 3, new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+          new double[] {0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75});
+      double[] expected =
+          new double[] {1.0, 0.875, 1.625, 0.625, 1.375, 0.375, 1.125, 1.0, 0.875, 1.625, 0.625, 1.375};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_adder");
     }
-
-    double[][][] data_b_in = new double[3][3][3];
-    for (int i = 0; i < data_b_in.length; i++) {
-      final int row = i;
-      for (int j = 0; j < data_b_in[0].length; j++) {
-        final int column = j;
-        Arrays.setAll(data_b_in[row][column], k -> random.nextDouble());
-      }
+    {
+      double[] actual =
+          ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_subtractor(2, 2, 3,
+              new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+              new double[] {0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75});
+      double[] expected = new double[] {
+          0.75, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125, 0.75, -0.125, -0.125, -0.125, -0.125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_subtractor");
     }
-
-    double[][][] addition = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i;
-      for (int j = 0; j < data_a_in[0].length; j++) {
-        final int column = j;
-        Arrays.setAll(addition[row][column], k -> data_a_in[row][column][k] + data_b_in[row][column][k]);
-      }
+    {
+      double[] actual =
+          ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_multiplier(2, 2, 3,
+              new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+              new double[] {0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75});
+      double[] expected = new double[] {0.109375, 0.1875, 0.65625, 0.09375, 0.46875, 0.03125, 0.3125,
+          0.109375, 0.1875, 0.65625, 0.09375, 0.46875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_multiplier");
     }
-
-    assert Arrays.deepEquals(accelerator_tensor_arithmetic.accelerator_tensor_adder(data_a_in, data_b_in), addition) : "Incorrect Addition";
-
-    double[][][] subtraction = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i;
-      for (int j = 0; j < data_a_in[0].length; j++) {
-        final int column = j;
-        Arrays.setAll(subtraction[row][column], k -> data_a_in[row][column][k] - data_b_in[row][column][k]);
-      }
+    {
+      double[] actual =
+          ntm.library.arithmetic.tensor.accelerator_tensor_arithmetic.accelerator_tensor_divider(2, 2, 3,
+              new double[] {0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625},
+              new double[] {0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75});
+      double[] expected = new double[] {7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334,
+          0.5, 0.8, 7.0, 0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("tensor_divider");
     }
-    assert Arrays.deepEquals(accelerator_tensor_arithmetic.accelerator_tensor_subtractor(data_a_in, data_b_in), subtraction) : "Incorrect Subtraction";
-
-    double[][][] multiplication = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i;
-      for (int j = 0; j < data_a_in[0].length; j++) {
-        final int column = j;
-        Arrays.setAll(multiplication[row][column], k -> data_a_in[row][column][k] * data_b_in[row][column][k]);
-      }
-    }
-
-    assert Arrays.deepEquals(accelerator_tensor_arithmetic.accelerator_tensor_multiplier(data_a_in, data_b_in), multiplication) : "Incorrect Multiplication";
-
-    double[][][] division = new double[data_a_in.length][data_a_in[0].length][data_a_in[0][0].length];
-    for (int i = 0; i < data_a_in.length; i++) {
-      final int row = i;
-      for (int j = 0; j < data_a_in[0].length; j++) {
-        final int column = j;
-        Arrays.setAll(division[row][column], k -> data_a_in[row][column][k] / data_b_in[row][column][k]);
-      }
-    }
-
-    assert Arrays.deepEquals(accelerator_tensor_arithmetic.accelerator_tensor_divider(data_a_in, data_b_in), division) : "Incorrect Division";
   }
 }

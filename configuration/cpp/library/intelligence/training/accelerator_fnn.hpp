@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,63 +42,59 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#pragma once
+
+#include <cstddef>
 #include <vector>
 
-using namespace std;
+// Row-major arrays. Invalid inputs throw std::invalid_argument.
 
-class accelerator_fnn_b_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for bias.
+// upstream[t,m], activation[t,m] -> result[m].
+std::vector<double> ntm_training_fnn_fnn_b_trainer(std::size_t t, std::size_t m,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation);
 
-class accelerator_fnn_d_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for memory weights.
+// memory[t,h,n], upstream[t,m], activation[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_fnn_fnn_d_trainer(std::size_t t, std::size_t h, std::size_t n, std::size_t m,
+                                                  const std::vector<double>& memory,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation);
 
-class accelerator_fnn_k_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for read-head weights.
+// reads[t,h,n], upstream[t,m], activation[t,m] -> result[m,h,n].
+std::vector<double> ntm_training_fnn_fnn_k_trainer(std::size_t t, std::size_t h, std::size_t n, std::size_t m,
+                                                  const std::vector<double>& reads,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation);
 
-class accelerator_fnn_u_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], activation[t,m] -> result[m,n].
+std::vector<double> ntm_training_fnn_fnn_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                const std::vector<double>& features,
+                                                const std::vector<double>& upstream,
+                                                const std::vector<double>& activation);
 
-class accelerator_fnn_v_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for recurrent weights.
+// hidden[t,m], upstream[t,m], activation[t,m] -> result[m,m].
+std::vector<double> ntm_training_fnn_fnn_u_trainer(std::size_t t, std::size_t m,
+                                                  const std::vector<double>& hidden,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation);
 
-class accelerator_fnn_w_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for context weights.
+// context[t,n], upstream[t,m], activation[t,m] -> result[m,n].
+std::vector<double> ntm_training_fnn_fnn_v_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                  const std::vector<double>& context,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation);
 
-class accelerator_fnn_trainer {
- public:
-  double accelerator_scalar_adder(double data_a_in, double data_b_in);
-  double accelerator_scalar_subtract(double data_a_in, double data_b_in);
-  double accelerator_scalar_multiplier(double data_a_in, double data_b_in);
-  double accelerator_scalar_divider(double data_a_in, double data_b_in);
-};
+// Accumulate fnn gradients for input weights.
+// data[t,n], upstream[t,m], activation[t,m] -> result[m,n].
+std::vector<double> ntm_training_fnn_fnn_w_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                  const std::vector<double>& data,
+                                                  const std::vector<double>& upstream,
+                                                  const std::vector<double>& activation);
+
+bool check_intelligence_training_fnn();

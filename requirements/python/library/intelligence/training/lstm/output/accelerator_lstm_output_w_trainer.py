@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,31 +42,41 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_lstm_output_w_trainer(X_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_X_IN = X_IN.shape
 
-  _, SIZE_L_IN = S_IN.shape
-
-  vector_ones_int = np.ones(SIZE_L_IN)
-
-  # Output Signals
-  W_OUT = np.zeros((SIZE_L_IN, SIZE_X_IN))
-
-  # Body
-  # do(t;l) = dh(t;l) o tanh(s(t;l)) o o(t;l) o (1 - o(t;l))
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-
-  vector_do_int = vector_dh_int*np.tanh(S_IN)*O_IN*(vector_ones_int - O_IN)^2;
-
-  # dW(l;x) = summation(do(t;l) · x(t;x))[t in 0 to T]
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      for x in range(len(SIZE_X_IN)):
-        scalar_operation_int = vector_do_int[t][l]*X_IN[t][x]
-
-        W_OUT[l][x] = W_OUT[l][x] + scalar_operation_int
-
-  return W_OUT
+def accelerator_lstm_output_w_trainer(data, upstream, cell, outputs):
+  """Accumulate output gradients for input weights.
+  data[t, n], upstream[t, m], cell[t, m], outputs[t, m] -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  t = data.shape[0]
+  n = data.shape[1]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  cell = np.asarray(cell, dtype=float)
+  if cell.ndim != 2 or not cell.size:
+    raise ValueError("Invalid rank or empty cell")
+  if cell.shape != (t, m):
+    raise ValueError("Incompatible cell dimensions")
+  outputs = np.asarray(outputs, dtype=float)
+  if outputs.ndim != 2 or not outputs.size:
+    raise ValueError("Invalid rank or empty outputs")
+  if outputs.shape != (t, m):
+    raise ValueError("Incompatible outputs dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for z in range(t):
+        delta = upstream[z, i] * math.tanh(cell[z, i]) * outputs[z, i] * (1.0 - outputs[z, i])
+        total += delta * data[z, j]
+      result[i, j] = total
+  return result

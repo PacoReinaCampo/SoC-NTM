@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,228 +42,107 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_inputs_vector;
-use accelerator_inputs_vector;
-
 with accelerator_keys_vector;
-use accelerator_keys_vector;
-
 with accelerator_queries_vector;
-use accelerator_queries_vector;
-
 with accelerator_values_vector;
-use accelerator_values_vector;
+with accelerator_inputs_vector;
 
 procedure accelerator_inputs_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_inputs_vector.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_inputs_vector.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_inputs_vector.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_inputs_vector.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_keys_vector.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_keys_vector.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_keys_vector.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_keys_vector.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_queries_vector.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_queries_vector.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_queries_vector.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_queries_vector.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_values_vector.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_values_vector.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_values_vector.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_values_vector.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_keys_vector.Vector := accelerator_keys_vector.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_keys_vector.Vector (0 .. 3) := (0.359375, 0.640625, 0.578125, 1.09375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "keys_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_queries_vector.Vector := accelerator_queries_vector.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_queries_vector.Vector (0 .. 3) := (0.359375, 0.640625, 0.578125, 1.09375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "queries_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_values_vector.Vector := accelerator_values_vector.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_values_vector.Vector (0 .. 3) := (0.359375, 0.640625, 0.578125, 1.09375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "values_vector";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_inputs_vector.Vector := accelerator_inputs_vector.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25));
+    expected : constant accelerator_inputs_vector.Vector (0 .. 3) := (1.109375, 0.890625, 1.328125, 1.34375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "inputs_vector";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_values_vector.Vector := accelerator_values_vector.Evaluate_Frame
+      (2, 2, (0.5, 0.0, 0.0, 0.25), (1.0, -1.0));
+    expected : constant accelerator_values_vector.Vector := (0.5, -0.25);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "values_vector frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_queries_vector.Vector := accelerator_queries_vector.Evaluate_Frame
+      (2, (0.0, 1.0, 1.0, 0.0), (0.25, -0.5));
+    expected : constant accelerator_queries_vector.Vector := (-0.5, 0.25);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "queries_vector frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_inputs_vector.Vector := accelerator_inputs_vector.Evaluate_Frame
+      (2, 2, (1.0, 0.5, -0.5, 1.0), (1.0, 1.0), (0.5, -0.25));
+    expected : constant accelerator_inputs_vector.Vector := (1.375, 0.5);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "inputs_vector frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_keys_vector.Vector := accelerator_keys_vector.Evaluate_Frame
+      (2, 2, (1.0, 0.5, -0.5, 1.0), (0.5, -0.25));
+    expected : constant accelerator_keys_vector.Vector := (0.375, -0.5);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "keys_vector frame";
+      end if;
+    end loop;
+  end;
 end accelerator_inputs_test;

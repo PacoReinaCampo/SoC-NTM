@@ -1,22 +1,16 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "accelerator_state_matrix_input_behavioral_communication" {
+  graph [bgcolor="white", fontname="DejaVu Sans", fontsize=17, fontcolor="#1D374F", pad=0.32, nodesep=0.42, ranksep=0.60, labelloc=t, rankdir=LR, label="PU-NTM /  Input matrix  /  Communication"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", color="#516B81", fontcolor="#14334E"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526D83", fontcolor="#31485F", arrowsize=0.75];
+  caller [shape=box, fillcolor="#eae5fb", label="Caller"];
+  block [shape=box, fillcolor="#edf4fc", label="Input matrix"];
+  check [shape=box, fillcolor="#fef1d8", label="Shape checks"];
+  solver [shape=box, fillcolor="#edf4fc", label="Linear solver\nH = I + D K"];
+  engine [shape=box, fillcolor="#e2f5ee", label="Bx = B − BK Dy"];
+  sink [shape=box, fillcolor="#eae5fb", label="Consumer"];
+  caller -> block [label="1  B, D, K"];
+  block -> check [label="2  validate"];
+  block -> solver [label="3  solve"];
+  solver -> engine [label="4  closed-loop terms"];
+  engine -> sink [label="5  Bx"];
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,39 +42,77 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_trained_top(X_IN):
-  # Constants
-  LENGTH_IN = 3
 
-  SIZE_T_IN = 3
-  SIZE_X_IN = 3
-  SIZE_Y_IN = 3
-  SIZE_N_IN = 3
-  SIZE_W_IN = 3
-  SIZE_L_IN = 3
-  SIZE_R_IN = 3
-
-  SIZE_S_IN = 3*SIZE_W_IN + 3
-  SIZE_M_IN = SIZE_W_IN + 5
-
-  # Signals
-  P_IN = np.rand(SIZE_R_IN, SIZE_Y_IN, SIZE_W_IN)
-  Q_IN = np.rand(SIZE_Y_IN, SIZE_L_IN)
-
-  w_int = np.rand(SIZE_L_IN, SIZE_X_IN)
-  k_int = np.rand(SIZE_R_IN, SIZE_L_IN, SIZE_X_IN)
-  v_int = np.rand(SIZE_L_IN, SIZE_S_IN)
-  d_int = np.rand(SIZE_R_IN, SIZE_L_IN, SIZE_M_IN)
-  u_int = np.rand(SIZE_L_IN, SIZE_L_IN)
-  b_int = np.rand(SIZE_L_IN, 1)
-
-  # Body
-  Y_OUT, R_OUT, XI_OUT, RHO_OUT, H_OUT = accelerator_interface_top(w_int, k_int, v_int, d_int, u_int, b_int, P_IN, Q_IN, X_IN)
-
-  w_int, k_int, v_int, d_int, u_int, b_int = accelerator_fnn_trainer(X_IN, R_OUT, XI_OUT, RHO_OUT, H_OUT, LENGTH_IN)
-
-  Y_OUT, R_OUT, XI_OUT, RHO_OUT, H_OUT = accelerator_interface_top(w_int, k_int, v_int, d_int, u_int, b_int, P_IN, Q_IN, X_IN)
-
-  return Y_OUT, R_OUT, XI_OUT, RHO_OUT, H_OUT
+def accelerator_trained_top(keys, memory, projection, direct, hidden, bias):
+  """Read external memory and project controller output with learned bias.
+  keys[h, n], memory[m, n], projection[p, h, n], direct[p, d], hidden[d], bias[p] -> result[p]."""
+  keys = np.asarray(keys, dtype=float)
+  if keys.ndim != 2 or not keys.size:
+    raise ValueError("Invalid rank or empty keys")
+  h = keys.shape[0]
+  n = keys.shape[1]
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  if memory.shape != (m, n):
+    raise ValueError("Incompatible memory dimensions")
+  projection = np.asarray(projection, dtype=float)
+  if projection.ndim != 3 or not projection.size:
+    raise ValueError("Invalid rank or empty projection")
+  p = projection.shape[0]
+  if projection.shape != (p, h, n):
+    raise ValueError("Incompatible projection dimensions")
+  direct = np.asarray(direct, dtype=float)
+  if direct.ndim != 2 or not direct.size:
+    raise ValueError("Invalid rank or empty direct")
+  d = direct.shape[1]
+  if direct.shape != (p, d):
+    raise ValueError("Incompatible direct dimensions")
+  hidden = np.asarray(hidden, dtype=float)
+  if hidden.ndim == 2 and 1 in hidden.shape:
+    hidden = hidden.reshape(-1)
+  if hidden.ndim != 1 or not hidden.size:
+    raise ValueError("Invalid rank or empty hidden")
+  if hidden.shape != (d,):
+    raise ValueError("Incompatible hidden dimensions")
+  bias = np.asarray(bias, dtype=float)
+  if bias.ndim == 2 and 1 in bias.shape:
+    bias = bias.reshape(-1)
+  if bias.ndim != 1 or not bias.size:
+    raise ValueError("Invalid rank or empty bias")
+  if bias.shape != (p,):
+    raise ValueError("Incompatible bias dimensions")
+  reads = np.zeros((h, n))
+  scores = np.zeros((m,))
+  result = np.zeros((p,))
+  for i in range(h):
+    for j in range(m):
+      dot = 0.0
+      for k in range(n):
+        dot += keys[i, k] * memory[j, k]
+      scores[j] = dot / math.sqrt(float(n))
+    peak = scores[0]
+    for j in range(m):
+      if scores[j] > peak:
+        peak = scores[j]
+    total = 0.0
+    for j in range(m):
+      scores[j] = math.exp(scores[j] - peak)
+      total += scores[j]
+    for j in range(m):
+      for k in range(n):
+        reads[i, k] += scores[j] / total * memory[j, k]
+  for i in range(p):
+    for j in range(h):
+      for k in range(n):
+        result[i] += projection[i, j, k] * reads[j, k]
+    for j in range(d):
+      result[i] += direct[i, j] * hidden[j]
+  for i in range(p):
+    result[i] += bias[i]
+  return result

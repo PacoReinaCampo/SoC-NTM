@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,8 +42,20 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import math
 
-def accelerator_scalar_logistic_function(data_in):
-  # calculating result
-  return (1/(1 + 1/np.exp(data_in)))
+import numpy as np
+
+
+def accelerator_scalar_logistic_function(data):
+  """Apply logistic to each element.
+  data -> scalar."""
+  data = float(data)
+  value = data
+  decay = math.exp(-abs(value))
+  if value < 0.0:
+    answer = decay / (1.0 + decay)
+  else:
+    answer = 1.0 / (1.0 + decay)
+  result = answer
+  return result

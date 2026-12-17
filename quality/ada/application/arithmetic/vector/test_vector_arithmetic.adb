@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,80 +42,52 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
 with accelerator_vector_arithmetic;
-use accelerator_vector_arithmetic;
 
 procedure test_vector_arithmetic is
-
-  data_a_in : vector := (2.0, 0.0, 4.0);
-  data_b_in : vector := (1.0, 1.0, 2.0);
- 
-  data_out : vector := (0.0, 0.0, 0.0);
-
 begin
-
-  accelerator_vector_arithmetic.accelerator_vector_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Adder");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_arithmetic.accelerator_vector_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Substractor");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_arithmetic.accelerator_vector_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Multiplier");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
-  accelerator_vector_arithmetic.accelerator_vector_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_out = data_out, "Vector Divider");
-
-  for i in data_out'Range loop
-    Put(float'Image(data_out(i)));
-  end loop;
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_vector_arithmetic.Vector := accelerator_vector_arithmetic.accelerator_vector_adder(2, (0.25, 0.625), (0.375, 0.75));
+    expected : constant accelerator_vector_arithmetic.Vector (0 .. 1) := (0.625, 1.375);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_adder";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_arithmetic.Vector := accelerator_vector_arithmetic.accelerator_vector_subtractor(2, (0.25, 0.625), (0.375, 0.75));
+    expected : constant accelerator_vector_arithmetic.Vector (0 .. 1) := ((-0.125), (-0.125));
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_subtractor";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_arithmetic.Vector := accelerator_vector_arithmetic.accelerator_vector_multiplier(2, (0.25, 0.625), (0.375, 0.75));
+    expected : constant accelerator_vector_arithmetic.Vector (0 .. 1) := (0.09375, 0.46875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_multiplier";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_vector_arithmetic.Vector := accelerator_vector_arithmetic.accelerator_vector_divider(2, (0.25, 0.625), (0.375, 0.75));
+    expected : constant accelerator_vector_arithmetic.Vector (0 .. 1) := (0.6666666666666666, 0.8333333333333334);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "vector_divider";
+      end if;
+    end loop;
+  end;
 end test_vector_arithmetic;

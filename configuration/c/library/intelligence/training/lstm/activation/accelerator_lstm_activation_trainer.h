@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_lstm_activation_trainer_adder(double, double);
-double accelerator_lstm_activation_trainer_subtractor(double, double);
-double accelerator_lstm_activation_trainer_multiplier(double, double);
-double accelerator_lstm_activation_trainer_divider(double, double);
+// Accumulate activation gradients for joint weights using concatenated features and a bias column.
+// features[t,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,n].
+bool ntm_training_lstm_activation_lstm_activation_trainer(size_t t, size_t n, size_t m, const double *features,
+                                                         const double *upstream, const double *inputs,
+                                                         const double *candidate, double *result);

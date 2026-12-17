@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,24 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Stable ascending usage permutation with zero-based indices.
+// usage[m] -> result[m].
+pub fn accelerator_sort_vector(m: usize, usage: &[f64]) -> Vec<f64> {
+  assert!(!(m == 0 || usage.len() != m), "Invalid sort_vector dimensions");
+  let mut order = vec![0usize; m];
+  let mut result = vec![0.0_f64; m];
+  let mut position: usize;
+  for i in 0..m {
+    position = 0;
+    for j in 0..m {
+      if usage[j] < usage[i] || (usage[j] == usage[i] && j < i) {
+        position = position + 1;
+      }
+    }
+    order[position] = i;
+  }
+  for i in 0..m {
+    result[i] = order[i] as f64;
+  }
+  result
 }

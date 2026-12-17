@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,16 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_write_weighting.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_write_weighting_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_write_weighting_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_write_weighting_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_write_weighting_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Gate the mixture of allocation and content weights.
+// allocation[m], content[m], allocation_gate, write_gate -> result[m].
+bool ntm_modeling_dnc_write_heads_write_weighting(size_t m, const double *allocation, const double *content,
+                                                 double allocation_gate, double write_gate, double *result) {
+  if (m == 0 || !allocation || !content || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = write_gate * ((allocation_gate * allocation[i]) + ((1.0 - allocation_gate) * content[i]));
+  }
+  return true;
 }

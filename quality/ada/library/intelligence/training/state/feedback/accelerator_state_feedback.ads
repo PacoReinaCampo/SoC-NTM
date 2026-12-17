@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,86 +42,12 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Ada.Numerics.Long_Real_Arrays; use Ada.Numerics.Long_Real_Arrays;
 
-with accelerator_size;
-use accelerator_size;
-
-with accelerator_matrix_arithmetic;
-use accelerator_matrix_arithmetic;
-
-with accelerator_matrix_algebra;
-use accelerator_matrix_algebra;
-
-package accelerator_state_feedback is
-
-  procedure accelerator_eye_matrix (
-    -- Inputs
-    SIZE_I_IN : in integer;
-    SIZE_J_IN : in integer;
-
-    -- Outputs
-    data_out : out matrix
-  );
-
-  procedure accelerator_state_matrix_feedforward (
-    -- Inputs
-    data_d_in : in matrix;
-    data_k_in : in matrix;
-
-    -- Variables
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_d_out : out matrix
-  );
-
-  procedure accelerator_state_matrix_input (
-    -- Inputs
-    data_b_in : in matrix;
-    data_d_in : in matrix;
-    data_k_in : in matrix;
-
-    -- Variables
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_b_out : out matrix
-  );
-
-  procedure accelerator_state_matrix_output (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-    data_k_in : in matrix;
-
-    -- Variables
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_c_out : out matrix
-  );
-
-  procedure accelerator_state_matrix_state (
-    -- Inputs
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-    data_c_in : in matrix;
-    data_d_in : in matrix;
-    data_k_in : in matrix;
-
-    -- Variables
-    matrix_operation_int : out matrix;
-    matrix_eye_int       : out matrix;
-
-    -- Outputs
-    data_a_out : out matrix
-  );
-
-end accelerator_state_feedback;
+package Accelerator_State_Feedback is
+   --  K is m by p and D is p by m. Solve in the p-dimensional output space.
+   function Accelerator_State_Matrix_Feedforward (K, D : Real_Matrix) return Real_Matrix;
+   function Accelerator_State_Matrix_Input (K, B, D : Real_Matrix) return Real_Matrix;
+   function Accelerator_State_Matrix_Output (K, C, D : Real_Matrix) return Real_Matrix;
+   function Accelerator_State_Matrix_State (K, A, B, C, D : Real_Matrix) return Real_Matrix;
+end Accelerator_State_Feedback;

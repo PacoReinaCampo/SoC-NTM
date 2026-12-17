@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-
 #include "../../../library/arithmetic/accelerator_arithmetic.hpp"
+#include <cmath>
 
-using namespace std;
-
-int main() {
-  double data_a_in = 48.0;
-  double data_b_in = 16.0;
-
-  double data_out;
-
-  ScalarArithmetic Arithmetic;
-
-  data_out = 64.0;
-
-  assert(accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  assert(Arithmetic.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = 768.0;
-
-  assert(accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  assert(Arithmetic.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = 3.0;
-
-  assert(accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  assert(Arithmetic.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual = std::vector<double>{accelerator_scalar_adder(0.5, 0.5)};
+    const auto expected = std::vector<double>{1.0};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = std::vector<double>{accelerator_scalar_subtractor(0.5, 0.5)};
+    const auto expected = std::vector<double>{0.0};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = std::vector<double>{accelerator_scalar_multiplier(0.5, 0.5)};
+    const auto expected = std::vector<double>{0.25};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = std::vector<double>{accelerator_scalar_divider(0.5, 0.5)};
+    const auto expected = std::vector<double>{1.0};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,36 +44,34 @@
 
 import numpy as np
 
-def accelerator_read_weighting(PI_IN, B_IN, C_IN, F_IN):
-  # Constants
-  SIZE_R_IN, SIZE_N_IN = B_IN.shape
 
-  # Internal Signals
-  matrix_operation_int = np.zeros((SIZE_R_IN, SIZE_N_IN))
-
-  # Body
-  # w(t;i,j) = pi(t;i)[1]·b(t;i;j) + pi(t;i)[2]·c(t;i,j) + pi(t;i)[3]·f(t;i;j)
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      matrix_operation_int[i][j] = PI_IN[j][1]
-      
-  matrix_first_multiplier_int = accelerator_matrix_multiplier(matrix_operation_int, B_IN)
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      matrix_operation_int[i][j] = PI_IN[j][2]
-      
-  matrix_second_multiplier_int = accelerator_matrix_multiplier(matrix_operation_int, C_IN)
-
-  matrix_adder_int = matrix_first_multiplier_int + matrix_second_multiplier_int
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      matrix_operation_int[i][j] = PI_IN[j][3]
-
-  matrix_first_multiplier_int = accelerator_matrix_multiplier(matrix_operation_int, F_IN)
-
-  W_OUT = matrix_first_multiplier_int + matrix_adder_int
-
-  return W_OUT
+def accelerator_read_weighting(modes, backward, content, forward):
+  """Mix backward, content and forward read modes.
+  modes[h, 3], backward[h, m], content[h, m], forward[h, m] -> result[h, m]."""
+  modes = np.asarray(modes, dtype=float)
+  if modes.ndim != 2 or not modes.size:
+    raise ValueError("Invalid rank or empty modes")
+  h = modes.shape[0]
+  if modes.shape != (h, 3):
+    raise ValueError("Incompatible modes dimensions")
+  backward = np.asarray(backward, dtype=float)
+  if backward.ndim != 2 or not backward.size:
+    raise ValueError("Invalid rank or empty backward")
+  m = backward.shape[1]
+  if backward.shape != (h, m):
+    raise ValueError("Incompatible backward dimensions")
+  content = np.asarray(content, dtype=float)
+  if content.ndim != 2 or not content.size:
+    raise ValueError("Invalid rank or empty content")
+  if content.shape != (h, m):
+    raise ValueError("Incompatible content dimensions")
+  forward = np.asarray(forward, dtype=float)
+  if forward.ndim != 2 or not forward.size:
+    raise ValueError("Invalid rank or empty forward")
+  if forward.shape != (h, m):
+    raise ValueError("Incompatible forward dimensions")
+  result = np.zeros((h, m))
+  for i in range(h):
+    for j in range(m):
+      result[i, j] = modes[i, 0] * backward[i, j] + modes[i, 1] * content[i, j] + modes[i, 2] * forward[i, j]
+  return result

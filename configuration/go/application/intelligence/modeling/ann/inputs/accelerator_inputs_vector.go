@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,40 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ann/inputs"
+	"math"
+)
+
+func checkAcceleratorInputsVector() {
+	// Two-position PU-NTM frame.
+	{
+		actual := model.AcceleratorInputsVectorFrame(
+			2, 2, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, 1.0}, []float64{0.5, -0.25})
+		expected := []float64{1.375, 0.5}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("inputs_vector frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorInputsVector(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875}, []float64{0.75, 0.25})
+		expected := []float64{1.109375, 0.890625, 1.328125, 1.34375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("inputs_vector")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorInputsVector()
+	checkAcceleratorKeysVector()
+	checkAcceleratorQueriesVector()
+	checkAcceleratorValuesVector()
 }

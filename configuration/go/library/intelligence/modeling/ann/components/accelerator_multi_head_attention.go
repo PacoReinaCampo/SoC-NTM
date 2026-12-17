@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,106 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package components
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Scaled dot-product attention per head.
+// keys[h,p,n], queries[h,m,n], values[h,p,d] -> result[h,m,d].
+func AcceleratorMultiHeadAttention(h int, p int, n int, m int, d int, keys []float64, queries []float64, values []float64) []float64 {
+	if h <= 0 || p <= 0 || n <= 0 || m <= 0 || d <= 0 || len(keys) != h*p*n || len(queries) != h*m*n || len(values) != h*p*d {
+		panic("Invalid multi_head_attention dimensions")
+	}
+	scores := make([]float64, p)
+	result := make([]float64, h*m*d)
+	var peak float64
+	var total float64
+	var dot float64
+	var weighted float64
+	for z := 0; z < h; z++ {
+		for i := 0; i < m; i++ {
+			for j := 0; j < p; j++ {
+				dot = 0.0
+				for k := 0; k < n; k++ {
+					dot = dot + (queries[(z*m+i)*n+k] * keys[(z*p+j)*n+k])
+				}
+				scores[j] = (dot / math.Sqrt(float64(n)))
+			}
+			peak = scores[0]
+			for j := 0; j < p; j++ {
+				if scores[j] > peak {
+					peak = scores[j]
+				}
+			}
+			total = 0.0
+			for j := 0; j < p; j++ {
+				scores[j] = math.Exp((scores[j] - peak))
+				total = total + scores[j]
+			}
+			for k := 0; k < d; k++ {
+				weighted = 0.0
+				for j := 0; j < p; j++ {
+					weighted = weighted + (scores[j] * values[(z*p+j)*d+k])
+				}
+				result[(z*m+i)*d+k] = (weighted / total)
+			}
+		}
+	}
+	return result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,heads,depth], keys[heads,length,width], values[heads,length,depth],
+// queries[heads,width] -> result[length].
+func AcceleratorMultiHeadAttentionFrame(length int, heads int, width int, depth int,
+	weights []float64, keys []float64, values []float64, queries []float64) []float64 {
+	if length <= 0 || heads <= 0 || width <= 0 || depth <= 0 ||
+		len(weights) != length*heads*depth || len(keys) != heads*length*width ||
+		len(values) != heads*length*depth || len(queries) != heads*width {
+		panic("Invalid frame dimensions")
+	}
+	scores := make([]float64, length)
+	attended := make([]float64, heads*depth)
+	result := make([]float64, length)
+	// Normalize each head over positions. Excluded positions keep zero weight.
+	for i := 0; i < heads; i++ {
+		peak := 0.0
+		active := 0.0
+		for j := 0; j < length; j++ {
+			score := 0.0
+			for k := 0; k < width; k++ {
+				score = score + keys[(i*length+j)*width+k]*queries[i*width+k]
+			}
+			scores[j] = score / math.Sqrt(float64(width))
+			if active == 0.0 || scores[j] > peak {
+				peak = scores[j]
+			}
+			active = 1.0
+		}
+		total := 0.0
+		for j := 0; j < length; j++ {
+			scores[j] = math.Exp(scores[j] - peak)
+			total = total + scores[j]
+		}
+		if total > 0.0 {
+			for j := 0; j < length; j++ {
+				scores[j] = scores[j] / total
+			}
+		}
+		for k := 0; k < depth; k++ {
+			weighted := 0.0
+			for j := 0; j < length; j++ {
+				weighted = weighted + scores[j]*values[(i*length+j)*depth+k]
+			}
+			attended[i*depth+k] = weighted
+		}
+	}
+	for j := 0; j < length; j++ {
+		z := 0.0
+		for k := 0; k < heads*depth; k++ {
+			z = z + weights[j*heads*depth+k]*attended[k]
+		}
+		result[j] = z
+	}
+	return result
 }

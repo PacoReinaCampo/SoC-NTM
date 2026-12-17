@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,20 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_write_weighting::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_write_weighting::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_write_weighting::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_write_weighting::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Gate the mixture of allocation and content weights.
+// allocation[m], content[m], allocation_gate, write_gate -> result[m].
+std::vector<double> ntm_modeling_dnc_write_heads_write_weighting(std::size_t m,
+                                                                const std::vector<double>& allocation,
+                                                                const std::vector<double>& content,
+                                                                double allocation_gate, double write_gate) {
+  if (m == 0 || allocation.size() != m || content.size() != m)
+    throw std::invalid_argument("Invalid write_weighting dimensions");
+  std::vector<double> result(m);
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = write_gate * ((allocation_gate * allocation[i]) + ((1.0 - allocation_gate) * content[i]));
+  }
+  return result;
 }

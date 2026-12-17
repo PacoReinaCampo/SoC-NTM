@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,31 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../../accelerator_lstm.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_lstm_forget_v_trainer::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_lstm_forget_v_trainer::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_lstm_forget_v_trainer::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_lstm_forget_v_trainer::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Accumulate forget gradients for context weights.
+// context[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+std::vector<double> ntm_training_lstm_forget_lstm_forget_v_trainer(std::size_t t, std::size_t n, std::size_t m,
+                                                                  const std::vector<double>& context,
+                                                                  const std::vector<double>& upstream,
+                                                                  const std::vector<double>& previous,
+                                                                  const std::vector<double>& forget) {
+  if (t == 0 || n == 0 || m == 0 || context.size() != t * n || upstream.size() != t * m ||
+      previous.size() != t * m || forget.size() != t * m)
+    throw std::invalid_argument("Invalid lstm_forget_v_trainer dimensions");
+  std::vector<double> result(m * n);
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < t; ++z) {
+        delta = ((upstream[z * m + i] * previous[z * m + i]) * forget[z * m + i]) * (1.0 - forget[z * m + i]);
+        total = total + (delta * context[z * n + j]);
+      }
+      result[i * n + j] = total;
+    }
+  }
+  return result;
 }

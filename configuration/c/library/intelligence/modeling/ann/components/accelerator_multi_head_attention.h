@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_multi_head_attention_adder(double, double);
-double accelerator_multi_head_attention_subtractor(double, double);
-double accelerator_multi_head_attention_multiplier(double, double);
-double accelerator_multi_head_attention_divider(double, double);
+// Scaled dot-product attention per head.
+// keys[h,p,n], queries[h,m,n], values[h,p,d] -> result[h,m,d].
+bool ntm_modeling_ann_components_multi_head_attention(size_t h, size_t p, size_t n, size_t m, size_t d,
+                                                     const double *keys, const double *queries,
+                                                     const double *values, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,heads,depth], keys[heads,length,width], values[heads,length,depth],
+// queries[heads,width] -> result[length].
+bool accelerator_multi_head_attention_frame(size_t length, size_t heads, size_t width,
+    size_t depth, const double *weights, const double *keys, const double *values,
+    const double *queries, double *result);

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,16 +42,11 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np
+if __package__ and '.' in __package__:
+  from ..outputs.accelerator_state_vector_state import _evaluate
+else:
+  from outputs.accelerator_state_vector_state import _evaluate
+
 
 def accelerator_state_top(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k):
-  # Package
-
-  # Body
-  # x(k) = exp(A,k)·x(0) + summation(exp(A,k-j-1)·B·u(j))[j in 0 to k-1]
-  data_x_out = accelerator_state_vector_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k)
-
-  # y(k) = C·exp(A,k)·x(0) + summation(C·exp(A,k-j)·B·u(j))[j in 0 to k-1] + D·u(k)
-  data_y_out = accelerator_state_vector_output(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k)
-
-  return data_x_out, data_y_out
+  return _evaluate(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k)

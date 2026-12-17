@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,11 +42,78 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_scalar_oneplus_function(data_in: f64) -> f64 {
+// Apply one plus softplus to each element.
+// data -> scalar.
+pub fn accelerator_scalar_oneplus_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let mut answer: f64;
+  value = data;
+  answer = 1.0 + (1.0 + (-(value).abs()).exp()).ln();
+  if value > 0.0 {
+    answer = answer + value;
+  }
+  result = answer;
+  result
+}
 
-    const ONE: f64 = 1.0;
+// Apply cosh to each element.
+// data -> scalar.
+pub fn accelerator_scalar_cosh_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let answer: f64;
+  value = data;
+  answer = (value).cosh();
+  result = answer;
+  result
+}
 
-    let temporal: f64 = ONE + data_in.exp();
+// Apply sinh to each element.
+// data -> scalar.
+pub fn accelerator_scalar_sinh_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let answer: f64;
+  value = data;
+  answer = (value).sinh();
+  result = answer;
+  result
+}
 
-    return ONE + temporal.ln();
+// Apply tanh to each element.
+// data -> scalar.
+pub fn accelerator_scalar_tanh_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let answer: f64;
+  value = data;
+  answer = (value).tanh();
+  result = answer;
+  result
+}
+
+// Apply exponentiator to each element.
+// data -> scalar.
+pub fn accelerator_scalar_exponentiator_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let answer: f64;
+  value = data;
+  answer = (value).exp();
+  result = answer;
+  result
+}
+
+// Apply logarithm to each element.
+// data -> scalar.
+pub fn accelerator_scalar_logarithm_function(data: f64) -> f64 {
+  let result: f64;
+  let value: f64;
+  let answer: f64;
+  value = data;
+  assert!(value > 0.0, "scalar_logarithm_function");
+  answer = (value).ln();
+  result = answer;
+  result
 }

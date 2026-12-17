@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,257 +42,140 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate algebra;
-
-use algebra::matrix::accelerator_matrix_convolution::*;
-use algebra::matrix::accelerator_matrix_inverse::*;
-use algebra::matrix::accelerator_matrix_multiplication::*;
-use algebra::matrix::accelerator_matrix_product::*;
-use algebra::matrix::accelerator_matrix_summation::*;
-use algebra::matrix::accelerator_matrix_transpose::*;
-use algebra::matrix::accelerator_matrix_vector_convolution::*;
-use algebra::matrix::accelerator_matrix_vector_product::*;
-use algebra::matrix::accelerator_transpose_vector_product::*;
-use algebra::matrix::accelerator_matrix_differentiation::*;
-use algebra::matrix::accelerator_matrix_integration::*;
-use algebra::matrix::accelerator_matrix_softmax::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_a_in: Vec<Vec<f64>>;
-    let mut data_b_in: Vec<Vec<f64>>;
-
-    let mut data_out: Vec<Vec<f64>>;
-
-    data_a_in = vec![
-        vec![1.0, 2.0, 3.0],
-        vec![4.0, 2.0, 6.0],
-        vec![3.0, 4.0, 1.0],
-        vec![2.0, 4.0, 8.0]
+  {
+    let actual = algebra::matrix::accelerator_matrix_multiplication(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5],
+    );
+    let expected = &[0.4375, 0.28125, 0.15625, 0.0625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_multiplication");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_summation(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5],
+    );
+    let expected = &[1.375, 1.125, 0.875, 0.625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_summation");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_convolution(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+    );
+    let expected = &[0.1875, 0.703125, 0.265625, 1.09375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_convolution");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_integration(2, 2, &[0.375, 0.75, 0.25, 0.625], 0.5);
+    let expected = &[0.1875, 0.5625, 0.6875, 1.0];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_integration");
+    }
+  }
+  {
+    let actual =
+      algebra::matrix::accelerator_matrix_differentiation(2, 2, &[0.375, 0.75, 0.25, 0.625], 0.5, 0.5, 0);
+    let expected = &[0.0, 0.0, -0.25, -0.25];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_differentiation");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_softmax(2, 2, &[0.375, 0.75, 0.25, 0.625]);
+    let expected = &[
+      1.0,
+      0.5926665999540698,
+      0.2644194731816261,
+      0.2778365467729137,
     ];
-    data_b_in = vec![
-        vec![1.0],
-        vec![7.0],
-        vec![3.0]
-    ];
-
-    data_out = vec![
-        vec![24.0],
-        vec![36.0],
-        vec![34.0],
-        vec![54.0]
-    ];
-
-    assert_eq!(accelerator_matrix_vector_product(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![1.0, 2.0, 3.0],
-        vec![4.0, 2.0, 6.0],
-        vec![3.0, 4.0, 1.0]
-    ];
-    data_b_in = vec![
-        vec![1.0],
-        vec![7.0],
-        vec![3.0]
-    ];
-
-    data_out = vec![
-        vec![ 1.0],
-        vec![11.0],
-        vec![34.0]
-    ];
-
-    assert_eq!(accelerator_matrix_vector_convolution(data_a_in, data_b_in), data_out);
-
-    let mut data_b_in: Vec<Vec<f64>>;
-
-    let mut data_out: Vec<Vec<f64>>;
-
-    data_a_in = vec![
-        vec![1.0, 2.0, 3.0],
-        vec![4.0, 2.0, 6.0],
-        vec![3.0, 4.0, 1.0],
-        vec![2.0, 4.0, 8.0]
-    ];
-    data_b_in = vec![
-        vec![1.0, 3.0, 3.0, 2.0],
-        vec![7.0, 6.0, 2.0, 1.0],
-        vec![3.0, 4.0, 2.0, 1.0]
-    ];
-
-    data_out = vec![
-        vec![24.0, 27.0, 13.0, 7.0],
-        vec![36.0, 48.0, 28.0, 16.0],
-        vec![34.0, 37.0, 19.0, 11.0],
-        vec![54.0, 62.0, 30.0, 16.0]
-    ];
-
-    assert_eq!(accelerator_matrix_product(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![1.0, 2.0, 3.0],
-        vec![4.0, 2.0, 6.0],
-        vec![3.0, 4.0, 1.0]
-    ];
-    data_b_in = vec![
-        vec![1.0, 3.0, 3.0],
-        vec![7.0, 6.0, 2.0],
-        vec![3.0, 4.0, 2.0]
-    ];
-
-    data_out = vec![
-        vec![ 1.0,  5.0,  12.0],
-        vec![11.0, 34.0,  59.0],
-        vec![34.0, 61.0, 103.0]
-    ];
-
-    assert_eq!(accelerator_matrix_convolution(data_a_in, data_b_in), data_out);
-
-    let mut data_in: Vec<Vec<f64>>;
-
-    let mut data_out: Vec<Vec<f64>>;
-
-    data_in = vec![
-        vec![3.0, 4.0, 2.0],
-        vec![0.0, 1.0, 3.0],
-        vec![3.0, 1.0, 1.0]
-    ];
-    data_out = vec![
-        vec![3.0, 0.0, 3.0],
-        vec![4.0, 1.0, 1.0],
-        vec![2.0, 3.0, 1.0]
-    ];
-
-    assert_eq!(accelerator_matrix_transpose(data_in), data_out);
-
-    data_in = vec![
-        vec![ 0.0, -1.0,  0.0],
-        vec![-1.0,  2.0, -1.0],
-        vec![ 0.0, -1.0,  2.0]
-    ];
-
-    let mut reference = &mut data_in;
-
-    let double_reference = &mut reference;
-
-    data_out = vec![
-        vec![-1.5, -1.0, -0.5],
-        vec![-1.0,  0.0,  0.0],
-        vec![-0.5,  0.0,  0.5]
-    ];
-
-    assert_eq!(accelerator_matrix_inverse(double_reference), data_out);
-
-    let mut data_in: Vec<Vec<Vec<f64>>>;
-
-    let mut data_out: Vec<Vec<f64>>;
-
-    data_in = vec![
-        vec![
-            vec![3.0, 2.0, 2.0],
-            vec![0.0, 2.0, 0.0],
-            vec![5.0, 4.0, 1.0]
-        ],
-        vec![
-            vec![3.0, 2.0, 2.0],
-            vec![0.0, 2.0, 0.0],
-            vec![5.0, 4.0, 1.0]
-        ],
-        vec![
-            vec![3.0, 2.0, 2.0],
-            vec![0.0, 2.0, 0.0],
-            vec![5.0, 4.0, 1.0]
-        ]
-    ];
-
-    data_out = vec![
-        vec![12.0, 0.0, 20.0],
-        vec![12.0, 0.0, 20.0],
-        vec![12.0, 0.0, 20.0]
-    ];
-
-    assert_eq!(accelerator_matrix_multiplication(data_in), data_out);
-
-    data_in = vec![
-        vec![
-            vec![3.0, 2.0, 2.0],
-            vec![0.0, 2.0, 0.0],
-            vec![5.0, 4.0, 1.0]
-        ],
-        vec![
-            vec![3.0, 2.0, 2.0],
-            vec![0.0, 2.0, 0.0],
-            vec![5.0, 4.0, 1.0]
-        ],
-        vec![
-            vec![3.0, 2.0, 2.0],
-            vec![0.0, 2.0, 0.0],
-            vec![5.0, 4.0, 1.0]
-        ]
-    ];
-
-    data_out = vec![
-        vec![7.0, 2.0, 10.0],
-        vec![7.0, 2.0, 10.0],
-        vec![7.0, 2.0, 10.0]
-    ];
-
-    assert_eq!(accelerator_matrix_summation(data_in), data_out);
-
-    let data_a_in: Vec<f64> = vec![1.0, 2.0, 3.0, 4.0];
-    let data_b_in: Vec<f64> = vec![1.0, 3.0, 2.0];
-
-    data_out = vec![
-        vec![1.0, 3.0, 2.0],
-        vec![2.0, 6.0, 4.0],
-        vec![3.0, 9.0, 6.0],
-        vec![4.0, 12.0, 8.0]
-    ];
-
-    assert_eq!(accelerator_transpose_vector_product(data_a_in, data_b_in), data_out);
-
-    let mut data_in: Vec<Vec<f64>>;
-
-    let mut data_out: Vec<Vec<f64>>;
-
-    data_in = vec![
-        vec![6.3226113886226751, 3.1313826152262876, 8.3512687816132226],
-        vec![4.3132651822261687, 5.3132616875182226, 6.6931471805599454],
-        vec![9.9982079678583020, 7.9581688450893644, 2.9997639589554603]
-    ];
-
-    data_out = vec![
-        vec![0.0, -3.1912287733963870,  5.2198861663869350],
-        vec![0.0,  0.9999965052920539,  1.3798854930417228],
-        vec![0.0, -2.0400391227689383, -4.9584048861339040]
-    ];
-
-    assert_eq!(accelerator_matrix_differentiation(data_in, 1.0, 1.0, 1), data_out);
-
-    data_in = vec![
-        vec![6.3226113886226751, 3.1313826152262876, 8.3512687816132226],
-        vec![4.3132651822261687, 5.3132616875182226, 6.6931471805599454],
-        vec![9.9982079678583020, 7.9581688450893644, 2.9997639589554603]
-    ];
-
-    data_out = vec![
-        vec![6.322611388622675,  9.453994003848962, 17.805262785462183],
-        vec![4.313265182226169,  9.626526869744392, 16.319674050304336],
-        vec![9.998207967858303, 17.956376812947667, 20.956140771903126]
-    ];
-
-    assert_eq!(accelerator_matrix_integration(data_in, 1.0), data_out);
-
-    data_in = vec![
-        vec![6.3226113886226751, 3.1313826152262876, 8.3512687816132226],
-        vec![4.3132651822261687, 5.3132616875182226, 6.6931471805599454],
-        vec![9.9982079678583020, 7.9581688450893644, 2.9997639589554603]
-    ];
-
-    data_out = vec![
-        vec![0.115673909555040450, 0.004756662822010267, 0.8795694276229492000],
-        vec![0.012658220095684168, 0.034408489418901890, 0.1367547003294767900],
-        vec![0.714653980863293200, 0.092921900422636110, 0.0006526948744619639]
-    ];
-
-    assert_eq!(accelerator_matrix_softmax(data_in), data_out);
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_softmax");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_transpose(2, 2, &[0.375, 0.75, 0.25, 0.625]);
+    let expected = &[0.375, 0.25, 0.75, 0.625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_transpose");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_product(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+    );
+    let expected = &[0.75, 0.828125, 0.609375, 0.703125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_product");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_inverse(2, &[0.0, 0.625, 0.125, 1.5]);
+    let expected = &[-19.200000000000003, 8.0, 1.6, 0.0];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_inverse");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_transpose_vector_product(2, 2, &[0.375, 0.75], &[0.5, 0.875]);
+    let expected = &[0.1875, 0.328125, 0.375, 0.65625];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "transpose_vector_product");
+    }
+  }
+  {
+    let actual =
+      algebra::matrix::accelerator_matrix_vector_product(2, 2, &[0.375, 0.75, 0.25, 0.625], &[0.5, 0.875]);
+    let expected = &[0.84375, 0.671875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_vector_product");
+    }
+  }
+  {
+    let actual = algebra::matrix::accelerator_matrix_vector_convolution(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875],
+    );
+    let expected = &[0.890625, 1.546875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_vector_convolution");
+    }
+  }
 }

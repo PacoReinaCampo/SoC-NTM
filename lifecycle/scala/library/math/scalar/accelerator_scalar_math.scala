@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,130 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.math.scalar
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+object accelerator_scalar_math {
+  // Apply logistic to each element.
+  // data -> scalar.
+  def accelerator_scalar_logistic_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var decay: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    decay = scala.math.exp((-scala.math.abs(value)))
+    if (value < 0.0) {
+      answer = decay / (1.0 + decay)
+    } else {
+      answer = 1.0 / (1.0 + decay)
+    }
+    result = answer
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
+  // Apply one plus softplus to each element.
+  // data -> scalar.
+  def accelerator_scalar_oneplus_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    answer = 1.0 + scala.math.log((1.0 + scala.math.exp((-scala.math.abs(value)))))
+    if (value > 0.0) {
+      answer = answer + value
+    }
+    result = answer
+    result
   }
 
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
+  // Apply cosh to each element.
+  // data -> scalar.
+  def accelerator_scalar_cosh_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    answer = scala.math.cosh(value)
+    result = answer
+    result
   }
 
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // Apply sinh to each element.
+  // data -> scalar.
+  def accelerator_scalar_sinh_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    answer = scala.math.sinh(value)
+    result = answer
+    result
+  }
+
+  // Apply tanh to each element.
+  // data -> scalar.
+  def accelerator_scalar_tanh_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    answer = scala.math.tanh(value)
+    result = answer
+    result
+  }
+
+  // Apply exponentiator to each element.
+  // data -> scalar.
+  def accelerator_scalar_exponentiator_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    answer = scala.math.exp(value)
+    result = answer
+    result
+  }
+
+  // Apply logarithm to each element.
+  // data -> scalar.
+  def accelerator_scalar_logarithm_function(data: Double): Double = {
+    var result: Double = 0.0
+    var value: Double = 0.0
+    var answer: Double = 0.0
+    value = data
+    require(value > 0.0, "scalar_logarithm_function")
+    answer = scala.math.log(value)
+    result = answer
+    result
+  }
+
+  // Population mean along the last axis.
+  // data[q] -> scalar.
+  def accelerator_scalar_mean_function(q: Int, data: Array[Double]): Double = {
+    require(!(q <= 0 || data.length != q), "Invalid scalar_mean_function dimensions")
+    var result: Double = 0.0
+    var total: Double = 0.0
+    total = 0.0
+    for (z <- 0 until q) {
+      total = total + data(z)
+    }
+    result = total / q.toDouble
+    result
+  }
+
+  // Population standard deviation along the last axis.
+  // data[q], mean -> scalar.
+  def accelerator_scalar_deviation_function(q: Int, data: Array[Double], mean: Double): Double = {
+    require(!(q <= 0 || data.length != q), "Invalid scalar_deviation_function dimensions")
+    var result: Double = 0.0
+    var total: Double = 0.0
+    var diff: Double = 0.0
+    total = 0.0
+    for (z <- 0 until q) {
+      diff = data(z) - mean
+      total = total + (diff * diff)
+    }
+    result = scala.math.sqrt((total / q.toDouble))
+    result
   }
 }

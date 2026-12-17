@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,16 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Update usage after writes and frees.
+// usage[m], weights[m], retention[m] -> result[m].
+pub fn accelerator_usage_vector(m: usize, usage: &[f64], weights: &[f64], retention: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || usage.len() != m || weights.len() != m || retention.len() != m),
+    "Invalid usage_vector dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  for i in 0..m {
+    result[i] = ((usage[i] + weights[i]) - (usage[i] * weights[i])) * retention[i];
+  }
+  result
 }

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,38 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_values_vector is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (n: Natural; d: Natural; m: Natural; weights: Vector; data: Vector) return Vector is
+    result : Vector (0 .. m * d - 1) := (others => 0.0);
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
+    if n = 0 or else d = 0 or else m = 0 or else weights'First /= 0 or else weights'Length /= n * d or else data'First /= 0 or else data'Length /= m * n then raise Constraint_Error with "Invalid values_vector dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. d - 1 loop
+        for k in 0 .. n - 1 loop
+          result((i) * d + j) := result((i) * d + j) + (data((i) * n + k) * weights((k) * d + j));
+        end loop;
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  -- PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  -- projection[length,channels], xi[channels] -> result[length].
+  function Evaluate_Frame(length : Natural; channels : Natural; projection : Vector; xi : Vector) return Vector is
+    result : Vector (0 .. length - 1) := (others => 0.0);
+    z : Long_Float;
   begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if length = 0 or else channels = 0 or else projection'First /= 0 or else
+        projection'Length /= length * channels or else xi'First /= 0 or else xi'Length /= channels then
+      raise Constraint_Error with "Invalid frame dimensions";
+    end if;
+    for j in 0 .. length - 1 loop
+      z := 0.0;
+      for k in 0 .. channels - 1 loop
+        z := z + projection(j * channels + k) * xi(k);
+      end loop;
+      result(j) := z;
+    end loop;
+    return result;
+  end Evaluate_Frame;
 end accelerator_values_vector;

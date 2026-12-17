@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,39 +42,13 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np
+from pathlib import Path
+import sys
 
-def accelerator_state_vector_output(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k):
-  # Package
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-  # Body
-  # y(k) = C·exp(A,k)·x(0) + summation(C·exp(A,k-j)·B·u(j))[j in 0 to k-1] + D·u(k)
-  data_a_out = accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in)
-  data_b_out = accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in)
-  data_c_out = accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in)
-  data_d_out = accelerator_state_matrix_feedforward(data_k_in, data_d_in)
+from library.intelligence.training.state.outputs.accelerator_state_vector_state import accelerator_state_vector_state
+from library.intelligence.training.state.outputs.accelerator_state_vector_output import accelerator_state_vector_output
 
-  data_y_out = data_c_out*(data_a_out^k)*initial_x
-
-  for j in range(len(k)):
-    data_y_out = data_y_out + data_c_out*(data_a_out^(k-j))*data_b_out*data_u_in[:, k]
-
-  data_y_out = data_y_out + data_d_out*data_u_in[:, k]
-
-  return data_y_out
-
-def accelerator_state_vector_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k):
-  # Package
-
-  # Body
-  # x(k) = exp(A,k)·x(0) + summation(exp(A,k-j-1)·B·u(j))[j in 0 to k-1]
-  data_a_out = accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in)
-  data_b_out = accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in)
-  data_c_out = accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in)
-
-  data_x_out = (data_a_out^k)*initial_x
-
-  for j in range(len(k)):
-    data_x_out = data_x_out + data_c_out*(data_a_out^(k-j-1))*data_b_out*data_u_in[:, k]
-
-  return data_x_out
+__all__ = ['accelerator_state_vector_state', 'accelerator_state_vector_output']

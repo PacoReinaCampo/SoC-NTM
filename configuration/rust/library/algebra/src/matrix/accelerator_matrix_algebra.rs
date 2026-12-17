@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
-}
+pub use super::accelerator_matrix_convolution::*;
+pub use super::accelerator_matrix_differentiation::*;
+pub use super::accelerator_matrix_integration::*;
+pub use super::accelerator_matrix_inverse::*;
+pub use super::accelerator_matrix_multiplication::*;
+pub use super::accelerator_matrix_product::*;
+pub use super::accelerator_matrix_softmax::*;
+pub use super::accelerator_matrix_summation::*;
+pub use super::accelerator_matrix_transpose::*;
+pub use super::accelerator_matrix_vector_convolution::*;
+pub use super::accelerator_matrix_vector_product::*;
+pub use super::accelerator_transpose_vector_product::*;

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,35 +43,34 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_state_matrix_output_design.cpp"
-#include "systemc.h"
-
-int sc_main(int argc, char *argv[]) {
-  adder adder("ADDER");
-
-  sc_signal<int> Ain;
-  sc_signal<int> Bin;
-  sc_signal<bool> clock;
-  sc_signal<int> out;
-
-  adder(clock, Ain, Bin, out);
-
-  Ain = 1;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
-  Ain = 2;
-  Bin = 2;
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-  cout << "@" << sc_time_stamp() << ": A + B = " << out.read() << endl;
-
+#include <cassert>
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  accelerator_state_matrix_output_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  ntm::Plant s = {{{1}, {-1}}, {{1, 2}, {0, 1}}, {{1, 2}, {3, 1}}, {{2, -1}}, {{2, 1}}};
+  ntm::Input in = {{{1, -2, 3}, {2, 1, 0}}, {1, -1}, 2};
+  dut.plant = s;
+  dut.input = in;
+  sc_start(5, SC_NS);
+  assert(!ready.read());
+  rst_n = true;
+  start = true;
+  sc_start(10, SC_NS);
+  assert(ready.read() && !error.read());
+  assert((dut.result == ntm::Matrix{{1, -0.5}}));
+  start = false;
+  sc_start(10, SC_NS);
+  assert(!ready.read());
+  dut.plant.K[0][0] = 0;
+  start = true;
+  sc_start(10, SC_NS);
+  assert(ready.read() && error.read());
   return 0;
 }

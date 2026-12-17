@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,36 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_controller.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_controller_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_controller_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_controller_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_controller_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Standard LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+bool ntm_modeling_lstm_standard_controller(size_t m, size_t n, const double *weights, const double *recurrent,
+                                          const double *bias, const double *previous, const double *hidden,
+                                          const double *data, double *result) {
+  if (m == 0 || n == 0 || !weights || !recurrent || !bias || !previous || !hidden || !data || !result)
+    return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  double gates[4];
+  double cell;
+  double value;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t z = 0; z < 4; ++z) {
+      value = bias[z * m + i];
+      for (size_t j = 0; j < n; ++j) {
+        value = value + (weights[(z * m + i) * n + j] * data[j]);
+      }
+      for (size_t j = 0; j < m; ++j) {
+        value = value + (recurrent[(z * m + i) * m + j] * hidden[j]);
+      }
+      if (z == 0) {
+        gates[z] = tanh(value);
+      } else {
+        gates[z] = 0.5 + (0.5 * tanh((value * 0.5)));
+      }
+    }
+    cell = (gates[2] * previous[i]) + (gates[1] * gates[0]);
+    result[i] = gates[3] * tanh(cell);
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_addressing_adder(double, double);
-double accelerator_addressing_subtractor(double, double);
-double accelerator_addressing_multiplier(double, double);
-double accelerator_addressing_divider(double, double);
+// Combine content addressing with usage-based write allocation.
+// keys[n], strength, memory[m,n], usage[m], allocation_gate, write_gate -> result[m].
+bool ntm_modeling_dnc_memory_addressing(size_t n, size_t m, const double *keys, double strength,
+                                       const double *memory, const double *usage, double allocation_gate,
+                                       double write_gate, double *result);

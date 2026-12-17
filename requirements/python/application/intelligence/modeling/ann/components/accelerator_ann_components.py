@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,56 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[5] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_modeling_ann_components_scaled_dot_product_attention():
+  model = _load(LIBRARY / "intelligence/modeling/ann/components/accelerator_scaled_dot_product_attention.py")
+  actual = model.accelerator_scaled_dot_product_attention([[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]], [[0.875, 0.375], [0.75, 0.25]])
+  expected = [[0.8104291564120258, 0.31042915641202573], [0.8121547365291932, 0.3121547365291933]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ann_components_masked_scaled_dot_product_attention():
+  model = _load(LIBRARY / "intelligence/modeling/ann/components/accelerator_masked_scaled_dot_product_attention.py")
+  actual = model.accelerator_masked_scaled_dot_product_attention([[0.625, 0.125], [0.5, 0.875]], [[0.75, 0.25], [0.625, 0.125]], [[0.875, 0.375], [0.75, 0.25]], [[-1.0, -4.0], [-7.0, -3.0]])
+  expected = [[0.8686859806906851, 0.3686859806906852], [0.7522240123137308, 0.2522240123137308]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ann_components_multi_head_attention():
+  model = _load(LIBRARY / "intelligence/modeling/ann/components/accelerator_multi_head_attention.py")
+  actual = model.accelerator_multi_head_attention([[[0.75, 0.25], [0.625, 0.125]], [[0.5, 0.875], [0.375, 0.75]]], [[[0.875, 0.375], [0.75, 0.25]], [[0.625, 0.125], [0.5, 0.875]]], [[[0.125, 0.5], [0.875, 0.375]], [[0.75, 0.25], [0.625, 0.125]]])
+  expected = [[[0.4793050287515224, 0.4409491618747463], [0.48343796598644795, 0.4402603390022587]], [[0.6895708435879743, 0.18957084358797424], [0.6912932689196607, 0.19129326891966064]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_ntm_modeling_ann_components_masked_multi_head_attention():
+  model = _load(LIBRARY / "intelligence/modeling/ann/components/accelerator_masked_multi_head_attention.py")
+  actual = model.accelerator_masked_multi_head_attention([[[0.75, 0.25], [0.625, 0.125]], [[0.5, 0.875], [0.375, 0.75]]], [[[0.875, 0.375], [0.75, 0.25]], [[0.625, 0.125], [0.5, 0.875]]], [[[0.125, 0.5], [0.875, 0.375]], [[0.75, 0.25], [0.625, 0.125]]], [[-2.0, -5.0], [-1.0, -4.0]])
+  expected = [[[0.15700760535837743, 0.49466539910693713], [0.15769158004650088, 0.49455140332558317]], [[0.7444350848367475, 0.24443508483674753], [0.7447215390913907, 0.24472153909139074]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_modeling_ann_components_scaled_dot_product_attention()
+  test_ntm_modeling_ann_components_masked_scaled_dot_product_attention()
+  test_ntm_modeling_ann_components_multi_head_attention()
+  test_ntm_modeling_ann_components_masked_multi_head_attention()

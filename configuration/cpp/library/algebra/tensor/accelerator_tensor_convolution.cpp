@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,34 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-int main() {
-  std::cout << "Hello QueenField!\n";
-  return 0;
+// Causal convolution truncated to the input shape.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+std::vector<double> accelerator_tensor_convolution(std::size_t b, std::size_t m, std::size_t n,
+                                                   const std::vector<double>& left,
+                                                   const std::vector<double>& right) {
+  if (b == 0 || m == 0 || n == 0 || left.size() != b * m * n || right.size() != b * m * n)
+    throw std::invalid_argument("Invalid tensor_convolution dimensions");
+  std::vector<double> result(b * m * n);
+  double total;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        total = 0.0;
+        for (size_t ui = 0; ui < (i + 1); ++ui) {
+          for (size_t uj = 0; uj < (j + 1); ++uj) {
+            for (size_t uk = 0; uk < (k + 1); ++uk) {
+              total =
+                  total + (left[(ui * m + uj) * n + uk] * right[(((i - ui)) * m + (j - uj)) * n + (k - uk)]);
+            }
+          }
+        }
+        result[(i * m + j) * n + k] = total;
+      }
+    }
+  }
+  return result;
 }

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,334 +42,242 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with Ada.Numerics;
-use Ada.Numerics;
-
-with Ada.Numerics.Elementary_Functions;
-use Ada.Numerics.Elementary_Functions;
+with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 
 package body accelerator_matrix_algebra is
-
-  procedure accelerator_matrix_convolution (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  ) is
-    temporal : float;
+  function accelerator_matrix_multiplication (m: Natural; n: Natural; q: Natural; data: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+    total : Long_Float;
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        temporal := 0.0;
-
-        for m in 1 .. i loop
-          for n in 1 .. j loop
-            temporal := temporal + data_a_in(m, n) * data_b_in(i-m+1, j-n+1);
-
-            data_out(i, j) := temporal;
-          end loop;
+    if m = 0 or else n = 0 or else q = 0 or else data'First /= 0 or else data'Length /= m * n * q then raise Constraint_Error with "Invalid matrix_multiplication dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        total := 1.0;
+        for z in 0 .. q - 1 loop
+          total := total * data(((i) * n + j) * q + z);
         end loop;
+        result((i) * n + j) := total;
       end loop;
     end loop;
-
-  end accelerator_matrix_convolution;
-
-  procedure accelerator_matrix_inverse (
-    data_in : in matrix;
-
-    data_out : out matrix
-  ) is
-
-    ZERO : constant float := 0.0;
-    ONE  : constant float := 1.0;
-
-    type internal_vector is array (0 .. 2*data_in'Length(2)-1) of float;
-
-    type augmented_matrix is array (0 .. data_in'Length(1)-1, 0 .. 2*data_in'Length(2)-1) of float;
-
-    n : integer;
-
-    ratio : float;
-
-    vector_in_int : internal_vector;
-    matrix_in_int : augmented_matrix;
-  begin
-    -- Augmenting Identity Matrix of Order SIZE_IN
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        matrix_in_int(i, j) := data_in(i, j);
-
-        if i = j then
-          matrix_in_int(i, j + data_in'Length(2)-1) := ONE;
-        else
-          matrix_in_int(i, j + data_in'Length(2)-1) := ZERO;
-        end if;
-      end loop;
-    end loop;
-
-    for i in data_out'Range(1) loop
-      -- Row swapping
-      n := 0;
-
-      while (data_in(i, i) = ZERO) loop
-        for j in 0 .. 2*data_in'Length(2)-1 loop
-          vector_in_int(j) := matrix_in_int(i, j);
-        end loop;
-
-        if i < data_in'Length(2)-1 then
-          for j in 0 .. 2*data_in'Length(2)-1 loop
-            matrix_in_int(i, j) := matrix_in_int(i+n, j);
-          end loop;
-
-          for j in 0 .. 2*data_in'Length(2)-1 loop
-            matrix_in_int(i+n, j) := vector_in_int(j);
-          end loop;
-        else
-          for j in 0 .. 2*data_in'Length(2)-1 loop
-            matrix_in_int(i, j) := matrix_in_int(i-n, j);
-          end loop;
-
-          for j in 0 .. 2*data_in'Length(2)-1 loop
-            matrix_in_int(i-n, j) := vector_in_int(j);
-          end loop;
-        end if;
-
-        n := n + 1;
-      end loop;
-
-      -- Applying Gauss Jordan Elimination
-      for j in data_out'Range(2) loop
-        if i /= j then
-          ratio :=  matrix_in_int(j, i)/matrix_in_int(i, i);
-
-          for m in 0 .. 2*data_in'Length(2)-1 loop
-            matrix_in_int(j, m) := matrix_in_int(j, m) - ratio*matrix_in_int(i, m);
-          end loop;
-        end if;
-      end loop;
-    end loop;
-
-    -- Row Operation to Make Principal Diagonal to 1
-    for i in data_out'Range(1) loop
-      for j in 0 .. 2*data_in'Length(2)-1 loop
-        matrix_in_int(i, j) := matrix_in_int(i, j)/matrix_in_int(i, i);
-      end loop;
-    end loop;
-
-    -- Output
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := matrix_in_int(i, j + data_in'Length(2)-1);
-      end loop;
-    end loop;
-
-  end accelerator_matrix_inverse;
-
-  procedure accelerator_matrix_multiplication (
-    data_in : in tensor;
-
-    data_out : out matrix
-  ) is
-  begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := 1.0;
-
-        for k in data_in'Range(3) loop
-          data_out(i, j) := data_out(i, j) * data_in(i, j, k);
-        end loop;
-      end loop;
-    end loop;
-
+    return result;
   end accelerator_matrix_multiplication;
 
-  procedure accelerator_matrix_product (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  ) is
-    temporal : float;
+  function accelerator_matrix_summation (m: Natural; n: Natural; q: Natural; data: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+    total : Long_Float;
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        temporal := 0.0;
-
-        for m in data_a_in'Range(2) loop
-          temporal := temporal + data_a_in(i, m) * data_b_in(m, j);
-
-          data_out(i, j) := temporal;
+    if m = 0 or else n = 0 or else q = 0 or else data'First /= 0 or else data'Length /= m * n * q then raise Constraint_Error with "Invalid matrix_summation dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        total := 0.0;
+        for z in 0 .. q - 1 loop
+          total := total + data(((i) * n + j) * q + z);
         end loop;
+        result((i) * n + j) := total;
       end loop;
     end loop;
-
-  end accelerator_matrix_product;
-
-  procedure accelerator_matrix_summation (
-    data_in : in tensor;
-
-    data_out : out matrix
-  ) is
-  begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := 0.0;
-
-        for k in data_in'Range(3) loop
-          data_out(i, j) := data_out(i, j) + data_in(i, j, k);
-        end loop;
-      end loop;
-    end loop;
-
+    return result;
   end accelerator_matrix_summation;
 
-  procedure accelerator_matrix_transpose (
-    data_in : in matrix;
-
-    data_out : out matrix
-  ) is
+  function accelerator_matrix_convolution (m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+    total : Long_Float;
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        data_out(i, j) := data_in(j, i);
-      end loop;
-    end loop;
-
-  end accelerator_matrix_transpose;
-
-  procedure accelerator_matrix_vector_convolution (
-    data_a_in : in matrix;
-    data_b_in : in vector;
-
-    data_out : out vector
-  ) is
-    temporal : float;
-  begin
-    for i in data_a_in'Range(1) loop
-      for j in data_a_in'Range(2) loop
-        temporal := 0.0;
-
-        for m in 1 .. i loop
-          for n in 1 .. j loop
-            temporal := temporal + data_a_in(m, n) * data_b_in(i-m);
-
-            data_out(i) := temporal;
+    if m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= m * n or else right'First /= 0 or else right'Length /= m * n then raise Constraint_Error with "Invalid matrix_convolution dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        total := 0.0;
+        for ui in 0 .. (i + 1) - 1 loop
+          for uj in 0 .. (j + 1) - 1 loop
+            total := total + (left((ui) * n + uj) * right(((i - ui)) * n + (j - uj)));
           end loop;
         end loop;
+        result((i) * n + j) := total;
       end loop;
     end loop;
+    return result;
+  end accelerator_matrix_convolution;
 
-  end accelerator_matrix_vector_convolution;
-
-  procedure accelerator_matrix_vector_product (
-    data_a_in : in matrix;
-    data_b_in : in vector;
-
-    data_out : out vector
-  ) is
-    temporal : float;
+  function accelerator_matrix_integration (m: Natural; n: Natural; data: Vector; step: Long_Float) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+    total : Long_Float;
   begin
-    for i in data_a_in'Range(1) loop
-      for j in data_a_in'Range(2) loop
-        temporal := 0.0;
-
-        for m in data_b_in'Range loop
-          temporal := temporal + data_a_in(i, m) * data_b_in(m);
-
-          data_out(i) := temporal;
-        end loop;
+    if m = 0 or else n = 0 or else data'First /= 0 or else data'Length /= m * n then raise Constraint_Error with "Invalid matrix_integration dimensions"; end if;
+    total := 0.0;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        total := total + (data((i) * n + j) * step);
+        result((i) * n + j) := total;
       end loop;
     end loop;
+    return result;
+  end accelerator_matrix_integration;
 
-  end accelerator_matrix_vector_product;
-
-  procedure accelerator_transpose_vector_product (
-    data_a_in : vector;
-    data_b_in : vector;
-
-    data_out : out matrix
-  ) is
+  function accelerator_matrix_differentiation (m: Natural; n: Natural; data: Vector; step0: Long_Float; step1: Long_Float; axis: Natural) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    for i in data_a_in'Range loop
-      for j in data_b_in'Range loop
-        data_out(i, j) := data_a_in(i) * data_b_in(j);
-      end loop;
-    end loop;
-
-  end accelerator_transpose_vector_product;
-
-  procedure accelerator_matrix_differentiation (
-    data_in : in matrix;
-
-    length_i_in : in float;
-    length_j_in : in float;
-
-    control : in integer;
-
-    data_out : out matrix
-  ) is
-  begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        if control = 0 then
-          if i = 1 then
-            data_out(i, j) := 0.0;
-          else
-            data_out(i, j) := (data_in(i, j) - data_in(i-1, j))/length_i_in;
+    if m = 0 or else n = 0 or else data'First /= 0 or else data'Length /= m * n then raise Constraint_Error with "Invalid matrix_differentiation dimensions"; end if;
+    if not (axis < 2) then raise Constraint_Error with "matrix_differentiation"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        if axis = 0 then
+          if not (step0 /= 0.0) then raise Constraint_Error with "matrix_differentiation"; end if;
+          if i > 0 then
+            result((i) * n + j) := (data((i) * n + j) - data(((i - 1)) * n + j)) / step0;
           end if;
-        else
-          if i = 1 then
-            data_out(i, j) := 0.0;
-          else
-            data_out(i, j) := (data_in(i, j) - data_in(i, j-1))/length_j_in;
+        end if;
+        if axis = 1 then
+          if not (step1 /= 0.0) then raise Constraint_Error with "matrix_differentiation"; end if;
+          if j > 0 then
+            result((i) * n + j) := (data((i) * n + j) - data((i) * n + (j - 1))) / step1;
           end if;
         end if;
       end loop;
     end loop;
-
+    return result;
   end accelerator_matrix_differentiation;
 
-  procedure accelerator_matrix_integration (
-    data_in : in matrix;
-
-    length_in : in float;
-
-    data_out : out matrix
-  ) is
-    temporal : float := 0.0;
+  function accelerator_matrix_softmax (m: Natural; n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+    peak : Long_Float;
+    total : Long_Float;
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        temporal := temporal + data_in(i, j)*length_in;
-
-        data_out(i, j) := temporal;
+    if m = 0 or else n = 0 or else data'First /= 0 or else data'Length /= m * n then raise Constraint_Error with "Invalid matrix_softmax dimensions"; end if;
+    peak := data((0) * n + 0);
+    total := 0.0;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        if data((i) * n + j) > peak then
+          total := total * exp((peak - data((i) * n + j)));
+          peak := data((i) * n + j);
+        end if;
+        result((i) * n + j) := exp((data((i) * n + j) - peak));
+        total := total + result((i) * n + j);
+        result((i) * n + j) := result((i) * n + j) / total;
       end loop;
     end loop;
-
-  end accelerator_matrix_integration;
-
-  procedure accelerator_matrix_softmax (
-    data_in : in matrix;
-
-    data_out : out matrix
-  ) is
-    temporal : float := 0.0;
-  begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        temporal := temporal + exp(data_in(i, j));
-
-        data_out(i, j) := exp(data_in(i, j));
-      end loop;
-
-      for j in data_out'Range(2) loop
-        data_out(i, j) := data_out(i, j)/temporal;
-      end loop;
-    end loop;
-
+    return result;
   end accelerator_matrix_softmax;
 
+  function accelerator_matrix_transpose (m: Natural; n: Natural; data: Vector) return Vector is
+    result : Vector (0 .. n * m - 1) := (others => 0.0);
+  begin
+    if m = 0 or else n = 0 or else data'First /= 0 or else data'Length /= m * n then raise Constraint_Error with "Invalid matrix_transpose dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((j) * m + i) := data((i) * n + j);
+      end loop;
+    end loop;
+    return result;
+  end accelerator_matrix_transpose;
+
+  function accelerator_matrix_product (m: Natural; n: Natural; p: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * p - 1) := (others => 0.0);
+    total : Long_Float;
+  begin
+    if m = 0 or else n = 0 or else p = 0 or else left'First /= 0 or else left'Length /= m * n or else right'First /= 0 or else right'Length /= n * p then raise Constraint_Error with "Invalid matrix_product dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. p - 1 loop
+        total := 0.0;
+        for k in 0 .. n - 1 loop
+          total := total + (left((i) * n + k) * right((k) * p + j));
+        end loop;
+        result((i) * p + j) := total;
+      end loop;
+    end loop;
+    return result;
+  end accelerator_matrix_product;
+
+  function accelerator_matrix_inverse (n: Natural; data: Vector) return Vector is
+    work : Vector (0 .. n * n - 1) := (others => 0.0);
+    result : Vector (0 .. n * n - 1) := (others => 0.0);
+    pivot : Natural;
+    divisor : Long_Float;
+    swap : Long_Float;
+    factor : Long_Float;
+  begin
+    if n = 0 or else data'First /= 0 or else data'Length /= n * n then raise Constraint_Error with "Invalid matrix_inverse dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      for j in 0 .. n - 1 loop
+        work((i) * n + j) := data((i) * n + j);
+      end loop;
+      result((i) * n + i) := 1.0;
+    end loop;
+    for i in 0 .. n - 1 loop
+      pivot := i;
+      for j in (i + 1) .. n - 1 loop
+        if (abs work((j) * n + i)) > (abs work((pivot) * n + i)) then
+          pivot := j;
+        end if;
+      end loop;
+      divisor := work((pivot) * n + i);
+      if not (divisor /= 0.0) then raise Constraint_Error with "matrix_inverse"; end if;
+      for k in 0 .. n - 1 loop
+        swap := work((i) * n + k);
+        work((i) * n + k) := work((pivot) * n + k);
+        work((pivot) * n + k) := swap;
+        swap := result((i) * n + k);
+        result((i) * n + k) := result((pivot) * n + k);
+        result((pivot) * n + k) := swap;
+        work((i) * n + k) := work((i) * n + k) / divisor;
+        result((i) * n + k) := result((i) * n + k) / divisor;
+      end loop;
+      for j in 0 .. n - 1 loop
+        if j /= i then
+          factor := work((j) * n + i);
+          for k in 0 .. n - 1 loop
+            work((j) * n + k) := work((j) * n + k) - (factor * work((i) * n + k));
+            result((j) * n + k) := result((j) * n + k) - (factor * result((i) * n + k));
+          end loop;
+        end if;
+      end loop;
+    end loop;
+    return result;
+  end accelerator_matrix_inverse;
+
+  function accelerator_transpose_vector_product (m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
+  begin
+    if m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= m or else right'First /= 0 or else right'Length /= n then raise Constraint_Error with "Invalid transpose_vector_product dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((i) * n + j) := left(i) * right(j);
+      end loop;
+    end loop;
+    return result;
+  end accelerator_transpose_vector_product;
+
+  function accelerator_matrix_vector_product (m: Natural; n: Natural; weights: Vector; data: Vector) return Vector is
+    result : Vector (0 .. m - 1) := (others => 0.0);
+    total : Long_Float;
+  begin
+    if m = 0 or else n = 0 or else weights'First /= 0 or else weights'Length /= m * n or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid matrix_vector_product dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      total := 0.0;
+      for j in 0 .. n - 1 loop
+        total := total + (weights((i) * n + j) * data(j));
+      end loop;
+      result(i) := total;
+    end loop;
+    return result;
+  end accelerator_matrix_vector_product;
+
+  function accelerator_matrix_vector_convolution (m: Natural; n: Natural; weights: Vector; data: Vector) return Vector is
+    result : Vector (0 .. m - 1) := (others => 0.0);
+    total : Long_Float;
+  begin
+    if m = 0 or else n = 0 or else weights'First /= 0 or else weights'Length /= m * n or else data'First /= 0 or else data'Length /= n then raise Constraint_Error with "Invalid matrix_vector_convolution dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      total := 0.0;
+      for j in 0 .. n - 1 loop
+        for k in 0 .. (i + 1) - 1 loop
+          for l in 0 .. (j + 1) - 1 loop
+            total := total + (weights((k) * n + l) * data((j - l)));
+          end loop;
+        end loop;
+      end loop;
+      result(i) := total;
+    end loop;
+    return result;
+  end accelerator_matrix_vector_convolution;
 end accelerator_matrix_algebra;

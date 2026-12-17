@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Update temporal precedence after a write.
+// weights[m], previous[m] -> result[m].
+pub fn accelerator_precedence_weighting(m: usize, weights: &[f64], previous: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || weights.len() != m || previous.len() != m),
+    "Invalid precedence_weighting dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  let mut total: f64;
+  total = 0.0;
+  for i in 0..m {
+    total = total + weights[i];
+  }
+  for i in 0..m {
+    result[i] = weights[i] + ((1.0 - total) * previous[i]);
+  }
+  result
 }

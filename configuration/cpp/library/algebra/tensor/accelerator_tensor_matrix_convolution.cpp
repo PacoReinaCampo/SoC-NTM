@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,33 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-int main() {
-  std::cout << "Hello QueenField!\n";
-  return 0;
+// Sum causal tensor and matrix convolutions over depth.
+// weights[b,m,n], data[b,m] -> result[b,m].
+std::vector<double> accelerator_tensor_matrix_convolution(std::size_t b, std::size_t m, std::size_t n,
+                                                          const std::vector<double>& weights,
+                                                          const std::vector<double>& data) {
+  if (b == 0 || m == 0 || n == 0 || weights.size() != b * m * n || data.size() != b * m)
+    throw std::invalid_argument("Invalid tensor_matrix_convolution dimensions");
+  std::vector<double> result(b * m);
+  double total;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      total = 0.0;
+      for (size_t k = 0; k < n; ++k) {
+        for (size_t l = 0; l < (i + 1); ++l) {
+          for (size_t u = 0; u < (j + 1); ++u) {
+            for (size_t v = 0; v < (k + 1); ++v) {
+              total = total + (weights[(l * m + u) * n + v] * data[((i - l)) * m + (j - u)]);
+            }
+          }
+        }
+      }
+      result[i * m + j] = total;
+    }
+  }
+  return result;
 }

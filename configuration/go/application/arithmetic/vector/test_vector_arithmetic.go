@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,21 +45,61 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/arithmetic/VectorArithmetic"
+	model "go/library/arithmetic/VectorArithmetic"
+	"math"
 )
 
+func checkTestVectorArithmetic() {
+	{
+		actual := model.AcceleratorVectorAdder(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})
+		expected := []float64{0.625, 1.375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_adder")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorSubtractor(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})
+		expected := []float64{-0.125, -0.125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_subtractor")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorMultiplier(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})
+		expected := []float64{0.09375, 0.46875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_multiplier")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorDivider(2, []float64{0.25, 0.625}, []float64{0.375, 0.75})
+		expected := []float64{0.6666666666666666, 0.8333333333333334}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_divider")
+			}
+		}
+	}
+}
+
 func main() {
-
-  var data_a_in = []float64 { 2.0, 0.0, 4.0 }
-  var data_b_in = []float64 { 1.0, 1.0, 2.0 }
-
-  fmt.Println("data_a_in:", data_a_in)
-  fmt.Println("data_b_in:", data_b_in)
-
-  fmt.Println("adder: data_a_in + data_b_in: ", VectorArithmetic.VectorAdder(data_a_in, data_b_in))
-  fmt.Println("substractor: data_a_in - data_b_in: ", VectorArithmetic.VectorSubstractor(data_a_in, data_b_in))
-  fmt.Println("multiplier: data_a_in * data_b_in: ", VectorArithmetic.VectorMultiplier(data_a_in, data_b_in))
-  fmt.Println("divider: data_a_in / data_b_in: ", VectorArithmetic.VectorDivider(data_a_in, data_b_in))
+	checkTestVectorArithmetic()
 }

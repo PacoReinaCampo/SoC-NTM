@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,14 +44,17 @@
 
 import numpy as np
 
-def accelerator_matrix_transpose(data_in):
 
-  data_out = []
-
-  # calculating transpose
-  for i in range(len(data_in)):
-    data_out.append([])
-    for j in range(len(data_in[i])):
-      data_out[i].append(data_in[j][i])
-
-  return data_out
+def accelerator_matrix_transpose(data):
+  """Swap the final two axes.
+  data[m, n] -> result[n, m]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((n, m))
+  for i in range(m):
+    for j in range(n):
+      result[j, i] = data[i, j]
+  return result

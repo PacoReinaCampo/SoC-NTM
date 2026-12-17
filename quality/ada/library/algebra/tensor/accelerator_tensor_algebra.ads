@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,90 +42,51 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_tensor_algebra is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_tensor_convolution (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Reduce the last axis by product.
+  -- data[b,m,n,q] -> result[b,m,n].
+  function accelerator_tensor_multiplication (b: Natural; m: Natural; n: Natural; q: Natural; data: Vector) return Vector;
 
-  procedure accelerator_tensor_inverse (
-    data_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Reduce the last axis by sum.
+  -- data[b,m,n,q] -> result[b,m,n].
+  function accelerator_tensor_summation (b: Natural; m: Natural; n: Natural; q: Natural; data: Vector) return Vector;
 
-  procedure accelerator_tensor_matrix_convolution (
-    data_a_in : in tensor;
-    data_b_in : in matrix;
-    
-    data_out : out matrix
-  );
+  -- Causal convolution truncated to the input shape.
+  -- left[b,m,n], right[b,m,n] -> result[b,m,n].
+  function accelerator_tensor_convolution (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_tensor_matrix_product (
-    data_a_in : in tensor;
-    data_b_in : in matrix;
-    
-    data_out : out matrix
-  );
+  -- Accumulate rectangular samples in row-major stream order.
+  -- data[b,m,n], step -> result[b,m,n].
+  function accelerator_tensor_integration (b: Natural; m: Natural; n: Natural; data: Vector; step: Long_Float) return Vector;
 
-  procedure accelerator_tensor_multiplication (
-    data_in : in array4;
-    
-    data_out : out tensor
-  );
+  -- Backward difference with zero initial sample.
+  -- data[b,m,n], step0, step1, step2, axis -> result[b,m,n].
+  function accelerator_tensor_differentiation (b: Natural; m: Natural; n: Natural; data: Vector; step0: Long_Float; step1: Long_Float; step2: Long_Float; axis: Natural) return Vector;
 
-  procedure accelerator_tensor_product (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Stable prefix softmax in row-major stream order.
+  -- data[b,m,n] -> result[b,m,n].
+  function accelerator_tensor_softmax (b: Natural; m: Natural; n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_tensor_summation (
-    data_in : in array4;
-    
-    data_out : out tensor
-  );
+  -- Swap the final two axes.
+  -- data[b,m,n] -> result[b,n,m].
+  function accelerator_tensor_transpose (b: Natural; m: Natural; n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_tensor_transpose (
-    data_in : in tensor;
-    
-    data_out : out tensor
-  );
+  -- Contract the inner matrix dimensions.
+  -- left[b,m,n], right[b,n,p] -> result[b,m,p].
+  function accelerator_tensor_product (b: Natural; m: Natural; n: Natural; p: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_tensor_differentiation (
-    data_in : tensor;
+  -- Gauss-Jordan inverse with partial pivoting.
+  -- data[b,n,n] -> result[b,n,n].
+  function accelerator_tensor_inverse (b: Natural; n: Natural; data: Vector) return Vector;
 
-    length_i_in : in float;
-    length_j_in : in float;
-    length_k_in : in float;
+  -- Apply one matrix per batch to one vector per batch.
+  -- weights[b,m,n], data[b,n] -> result[b,m].
+  function accelerator_tensor_matrix_product (b: Natural; m: Natural; n: Natural; weights: Vector; data: Vector) return Vector;
 
-    control : in integer;
-
-    data_out : out tensor
-  );
-
-  procedure accelerator_tensor_integration (
-    data_in : in tensor;
-
-    length_in : in float;
-
-    data_out : out tensor
-  );
-
-  procedure accelerator_tensor_softmax (
-    data_in : in tensor;
-
-    data_out : out tensor
-  );
-
+  -- Sum causal tensor and matrix convolutions over depth.
+  -- weights[b,m,n], data[b,m] -> result[b,m].
+  function accelerator_tensor_matrix_convolution (b: Natural; m: Natural; n: Natural; weights: Vector; data: Vector) return Vector;
 end accelerator_tensor_algebra;

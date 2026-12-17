@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_matrix_differentiation(data_in: Vec<Vec<f64>>, length_i_in: f64, length_j_in: f64, control: u8) -> Vec<Vec<f64>> {
-    let mut temporal: f64;
-
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        for j in 0..data_in[0].len() {
-            if control == 0 {
-                if i == 0 {
-                    temporal = 0.0;
-                }
-                else {
-                    temporal = (data_in[i][j] - data_in[i-1][j])/length_i_in;
-                }
-            }
-            else {
-                if j == 0 {
-                    temporal = 0.0;
-                }
-                else {
-                    temporal = (data_in[i][j] - data_in[i][j-1])/length_j_in;
-                }
-            }
-            vector.push(temporal);
+// Backward difference with zero initial sample.
+// data[m,n], step0, step1, axis -> result[m,n].
+pub fn accelerator_matrix_differentiation(
+  m: usize,
+  n: usize,
+  data: &[f64],
+  step0: f64,
+  step1: f64,
+  axis: usize,
+) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || data.len() != m * n),
+    "Invalid matrix_differentiation dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  assert!(axis < 2, "matrix_differentiation");
+  for i in 0..m {
+    for j in 0..n {
+      if axis == 0 {
+        assert!(step0 != 0.0, "matrix_differentiation");
+        if i > 0 {
+          result[i * n + j] = (data[i * n + j] - data[(i - 1) * n + j]) / step0;
         }
-        data_out.push(vector);
+      }
+      if axis == 1 {
+        assert!(step1 != 0.0, "matrix_differentiation");
+        if j > 0 {
+          result[i * n + j] = (data[i * n + j] - data[i * n + (j - 1)]) / step1;
+        }
+      }
     }
-    data_out
+  }
+  result
 }

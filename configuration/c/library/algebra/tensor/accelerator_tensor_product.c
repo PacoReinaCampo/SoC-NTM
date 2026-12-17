@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE_I_A_IN 4
-#define SIZE_J_A_IN 3
-
-#define SIZE_I_B_IN 3
-#define SIZE_J_B_IN 4
-
-double accelerator_tensor_product(double **data_a_in, double **data_b_in) {
-  double **data_out;
-
-  double temporal;
-
-  int i, j, m;
-
-  data_out = (double **)malloc(SIZE_I_A_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_A_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_B_IN * sizeof(int));
-  }
-
-  // Output
-  for (i = 0; i < SIZE_I_A_IN; i++) {
-    for (j = 0; j < SIZE_J_B_IN; j++) {
-      temporal = 0.0;
-
-      for (m = 0; j < SIZE_J_A_IN; j++) {
-        temporal += data_a_in[i][m] * data_b_in[m][j];
-
-        data_out[i][j] = temporal;
+// Contract the inner matrix dimensions.
+// left[b,m,n], right[b,n,p] -> result[b,m,p].
+bool accelerator_tensor_product(size_t b, size_t m, size_t n, size_t p, const double *left,
+                                const double *right, double *result) {
+  if (b == 0 || m == 0 || n == 0 || p == 0 || !left || !right || !result) return false;
+  for (size_t idx = 0; idx < b * m * p; ++idx) result[idx] = 0.0;
+  double total;
+  for (size_t z = 0; z < b; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      for (size_t j = 0; j < p; ++j) {
+        total = 0.0;
+        for (size_t k = 0; k < n; ++k) {
+          total = total + (left[(z * m + i) * n + k] * right[(z * n + k) * p + j]);
+        }
+        result[(z * m + i) * p + j] = total;
       }
     }
   }
-
-  return **data_out;
+  return true;
 }

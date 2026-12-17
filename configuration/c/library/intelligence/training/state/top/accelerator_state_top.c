@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,56 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_state.h"
+#include <math.h>
+#include <stdlib.h>
+#include <stdint.h>
 
-// Package
-struct out {
-  double x_out;
-  double y_out;
-};
-
-double **accelerator_state_top(double **data_k_in, double **data_a_in, double **data_b_in, double **data_c_in, double **data_d_in, double **data_u_in, double *initial_x, int k) {
-  // Variables
-  out **data_out;
-
-  int i;
-
-  data_out.x_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-  data_out.y_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out.x_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-    data_out.y_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
+static void sample(const double *left, const double *right, size_t rows, const ntm_plant *s,
+                   const ntm_input *in, const double *x, size_t step, double *out) {
+  size_t t = in->samples == 1 ? 0 : step;
+  for (size_t i = 0; i < rows; i++) {
+    double v = 0;
+    for (size_t j = 0; j < s->n; j++) v += left[i * s->n + j] * x[j];
+    for (size_t j = 0; j < s->m; j++) v += right[i * s->m + j] * in->u[j * in->samples + t];
+    out[i] = v;
   }
-
-  // Body
-  // x(k) = exp(A,k)·x(0) + summation(exp(A,k-j-1)·B·u(j))[j in 0 to k-1]
-  data_out.x_out = accelerator_state_vector_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k);
-
-  // y(k) = C·exp(A,k)·x(0) + summation(C·exp(A,k-j)·B·u(j))[j in 0 to k-1] + D·u(k)
-  data_out.y_out = accelerator_state_vector_output(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in, data_u_in, initial_x, k);
-
-  return data_out;
+}
+ntm_status accelerator_state_top(const ntm_plant *s, const ntm_input *in, double *x, double *y) {
+  ntm_status rc = ntm_check(s);
+  if (rc != ANN_OK) return rc;
+  if (!in || !in->u || !in->initial_x || !x || !y || (in->samples != 1 && in->samples <= in->k) ||
+      in->samples > SIZE_MAX / sizeof(double) / s->m)
+    return ANN_DIMENSION;
+  size_t n = s->n, m = s->m, p = s->p;
+  for (size_t i = 0; i < m * in->samples; i++)
+    if (!isfinite(in->u[i])) return ANN_NONFINITE;
+  for (size_t i = 0; i < n; i++)
+    if (!isfinite(in->initial_x[i])) return ANN_NONFINITE;
+  double *a = malloc(n * n * sizeof(double)), *b = malloc(n * m * sizeof(double)),
+         *c = malloc(p * n * sizeof(double)), *d = malloc(p * m * sizeof(double)),
+         *next = malloc(n * sizeof(double));
+  if (!a || !b || !c || !d || !next) {
+    rc = ANN_MEMORY;
+    goto done;
+  }
+  rc = accelerator_state_matrix_output(s, c);
+  if (rc != ANN_OK) goto done;
+  rc = accelerator_state_matrix_feedforward(s, d);
+  if (rc != ANN_OK) goto done;
+  ntm_correct(s, s->A, c, n, a);
+  ntm_correct(s, s->B, d, m, b);
+  for (size_t i = 0; i < n; i++) x[i] = in->initial_x[i];
+  for (size_t t = 0; t < in->k; t++) {
+    sample(a, b, n, s, in, x, t, next);
+    for (size_t i = 0; i < n; i++) x[i] = next[i];
+  }
+  sample(c, d, p, s, in, x, in->k, y);
+done:
+  free(a);
+  free(b);
+  free(c);
+  free(d);
+  free(next);
+  return rc;
 }

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,77 +42,61 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_tensor_arithmetic is
-
-  procedure accelerator_tensor_adder (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  ) is
+  function accelerator_tensor_adder (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. b * m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        for k in data_out'Range(3) loop
-          data_out(i, j, k) := data_a_in(i, j, k) + data_b_in(i, j, k);
+    if b = 0 or else m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= b * m * n or else right'First /= 0 or else right'Length /= b * m * n then raise Constraint_Error with "Invalid tensor_adder dimensions"; end if;
+    for i in 0 .. b - 1 loop
+      for j in 0 .. m - 1 loop
+        for k in 0 .. n - 1 loop
+          result(((i) * m + j) * n + k) := left(((i) * m + j) * n + k) + right(((i) * m + j) * n + k);
         end loop;
       end loop;
     end loop;
-
+    return result;
   end accelerator_tensor_adder;
 
-  procedure accelerator_tensor_substractor (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  ) is
+  function accelerator_tensor_subtractor (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. b * m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        for k in data_out'Range(3) loop
-          data_out(i, j, k) := data_a_in(i, j, k) - data_b_in(i, j, k);
+    if b = 0 or else m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= b * m * n or else right'First /= 0 or else right'Length /= b * m * n then raise Constraint_Error with "Invalid tensor_subtractor dimensions"; end if;
+    for i in 0 .. b - 1 loop
+      for j in 0 .. m - 1 loop
+        for k in 0 .. n - 1 loop
+          result(((i) * m + j) * n + k) := left(((i) * m + j) * n + k) - right(((i) * m + j) * n + k);
         end loop;
       end loop;
     end loop;
+    return result;
+  end accelerator_tensor_subtractor;
 
-  end accelerator_tensor_substractor;
-
-  procedure accelerator_tensor_multiplier (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  ) is
-   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        for k in data_out'Range(3) loop
-          data_out(i, j, k) := data_a_in(i, j, k) * data_b_in(i, j, k);
+  function accelerator_tensor_multiplier (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. b * m * n - 1) := (others => 0.0);
+  begin
+    if b = 0 or else m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= b * m * n or else right'First /= 0 or else right'Length /= b * m * n then raise Constraint_Error with "Invalid tensor_multiplier dimensions"; end if;
+    for i in 0 .. b - 1 loop
+      for j in 0 .. m - 1 loop
+        for k in 0 .. n - 1 loop
+          result(((i) * m + j) * n + k) := left(((i) * m + j) * n + k) * right(((i) * m + j) * n + k);
         end loop;
       end loop;
     end loop;
-
+    return result;
   end accelerator_tensor_multiplier;
 
-  procedure accelerator_tensor_divider (
-    data_a_in : in tensor;
-    data_b_in : in tensor;
-    
-    data_out : out tensor
-  ) is
+  function accelerator_tensor_divider (b: Natural; m: Natural; n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. b * m * n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range(1) loop
-      for j in data_out'Range(2) loop
-        for k in data_out'Range(3) loop
-          data_out(i, j, k) := data_a_in(i, j, k) / data_b_in(i, j, k);
+    if b = 0 or else m = 0 or else n = 0 or else left'First /= 0 or else left'Length /= b * m * n or else right'First /= 0 or else right'Length /= b * m * n then raise Constraint_Error with "Invalid tensor_divider dimensions"; end if;
+    for i in 0 .. b - 1 loop
+      for j in 0 .. m - 1 loop
+        for k in 0 .. n - 1 loop
+          if not (right(((i) * m + j) * n + k) /= 0.0) then raise Constraint_Error with "tensor_divider"; end if;
+          result(((i) * m + j) * n + k) := left(((i) * m + j) * n + k) / right(((i) * m + j) * n + k);
         end loop;
       end loop;
     end loop;
-
+    return result;
   end accelerator_tensor_divider;
-
 end accelerator_tensor_arithmetic;

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,12 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# Arithmetic-Matrix Sources
-#####################################################################
-
-SOURCES_ARITHMETIC =	../../../library/arithmetic/accelerator_matrix_arithmetic.cpp \
-			../../../library/arithmetic/matrix/adder/accelerator_matrix_adder.cpp \
-			../../../library/arithmetic/matrix/subtractor/accelerator_matrix_subtractor.cpp \
-			../../../library/arithmetic/matrix/multiplier/accelerator_matrix_multiplier.cpp \
-			../../../library/arithmetic/matrix/divider/accelerator_matrix_divider.cpp
+SOURCES = ../../../library/arithmetic/matrix/adder/accelerator_matrix_adder.cpp \
+          ../../../library/arithmetic/matrix/subtractor/accelerator_matrix_subtractor.cpp \
+          ../../../library/arithmetic/matrix/multiplier/accelerator_matrix_multiplier.cpp \
+          ../../../library/arithmetic/matrix/divider/accelerator_matrix_divider.cpp

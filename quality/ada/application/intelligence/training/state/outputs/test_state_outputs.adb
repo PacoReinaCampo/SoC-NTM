@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,102 +42,21 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
+with Ada.Numerics.Long_Real_Arrays; use Ada.Numerics.Long_Real_Arrays;
+with Accelerator_State_Outputs; use Accelerator_State_Outputs;
 with Ada.Text_IO;
-use Ada.Text_IO;
 
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
-with accelerator_state_outputs;
-use accelerator_state_outputs;
-
-procedure test_state_outputs is
-
-  -- Inputs
-  data_a_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  data_b_in : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-  data_c_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  data_d_in : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-
-  data_k_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  data_u_in : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-
-  initial_x : vector := (0.0, 0.0, 0.0);
-
-  k : float := 0.0;
-
-  -- Variables
-  matrix_generation_int : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  matrix_operation_int : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  matrix_eye_int       : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-
-  -- Outputs
-  data_x_out : vector := (0.0, 0.0, 0.0);
-  data_y_out : vector := (0.0, 0.0, 0.0);
-
+procedure Test_State_Outputs is
+   pragma Assertion_Policy (Check);
+   K : constant Real_Matrix := ((1 => 1.0), (1 => -1.0));
+   A : constant Real_Matrix := ((1.0, 2.0), (0.0, 1.0));
+   B : constant Real_Matrix := ((1.0, 2.0), (3.0, 1.0));
+   C : constant Real_Matrix := (1 => (2.0, -1.0));
+   D : constant Real_Matrix := (1 => (2.0, 1.0));
+   U : constant Real_Matrix := ((1.0, -2.0, 3.0), (2.0, 1.0, 0.0));
+   X0 : constant Real_Vector := (1.0, -1.0);
 begin
-
-  accelerator_state_outputs.accelerator_state_vector_output (
-    -- Inputs
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_c_in => data_c_in,
-    data_d_in => data_d_in,
-
-    data_k_in => data_k_in,
-    data_u_in => data_u_in,
-
-    initial_x => initial_x,
-
-    k => k,
-
-    -- Variables
-    matrix_generation_int => matrix_generation_int,
-
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_y_out => data_y_out
-  );
-
-  pragma Assert (data_y_out = data_y_out, "Vector Output");
-
-  for i in data_y_out'Range(1) loop
-    Put(float'Image(data_y_out(i)));
-  end loop;
-
-  accelerator_state_outputs.accelerator_state_vector_state (
-    -- Inputs
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_c_in => data_c_in,
-    data_d_in => data_d_in,
-
-    data_k_in => data_k_in,
-    data_u_in => data_u_in,
-
-    initial_x => initial_x,
-
-    k => k,
-
-    -- Variables
-    matrix_generation_int => matrix_generation_int,
-
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_x_out  => data_x_out
-  );
-
-  pragma Assert (data_x_out = data_x_out, "Vector State");
-
-  for i in data_x_out'Range(1) loop
-    Put(float'Image(data_x_out(i)));
-  end loop;
-
-end test_state_outputs;
+   pragma Assert (Accelerator_State_Vector_State (K, A, B, C, D, U, X0, 2) = (9.0, -23.0));
+   pragma Assert (Accelerator_State_Vector_Output (K, A, B, C, D, U, X0, 2) = (1 => 23.5));
+   Ada.Text_IO.Put_Line ("PASS state outputs");
+end Test_State_Outputs;

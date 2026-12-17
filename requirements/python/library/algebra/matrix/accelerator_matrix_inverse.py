@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,66 +44,43 @@
 
 import numpy as np
 
-def accelerator_matrix_inverse(data_in):
 
-  m, n = data_in.shape
-
-  vector_in_int = np.zeros(n)
-  matrix_in_int = np.zeros((m, 2*n))
-
-  data_out = np.zeros((m, n))
-
-  # Augmenting Identity Matrix of Order SIZE_IN
-  for i in range(m):
+def accelerator_matrix_inverse(data):
+  """Gauss-Jordan inverse with partial pivoting.
+  data[n, n] -> result[n, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  if data.shape != (n, n):
+    raise ValueError("Incompatible data dimensions")
+  work = np.zeros((n, n))
+  result = np.zeros((n, n))
+  for i in range(n):
     for j in range(n):
-      matrix_in_int[i][j] = data_in[i][j]
-
-      if i == j:
-        matrix_in_int[i][j + n] = 1
-      else:
-        matrix_in_int[i][j + n] = 0
-
-  for i in range(m):
-    # Row swapping
-    u = 1
-
-    while data_in[i][i] == 0:
-      for j in range(n):
-        vector_in_int[j] = matrix_in_int[i][j]
-
-      if i < m - 1:
-        for j in range(n):
-          matrix_in_int[i][j] = matrix_in_int[i + u][j]
-
-        for j in range(n):
-          matrix_in_int[i + u][j] = vector_in_int[j]
-      else:
-        for j in range(n):
-          matrix_in_int[i][j] = matrix_in_int[i - u][j]
-
-        for j in range(n):
-          matrix_in_int[i - u][j] = vector_in_int[j]
-
-      u += 1
-
-    # Applying Gauss Jordan Elimination
+      work[i, j] = data[i, j]
+    result[i, i] = 1.0
+  for i in range(n):
+    pivot = i
+    for j in range(i + 1, n):
+      if abs(work[j, i]) > abs(work[pivot, i]):
+        pivot = j
+    divisor = work[pivot, i]
+    if not (divisor != 0.0):
+      raise ValueError("Required condition: divisor != 0.0")
+    for k in range(n):
+      swap = work[i, k]
+      work[i, k] = work[pivot, k]
+      work[pivot, k] = swap
+      swap = result[i, k]
+      result[i, k] = result[pivot, k]
+      result[pivot, k] = swap
+      work[i, k] /= divisor
+      result[i, k] /= divisor
     for j in range(n):
-      if i != j:
-        scalar_ratio_int = matrix_in_int[j][i] / matrix_in_int[i][i]
-
-        for v in range(2*n):
-          scalar_sum_int = scalar_ratio_int*matrix_in_int[i][v]
-
-          matrix_in_int[j][v] -= scalar_sum_int
-
-  # Row Operation to Make Principal Diagonal to 1
-  for i in range(m):
-    for j in range(n, 2*n):
-      matrix_in_int[i][j] = matrix_in_int[i][j] / matrix_in_int[i][i]
-
-  # Output
-  for i in range(m):
-    for j in range(n):
-      data_out[i][j] = matrix_in_int[i][j + n]
-
-  return data_out
+      if j != i:
+        factor = work[j, i]
+        for k in range(n):
+          work[j, k] -= factor * work[i, k]
+          result[j, k] -= factor * result[i, k]
+  return result

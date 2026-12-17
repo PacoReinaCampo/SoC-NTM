@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,13 +44,37 @@
 
 import numpy as np
 
-def accelerator_lstm_forget_trainer(X_IN, R_IN, XI_IN, RHO_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Body
-  W_OUT = accelerator_lstm_forget_w_trainer(X_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  K_OUT = accelerator_lstm_forget_k_trainer(R_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  V_OUT = accelerator_lstm_forget_v_trainer(XI_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  D_OUT = accelerator_lstm_forget_d_trainer(RHO_IN, A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  U_OUT = accelerator_lstm_forget_u_trainer(A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN)
-  B_OUT = accelerator_lstm_forget_b_trainer(A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN)
 
-  return W_OUT, K_OUT, V_OUT, D_OUT, U_OUT, B_OUT
+def accelerator_lstm_forget_trainer(features, upstream, previous, forget):
+  """Accumulate forget gradients for joint weights using concatenated features and a bias column.
+  features[t, n], upstream[t, m], previous[t, m], forget[t, m] -> result[m, n]."""
+  features = np.asarray(features, dtype=float)
+  if features.ndim != 2 or not features.size:
+    raise ValueError("Invalid rank or empty features")
+  t = features.shape[0]
+  n = features.shape[1]
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  m = upstream.shape[1]
+  if upstream.shape != (t, m):
+    raise ValueError("Incompatible upstream dimensions")
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim != 2 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  if previous.shape != (t, m):
+    raise ValueError("Incompatible previous dimensions")
+  forget = np.asarray(forget, dtype=float)
+  if forget.ndim != 2 or not forget.size:
+    raise ValueError("Invalid rank or empty forget")
+  if forget.shape != (t, m):
+    raise ValueError("Incompatible forget dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      total = 0.0
+      for z in range(t):
+        delta = upstream[z, i] * previous[z, i] * forget[z, i] * (1.0 - forget[z, i])
+        total += delta * features[z, j]
+      result[i, j] = total
+  return result

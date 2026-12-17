@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,38 +42,40 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar;
+package ntm.library.arithmetic.scalar;
 
-public class accelerator_scalar_arithmetic {
-  public static double accelerator_scalar_adder(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in + data_b_in;
- 
-    return data_out;
+public final class accelerator_scalar_arithmetic {
+  // Element-wise addition.
+  // left, right -> scalar.
+  public static double accelerator_scalar_adder(double left, double right) {
+    double result;
+    result = (left + right);
+    return result;
   }
 
-  public static double accelerator_scalar_subtractor(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in - data_b_in;
- 
-    return data_out;
+  // Element-wise subtraction.
+  // left, right -> scalar.
+  public static double accelerator_scalar_subtractor(double left, double right) {
+    double result;
+    result = (left - right);
+    return result;
   }
 
-  public static double accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in * data_b_in;
- 
-    return data_out;
+  // Element-wise multiplication.
+  // left, right -> scalar.
+  public static double accelerator_scalar_multiplier(double left, double right) {
+    double result;
+    result = (left * right);
+    return result;
   }
 
-  public static double accelerator_scalar_divider(double data_a_in, double data_b_in) {
-    double data_out;
- 
-    data_out = data_a_in / data_b_in;
- 
-    return data_out;
+  // Element-wise division.
+  // left, right -> scalar.
+  public static double accelerator_scalar_divider(double left, double right) {
+    double result;
+    if (!(right != 0.0))
+      throw new IllegalArgumentException("scalar_divider");
+    result = (left / right);
+    return result;
   }
 }

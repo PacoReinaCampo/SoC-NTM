@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,39 +42,100 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-import java.util.Arrays;
-import java.util.Random;
+package ntm.library.math;
 
-import vector.accelerator_vector_math;
-
-class test_vector_math {
+public final class test_vector_math {
   public static void main(String[] args) {
-    Random random = new Random();
-
-    double[] data_a_in = new double[3];
-    Arrays.setAll(data_a_in, i -> random.nextDouble());
-
-    double[] data_b_in = new double[3];
-    Arrays.setAll(data_b_in, i -> random.nextDouble());
-
-    double[] logistic_function = new double[data_a_in.length];
-    Arrays.setAll(logistic_function, i -> data_a_in[i] + data_b_in[i]);
-
-    assert Arrays.equals(accelerator_vector_math.accelerator_vector_logistic_function(data_a_in, data_b_in), logistic_function) : "Incorrect Logistic Function";
-
-    double[] oneplus_function = new double[data_a_in.length];
-    Arrays.setAll(oneplus_function, i -> data_a_in[i] - data_b_in[i]);
-
-    assert Arrays.equals(accelerator_vector_math.accelerator_vector_oneplus_function(data_a_in, data_b_in), oneplus_function) : "Incorrect Oneplus Function";
-
-    double[] mean_function = new double[data_a_in.length];
-    Arrays.setAll(mean_function, i -> data_a_in[i] * data_b_in[i]);
-
-    assert Arrays.equals(accelerator_vector_math.accelerator_vector_mean_function(data_a_in, data_b_in), mean_function) : "Incorrect Mean Function";
-
-    double[] deviation_function = new double[data_a_in.length];
-    Arrays.setAll(deviation_function, i -> data_a_in[i] / data_b_in[i]);
-
-    assert Arrays.equals(accelerator_vector_math.accelerator_vector_deviation_function(data_a_in, data_b_in), deviation_function) : "Incorrect Deviation Function";
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_logistic_function(
+          3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {0.6513548646660542, 0.5312093733737563, 0.6224593312018546};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_logistic_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_oneplus_function(
+          3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {2.0537006782765186, 1.757599035317169, 1.9740769841801067};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_oneplus_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_cosh_function(
+          3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {1.2017536929756063, 1.0078226778257109, 1.1276259652063807};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_cosh_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_sinh_function(
+          3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {0.666492264456616, 0.12532577524111546, 0.5210953054937474};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_sinh_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_tanh_function(
+          3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {0.5545997223493823, 0.1243530017715962, 0.46211715726000974};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_tanh_function");
+    }
+    {
+      double[] actual =
+          ntm.library.math.vector.accelerator_vector_math.accelerator_vector_exponentiator_function(
+              3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {1.8682459574322223, 1.1331484530668263, 1.6487212707001282};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_exponentiator_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_logarithm_function(
+          3, new double[] {0.625, 0.125, 0.5});
+      double[] expected = new double[] {-0.4700036292457356, -2.0794415416798357, -0.6931471805599453};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_logarithm_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_mean_function(
+          3, 2, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875});
+      double[] expected = new double[] {0.5, 0.375, 0.6875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_mean_function");
+    }
+    {
+      double[] actual = ntm.library.math.vector.accelerator_vector_math.accelerator_vector_deviation_function(
+          3, 2, new double[] {0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, new double[] {0.875, 0.375, 0.75});
+      double[] expected = new double[] {0.45069390943299864, 0.25, 0.19764235376052372};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("vector_deviation_function");
+    }
   }
 }

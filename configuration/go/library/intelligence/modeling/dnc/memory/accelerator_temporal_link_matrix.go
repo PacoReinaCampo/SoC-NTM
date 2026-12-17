@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Update directed write links and clear self-links.
+// links[m,m], weights[m], previous[m] -> result[m,m].
+func AcceleratorTemporalLinkMatrix(m int, links []float64, weights []float64, previous []float64) []float64 {
+	if m <= 0 || len(links) != m*m || len(weights) != m || len(previous) != m {
+		panic("Invalid temporal_link_matrix dimensions")
+	}
+	result := make([]float64, m*m)
+	for i := 0; i < m; i++ {
+		for j := 0; j < m; j++ {
+			if i != j {
+				result[i*m+j] = ((((1.0 - weights[i]) - weights[j]) * links[i*m+j]) + (weights[i] * previous[j]))
+			}
+		}
+	}
+	return result
 }

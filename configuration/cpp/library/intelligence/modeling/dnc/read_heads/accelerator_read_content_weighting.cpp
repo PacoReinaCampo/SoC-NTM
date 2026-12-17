@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,51 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_read_content_weighting::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_read_content_weighting::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_read_content_weighting::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_read_content_weighting::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Softmax of strength-scaled cosine similarities.
+// keys[h,n], strength[h], memory[m,n] -> result[h,m].
+std::vector<double> ntm_modeling_dnc_read_heads_read_content_weighting(std::size_t h, std::size_t n,
+                                                                      std::size_t m,
+                                                                      const std::vector<double>& keys,
+                                                                      const std::vector<double>& strength,
+                                                                      const std::vector<double>& memory) {
+  if (h == 0 || n == 0 || m == 0 || keys.size() != h * n || strength.size() != h || memory.size() != m * n)
+    throw std::invalid_argument("Invalid read_content_weighting dimensions");
+  std::vector<double> scores(m);
+  std::vector<double> result(h * m);
+  double peak;
+  double total;
+  double dot;
+  double aa;
+  double bb;
+  for (size_t z = 0; z < h; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      dot = 0.0;
+      aa = 0.0;
+      bb = 0.0;
+      for (size_t j = 0; j < n; ++j) {
+        dot = dot + (keys[z * n + j] * memory[i * n + j]);
+        aa = aa + (keys[z * n + j] * keys[z * n + j]);
+        bb = bb + (memory[i * n + j] * memory[i * n + j]);
+      }
+      scores[i] = (strength[z] * dot) / (std::sqrt((aa * bb)) + 1.0e-08);
+    }
+    peak = scores[0];
+    for (size_t i = 0; i < m; ++i) {
+      if (scores[i] > peak) {
+        peak = scores[i];
+      }
+    }
+    total = 0.0;
+    for (size_t i = 0; i < m; ++i) {
+      scores[i] = std::exp((scores[i] - peak));
+      total = total + scores[i];
+    }
+    for (size_t i = 0; i < m; ++i) {
+      result[z * m + i] = scores[i] / total;
+    }
+  }
+  return result;
 }

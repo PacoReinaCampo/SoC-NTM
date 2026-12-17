@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,40 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_matrix_arithmetic is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_matrix_adder (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
+  -- Element-wise addition.
+  -- left[m,n], right[m,n] -> result[m,n].
+  function accelerator_matrix_adder (m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-    data_out : out matrix
-  );
+  -- Element-wise subtraction.
+  -- left[m,n], right[m,n] -> result[m,n].
+  function accelerator_matrix_subtractor (m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_matrix_substractor (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
+  -- Element-wise multiplication.
+  -- left[m,n], right[m,n] -> result[m,n].
+  function accelerator_matrix_multiplier (m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-    data_out : out matrix
-  );
-
-  procedure accelerator_matrix_multiplier (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  );
-
-  procedure accelerator_matrix_divider (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
-
-    data_out : out matrix
-  );
-
+  -- Element-wise division.
+  -- left[m,n], right[m,n] -> result[m,n].
+  function accelerator_matrix_divider (m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 end accelerator_matrix_arithmetic;

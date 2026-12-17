@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,11 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package outputs
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "go/library/intelligence/training/state/feedback"
+
+func VectorOutput(s feedback.Plant, u feedback.Matrix, initial []float64, k int) ([]float64, error) {
+	_, y, err := Evaluate(s, u, initial, k)
+	return y, err
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,24 +42,28 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_matrix_product(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating product
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_b_in[i])):
-      temporal = 0.0
-
-      for m in range(len(data_a_in[i])):
-        temporal += a_in[i][m] * b_in[m][j]
-
-      data_out[i].append(temporal)
-
-  return data_out
+def accelerator_matrix_product(left, right):
+  """Contract the inner matrix dimensions.
+  left[m, n], right[n, p] -> result[m, p]."""
+  left = np.asarray(left, dtype=float)
+  if left.ndim != 2 or not left.size:
+    raise ValueError("Invalid rank or empty left")
+  m = left.shape[0]
+  n = left.shape[1]
+  right = np.asarray(right, dtype=float)
+  if right.ndim != 2 or not right.size:
+    raise ValueError("Invalid rank or empty right")
+  p = right.shape[1]
+  if right.shape != (n, p):
+    raise ValueError("Incompatible right dimensions")
+  result = np.zeros((m, p))
+  for i in range(m):
+    for j in range(p):
+      total = 0.0
+      for k in range(n):
+        total += left[i, k] * right[k, j]
+      result[i, j] = total
+  return result

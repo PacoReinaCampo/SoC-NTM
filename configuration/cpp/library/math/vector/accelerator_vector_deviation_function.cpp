@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,24 +42,27 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_math.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<double> accelerator_vector_deviation_function(vector<vector<double>> matrix, vector<double> mean) {
-  vector<double> data_out;
-
-  for (int i = 0; i < matrix.size(); i++) {
-    double temporal = 0.0;
-
-    for (int j = 0; j < matrix[0].size(); j++) {
-      temporal += (matrix[i][j] - mean[i]) * (matrix[i][j] - mean[i]) / (double)matrix[0].size();
+// Population standard deviation along the last axis.
+// data[n,q], mean[n] -> result[n].
+std::vector<double> accelerator_vector_deviation_function(std::size_t n, std::size_t q,
+                                                          const std::vector<double>& data,
+                                                          const std::vector<double>& mean) {
+  if (n == 0 || q == 0 || data.size() != n * q || mean.size() != n)
+    throw std::invalid_argument("Invalid vector_deviation_function dimensions");
+  std::vector<double> result(n);
+  double total;
+  double diff;
+  for (size_t i = 0; i < n; ++i) {
+    total = 0.0;
+    for (size_t z = 0; z < q; ++z) {
+      diff = data[i * q + z] - mean[i];
+      total = total + (diff * diff);
     }
-    data_out.push_back(sqrt(temporal));
+    result[i] = std::sqrt((total / (double)q));
   }
-
-  return data_out;
+  return result;
 }

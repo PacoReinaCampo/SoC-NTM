@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,102 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package components
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Scaled dot-product attention with additive mask.
+// keys[p,n], queries[m,n], values[p,d], mask[m,p] -> result[m,d].
+func AcceleratorMaskedScaledDotProductAttention(p int, n int, m int, d int, keys []float64, queries []float64, values []float64, mask []float64) []float64 {
+	if p <= 0 || n <= 0 || m <= 0 || d <= 0 || len(keys) != p*n || len(queries) != m*n || len(values) != p*d || len(mask) != m*p {
+		panic("Invalid masked_scaled_dot_product_attention dimensions")
+	}
+	scores := make([]float64, p)
+	result := make([]float64, m*d)
+	var peak float64
+	var total float64
+	var dot float64
+	var weighted float64
+	for i := 0; i < m; i++ {
+		for j := 0; j < p; j++ {
+			dot = 0.0
+			for k := 0; k < n; k++ {
+				dot = dot + (queries[i*n+k] * keys[j*n+k])
+			}
+			scores[j] = ((dot / math.Sqrt(float64(n))) + mask[i*p+j])
+		}
+		peak = scores[0]
+		for j := 0; j < p; j++ {
+			if scores[j] > peak {
+				peak = scores[j]
+			}
+		}
+		total = 0.0
+		for j := 0; j < p; j++ {
+			scores[j] = math.Exp((scores[j] - peak))
+			total = total + scores[j]
+		}
+		for k := 0; k < d; k++ {
+			weighted = 0.0
+			for j := 0; j < p; j++ {
+				weighted = weighted + (scores[j] * values[j*d+k])
+			}
+			result[i*d+k] = (weighted / total)
+		}
+	}
+	return result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// keys[heads,length,width], values[heads,length,depth], queries[heads,width], mask[length] ->
+// result[heads * depth].
+func AcceleratorMaskedScaledDotProductAttentionFrame(length int, heads int, width int, depth int,
+	keys []float64, values []float64, queries []float64, mask []float64) []float64 {
+	if length <= 0 || heads <= 0 || width <= 0 || depth <= 0 || len(keys) != heads*length*width ||
+		len(values) != heads*length*depth || len(queries) != heads*width || len(mask) != length {
+		panic("Invalid frame dimensions")
+	}
+	scores := make([]float64, length)
+	result := make([]float64, heads*depth)
+	// Normalize each head over positions. Excluded positions keep zero weight.
+	for i := 0; i < heads; i++ {
+		peak := 0.0
+		active := 0.0
+		for j := 0; j < length; j++ {
+			score := 0.0
+			for k := 0; k < width; k++ {
+				score = score + keys[(i*length+j)*width+k]*queries[i*width+k]
+			}
+			scores[j] = score / math.Sqrt(float64(width))
+			if mask[j] != 0.0 {
+				if active == 0.0 || scores[j] > peak {
+					peak = scores[j]
+				}
+				active = 1.0
+			}
+		}
+		total := 0.0
+		for j := 0; j < length; j++ {
+			if mask[j] == 0.0 {
+				scores[j] = 0.0
+			}
+			if mask[j] != 0.0 {
+				scores[j] = math.Exp(scores[j] - peak)
+			}
+			total = total + scores[j]
+		}
+		if total > 0.0 {
+			for j := 0; j < length; j++ {
+				scores[j] = scores[j] / total
+			}
+		}
+		for k := 0; k < depth; k++ {
+			weighted := 0.0
+			for j := 0; j < length; j++ {
+				weighted = weighted + scores[j]*values[(i*length+j)*depth+k]
+			}
+			result[i*depth+k] = weighted
+		}
+	}
+	return result
 }

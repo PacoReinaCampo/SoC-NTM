@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,14 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+pub mod accelerator_tensor_algebra;
 pub mod accelerator_tensor_convolution;
+pub mod accelerator_tensor_differentiation;
+pub mod accelerator_tensor_integration;
 pub mod accelerator_tensor_inverse;
 pub mod accelerator_tensor_matrix_convolution;
 pub mod accelerator_tensor_matrix_product;
 pub mod accelerator_tensor_multiplication;
 pub mod accelerator_tensor_product;
+pub mod accelerator_tensor_softmax;
 pub mod accelerator_tensor_summation;
 pub mod accelerator_tensor_transpose;
-pub mod accelerator_tensor_differentiation;
-pub mod accelerator_tensor_integration;
-pub mod accelerator_tensor_softmax;
+pub use self::accelerator_tensor_convolution::*;
+pub use self::accelerator_tensor_differentiation::*;
+pub use self::accelerator_tensor_integration::*;
+pub use self::accelerator_tensor_inverse::*;
+pub use self::accelerator_tensor_matrix_convolution::*;
+pub use self::accelerator_tensor_matrix_product::*;
+pub use self::accelerator_tensor_multiplication::*;
+pub use self::accelerator_tensor_product::*;
+pub use self::accelerator_tensor_softmax::*;
+pub use self::accelerator_tensor_summation::*;
+pub use self::accelerator_tensor_transpose::*;

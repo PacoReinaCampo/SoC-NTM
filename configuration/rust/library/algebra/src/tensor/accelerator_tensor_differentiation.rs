@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,47 +42,50 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_tensor_differentiation(data_in: Vec<Vec<Vec<f64>>>, length_i_in: f64, length_j_in: f64, length_k_in: f64, control: u8) -> Vec<Vec<Vec<f64>>> {
-    let mut temporal: f64;
-
-    let mut data_out: Vec<Vec<Vec<f64>>> = vec![];
-
-    for i in 0..data_in.len() {
-        let mut matrix: Vec<Vec<f64>> = vec![];
-
-        for j in 0..data_in.len() {
-            let mut vector: Vec<f64> = vec![];
-
-            for k in 0..data_in[0].len() {
-                if control == 0 {
-                    if i == 0 {
-                        temporal = 0.0;
-                    }
-                    else {
-                        temporal = (data_in[i][j][k] - data_in[i-1][j][k])/length_i_in;
-                    }
-                }
-                else if control == 1 {
-                    if j == 0 {
-                        temporal = 0.0;
-                    }
-                    else {
-                        temporal = (data_in[i][j][k] - data_in[i][j-1][k])/length_j_in;
-                    }
-                }
-                else {
-                    if k == 0 {
-                        temporal = 0.0;
-                    }
-                    else {
-                        temporal = (data_in[i][j][k] - data_in[i][j][k-1])/length_k_in;
-                    }
-                }
-                vector.push(temporal);
-            }
-            matrix.push(vector);
+// Backward difference with zero initial sample.
+// data[b,m,n], step0, step1, step2, axis -> result[b,m,n].
+pub fn accelerator_tensor_differentiation(
+  b: usize,
+  m: usize,
+  n: usize,
+  data: &[f64],
+  step0: f64,
+  step1: f64,
+  step2: f64,
+  axis: usize,
+) -> Vec<f64> {
+  assert!(
+    !(b == 0 || m == 0 || n == 0 || data.len() != b * m * n),
+    "Invalid tensor_differentiation dimensions"
+  );
+  let mut result = vec![0.0_f64; b * m * n];
+  assert!(axis < 3, "tensor_differentiation");
+  for i in 0..b {
+    for j in 0..m {
+      for k in 0..n {
+        if axis == 0 {
+          assert!(step0 != 0.0, "tensor_differentiation");
+          if i > 0 {
+            result[(i * m + j) * n + k] =
+              (data[(i * m + j) * n + k] - data[((i - 1) * m + j) * n + k]) / step0;
+          }
         }
-        data_out.push(matrix);
+        if axis == 1 {
+          assert!(step1 != 0.0, "tensor_differentiation");
+          if j > 0 {
+            result[(i * m + j) * n + k] =
+              (data[(i * m + j) * n + k] - data[(i * m + (j - 1)) * n + k]) / step1;
+          }
+        }
+        if axis == 2 {
+          assert!(step2 != 0.0, "tensor_differentiation");
+          if k > 0 {
+            result[(i * m + j) * n + k] =
+              (data[(i * m + j) * n + k] - data[(i * m + j) * n + (k - 1)]) / step2;
+          }
+        }
+      }
     }
-    data_out
+  }
+  result
 }

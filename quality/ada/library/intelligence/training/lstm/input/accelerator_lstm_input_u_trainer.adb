@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,23 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_lstm_input_u_trainer is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (t: Natural; m: Natural; hidden: Vector; upstream: Vector; candidate: Vector; inputs: Vector) return Vector is
+    result : Vector (0 .. m * m - 1) := (others => 0.0);
+    total : Long_Float;
+    gradient : Long_Float;
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if t = 0 or else m = 0 or else hidden'First /= 0 or else hidden'Length /= t * m or else upstream'First /= 0 or else upstream'Length /= t * m or else candidate'First /= 0 or else candidate'Length /= t * m or else inputs'First /= 0 or else inputs'Length /= t * m then raise Constraint_Error with "Invalid lstm_input_u_trainer dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. m - 1 loop
+        total := 0.0;
+        for z in 0 .. t - 1 loop
+          gradient := ((upstream((z) * m + i) * candidate((z) * m + i)) * inputs((z) * m + i)) * (1.0 - inputs((z) * m + i));
+          total := total + (gradient * hidden((z) * m + j));
+        end loop;
+        result((i) * m + j) := total;
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_lstm_input_u_trainer;

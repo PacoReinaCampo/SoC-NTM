@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,28 +42,65 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "peripheral_design.hpp"
-
-#include <iostream>
-
-using namespace std;
-
-double accelerator_state::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+#include "accelerator_state.hpp"
+#include <cmath>
+#include <stdexcept>
+#include <utility>
+namespace ntm {
+namespace detail {
+static void shape(const Matrix& a, size_t rows, size_t cols) {
+  if (!rows || !cols || a.size() != rows) throw std::invalid_argument("Invalid row count");
+  for (const auto& row : a) {
+    if (row.size() != cols) throw std::invalid_argument("Invalid column count");
+    for (double x : row)
+      if (!std::isfinite(x)) throw std::invalid_argument("Nonfinite coefficient");
+  }
 }
-
-double accelerator_state::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
+void check(const Plant& s) {
+  const auto n = s.A.size(), m = s.K.size(), p = s.D.size();
+  shape(s.A, n, n);
+  shape(s.B, n, m);
+  shape(s.C, p, n);
+  shape(s.D, p, m);
+  shape(s.K, m, p);
 }
-
-double accelerator_state::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
+Matrix solve(const Plant& s, const Matrix& rhs) {
+  check(s);
+  const auto p = s.D.size(), w = rhs.front().size();
+  Matrix z(rhs), h(p, Vector(p));
+  for (size_t i = 0; i < p; i++) {
+    h[i][i] = 1;
+    for (size_t j = 0; j < p; j++)
+      for (size_t r = 0; r < s.K.size(); r++) h[i][j] += s.D[i][r] * s.K[r][j];
+  }
+  // Eliminate each column of I + D K with partial pivoting.
+  for (size_t i = 0; i < p; i++) {
+    size_t best = i;
+    for (size_t j = i + 1; j < p; j++)
+      if (std::abs(h[j][i]) > std::abs(h[best][i])) best = j;
+    std::swap(h[i], h[best]);
+    std::swap(z[i], z[best]);
+    double div = h[i][i];
+    if (div == 0) throw std::domain_error("Singular feedback loop");
+    for (size_t j = i; j < p; j++) h[i][j] /= div;
+    for (double& x : z[i]) x /= div;
+    for (size_t r = 0; r < p; r++)
+      if (r != i) {
+        const double scale = h[r][i];
+        for (size_t j = i; j < p; j++) h[r][j] -= scale * h[i][j];
+        for (size_t j = 0; j < w; j++) z[r][j] -= scale * z[i][j];
+      }
+  }
+  return z;
 }
-
-double accelerator_state::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+Matrix correct(const Plant& s, Matrix base, const Matrix& z) {
+  for (size_t i = 0; i < base.size(); i++)
+    for (size_t q = 0; q < z.size(); q++) {
+      double bk = 0;
+      for (size_t j = 0; j < s.K.size(); j++) bk += s.B[i][j] * s.K[j][q];
+      for (size_t j = 0; j < base[i].size(); j++) base[i][j] -= bk * z[q][j];
+    }
+  return base;
 }
+}  // namespace detail
+}  // namespace ntm

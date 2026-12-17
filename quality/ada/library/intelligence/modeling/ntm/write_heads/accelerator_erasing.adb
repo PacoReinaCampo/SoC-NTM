@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,20 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_erasing is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (m: Natural; n: Natural; h: Natural; memory: Vector; weights: Vector; erase: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
-
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if m = 0 or else n = 0 or else h = 0 or else memory'First /= 0 or else memory'Length /= m * n or else weights'First /= 0 or else weights'Length /= h * m or else erase'First /= 0 or else erase'Length /= h * n then raise Constraint_Error with "Invalid erasing dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((i) * n + j) := 1.0;
+        for k in 0 .. h - 1 loop
+          result((i) * n + j) := result((i) * n + j) - (weights((k) * m + i) * erase((k) * n + j));
+        end loop;
+        result((i) * n + j) := result((i) * n + j) * memory((i) * n + j);
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 end accelerator_erasing;

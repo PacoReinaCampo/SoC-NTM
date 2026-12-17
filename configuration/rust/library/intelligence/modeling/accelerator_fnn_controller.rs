@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,50 +42,43 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub struct ConvolutionalFnn {
-    pub data_a_in: f64,
-    pub data_b_in: f64,
+#[path = "fnn/convolutional/accelerator_controller.rs"]
+pub mod unit_ntm_modeling_fnn_convolutional_controller;
+#[path = "fnn/standard/accelerator_controller.rs"]
+pub mod unit_ntm_modeling_fnn_standard_controller;
 
-    pub data_out: f64
-}
-
-pub struct StandardFnn {
-    pub data_a_in: f64,
-    pub data_b_in: f64,
-
-    pub data_out: f64
-}
-
-impl ConvolutionalFnn {
-    pub fn accelerator_convolutional_fnn_controller(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+#[test]
+fn check_model() {
+  {
+    let actual = unit_ntm_modeling_fnn_standard_controller::accelerator_controller(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.7401743620390163];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "controller");
     }
-}
-
-impl StandardFnn {
-    pub fn accelerator_standard_fnn_controller(&self) -> f64 {
-        // calculating addition
-        return self.data_a_in + self.data_b_in
+  }
+  {
+    let actual = unit_ntm_modeling_fnn_convolutional_controller::accelerator_controller(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125],
+      &[0.75, 0.25],
+      &[0.875, 0.375],
+    );
+    let expected = &[0.8615382094310357, 0.8056321889812553];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "controller");
     }
-}
-
-#[allow(dead_code)]
-fn main() {
-    let convolutional_fnn = ConvolutionalFnn {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 64.0
-    };
-    let standard_fnn = StandardFnn {
-        data_a_in: 48.0,
-        data_b_in: 16.0,
-
-        data_out: 64.0
-    };
-
-    assert_eq!(convolutional_fnn.accelerator_convolutional_fnn_controller(), convolutional_fnn.data_out);
-
-    assert_eq!(standard_fnn.accelerator_standard_fnn_controller(), standard_fnn.data_out);
+  }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,50 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.read_heads;
+
+public final class accelerator_read_content_weighting {
+  // Softmax of strength-scaled cosine similarities.
+  // keys[h,n], strength[h], memory[m,n] -> result[h,m].
+  public static double[] accelerator_read_content_weighting(
+      int h, int n, int m, double[] keys, double[] strength, double[] memory) {
+    if (h <= 0 || n <= 0 || m <= 0 || keys == null || keys.length != h * n || strength == null
+        || strength.length != h || memory == null || memory.length != m * n)
+      throw new IllegalArgumentException("Invalid read_content_weighting dimensions");
+    double[] scores = new double[m];
+    double[] result = new double[h * m];
+    double peak;
+    double total;
+    double dot;
+    double aa;
+    double bb;
+    for (int z = 0; z < h; ++z) {
+      for (int i = 0; i < m; ++i) {
+        dot = 0.0;
+        aa = 0.0;
+        bb = 0.0;
+        for (int j = 0; j < n; ++j) {
+          dot = dot + (keys[z * n + j] * memory[i * n + j]);
+          aa = aa + (keys[z * n + j] * keys[z * n + j]);
+          bb = bb + (memory[i * n + j] * memory[i * n + j]);
+        }
+        scores[i] = ((strength[z] * dot) / (Math.sqrt((aa * bb)) + 1e-08));
+      }
+      peak = scores[0];
+      for (int i = 0; i < m; ++i) {
+        if (scores[i] > peak) {
+          peak = scores[i];
+        }
+      }
+      total = 0.0;
+      for (int i = 0; i < m; ++i) {
+        scores[i] = Math.exp((scores[i] - peak));
+        total = total + scores[i];
+      }
+      for (int i = 0; i < m; ++i) {
+        result[z * m + i] = (scores[i] / total);
+      }
+    }
+    return result;
   }
 }

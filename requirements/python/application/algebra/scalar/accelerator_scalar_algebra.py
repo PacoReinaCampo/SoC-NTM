@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,24 +42,38 @@
 ##                                                                               ##
 ###################################################################################
 
-class ScalarAlgebra:
-  def __init__(self, data_in):
-    self.data_in = data_in
+import importlib.util
+from pathlib import Path
 
-  def accelerator_scalar_multiplication(self):
-    data_out = 1.0
+import numpy as np
 
-    # calculating multiplication
-    for i in range(len(self.data_in)):
-      data_out *= self.data_in[i]
 
-    return data_out
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-  def accelerator_scalar_summation(self):
-    data_out = 0.0
 
-    # calculating summation
-    for i in range(len(self.data_in)):
-      data_out += self.data_in[i]
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-    return data_out
+
+def test_accelerator_scalar_multiplication():
+  model = _load(LIBRARY / "algebra/scalar/accelerator_scalar_multiplication.py")
+  actual = model.accelerator_scalar_multiplication([0.25, 0.625])
+  expected = 0.15625
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_scalar_summation():
+  model = _load(LIBRARY / "algebra/scalar/accelerator_scalar_summation.py")
+  actual = model.accelerator_scalar_summation([0.25, 0.625])
+  expected = 0.875
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_scalar_multiplication()
+  test_accelerator_scalar_summation()

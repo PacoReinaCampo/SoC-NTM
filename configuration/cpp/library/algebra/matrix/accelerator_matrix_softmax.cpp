@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,39 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-vector<vector<double>> accelerator_matrix_softmax(vector<vector<double>> data_in) {
-  double temporal0 = 0.0;
-
-  vector<vector<double>> data_int;
-
-  vector<vector<double>> data_out;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    vector<double> vector0;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      temporal0 += exp(data_in[i][j]);
-
-      double temporal1 = exp(data_in[i][j]);
-
-      vector0.push_back(temporal1);
+// Stable prefix softmax in row-major stream order.
+// data[m,n] -> result[m,n].
+std::vector<double> accelerator_matrix_softmax(std::size_t m, std::size_t n,
+                                               const std::vector<double>& data) {
+  if (m == 0 || n == 0 || data.size() != m * n)
+    throw std::invalid_argument("Invalid matrix_softmax dimensions");
+  std::vector<double> result(m * n);
+  double peak;
+  double total;
+  peak = data[(0) * n + 0];
+  total = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      if (data[(i) * n + j] > peak) {
+        total = total * std::exp((peak - data[(i) * n + j]));
+        peak = data[(i) * n + j];
+      }
+      result[(i) * n + j] = std::exp((data[(i) * n + j] - peak));
+      total = total + result[(i) * n + j];
+      result[(i) * n + j] = result[(i) * n + j] / total;
     }
-    data_int.push_back(vector0);
-
-    vector<double> vector1;
-
-    for (int j = 0; j < data_in[0].size(); j++) {
-      vector1.push_back(data_int[i][j] / temporal0);
-    }
-    data_out.push_back(vector1);
   }
-
-  return data_out;
+  return result;
 }

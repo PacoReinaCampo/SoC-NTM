@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_vector_mean_function(double *data_a_in, double *data_b_in) {
-  double *data_out;
-
-  int i;
-
-  data_out = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  // calculating multiplication
-  for (i = 0; i < SIZE_IN; i++) {
-    data_out[i] = data_a_in[i] * data_b_in[i];
+// Population mean along the last axis.
+// data[n,q] -> result[n].
+bool accelerator_vector_mean_function(size_t n, size_t q, const double *data, double *result) {
+  if (n == 0 || q == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < n; ++idx) result[idx] = 0.0;
+  double total;
+  for (size_t i = 0; i < n; ++i) {
+    total = 0.0;
+    for (size_t z = 0; z < q; ++z) {
+      total = total + data[i * q + z];
+    }
+    result[i] = total / (double)q;
   }
-
-  return *data_out;
+  return true;
 }

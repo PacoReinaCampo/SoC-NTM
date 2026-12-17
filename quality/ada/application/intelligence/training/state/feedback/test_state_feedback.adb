@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Discrete-time state-space model                                  --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,135 +42,27 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
+with Ada.Numerics.Long_Real_Arrays; use Ada.Numerics.Long_Real_Arrays;
+with Accelerator_State_Feedback; use Accelerator_State_Feedback;
 with Ada.Text_IO;
-use Ada.Text_IO;
 
-with System.Assertions;
-
-with accelerator_size;
-use accelerator_size;
-
-with accelerator_state_feedback;
-use accelerator_state_feedback;
-
-procedure test_state_feedback is
-
-  -- Inputs
-  data_a_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  data_b_in : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-  data_c_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-  data_d_in : matrix := ((1.0, 1.0, 2.0), (1.0, 1.0, 2.0), (1.0, 1.0, 2.0));
-  data_k_in : matrix := ((2.0, 0.0, 4.0), (2.0, 0.0, 4.0), (2.0, 0.0, 4.0));
-
-  -- Variables
-  matrix_operation_int : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-  matrix_eye_int       : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
-  -- Outputs
-  data_a_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-  data_b_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-  data_c_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-  data_d_out : matrix := ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0));
-
+procedure Test_State_Feedback is
+   pragma Assertion_Policy (Check);
+   K : constant Real_Matrix := ((1 => 1.0), (1 => -1.0));
+   A : constant Real_Matrix := ((1.0, 2.0), (0.0, 1.0));
+   B : constant Real_Matrix := ((1.0, 2.0), (3.0, 1.0));
+   C : constant Real_Matrix := (1 => (2.0, -1.0));
+   D : constant Real_Matrix := (1 => (2.0, 1.0));
 begin
-
-  accelerator_state_feedback.accelerator_state_matrix_feedforward (
-  -- Inputs
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_d_out => data_d_out
-  );
-
-  pragma Assert (data_d_out = data_d_out, "Matrix FeedForward");
-
-  for i in data_d_out'Range(1) loop
-    for j in data_d_out'Range(2) loop
-      Put(float'Image(data_d_out(i, j)));
-    end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_state_feedback.accelerator_state_matrix_input (
-    -- Inputs
-    data_b_in => data_b_in,
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_b_out => data_b_out
-  );
-
-  pragma Assert (data_b_out = data_b_out, "Matrix Input");
-
-  for i in data_b_out'Range(1) loop
-    for j in data_b_out'Range(2) loop
-      Put(float'Image(data_b_out(i, j)));
-    end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_state_feedback.accelerator_state_matrix_output (
-    -- Inputs
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_c_in => data_c_in,
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_c_out  => data_c_out
-  );
-
-  pragma Assert (data_c_out = data_c_out, "Matrix Output");
-
-  for i in data_c_out'Range(1) loop
-    for j in data_c_out'Range(2) loop
-      Put(float'Image(data_c_out(i, j)));
-    end loop;
-
-    New_Line;
-  end loop;
-
-  accelerator_state_feedback.accelerator_state_matrix_state (
-    -- Inputs
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_c_in => data_c_in,
-    data_d_in => data_d_in,
-    data_k_in => data_k_in,
-
-    -- Variables
-    matrix_operation_int => matrix_operation_int,
-    matrix_eye_int       => matrix_eye_int,
-
-    -- Outputs
-    data_a_out => data_a_out
-  );
-
-  pragma Assert (data_a_out = data_a_out, "Matrix State");
-
-  for i in data_a_out'Range(1) loop
-    for j in data_a_out'Range(2) loop
-      Put(float'Image(data_a_out(i, j)));
-    end loop;
-
-    New_Line;
-  end loop;
-
-end test_state_feedback;
+   pragma Assert (Accelerator_State_Matrix_State (K, A, B, C, D) = ((2.0, 1.5), (-2.0, 2.0)));
+   pragma Assert (Accelerator_State_Matrix_Input (K, B, D) = ((2.0, 2.5), (1.0, 0.0)));
+   pragma Assert (Accelerator_State_Matrix_Output (K, C, D) = (1 => (1.0, -0.5)));
+   pragma Assert (Accelerator_State_Matrix_Feedforward (K, D) = (1 => (1.0, 0.5)));
+   begin
+      pragma Assert (Accelerator_State_Matrix_Feedforward (((1 => 0.0), (1 => -1.0)), D) = D);
+      raise Program_Error with "Singular loop accepted";
+   exception
+      when Constraint_Error => null;
+   end;
+   Ada.Text_IO.Put_Line ("PASS state feedback");
+end Test_State_Feedback;

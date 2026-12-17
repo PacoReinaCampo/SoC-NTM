@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,15 +44,21 @@
 
 import numpy as np
 
-def accelerator_vector_differentiation(data_in, length_in):
-  temporal = 0.0
 
-  data_out = []
-
-  # calculating differentiation
-  for i in range(len(data_in)):
-    temporal = (data_in[i] - data_in[i-1])/length_in
-
-    data_out.append(temporal)
-
-  return data_out
+def accelerator_vector_differentiation(data, step0):
+  """Backward difference with zero initial sample.
+  data[n], step0 -> result[n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  step0 = float(step0)
+  result = np.zeros((n,))
+  for i in range(n):
+    if not (step0 != 0.0):
+      raise ValueError("Required condition: step0 != 0.0")
+    if i > 0:
+      result[i] = (data[i] - data[i - 1]) / step0
+  return result

@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,96 +42,55 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_matrix_algebra is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_matrix_convolution (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
+  -- Reduce the last axis by product.
+  -- data[m,n,q] -> result[m,n].
+  function accelerator_matrix_multiplication (m: Natural; n: Natural; q: Natural; data: Vector) return Vector;
 
-    data_out : out matrix
-  );
+  -- Reduce the last axis by sum.
+  -- data[m,n,q] -> result[m,n].
+  function accelerator_matrix_summation (m: Natural; n: Natural; q: Natural; data: Vector) return Vector;
 
-  procedure accelerator_matrix_inverse (
-    data_in : in matrix;
+  -- Causal convolution truncated to the input shape.
+  -- left[m,n], right[m,n] -> result[m,n].
+  function accelerator_matrix_convolution (m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-    data_out : out matrix
-  );
+  -- Accumulate rectangular samples in row-major stream order.
+  -- data[m,n], step -> result[m,n].
+  function accelerator_matrix_integration (m: Natural; n: Natural; data: Vector; step: Long_Float) return Vector;
 
-  procedure accelerator_matrix_multiplication (
-    data_in : in tensor;
+  -- Backward difference with zero initial sample.
+  -- data[m,n], step0, step1, axis -> result[m,n].
+  function accelerator_matrix_differentiation (m: Natural; n: Natural; data: Vector; step0: Long_Float; step1: Long_Float; axis: Natural) return Vector;
 
-    data_out : out matrix
-  );
+  -- Stable prefix softmax in row-major stream order.
+  -- data[m,n] -> result[m,n].
+  function accelerator_matrix_softmax (m: Natural; n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_matrix_product (
-    data_a_in : in matrix;
-    data_b_in : in matrix;
+  -- Swap the final two axes.
+  -- data[m,n] -> result[n,m].
+  function accelerator_matrix_transpose (m: Natural; n: Natural; data: Vector) return Vector;
 
-    data_out : out matrix
-  );
+  -- Contract the inner matrix dimensions.
+  -- left[m,n], right[n,p] -> result[m,p].
+  function accelerator_matrix_product (m: Natural; n: Natural; p: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_matrix_summation (
-    data_in : in tensor;
+  -- Gauss-Jordan inverse with partial pivoting.
+  -- data[n,n] -> result[n,n].
+  function accelerator_matrix_inverse (n: Natural; data: Vector) return Vector;
 
-    data_out : out matrix
-  );
+  -- Outer product of two vectors.
+  -- left[m], right[n] -> result[m,n].
+  function accelerator_transpose_vector_product (m: Natural; n: Natural; left: Vector; right: Vector) return Vector;
 
-  procedure accelerator_matrix_transpose (
-    data_in : in matrix;
+  -- Matrix by column vector.
+  -- weights[m,n], data[n] -> result[m].
+  function accelerator_matrix_vector_product (m: Natural; n: Natural; weights: Vector; data: Vector) return Vector;
 
-    data_out : out matrix
-  );
-
-  procedure accelerator_matrix_vector_convolution (
-    data_a_in : in matrix;
-    data_b_in : in vector;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_matrix_vector_product (
-    data_a_in : in matrix;
-    data_b_in : in vector;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_transpose_vector_product (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out matrix
-  );
-
-  procedure accelerator_matrix_differentiation (
-    data_in : in matrix;
-
-    length_i_in : in float;
-    length_j_in : in float;
-
-    control : in integer;
-
-    data_out : out matrix
-  );
-
-  procedure accelerator_matrix_integration (
-    data_in : in matrix;
-
-    length_in : in float;
-
-    data_out : out matrix
-  );
-
-  procedure accelerator_matrix_softmax (
-    data_in : in matrix;
-
-    data_out : out matrix
-  );
-
+  -- Sum causal matrix and vector convolutions over columns.
+  -- weights[m,n], data[n] -> result[m].
+  function accelerator_matrix_vector_convolution (m: Natural; n: Natural; weights: Vector; data: Vector) return Vector;
 end accelerator_matrix_algebra;

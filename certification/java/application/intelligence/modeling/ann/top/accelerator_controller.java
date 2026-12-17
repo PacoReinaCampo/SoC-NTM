@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,99 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.ann.top;
+
+public final class accelerator_controller {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.top.accelerator_encoder.accelerator_encoder(2, 2,
+          2, new double[] {0.5, 0.875, 0.375, 0.75}, new double[] {0.625, 0.125, 0.5, 0.875},
+          new double[] {0.75, 0.25}, new double[] {0.875, 0.375, 0.75, 0.25}, new double[] {0.125, 0.5});
+      double[] expected =
+          new double[] {4.362911282202197, 3.4721621839750583, 4.019231997924101, 3.262026850159308};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("encoder");
+    }
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.top.accelerator_decoder.accelerator_decoder(2, 2,
+          2, 2, new double[] {0.625, 0.125, 0.5, 0.875}, new double[] {0.75, 0.25, 0.625, 0.125},
+          new double[] {0.875, 0.375, 0.75, 0.25}, new double[] {0.125, 0.5},
+          new double[] {0.25, 0.625, 0.125, 0.5}, new double[] {0.375, 0.75});
+      double[] expected =
+          new double[] {2.2013160959508995, 2.5448602452282527, 2.2097321960526215, 3.652385891703585};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("decoder");
+    }
+    {
+      double[] actual =
+          ntm.library.intelligence.modeling.ann.top.accelerator_controller.accelerator_controller(2, 2, 2, 2,
+              2, new double[] {0.75, 0.25, 0.625, 0.125}, new double[] {0.875, 0.375, 0.75, 0.25},
+              new double[] {0.125, 0.5, 0.875, 0.375}, new double[] {0.25, 0.625},
+              new double[] {0.375, 0.75, 0.25, 0.625}, new double[] {0.5, 0.875},
+              new double[] {0.625, 0.125, 0.5, 0.875});
+      double[] expected =
+          new double[] {3.3430778363759375, 3.1158387566631927, 3.0735327856632733, 2.8381926251914047};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("controller");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.top.accelerator_controller.evaluateFrame(
+          2, 2, 1, 1, 2, 2, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, -1.0}, new
+          double[]{1.0, 0.0, 0.0, 1.0}, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.5,
+          0.0, 0.0, 0.25}, new double[]{1.0, 1.0}, new double[]{0.5, -0.25}, new
+          double[]{0.5}, new double[]{1.0, -1.0}, new double[]{1.0, -1.0}, new
+          double[]{0.25, -0.5});
+      double[] expected = new double[]{0.8914906474564809, 0.5575090141074612};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("controller frame");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.top.accelerator_decoder.evaluateFrame(
+          2, 2, 1, 1, 2, 2, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, -1.0}, new
+          double[]{1.0, 0.0, 0.0, 1.0}, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.5,
+          0.0, 0.0, 0.25}, new double[]{0.5, -0.25}, new double[]{0.5}, new double[]{1.0,
+          -1.0}, new double[]{1.0, -1.0}, new double[]{0.25, -0.5}, new double[]{1.0, 1.0});
+      double[] expected = new double[]{0.7513935786809519, 0.3167081425530559};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("decoder frame");
+    }
+
+    // Two-position PU-NTM frame.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.top.accelerator_encoder.evaluateFrame(
+          2, 2, 1, 1, 2, 2, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, -1.0}, new
+          double[]{1.0, 0.0, 0.0, 1.0}, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.5,
+          0.0, 0.0, 0.25}, new double[]{1.0, 1.0}, new double[]{0.5, -0.25}, new
+          double[]{0.5}, new double[]{1.0, -1.0}, new double[]{1.0, -1.0}, new
+          double[]{0.25, -0.5});
+      double[] expected = new double[]{0.9708026193210854, 0.22703260871745434};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("encoder frame");
+    }
+
+    // Two-position PU-NTM frame with all positions masked.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.top.accelerator_decoder.evaluateFrame(
+          2, 2, 1, 1, 2, 2, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, -1.0}, new
+          double[]{1.0, 0.0, 0.0, 1.0}, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.5,
+          0.0, 0.0, 0.25}, new double[]{0.75, -0.25}, new double[]{0.75}, new double[]{1.0,
+          -1.0}, new double[]{1.0, -1.0}, new double[]{0.25, -0.5}, new double[]{0.0, 0.0});
+      double[] expected = new double[]{0.6513548646660543, 0.34864513533394575};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("decoder frame");
+    }
   }
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,44 +43,35 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_matrix_multiplier_design.cpp"
-#include "systemc.h"
+#include <cmath>
 
-int sc_main(int argc, char *argv[]) {
-  matrix_multiplier matrix_multiplier("MATRIX_MULTIPLIER");
-
-  sc_signal<bool> clock;
-  sc_signal<sc_int<64>> data_a_in[SIZE_I_IN][SIZE_J_IN];
-  sc_signal<sc_int<64>> data_b_in[SIZE_I_IN][SIZE_J_IN];
-  sc_signal<sc_int<64>> data_out[SIZE_I_IN][SIZE_J_IN];
-
-  matrix_multiplier.clock(clock);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    for (int j = 0; j < SIZE_J_IN; j++) {
-      matrix_multiplier.data_a_in[i][j](data_a_in[i][j]);
-      matrix_multiplier.data_b_in[i][j](data_b_in[i][j]);
-
-      matrix_multiplier.data_out[i][j](data_out[i][j]);
-    }
-  }
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    for (int j = 0; j < SIZE_J_IN; j++) {
-      data_a_in[i][j] = i + j;
-      data_b_in[i][j] = i - j;
-    }
-  }
-
-  clock = 0;
-  sc_start(1, SC_NS);
-  clock = 1;
-  sc_start(1, SC_NS);
-
-  for (int i = 0; i < SIZE_I_IN; i++) {
-    for (int j = 0; j < SIZE_J_IN; j++) {
-      cout << "@" << sc_time_stamp() << ": data_out[" << i << ", " << j << "] = " << data_out[i][j].read() << endl;
-    }
-  }
-
+int sc_main(int, char**) {
+  using namespace sc_core;
+  sc_clock clk("clk", 10, SC_NS);
+  sc_signal<bool> rst_n, start, ready, error;
+  accelerator_matrix_multiplier_design dut("dut");
+  dut.clk(clk);
+  dut.rst_n(rst_n);
+  dut.start(start);
+  dut.ready(ready);
+  dut.error(error);
+  sc_start(5, SC_NS);
+  if (ready.read() || error.read()) return 1;
+  dut.m = 2;
+  dut.n = 3;
+  dut.left = std::vector<double>{0.75, 0.25, 0.625, 0.125, 0.5, 0.875};
+  dut.right = std::vector<double>{0.875, 0.375, 0.75, 0.25, 0.625, 0.125};
+  rst_n.write(true);
+  start.write(true);
+  sc_start(10, SC_NS);
+  if (!ready.read() || error.read()) return 1;
+  const auto actual = dut.result;
+  const auto expected = std::vector<double>{0.65625, 0.09375, 0.46875, 0.03125, 0.3125, 0.109375};
+  if (actual.size() != expected.size()) return 1;
+  for (std::size_t i = 0; i < expected.size(); ++i)
+    if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  start.write(false);
+  sc_start(10, SC_NS);
+  if (ready.read() || error.read()) return 1;
   return 0;
 }

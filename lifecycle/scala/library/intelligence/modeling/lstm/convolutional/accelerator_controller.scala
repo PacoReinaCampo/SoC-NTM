@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,35 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.lstm.convolutional
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_controller {
+  // Convolutional LSTM step with candidate, input, forget and output rows.
+  // weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+  def accelerator_controller(m: Int, n: Int, weights: Array[Double], recurrent: Array[Double], bias: Array[Double], previous: Array[Double], hidden: Array[Double], data: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || weights.length != 4 * m * n || recurrent.length != 4 * m * m || bias.length != 4 * m || previous.length != m || hidden.length != m || data.length != n), "Invalid controller dimensions")
+    val gates = new Array[Double](4)
+    val result = new Array[Double](m)
+    var cell: Double = 0.0
+    var value: Double = 0.0
+    for (i <- 0 until m) {
+      for (z <- 0 until 4) {
+        value = bias((z) * m + i)
+        for (j <- 0 until n) {
+          value = value + (weights(((z) * m + i) * n + j) * data((((i + n) - j) % n)))
+        }
+        for (j <- 0 until m) {
+          value = value + (recurrent(((z) * m + i) * m + j) * hidden((((i + m) - j) % m)))
+        }
+        if (z == 0) {
+          gates(z) = scala.math.tanh(value)
+        } else {
+          gates(z) = 0.5 + (0.5 * scala.math.tanh((value * 0.5)))
+        }
+      }
+      cell = (gates(2) * previous(i)) + (gates(1) * gates(0))
+      result(i) = gates(3) * scala.math.tanh(cell)
+    }
+    result
   }
 }

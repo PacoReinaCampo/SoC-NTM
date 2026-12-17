@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,60 +42,70 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_addressing(K_READ_IN, BETA_READ_IN, F_READ_IN, PI_READ_IN, K_WRITE_IN, BETA_WRITE_IN, E_WRITE_IN, V_WRITE_IN, GA_WRITE_IN, GW_WRITE_IN, M_IN, L_IN, P_IN, U_IN, WR_IN, WW_IN):
-  # Body
-  # MEMORY_RETENTION_VECTOR
-  # psi(t;j) = multiplication(1 - f(t;i)·w(t-1;i;j))[i in 1 to R]
-  vector_psi_int = accelerator_memory_retention_vector(WR_IN, F_READ_IN)
 
-  # USAGE_VECTOR
-  # u(t;j) = (u(t-1;j) + w(t-1;j) - u(t-1;j) o w(t-1;j)) o psi(t;j)
-  vector_u_int = accelerator_usage_vector(U_IN, WW_IN, vector_psi_int)
-
-  # ALLOCATION_WEIGHTING
-  # a(t)[phi(t)[j]] = (1 - u(t)[phi(t)[j]])·multiplication(u(t)[phi(t)[j]])[i in 1 to j-1]
-  vector_a_int = accelerator_allocation_weighting(vector_u_int)
-
-  # WRITE_CONTENT_WEIGHTING
-  # c(t;j) = C(M(t-1;j;k),k(t;k),beta(t))
-  vector_c_int = accelerator_write_content_weighting(K_WRITE_IN, BETA_WRITE_IN, M_IN)
-
-  # WRITE_WEIGHTING
-  # w(t;j) = gw(t)·(ga(t)·a(t;j) + (1 - ga(t))·c(t;j))
-  vector_w_int = accelerator_write_weighting(vector_a_int, vector_c_int, GA_WRITE_IN, GW_WRITE_IN)
-
-  # MEMORY_MATRIX
-  # M(t;j;k) = M(t-1;j;k) o (E - w(t;j)·transpose(e(t;k))) + w(t;j)·transpose(v(t;k))
-  matrix_m_int = accelerator_memory_matrix(M_IN, vector_w_int, V_WRITE_IN, E_WRITE_IN)
-
-  # PRECEDENCE_WEIGHTING
-  # p(t;j) = (1 - summation(w(t;j))[i in 1 to N])·p(t-1;j) + w(t;j)
-  vector_p_int = accelerator_precedence_weighting(vector_w_int, P_IN)
-
-  # TEMPORAL_LINK_MATRIX
-  # L(t)[g;j] = (1 - w(t;j)[i] - w(t;j)[j])·L(t-1)[g;j] + w(t;j)[i]·p(t-1;j)[j]
-  matrix_l_int = accelerator_temporal_link_matrix(L_IN, vector_w_int, P_IN)
-
-  # FORWARD_WEIGHTING
-  # f(t;i;j) = L(t;g;j)·w(t-1;i;j)
-  matrix_f_int = accelerator_forward_weighting(matrix_l_int, WR_IN)
-
-  # BACKWARD_WEIGHTING
-  # b(t;i;j) = transpose(L(t;g;j))·w(t-1;i;j)
-  matrix_b_int = accelerator_backward_weighting(matrix_l_int, WR_IN)
-
-  # READ_CONTENT_WEIGHTING
-  # c(t;i;j) = C(M(t-1;j;k),k(t;i;k),beta(t;i))
-  matrix_c_int = accelerator_read_content_weighting(K_READ_IN, BETA_READ_IN, M_IN)
-
-  # READ_WEIGHTING
-  # w(t;i,j) = pi(t;i)[1]·b(t;i;j) + pi(t;i)[2]·c(t;i,j) + pi(t;i)[3]·f(t;i;j)
-  matrix_w_int = accelerator_read_weighting(PI_READ_IN, matrix_b_int, matrix_c_int, matrix_f_int)
-
-  # READ_VECTORS
-  # r(t;i;k) = transpose(M(t;j;k))·w(t;i;j)
-  R_OUT = accelerator_read_vectors(matrix_m_int, matrix_w_int)
-
-  return R_OUT
+def accelerator_addressing(keys, strength, memory, usage, allocation_gate, write_gate):
+  """Combine content addressing with usage-based write allocation.
+  keys[n], strength, memory[m, n], usage[m], allocation_gate, write_gate -> result[m]."""
+  keys = np.asarray(keys, dtype=float)
+  if keys.ndim == 2 and 1 in keys.shape:
+    keys = keys.reshape(-1)
+  if keys.ndim != 1 or not keys.size:
+    raise ValueError("Invalid rank or empty keys")
+  n = keys.shape[0]
+  strength = float(strength)
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  if memory.shape != (m, n):
+    raise ValueError("Incompatible memory dimensions")
+  usage = np.asarray(usage, dtype=float)
+  if usage.ndim == 2 and 1 in usage.shape:
+    usage = usage.reshape(-1)
+  if usage.ndim != 1 or not usage.size:
+    raise ValueError("Invalid rank or empty usage")
+  if usage.shape != (m,):
+    raise ValueError("Incompatible usage dimensions")
+  allocation_gate = float(allocation_gate)
+  write_gate = float(write_gate)
+  scores = np.zeros((m,))
+  lookup = np.zeros((m,))
+  order = np.zeros((m,), dtype=int)
+  result = np.zeros((m,))
+  for i in range(m):
+    dot = 0.0
+    aa = 0.0
+    bb = 0.0
+    for j in range(n):
+      dot += keys[j] * memory[i, j]
+      aa += keys[j] * keys[j]
+      bb += memory[i, j] * memory[i, j]
+    scores[i] = strength * dot / (math.sqrt(aa * bb) + 1.0e-8)
+  peak = scores[0]
+  for i in range(m):
+    if scores[i] > peak:
+      peak = scores[i]
+  total = 0.0
+  for i in range(m):
+    scores[i] = math.exp(scores[i] - peak)
+    total += scores[i]
+  for i in range(m):
+    lookup[i] = scores[i] / total
+  for i in range(m):
+    position = 0
+    for j in range(m):
+      if usage[j] < usage[i] or (usage[j] == usage[i] and j < i):
+        position += 1
+    order[position] = i
+  prefix = 1.0
+  for i in range(m):
+    slot = order[i]
+    result[slot] = (1.0 - usage[slot]) * prefix
+    prefix *= usage[slot]
+  for i in range(m):
+    result[i] = write_gate * (allocation_gate * result[i] + (1.0 - allocation_gate) * lookup[i])
+  return result

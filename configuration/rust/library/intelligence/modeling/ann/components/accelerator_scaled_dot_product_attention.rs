@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,104 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Scaled dot-product attention.
+// keys[p,n], queries[m,n], values[p,d] -> result[m,d].
+pub fn accelerator_scaled_dot_product_attention(
+  p: usize,
+  n: usize,
+  m: usize,
+  d: usize,
+  keys: &[f64],
+  queries: &[f64],
+  values: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(p == 0
+      || n == 0
+      || m == 0
+      || d == 0
+      || keys.len() != p * n
+      || queries.len() != m * n
+      || values.len() != p * d),
+    "Invalid scaled_dot_product_attention dimensions"
+  );
+  let mut scores = vec![0.0_f64; p];
+  let mut result = vec![0.0_f64; m * d];
+  let mut peak: f64;
+  let mut total: f64;
+  let mut dot: f64;
+  let mut weighted: f64;
+  for i in 0..m {
+    for j in 0..p {
+      dot = 0.0;
+      for k in 0..n {
+        dot = dot + (queries[i * n + k] * keys[j * n + k]);
+      }
+      scores[j] = dot / (n as f64).sqrt();
+    }
+    peak = scores[0];
+    for j in 0..p {
+      if scores[j] > peak {
+        peak = scores[j];
+      }
+    }
+    total = 0.0;
+    for j in 0..p {
+      scores[j] = (scores[j] - peak).exp();
+      total = total + scores[j];
+    }
+    for k in 0..d {
+      weighted = 0.0;
+      for j in 0..p {
+        weighted = weighted + (scores[j] * values[j * d + k]);
+      }
+      result[i * d + k] = weighted / total;
+    }
+  }
+  result
+}
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// keys[heads,length,width], values[heads,length,depth], queries[heads,width] -> result[heads *
+// depth].
+pub fn accelerator_scaled_dot_product_attention_frame(length: usize, heads: usize, width: usize,
+    depth: usize, keys: &[f64], values: &[f64], queries: &[f64]) -> Vec<f64> {
+  assert!(!(length == 0 || heads == 0 || width == 0 || depth == 0 || keys.len() != heads * length * width ||
+      values.len() != heads * length * depth || queries.len() != heads * width), "Invalid frame dimensions");
+  let mut scores = vec![0.0; length];
+  let mut result = vec![0.0; heads * depth];
+  // Normalize each head over positions. Excluded positions keep zero weight.
+  for i in 0..heads {
+    let mut peak = 0.0;
+    let mut active = 0.0;
+    for j in 0..length {
+      let mut score = 0.0;
+      for k in 0..width {
+        score = score + keys[(i * length + j) * width + k] * queries[i * width + k];
+      }
+      scores[j] = score / f64::sqrt(width as f64);
+      if active == 0.0 || scores[j] > peak {
+        peak = scores[j];
+      }
+      active = 1.0;
+    }
+    let mut total = 0.0;
+    for j in 0..length {
+      scores[j] = f64::exp(scores[j] - peak);
+      total = total + scores[j];
+    }
+    if total > 0.0 {
+      for j in 0..length {
+        scores[j] = scores[j] / total;
+      }
+    }
+    for k in 0..depth {
+      let mut weighted = 0.0;
+      for j in 0..length {
+        weighted = weighted + scores[j] * values[(i * length + j) * depth + k];
+      }
+      result[i * depth + k] = weighted;
+    }
+  }
+  result
 }

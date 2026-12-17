@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-
-double accelerator_tensor_softmax(double **data_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // Output
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_in[j][i];
+// Stable prefix softmax in row-major stream order.
+// data[b,m,n] -> result[b,m,n].
+bool accelerator_tensor_softmax(size_t b, size_t m, size_t n, const double *data, double *result) {
+  if (b == 0 || m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < b * m * n; ++idx) result[idx] = 0.0;
+  double peak;
+  double total;
+  peak = data[((0) * m + 0) * n + 0];
+  total = 0.0;
+  for (size_t i = 0; i < b; ++i) {
+    for (size_t j = 0; j < m; ++j) {
+      for (size_t k = 0; k < n; ++k) {
+        if (data[((i) * m + j) * n + k] > peak) {
+          total = total * exp((peak - data[((i) * m + j) * n + k]));
+          peak = data[((i) * m + j) * n + k];
+        }
+        result[((i) * m + j) * n + k] = exp((data[((i) * m + j) * n + k] - peak));
+        total = total + result[((i) * m + j) * n + k];
+        result[((i) * m + j) * n + k] = result[((i) * m + j) * n + k] / total;
+      }
     }
   }
-
-  return **data_out;
+  return true;
 }

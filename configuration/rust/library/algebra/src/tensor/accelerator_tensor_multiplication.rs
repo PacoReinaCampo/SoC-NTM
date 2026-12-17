@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,26 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_tensor_multiplication(data_in: Vec<Vec<Vec<Vec<f64>>>>) -> Vec<Vec<Vec<f64>>> {
-    let mut data_out: Vec<Vec<Vec<f64>>> = vec![];
-
-    for t in 0..data_in.len() {
-        let mut matrix: Vec<Vec<f64>> = vec![];
-
-        for i in 0..data_in[t].len() {
-            let mut vector: Vec<f64> = vec![];
-
-            for j in 0..data_in[t][i].len() {
-                let mut temporal: f64 = 1.0;
-
-                for k in 0..data_in[t][i][j].len() {
-                    temporal *= data_in[t][i][j][k];
-                }
-                vector.push(temporal);
-            }
-            matrix.push(vector);
+// Reduce the last axis by product.
+// data[b,m,n,q] -> result[b,m,n].
+pub fn accelerator_tensor_multiplication(b: usize, m: usize, n: usize, q: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(b == 0 || m == 0 || n == 0 || q == 0 || data.len() != b * m * n * q),
+    "Invalid tensor_multiplication dimensions"
+  );
+  let mut result = vec![0.0_f64; b * m * n];
+  let mut total: f64;
+  for i in 0..b {
+    for j in 0..m {
+      for k in 0..n {
+        total = 1.0;
+        for z in 0..q {
+          total = total * data[((i * m + j) * n + k) * q + z];
         }
-        data_out.push(matrix);
+        result[(i * m + j) * n + k] = total;
+      }
     }
-    data_out
+  }
+  result
 }

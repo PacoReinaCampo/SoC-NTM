@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,34 +44,57 @@
 
 package VectorArithmetic
 
-func VectorAdder(data_a_in []float64, data_b_in []float64) []float64 {
-  data_out := make([]float64, len(data_a_in))
-  for i := range data_a_in {
-    data_out = append(data_out, data_a_in[i] + data_b_in[i])
-  }
-  return data_out
+// Element-wise addition.
+// left[n], right[n] -> result[n].
+func AcceleratorVectorAdder(n int, left []float64, right []float64) []float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid vector_adder dimensions")
+	}
+	result := make([]float64, n)
+	for i := 0; i < n; i++ {
+		result[i] = (left[i] + right[i])
+	}
+	return result
 }
 
-func VectorSubstractor(data_a_in []float64, data_b_in []float64) []float64 {
-  data_out := make([]float64, len(data_a_in))
-  for i := range data_a_in {
-    data_out = append(data_out, data_a_in[i] - data_b_in[i])
-  }
-  return data_out
+// Element-wise subtraction.
+// left[n], right[n] -> result[n].
+func AcceleratorVectorSubtractor(n int, left []float64, right []float64) []float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid vector_subtractor dimensions")
+	}
+	result := make([]float64, n)
+	for i := 0; i < n; i++ {
+		result[i] = (left[i] - right[i])
+	}
+	return result
 }
 
-func VectorMultiplier(data_a_in []float64, data_b_in []float64) []float64 {
-  data_out := make([]float64, len(data_a_in))
-  for i := range data_a_in {
-    data_out = append(data_out, data_a_in[i] * data_b_in[i])
-  }
-  return data_out
+// Element-wise multiplication.
+// left[n], right[n] -> result[n].
+func AcceleratorVectorMultiplier(n int, left []float64, right []float64) []float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid vector_multiplier dimensions")
+	}
+	result := make([]float64, n)
+	for i := 0; i < n; i++ {
+		result[i] = (left[i] * right[i])
+	}
+	return result
 }
 
-func VectorDivider(data_a_in []float64, data_b_in []float64) []float64 {
-  data_out := make([]float64, len(data_a_in))
-  for i := range data_a_in {
-    data_out = append(data_out, data_a_in[i] / data_b_in[i])
-  }
-  return data_out
+// Element-wise division.
+// left[n], right[n] -> result[n].
+func AcceleratorVectorDivider(n int, left []float64, right []float64) []float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid vector_divider dimensions")
+	}
+	result := make([]float64, n)
+	for i := 0; i < n; i++ {
+		if !(right[i] != 0.0) {
+			panic("vector_divider")
+		}
+		result[i] = (left[i] / right[i])
+	}
+	return result
 }

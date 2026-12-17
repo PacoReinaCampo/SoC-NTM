@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,60 +44,50 @@
 
 import numpy as np
 
-def accelerator_inputs_vector(W_IN, K_IN, V_IN, D_IN, X_IN, R_IN, XI_IN, RHO_IN):
-  # Constants
-  SIZE_D_IN, SIZE_X_IN = W_IN.shape
-  SIZE_L_IN, SIZE_N_IN, SIZE_R_IN, SIZE_W_IN = R_IN.shape
-  _, _, SIZE_S_IN = XI_IN.shape
-  _, _, _, SIZE_P_IN = RHO_IN.shape
 
-  # Internal Signals
-  x_int = np.zeros((SIZE_N_IN, SIZE_X_IN))
-  r_int = np.zeros((SIZE_N_IN, SIZE_R_IN, SIZE_W_IN))
-  rho_int = np.zeros((SIZE_N_IN, SIZE_R_IN, SIZE_P_IN))
-  xi_int = np.zeros((SIZE_N_IN, SIZE_S_IN))
+def accelerator_inputs_vector(weights, data, bias):
+  """Embed input tokens with bias.
+  weights[n, d], data[m, n], bias[d] -> result[m, d]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  n = weights.shape[0]
+  d = weights.shape[1]
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  if data.shape != (m, n):
+    raise ValueError("Incompatible data dimensions")
+  bias = np.asarray(bias, dtype=float)
+  if bias.ndim == 2 and 1 in bias.shape:
+    bias = bias.reshape(-1)
+  if bias.ndim != 1 or not bias.size:
+    raise ValueError("Invalid rank or empty bias")
+  if bias.shape != (d,):
+    raise ValueError("Incompatible bias dimensions")
+  result = np.zeros((m, d))
+  for i in range(m):
+    for j in range(d):
+      result[i, j] = bias[j]
+      for k in range(n):
+        result[i, j] += data[i, k] * weights[k, j]
+  return result
 
-  # Output Signals
-  X_OUT = np.zeros((SIZE_L_IN, SIZE_N_IN, SIZE_D_IN))
-
-  # Body
-  # X(l;n;d) = W(d;x)·x(l;n;x) + K(i;d;k)·r(l;n;i;k) + D(i;d;p)·rho(l;n;i;p) + V(d;s)·xi(l;n;s)
-
-  for l in range(len(SIZE_L_IN)):
-    for n in range(len(SIZE_N_IN)):
-      for x in range(len(SIZE_X_IN)):
-        x_int[n][x] = X_IN[l][n][x]
-
-      for i in range(len(SIZE_R_IN)):
-        for k in range(len(SIZE_W_IN)):
-          r_int[n][i][k] = R_IN[l][n][i][k]
-        
-        for p in range(len(SIZE_P_IN)):
-          rho_int[n][i][p] = RHO_IN[l][n][i][p]
-
-      for s in range(len(SIZE_S_IN)):
-        xi_int[n][s] = XI_IN[l][n][s]
-
-      # W(d;x)·x(l;n;x)
-      vector_first_operation_int = accelerator_matrix_vector_product(W_IN, x_int)
-
-      # K(i;d;k)·r(l;n;i;k)
-      matrix_operation_int = accelerator_tensor_matrix_product(K_IN, r_int)
-
-      for d in range(len(SIZE_D_IN)):
-        for i in range(len(SIZE_R_IN)):
-          vector_first_operation_int[d] = vector_first_operation_int[d] + matrix_operation_int[i][d]
-
-      # D(i;d;p)·rho(l;n;i;p)
-      matrix_operation_int = accelerator_tensor_matrix_product(D_IN, rho_int)
-
-      for d in range(len(SIZE_D_IN)):
-        for i in range(len(SIZE_R_IN)):
-          vector_first_operation_int[d] = vector_first_operation_int[d] + matrix_operation_int[i][d]
-
-      # V(d;s)·xi(l;n;s)
-      vector_second_operation_int = accelerator_matrix_vector_product(V_IN, xi_int)
-
-      X_OUT[l][n] = vector_first_operation_int + vector_second_operation_int;
-
-  return X_OUT
+# PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+# weights[length,inputs], bias[length], data[inputs] -> result[length].
+def accelerator_inputs_vector_frame(length, inputs, weights, bias, data):
+  weights = np.asarray(weights, dtype=float).reshape(-1)
+  bias = np.asarray(bias, dtype=float).reshape(-1)
+  data = np.asarray(data, dtype=float).reshape(-1)
+  if (length <= 0 or not isinstance(length, (int, np.integer)) or inputs <= 0 or
+      not isinstance(inputs, (int, np.integer)) or weights.size != length * inputs or
+      bias.size != length or data.size != inputs):
+    raise ValueError("Invalid frame dimensions")
+  result = np.zeros(length)
+  for j in range(length):
+    z = 0.0
+    for k in range(inputs):
+      z = z + weights[j * inputs + k] * data[k]
+    result[j] = z + bias[j]
+  return result

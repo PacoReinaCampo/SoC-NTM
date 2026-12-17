@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_layer_norm_adder(double, double);
-double accelerator_layer_norm_subtractor(double, double);
-double accelerator_layer_norm_multiplier(double, double);
-double accelerator_layer_norm_divider(double, double);
+// Normalize each token and apply learned scale and bias.
+// data[m,n], gain[n], bias[n] -> result[m,n].
+bool ntm_modeling_ann_functions_layer_norm(size_t m, size_t n, const double *data, const double *gain,
+                                          const double *bias, double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], xi[length], hidden[length] -> result[length].
+bool accelerator_layer_norm_frame(size_t length, const double *bias, const double *xi,
+    const double *hidden, double *result);

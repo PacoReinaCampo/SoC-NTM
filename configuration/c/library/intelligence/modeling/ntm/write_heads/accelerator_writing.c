@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,21 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_writing.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_writing_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_writing_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_writing_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_writing_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Add the write vectors from all heads.
+// memory[m,n], weights[h,m], value[h,n] -> result[m,n].
+bool ntm_modeling_ntm_write_heads_writing(size_t m, size_t n, size_t h, const double *memory,
+                                         const double *weights, const double *value, double *result) {
+  if (m == 0 || n == 0 || h == 0 || !memory || !weights || !value || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = memory[i * n + j];
+      for (size_t k = 0; k < h; ++k) {
+        result[i * n + j] = result[i * n + j] + (weights[k * m + i] * value[k * n + j]);
+      }
+    }
+  }
+  return true;
 }

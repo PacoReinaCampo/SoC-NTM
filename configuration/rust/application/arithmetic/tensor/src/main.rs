@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,467 +42,78 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate arithmetic;
-
-use arithmetic::tensor::accelerator_tensor_adder::*;
-use arithmetic::tensor::accelerator_tensor_subtractor::*;
-use arithmetic::tensor::accelerator_tensor_multiplier::*;
-use arithmetic::tensor::accelerator_tensor_divider::*;
-
-use arithmetic::tensor::accelerator_tensor_arithmetic::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_a_in: Vec<Vec<Vec<f64>>>;
-    let mut data_b_in: Vec<Vec<Vec<f64>>>;
-
-    let mut data_out: Vec<Vec<Vec<f64>>>;
-
-    data_a_in = vec![
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ]
+  {
+    let actual = arithmetic::tensor::accelerator_tensor_adder(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5],
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+    );
+    let expected = &[1.125, 1.0, 0.875, 1.625, 0.625, 1.375, 0.375, 1.125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "tensor_adder");
+    }
+  }
+  {
+    let actual = arithmetic::tensor::accelerator_tensor_subtractor(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5],
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+    );
+    let expected = &[-0.125, 0.75, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "tensor_subtractor");
+    }
+  }
+  {
+    let actual = arithmetic::tensor::accelerator_tensor_multiplier(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5],
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+    );
+    let expected = &[
+      0.3125, 0.109375, 0.1875, 0.65625, 0.09375, 0.46875, 0.03125, 0.3125,
     ];
-    data_b_in = vec![
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ]
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "tensor_multiplier");
+    }
+  }
+  {
+    let actual = arithmetic::tensor::accelerator_tensor_divider(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5],
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+    );
+    let expected = &[
+      0.8,
+      7.0,
+      0.75,
+      0.8571428571428571,
+      0.6666666666666666,
+      0.8333333333333334,
+      0.5,
+      0.8,
     ];
-
-    data_out = vec![
-        vec![
-            vec![3.0, 3.0, 3.0],
-            vec![1.0, 1.0, 1.0],
-            vec![6.0, 6.0, 6.0]
-        ],
-        vec![
-            vec![3.0, 3.0, 3.0],
-            vec![1.0, 1.0, 1.0],
-            vec![6.0, 6.0, 6.0]
-        ],
-        vec![
-            vec![3.0, 3.0, 3.0],
-            vec![1.0, 1.0, 1.0],
-            vec![6.0, 6.0, 6.0]
-        ]
-    ];
-
-    assert_eq!(accelerator_tensor_adder(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ]
-    ];
-    data_b_in = vec![
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ]
-    ];
-
-    data_out = vec![
-        vec![
-            vec![ 1.0,  1.0,  1.0],
-            vec![-1.0, -1.0, -1.0],
-            vec![ 2.0,  2.0,  2.0]
-        ],
-        vec![
-            vec![ 1.0,  1.0,  1.0],
-            vec![-1.0, -1.0, -1.0],
-            vec![ 2.0,  2.0,  2.0]
-        ],
-        vec![
-            vec![ 1.0,  1.0,  1.0],
-            vec![-1.0, -1.0, -1.0],
-            vec![ 2.0,  2.0,  2.0]
-        ]
-    ];
-
-    assert_eq!(accelerator_tensor_subtractor(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ]
-    ];
-    data_b_in = vec![
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ]
-    ];
-
-    data_out = vec![
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![8.0, 8.0, 8.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![8.0, 8.0, 8.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![8.0, 8.0, 8.0]
-        ]
-    ];
-
-    assert_eq!(accelerator_tensor_multiplier(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ]
-    ];
-    data_b_in = vec![
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ]
-    ];
-
-    data_out = vec![
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-        vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![2.0, 2.0, 2.0]
-        ]
-    ];
-
-    assert_eq!(accelerator_tensor_divider(data_a_in, data_b_in), data_out);
-
-
-    let addition = TensorArithmetic {
-        data_a_in: vec![
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ]
-        ],
-        data_b_in: vec![
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ]
-        ],
-
-        data_out: vec![
-            vec![
-                vec![3.0, 3.0, 3.0],
-                vec![1.0, 1.0, 1.0],
-                vec![6.0, 6.0, 6.0]
-            ],
-            vec![
-                vec![3.0, 3.0, 3.0],
-                vec![1.0, 1.0, 1.0],
-                vec![6.0, 6.0, 6.0]
-            ],
-            vec![
-                vec![3.0, 3.0, 3.0],
-                vec![1.0, 1.0, 1.0],
-                vec![6.0, 6.0, 6.0]
-            ]
-        ]
-    };
-
-    assert_eq!(addition.accelerator_tensor_adder(), addition.data_out);
-
-    let subtraction = TensorArithmetic {
-        data_a_in: vec![
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ]
-        ],
-        data_b_in: vec![
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ]
-        ],
-
-        data_out: vec![
-            vec![
-                vec![ 1.0,  1.0,  1.0],
-                vec![-1.0, -1.0, -1.0],
-                vec![ 2.0,  2.0,  2.0]
-            ],
-            vec![
-                vec![ 1.0,  1.0,  1.0],
-                vec![-1.0, -1.0, -1.0],
-                vec![ 2.0,  2.0,  2.0]
-            ],
-            vec![
-                vec![ 1.0,  1.0,  1.0],
-                vec![-1.0, -1.0, -1.0],
-                vec![ 2.0,  2.0,  2.0]
-            ]
-        ]
-    };
-
-    assert_eq!(subtraction.accelerator_tensor_subtractor(), subtraction.data_out);
-
-    let multiplication = TensorArithmetic {
-        data_a_in: vec![
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ]
-        ],
-        data_b_in: vec![
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ]
-        ],
-
-        data_out: vec![
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![8.0, 8.0, 8.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![8.0, 8.0, 8.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![8.0, 8.0, 8.0]
-            ]
-        ]
-    };
-
-    assert_eq!(multiplication.accelerator_tensor_multiplier(), multiplication.data_out);
-
-    let division = TensorArithmetic {
-        data_a_in: vec![
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![4.0, 4.0, 4.0]
-            ]
-        ],
-        data_b_in: vec![
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![1.0, 1.0, 1.0],
-                vec![1.0, 1.0, 1.0],
-                vec![2.0, 2.0, 2.0]
-            ]
-        ],
-
-        data_out: vec![
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![2.0, 2.0, 2.0]
-            ],
-            vec![
-                vec![2.0, 2.0, 2.0],
-                vec![0.0, 0.0, 0.0],
-                vec![2.0, 2.0, 2.0]
-            ]
-        ]
-    };
-
-    assert_eq!(division.accelerator_tensor_divider(), division.data_out);
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "tensor_divider");
+    }
+  }
 }

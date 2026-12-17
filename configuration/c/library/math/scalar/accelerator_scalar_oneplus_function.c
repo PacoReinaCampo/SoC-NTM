@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,12 +42,81 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_math.h"
+#include <math.h>
 
-double accelerator_scalar_oneplus_function(double data_a_in, double data_b_in) {
-  // calculating subtraction
-  return data_a_in - data_b_in;
+// Apply one plus softplus to each element.
+// data -> scalar.
+bool accelerator_scalar_oneplus_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double answer;
+  value = data;
+  answer = 1.0 + log((1.0 + exp((-fabs(value)))));
+  if (value > 0.0) {
+    answer = answer + value;
+  }
+  (*result) = answer;
+  return true;
+}
+
+// Apply cosh to each element.
+// data -> scalar.
+bool accelerator_scalar_cosh_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double answer;
+  value = data;
+  answer = cosh(value);
+  (*result) = answer;
+  return true;
+}
+
+// Apply sinh to each element.
+// data -> scalar.
+bool accelerator_scalar_sinh_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double answer;
+  value = data;
+  answer = sinh(value);
+  (*result) = answer;
+  return true;
+}
+
+// Apply tanh to each element.
+// data -> scalar.
+bool accelerator_scalar_tanh_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double answer;
+  value = data;
+  answer = tanh(value);
+  (*result) = answer;
+  return true;
+}
+
+// Apply exponentiator to each element.
+// data -> scalar.
+bool accelerator_scalar_exponentiator_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double answer;
+  value = data;
+  answer = exp(value);
+  (*result) = answer;
+  return true;
+}
+
+// Apply logarithm to each element.
+// data -> scalar.
+bool accelerator_scalar_logarithm_function(double data, double *result) {
+  if (!result) return false;
+  double value;
+  double answer;
+  value = data;
+  if (!(value > 0.0)) return false;
+  answer = log(value);
+  (*result) = answer;
+  return true;
 }

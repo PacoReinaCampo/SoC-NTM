@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,42 +44,65 @@
 
 package MatrixArithmetic
 
-func MatrixAdder(data_a_in [][]float64, data_b_in [][]float64) [][]float64 {
-  data_out := make([][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, _ := range x {
-      data_out[i] = append(data_out[i], data_a_in[i][j] + data_b_in[i][j])
-    }
-  }
-  return data_out
+// Element-wise addition.
+// left[m,n], right[m,n] -> result[m,n].
+func AcceleratorMatrixAdder(m int, n int, left []float64, right []float64) []float64 {
+	if m <= 0 || n <= 0 || len(left) != m*n || len(right) != m*n {
+		panic("Invalid matrix_adder dimensions")
+	}
+	result := make([]float64, m*n)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			result[i*n+j] = (left[i*n+j] + right[i*n+j])
+		}
+	}
+	return result
 }
 
-func MatrixSubstractor(data_a_in [][]float64, data_b_in [][]float64) [][]float64 {
-  data_out := make([][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, _ := range x {
-      data_out[i] = append(data_out[i], data_a_in[i][j] - data_b_in[i][j])
-    }
-  }
-  return data_out
+// Element-wise subtraction.
+// left[m,n], right[m,n] -> result[m,n].
+func AcceleratorMatrixSubtractor(m int, n int, left []float64, right []float64) []float64 {
+	if m <= 0 || n <= 0 || len(left) != m*n || len(right) != m*n {
+		panic("Invalid matrix_subtractor dimensions")
+	}
+	result := make([]float64, m*n)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			result[i*n+j] = (left[i*n+j] - right[i*n+j])
+		}
+	}
+	return result
 }
 
-func MatrixMultiplier(data_a_in [][]float64, data_b_in [][]float64) [][]float64 {
-  data_out := make([][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, _ := range x {
-      data_out[i] = append(data_out[i], data_a_in[i][j] * data_b_in[i][j])
-    }
-  }
-  return data_out
+// Element-wise multiplication.
+// left[m,n], right[m,n] -> result[m,n].
+func AcceleratorMatrixMultiplier(m int, n int, left []float64, right []float64) []float64 {
+	if m <= 0 || n <= 0 || len(left) != m*n || len(right) != m*n {
+		panic("Invalid matrix_multiplier dimensions")
+	}
+	result := make([]float64, m*n)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			result[i*n+j] = (left[i*n+j] * right[i*n+j])
+		}
+	}
+	return result
 }
 
-func MatrixDivider(data_a_in [][]float64, data_b_in [][]float64) [][]float64 {
-  data_out := make([][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, _ := range x {
-      data_out[i] = append(data_out[i], data_a_in[i][j] / data_b_in[i][j])
-    }
-  }
-  return data_out
+// Element-wise division.
+// left[m,n], right[m,n] -> result[m,n].
+func AcceleratorMatrixDivider(m int, n int, left []float64, right []float64) []float64 {
+	if m <= 0 || n <= 0 || len(left) != m*n || len(right) != m*n {
+		panic("Invalid matrix_divider dimensions")
+	}
+	result := make([]float64, m*n)
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			if !(right[i*n+j] != 0.0) {
+				panic("matrix_divider")
+			}
+			result[i*n+j] = (left[i*n+j] / right[i*n+j])
+		}
+	}
+	return result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,11 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_scalar_deviation_function(data_in: Vec<f64>, mean_in: f64) -> f64 {
-    let mut data_out: f64 = 0.0;
-
-    for i in 0..data_in.len() {
-        data_out += (data_in[i] - mean_in)*(data_in[i] - mean_in)/data_in.len() as f64;
-    }
-    data_out.sqrt()
+// Population standard deviation along the last axis.
+// data[q], mean -> scalar.
+pub fn accelerator_scalar_deviation_function(q: usize, data: &[f64], mean: f64) -> f64 {
+  assert!(
+    !(q == 0 || data.len() != q),
+    "Invalid scalar_deviation_function dimensions"
+  );
+  let result: f64;
+  let mut total: f64;
+  let mut diff: f64;
+  total = 0.0;
+  for z in 0..q {
+    diff = data[z] - mean;
+    total = total + (diff * diff);
+  }
+  result = (total / (q as f64)).sqrt();
+  result
 }

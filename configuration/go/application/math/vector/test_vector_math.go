@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,28 +45,121 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/math/VectorMath"
+	model "go/library/math/VectorMath"
+	"math"
 )
 
+func checkTestVectorMath() {
+	{
+		actual := model.AcceleratorVectorLogisticFunction(2, []float64{0.25, 0.625})
+		expected := []float64{0.5621765008857981, 0.6513548646660542}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_logistic_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorOneplusFunction(2, []float64{0.25, 0.625})
+		expected := []float64{1.8259394198788437, 2.0537006782765186}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_oneplus_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorCoshFunction(2, []float64{0.25, 0.625})
+		expected := []float64{1.0314130998795732, 1.2017536929756063}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_cosh_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorSinhFunction(2, []float64{0.25, 0.625})
+		expected := []float64{0.2526123168081683, 0.666492264456616}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_sinh_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorTanhFunction(2, []float64{0.25, 0.625})
+		expected := []float64{0.24491866240370913, 0.5545997223493823}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_tanh_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorExponentiatorFunction(2, []float64{0.25, 0.625})
+		expected := []float64{1.2840254166877414, 1.8682459574322223}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_exponentiator_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorLogarithmFunction(2, []float64{0.25, 0.625})
+		expected := []float64{-1.3862943611198906, -0.4700036292457356}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_logarithm_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorMeanFunction(2, 2, []float64{0.375, 0.75, 0.25, 0.625})
+		expected := []float64{0.5625, 0.4375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_mean_function")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorVectorDeviationFunction(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875})
+		expected := []float64{0.19764235376052372, 0.4759858191164943}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("vector_deviation_function")
+			}
+		}
+	}
+}
+
 func main() {
-
-  var data_in = []float64 { 2.0, 0.0, 4.0 }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("logistic: ", VectorMath.VectorLogisticFunction(data_in))
-  fmt.Println("oneplus: ", VectorMath.VectorOneplusFunction(data_in))
-
-  var data_in = [][]float64 {
-    { 2.0, 2.0, 2.0 },
-    { 0.0, 0.0, 0.0 },
-    { 4.0, 4.0, 4.0 },
-  }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("mean: ", VectorMath.VectorMeanFunction(data_in))
-  fmt.Println("deviation: ", VectorMath.VectorDeviationFunction(data_in))
+	checkTestVectorMath()
 }

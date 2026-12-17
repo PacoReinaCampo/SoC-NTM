@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,109 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../../library/intelligence/modeling/ann/ann_controller.hpp"
+#include <cmath>
 
-#include "../../../../library/nn/ann/ann_controller.hpp"
+int main(void) {
+  {
+    const auto actual = ntm_modeling_ann_components_scaled_dot_product_attention(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25});
+    const auto expected =
+        std::vector<double>{0.8104291564120258, 0.31042915641202573, 0.8121547365291932, 0.3121547365291933};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_ann_components_masked_scaled_dot_product_attention(
+        2, 2, 2, 2, std::vector<double>{0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.75, 0.25, 0.625, 0.125}, std::vector<double>{0.875, 0.375, 0.75, 0.25},
+        std::vector<double>{-1.0, -4.0, -7.0, -3.0});
+    const auto expected =
+        std::vector<double>{0.8686859806906851, 0.3686859806906852, 0.7522240123137308, 0.2522240123137308};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_ann_components_multi_head_attention(
+        2, 2, 2, 2, 2, std::vector<double>{0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125});
+    const auto expected = std::vector<double>{0.4793050287515224, 0.4409491618747463, 0.48343796598644795,
+                                              0.4402603390022587, 0.6895708435879743, 0.18957084358797424,
+                                              0.6912932689196607, 0.19129326891966064};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_modeling_ann_components_masked_multi_head_attention(
+        2, 2, 2, 2, 2, std::vector<double>{0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75},
+        std::vector<double>{0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875},
+        std::vector<double>{0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125},
+        std::vector<double>{-2.0, -5.0, -1.0, -4.0});
+    const auto expected = std::vector<double>{0.15700760535837743, 0.49466539910693713, 0.15769158004650088,
+                                              0.49455140332558317, 0.7444350848367475,  0.24443508483674753,
+                                              0.7447215390913907,  0.24472153909139074};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-using namespace std;
+  // Two-position PU-NTM frame.
+  {
+    const auto actual = accelerator_scaled_dot_product_attention_frame(
+        2, 1, 1, 2, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.5});
+    const double expected[] = {0.7310585786300049, 0.2689414213699951};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-int main() {
+  // Two-position PU-NTM frame.
+  {
+    const auto actual = accelerator_masked_multi_head_attention_frame(
+        2, 1, 1, 2, {1.0, 0.5, -0.5, 1.0}, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.5}, {1.0, 1.0});
+    const double expected[] = {0.8655292893150024, -0.09658786794500734};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
+  // Two-position PU-NTM frame.
+  {
+    const auto actual = accelerator_multi_head_attention_frame(
+        2, 1, 1, 2, {1.0, 0.5, -0.5, 1.0}, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.5});
+    const double expected[] = {0.8655292893150024, -0.09658786794500734};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
+  // Two-position PU-NTM frame.
+  {
+    const auto actual = accelerator_masked_scaled_dot_product_attention_frame(
+        2, 1, 1, 2, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.5}, {1.0, 1.0});
+    const double expected[] = {0.7310585786300049, 0.2689414213699951};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  double data_out;
+  // Two-position PU-NTM frame with all positions masked.
+  {
+    const auto actual = accelerator_masked_multi_head_attention_frame(
+        2, 1, 1, 2, {1.0, 0.5, -0.5, 1.0}, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.75}, {0.0, 0.0});
+    const double expected[] = {0.0, 0.0};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
 
-  accelerator_multi_head_attention multi_head_attention;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(multi_head_attention.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(multi_head_attention.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(multi_head_attention.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(multi_head_attention.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+  // Two-position PU-NTM frame with all positions masked.
+  {
+    const auto actual = accelerator_masked_scaled_dot_product_attention_frame(
+        2, 1, 1, 2, {1.0, -1.0}, {1.0, 0.0, 0.0, 1.0}, {0.75}, {0.0, 0.0});
+    const double expected[] = {0.0, 0.0};
+    for (int i = 0; i < 2; ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

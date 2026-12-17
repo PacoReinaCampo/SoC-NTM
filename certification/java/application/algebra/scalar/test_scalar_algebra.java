@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.algebra.scalar;
+
+public final class test_scalar_algebra {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual = new double[] {
+          ntm.library.algebra.scalar.accelerator_scalar_algebra.accelerator_scalar_multiplication(
+              2, new double[] {0.25, 0.625})};
+      double[] expected = new double[] {0.15625};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("scalar_multiplication");
+    }
+    {
+      double[] actual =
+          new double[] {ntm.library.algebra.scalar.accelerator_scalar_algebra.accelerator_scalar_summation(
+              2, new double[] {0.25, 0.625})};
+      double[] expected = new double[] {0.875};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("scalar_summation");
+    }
   }
 }

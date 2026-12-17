@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,11 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#include "../../accelerator_arithmetic.hpp"
+#include <cmath>
+#include <stdexcept>
 
-using namespace std;
-
-double accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Element-wise division.
+// left, right -> scalar.
+double accelerator_scalar_divider(double left, double right) {
+  double result;
+  if (!(right != 0.0)) throw std::invalid_argument("scalar_divider");
+  result = left / right;
+  return result;
 }

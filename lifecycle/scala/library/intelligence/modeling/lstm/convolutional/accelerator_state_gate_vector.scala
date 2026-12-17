@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.lstm.convolutional
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_state_gate_vector {
+  // Update cell state from the candidate and retained memory.
+  // previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+  def accelerator_state_gate_vector(m: Int, previous: Array[Double], inputs: Array[Double], forget: Array[Double], candidate: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || previous.length != m || inputs.length != m || forget.length != m || candidate.length != m), "Invalid state_gate_vector dimensions")
+    val result = new Array[Double](m)
+    for (i <- 0 until m) {
+      result(i) = (previous(i) * forget(i)) + (inputs(i) * candidate(i))
+    }
+    result
   }
 }

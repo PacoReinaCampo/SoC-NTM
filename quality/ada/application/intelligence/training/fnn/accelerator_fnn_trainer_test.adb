@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,69 +42,91 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
+with accelerator_fnn_w_trainer;
+with accelerator_fnn_k_trainer;
+with accelerator_fnn_d_trainer;
+with accelerator_fnn_v_trainer;
+with accelerator_fnn_u_trainer;
+with accelerator_fnn_b_trainer;
 with accelerator_fnn_trainer;
-use accelerator_fnn_trainer;
 
 procedure accelerator_fnn_trainer_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_fnn_trainer.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_fnn_trainer.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_fnn_trainer.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_fnn_trainer.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_fnn_w_trainer.Vector := accelerator_fnn_w_trainer.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_fnn_w_trainer.Vector (0 .. 3) := (0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_w_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_fnn_k_trainer.Vector := accelerator_fnn_k_trainer.Evaluate(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25));
+    expected : constant accelerator_fnn_k_trainer.Vector (0 .. 7) := (0.09521484375, 0.09814453125, 0.0703125, 0.14501953125, 0.04541015625, 0.02490234375, 0.03515625, 0.06591796875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_k_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_fnn_d_trainer.Vector := accelerator_fnn_d_trainer.Evaluate(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25));
+    expected : constant accelerator_fnn_d_trainer.Vector (0 .. 7) := (0.09521484375, 0.09814453125, 0.0703125, 0.14501953125, 0.04541015625, 0.02490234375, 0.03515625, 0.06591796875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_d_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_fnn_v_trainer.Vector := accelerator_fnn_v_trainer.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_fnn_v_trainer.Vector (0 .. 3) := (0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_v_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_fnn_u_trainer.Vector := accelerator_fnn_u_trainer.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875));
+    expected : constant accelerator_fnn_u_trainer.Vector (0 .. 3) := (0.0673828125, 0.146484375, 0.056396484375, 0.123046875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_u_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_fnn_b_trainer.Vector := accelerator_fnn_b_trainer.Evaluate(2, 2, (0.375, 0.75, 0.25, 0.625), (0.5, 0.875, 0.375, 0.75));
+    expected : constant accelerator_fnn_b_trainer.Vector (0 .. 1) := (0.15234375, 0.19921875);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_b_trainer";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_fnn_trainer.Vector := accelerator_fnn_trainer.Evaluate(2, 2, 2, (0.5, 0.875, 0.375, 0.75), (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_fnn_trainer.Vector (0 .. 3) := (0.1025390625, 0.1904296875, 0.047607421875, 0.09228515625);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "fnn_trainer";
+      end if;
+    end loop;
+  end;
 end accelerator_fnn_trainer_test;

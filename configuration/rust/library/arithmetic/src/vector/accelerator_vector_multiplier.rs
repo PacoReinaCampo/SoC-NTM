@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,18 +42,16 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_multiplier(data_a_in: Vec<f64>, data_b_in: Vec<f64>) -> Vec<f64> {
-    // Multiply two vectors of identical dimensions
-    let mut data_out: Vec<f64> = vec![];
-
-    if data_a_in.len() != data_b_in.len() {
-        panic!("Vector dimensions do not match");
-    }
-
-    for i in 0..data_a_in.len() {
-        let temporal = data_a_in[i] * data_b_in[i];
-
-        data_out.push(temporal);
-    }
-    data_out
+// Element-wise multiplication.
+// left[n], right[n] -> result[n].
+pub fn accelerator_vector_multiplier(n: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || left.len() != n || right.len() != n),
+    "Invalid vector_multiplier dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  for i in 0..n {
+    result[i] = left[i] * right[i];
+  }
+  result
 }

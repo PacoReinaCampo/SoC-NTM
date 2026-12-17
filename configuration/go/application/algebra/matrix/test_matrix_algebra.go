@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,48 +45,157 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/math/MatrixMathCalculus"
+	model "go/library/algebra/MatrixMath"
+	"math"
 )
 
+func checkTestMatrixAlgebra() {
+	{
+		actual := model.AcceleratorMatrixMultiplication(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5})
+		expected := []float64{0.4375, 0.28125, 0.15625, 0.0625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_multiplication")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixSummation(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5})
+		expected := []float64{1.375, 1.125, 0.875, 0.625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_summation")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixConvolution(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875, 0.375, 0.75})
+		expected := []float64{0.1875, 0.703125, 0.265625, 1.09375}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_convolution")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixIntegration(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, 0.5)
+		expected := []float64{0.1875, 0.5625, 0.6875, 1.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_integration")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixDifferentiation(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, 0.5, 0.5, 0)
+		expected := []float64{0.0, 0.0, -0.25, -0.25}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_differentiation")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixSoftmax(2, 2, []float64{0.375, 0.75, 0.25, 0.625})
+		expected := []float64{1.0, 0.5926665999540698, 0.2644194731816261, 0.2778365467729137}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_softmax")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixTranspose(2, 2, []float64{0.375, 0.75, 0.25, 0.625})
+		expected := []float64{0.375, 0.25, 0.75, 0.625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_transpose")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixProduct(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{0.75, 0.828125, 0.609375, 0.703125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_product")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixInverse(2, []float64{0.0, 0.625, 0.125, 1.5})
+		expected := []float64{-19.200000000000003, 8.0, 1.6, 0.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_inverse")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTransposeVectorProduct(2, 2, []float64{0.375, 0.75}, []float64{0.5, 0.875})
+		expected := []float64{0.1875, 0.328125, 0.375, 0.65625}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("transpose_vector_product")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixVectorProduct(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875})
+		expected := []float64{0.84375, 0.671875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_vector_product")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorMatrixVectorConvolution(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875})
+		expected := []float64{0.890625, 1.546875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("matrix_vector_convolution")
+			}
+		}
+	}
+}
+
 func main() {
-
-  var data_a_in = [][]float64 {
-    { 2.0, 2.0, 2.0 },
-    { 0.0, 0.0, 0.0 },
-    { 4.0, 4.0, 4.0 },
-  }
-  var data_b_in = [][]float64 {
-    { 1.0, 1.0, 1.0 },
-    { 1.0, 1.0, 1.0 },
-    { 2.0, 2.0, 2.0 },
-  }
-
-  fmt.Println("data_a_in:", data_a_in)
-  fmt.Println("data_b_in:", data_b_in)
-
-  fmt.Println("product: data_a_in * data_b_in: ", accelerator_matrix_product(data_a_in, data_b_in))
-
-  var data_in = [][]float64 {
-    { 1.0, 0.0, 1.0 },
-    { 0.0, 2.0, 0.0 },
-    { 5.0, 0.0, 1.0 },
-  }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("transpose: data_in: ", accelerator_matrix_transpose(data_in))
-
-  var data_in = [][]float64 {
-    { 2.0, 2.0, 2.0 },
-    { 0.0, 0.0, 0.0 },
-    { 4.0, 4.0, 4.0 },
-  }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("differentiation: ", MatrixMathCalculus.MatrixDifferentiation(data_in))
-  fmt.Println("integration: ", MatrixMathCalculus.MatrixIntegration(data_in))
-  fmt.Println("softmax: ", MatrixMathCalculus.MatrixSoftmax(data_in))
+	checkTestMatrixAlgebra()
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,23 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_softmax(data_in: Vec<f64>) -> Vec<f64> {
-    let mut temporal0: f64 = 0.0;
-
-    let mut data_int: Vec<f64> = vec![];
-
-    let mut data_out: Vec<f64> = vec![];
-
-    for i in 0..data_in.len() {
-        temporal0 += data_in[i].exp();
-
-        let temporal1: f64 = data_in[i].exp();
-
-        data_int.push(temporal1);
+// Stable prefix softmax in row-major stream order.
+// data[n] -> result[n].
+pub fn accelerator_vector_softmax(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(!(n == 0 || data.len() != n), "Invalid vector_softmax dimensions");
+  let mut result = vec![0.0_f64; n];
+  let mut peak: f64;
+  let mut total: f64;
+  peak = data[0];
+  total = 0.0;
+  for i in 0..n {
+    if data[i] > peak {
+      total = total * ((peak - data[i])).exp();
+      peak = data[i];
     }
-
-    for i in 0..data_in.len() {
-        data_out.push(data_int[i]/temporal0);
-    }
-    data_out
+    result[i] = ((data[i] - peak)).exp();
+    total = total + result[i];
+    result[i] = result[i] / total;
+  }
+  result
 }

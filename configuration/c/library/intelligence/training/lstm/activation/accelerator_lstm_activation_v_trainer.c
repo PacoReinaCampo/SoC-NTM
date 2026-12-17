@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,28 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_lstm_activation_v_trainer.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_lstm_activation_v_trainer_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_lstm_activation_v_trainer_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_lstm_activation_v_trainer_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_lstm_activation_v_trainer_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Accumulate activation gradients for context weights.
+// context[t,n], upstream[t,m], inputs[t,m], candidate[t,m] -> result[m,n].
+bool ntm_training_lstm_activation_lstm_activation_v_trainer(size_t t, size_t n, size_t m,
+                                                           const double *context, const double *upstream,
+                                                           const double *inputs, const double *candidate,
+                                                           double *result) {
+  if (t == 0 || n == 0 || m == 0 || !context || !upstream || !inputs || !candidate || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double total;
+  double delta;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      total = 0.0;
+      for (size_t z = 0; z < t; ++z) {
+        delta =
+            (upstream[z * m + i] * inputs[z * m + i]) * (1.0 - (candidate[z * m + i] * candidate[z * m + i]));
+        total = total + (delta * context[z * n + j]);
+      }
+      result[i * n + j] = total;
+    }
+  }
+  return true;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,56 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/ann/controller/lstm"
+	"math"
+)
+
+func checkAcceleratorLstm() {
+	// Two-position PU-NTM frame with causal convolution.
+	{
+		actual := model.AcceleratorLstmFrame(
+			2, 2, 1, 1, 2, 2, 1, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0},
+			[]float64{1.0, 0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0,
+				0.0, 0.25}, []float64{1.0, 1.0}, []float64{0.5, -0.25}, []float64{0.5},
+			[]float64{1.0, -1.0}, []float64{1.0, -1.0}, []float64{0.25, -0.5}, []float64{0.0,
+				0.0})
+		expected := []float64{0.7400965990008489, -0.02729747882334623, 0.9813551531326903, -0.058295521623360984}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("lstm frame")
+			}
+		}
+	}
+	// Two-position PU-NTM frame with standard products.
+	{
+		actual := model.AcceleratorLstmFrame(
+			2, 2, 1, 1, 2, 2, 0, []float64{1.0, 0.5, -0.5, 1.0}, []float64{1.0, -1.0},
+			[]float64{1.0, 0.0, 0.0, 1.0}, []float64{0.0, 1.0, 1.0, 0.0}, []float64{0.5, 0.0,
+				0.0, 0.25}, []float64{1.0, 1.0}, []float64{0.5, -0.25}, []float64{0.5},
+			[]float64{1.0, -1.0}, []float64{1.0, -1.0}, []float64{0.25, -0.5}, []float64{0.0,
+				0.0})
+		expected := []float64{0.6962154964367854, -0.05432809051647356, 0.9405901681715804, -0.20482421480982513}
+		for i, v := range expected {
+			if !(math.Abs(actual[i]-v) < 1e-10) {
+				panic("lstm frame")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorLstm(2, 2, []float64{0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75}, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875}, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625}, []float64{0.75, 0.25}, []float64{0.875, 0.375}, []float64{0.125, 0.5})
+		expected := []float64{0.6922681498165542, 0.5957021855465491}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("lstm")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorLstm()
 }

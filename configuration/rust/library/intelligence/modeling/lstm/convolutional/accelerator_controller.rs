@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,50 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Convolutional LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+pub fn accelerator_controller(
+  m: usize,
+  n: usize,
+  weights: &[f64],
+  recurrent: &[f64],
+  bias: &[f64],
+  previous: &[f64],
+  hidden: &[f64],
+  data: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(m == 0
+      || n == 0
+      || weights.len() != 4 * m * n
+      || recurrent.len() != 4 * m * m
+      || bias.len() != 4 * m
+      || previous.len() != m
+      || hidden.len() != m
+      || data.len() != n),
+    "Invalid controller dimensions"
+  );
+  let mut gates = vec![0.0_f64; 4];
+  let mut result = vec![0.0_f64; m];
+  let mut cell: f64;
+  let mut value: f64;
+  for i in 0..m {
+    for z in 0..4 {
+      value = bias[z * m + i];
+      for j in 0..n {
+        value = value + (weights[(z * m + i) * n + j] * data[((i + n) - j) % n]);
+      }
+      for j in 0..m {
+        value = value + (recurrent[(z * m + i) * m + j] * hidden[((i + m) - j) % m]);
+      }
+      if z == 0 {
+        gates[z] = (value).tanh();
+      } else {
+        gates[z] = 0.5 + (0.5 * (value * 0.5).tanh());
+      }
+    }
+    cell = (gates[2] * previous[i]) + (gates[1] * gates[0]);
+    result[i] = gates[3] * (cell).tanh();
+  }
+  result
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,48 +42,32 @@
 ##                                                                               ##
 ###################################################################################
 
+from pathlib import Path
+import sys
+
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
 import numpy as np
+from numpy.testing import assert_allclose
 
-from feedback import accelerator_state_matrix_feedforward as state_matrix_feedforward
-from feedback import accelerator_state_matrix_input as state_matrix_input
-from feedback import accelerator_state_matrix_output as state_matrix_output
-from feedback import accelerator_state_matrix_state as state_matrix_state
-
-def test_state_matrix_feedforward():
-
-  data_k_in = np.random.rand(3,3)
-  data_d_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(state_matrix_feedforward.accelerator_state_matrix_feedforward(data_k_in, data_d_in), state_matrix_feedforward.accelerator_state_matrix_feedforward(data_k_in, data_d_in))
-
-def test_state_matrix_input():
-
-  data_k_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-  data_d_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(state_matrix_input.accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in), state_matrix_input.accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in))
-
-def test_state_matrix_output():
-
-  data_k_in = np.random.rand(3,3)
-  data_c_in = np.random.rand(3,3)
-  data_d_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(state_matrix_output.accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in), state_matrix_output.accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in))
-
-def test_state_matrix_state():
-
-  data_k_in = np.random.rand(3,3)
-  data_a_in = np.random.rand(3,3)
-  data_b_in = np.random.rand(3,3)
-  data_c_in = np.random.rand(3,3)
-  data_d_in = np.random.rand(3,3)
-
-  np.testing.assert_array_equal(state_matrix_state.accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in), state_matrix_state.accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in))
+from library.intelligence.training.state.feedback.accelerator_state_matrix_feedforward import accelerator_state_matrix_feedforward
+from library.intelligence.training.state.feedback.accelerator_state_matrix_input import accelerator_state_matrix_input
+from library.intelligence.training.state.feedback.accelerator_state_matrix_output import accelerator_state_matrix_output
+from library.intelligence.training.state.feedback.accelerator_state_matrix_state import accelerator_state_matrix_state
 
 
-#test_state_matrix_feedforward()
-#test_state_matrix_input()
-#test_state_matrix_output()
-#test_state_matrix_state()
+def test_state_feedback():
+  gain = [[1], [-1]]
+  a, b = [[1, 2], [0, 1]], [[1, 2], [3, 1]]
+  c, d = [[2, -1]], [[2, 1]]
+  assert_allclose(accelerator_state_matrix_state(gain, a, b, c, d), [[2, 1.5], [-2, 2]])
+  assert_allclose(accelerator_state_matrix_input(gain, b, d), [[2, 2.5], [1, 0]])
+  assert_allclose(accelerator_state_matrix_output(gain, c, d), [[1, -0.5]])
+  assert_allclose(accelerator_state_matrix_feedforward(gain, d), [[1, 0.5]])
+  with np.testing.assert_raises(np.linalg.LinAlgError):
+    accelerator_state_matrix_feedforward([[-1]], [[1]])
+
+
+if __name__ == "__main__":
+  test_state_feedback()

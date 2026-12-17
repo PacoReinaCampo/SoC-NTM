@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,62 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.trained;
+
+public final class accelerator_trained_top {
+  // Read external memory and project controller output with learned bias.
+  // keys[h,n], memory[m,n], projection[p,h,n], direct[p,d], hidden[d], bias[p] -> result[p].
+  public static double[] accelerator_trained_top(int h, int n, int m, int p, int d, double[] keys,
+      double[] memory, double[] projection, double[] direct, double[] hidden, double[] bias) {
+    if (h <= 0 || n <= 0 || m <= 0 || p <= 0 || d <= 0 || keys == null || keys.length != h * n
+        || memory == null || memory.length != m * n || projection == null || projection.length != p * h * n
+        || direct == null || direct.length != p * d || hidden == null || hidden.length != d || bias == null
+        || bias.length != p)
+      throw new IllegalArgumentException("Invalid trained_top dimensions");
+    double[] reads = new double[h * n];
+    double[] scores = new double[m];
+    double[] result = new double[p];
+    double peak;
+    double total;
+    double dot;
+    for (int i = 0; i < h; ++i) {
+      for (int j = 0; j < m; ++j) {
+        dot = 0.0;
+        for (int k = 0; k < n; ++k) {
+          dot = dot + (keys[i * n + k] * memory[j * n + k]);
+        }
+        scores[j] = (dot / Math.sqrt((double) n));
+      }
+      peak = scores[0];
+      for (int j = 0; j < m; ++j) {
+        if (scores[j] > peak) {
+          peak = scores[j];
+        }
+      }
+      total = 0.0;
+      for (int j = 0; j < m; ++j) {
+        scores[j] = Math.exp((scores[j] - peak));
+        total = total + scores[j];
+      }
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < n; ++k) {
+          reads[i * n + k] = reads[i * n + k] + ((scores[j] / total) * memory[j * n + k]);
+        }
+      }
+    }
+    for (int i = 0; i < p; ++i) {
+      for (int j = 0; j < h; ++j) {
+        for (int k = 0; k < n; ++k) {
+          result[i] = result[i] + (projection[(i * h + j) * n + k] * reads[j * n + k]);
+        }
+      }
+      for (int j = 0; j < d; ++j) {
+        result[i] = result[i] + (direct[i * d + j] * hidden[j]);
+      }
+    }
+    for (int i = 0; i < p; ++i) {
+      result[i] = result[i] + bias[i];
+    }
+    return result;
   }
 }

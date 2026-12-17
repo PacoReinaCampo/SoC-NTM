@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,42 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-double accelerator_vector_cosine_similarity(vector<double> data_a_in, vector<double> data_b_in) {
-  double dot_result = 0.0;
-
-  double input_a_result = 0.0;
-  double input_b_result = 0.0;
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    dot_result += data_a_in[i] * data_b_in[i];
+// Normalized inner product with zero for a zero norm.
+// left[n], right[n] -> scalar.
+double accelerator_vector_cosine_similarity(std::size_t n, const std::vector<double>& left,
+                                            const std::vector<double>& right) {
+  if (n == 0 || left.size() != n || right.size() != n)
+    throw std::invalid_argument("Invalid vector_cosine_similarity dimensions");
+  double result;
+  double dot;
+  double aa;
+  double bb;
+  dot = 0.0;
+  aa = 0.0;
+  bb = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    dot = dot + (left[i] * right[i]);
+    aa = aa + (left[i] * left[i]);
+    bb = bb + (right[i] * right[i]);
   }
-
-  for (int i = 0; i < data_a_in.size(); i++) {
-    input_a_result += data_a_in[i] * data_a_in[i];
+  result = 0.0;
+  if ((aa > 0.0 && bb > 0.0)) {
+    result = (dot / std::sqrt(aa)) / std::sqrt(bb);
   }
-
-  for (int i = 0; i < data_b_in.size(); i++) {
-    input_b_result += data_b_in[i] * data_b_in[i];
-  }
-
-  return dot_result / (sqrt(input_a_result) * sqrt(input_b_result));
-}
-
-int main() {
-  vector<double> data_a_in{4.0, 0.0, 3.0};
-  vector<double> data_b_in{4.0, 0.0, 3.0};
-
-  double data_out = 1.0;
-
-  assert(accelerator_vector_cosine_similarity(data_a_in, data_b_in) == data_out);
-
-  return 0;
+  return result;
 }

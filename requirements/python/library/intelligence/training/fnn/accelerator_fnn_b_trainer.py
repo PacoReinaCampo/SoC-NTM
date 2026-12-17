@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,21 +44,25 @@
 
 import numpy as np
 
-def accelerator_fnn_b_trainer(H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_L_IN = H_IN.shape
 
-  # Output Signals
-  B_OUT = np.zeros(SIZE_L_IN)
-
-  # Body
-  # db(l) = summation(d*(t+1+;l))[t in 0 to T]
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      scalar_operation_int = vector_dh_int[t][l]
-
-      B_OUT[l] = B_OUT[l] + scalar_operation_int
-
-  return B_OUT
+def accelerator_fnn_b_trainer(upstream, activation):
+  """Accumulate fnn gradients for bias.
+  upstream[t, m], activation[t, m] -> result[m]."""
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  t = upstream.shape[0]
+  m = upstream.shape[1]
+  activation = np.asarray(activation, dtype=float)
+  if activation.ndim != 2 or not activation.size:
+    raise ValueError("Invalid rank or empty activation")
+  if activation.shape != (t, m):
+    raise ValueError("Incompatible activation dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    total = 0.0
+    for z in range(t):
+      delta = upstream[z, i] * activation[z, i] * (1.0 - activation[z, i])
+      total += delta
+    result[i] = total
+  return result

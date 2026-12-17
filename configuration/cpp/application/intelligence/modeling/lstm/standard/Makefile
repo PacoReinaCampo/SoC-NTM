@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,38 +42,22 @@
 ##                                                                               ##
 ###################################################################################
 
-##########################################################################
-# Includes
-##########################################################################
-
-#-include include-arithmetic.txt
-#-include include-math.txt
 -include include-standard.txt
 
 TARGET=lstm-standard
 
-##########################################################################
-# Targets
-##########################################################################
-
 all: x86 riscv or1k
 
 x86:
-	g++ main.cpp ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_STANDARD} -o ${TARGET}-x86.run
+	g++ main.cpp ${SOURCES} -lm -o ${TARGET}-x86.run
 
 riscv:
-	# Compilation. From LSTM-Standard source code to ELF
-	riscv64-unknown-elf-g++ -std=c++11 -o ${TARGET}-riscv.elf main.cpp ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_STANDARD}
-	# Conversion. From ELF to HEX
+	riscv64-unknown-elf-g++ -o ${TARGET}-riscv.elf main.cpp ${SOURCES} -lm
 	riscv64-unknown-elf-objcopy -O ihex ${TARGET}-riscv.elf ${TARGET}-riscv.hex
 
 or1k:
-	# Compilation. From LSTM-Standard source code to ELF
-	or1k-elf-g++ -std=c++11 -o ${TARGET}-or1k.elf main.cpp ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_STANDARD}
-	# Conversion. From ELF to HEX
+	or1k-elf-g++ -o ${TARGET}-or1k.elf main.cpp ${SOURCES} -lm
 	or1k-elf-objcopy -O ihex ${TARGET}-or1k.elf ${TARGET}-or1k.hex
 
 clean:
-	rm -rf *.run
-	rm -rf *.elf
-	rm -rf *.hex
+	rm -rf *.run *.elf *.hex

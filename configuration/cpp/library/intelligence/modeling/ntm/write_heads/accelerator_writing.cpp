@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,26 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_writing::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_writing::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_writing::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_writing::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Add the write vectors from all heads.
+// memory[m,n], weights[h,m], value[h,n] -> result[m,n].
+std::vector<double> ntm_modeling_ntm_write_heads_writing(std::size_t m, std::size_t n, std::size_t h,
+                                                        const std::vector<double>& memory,
+                                                        const std::vector<double>& weights,
+                                                        const std::vector<double>& value) {
+  if (m == 0 || n == 0 || h == 0 || memory.size() != m * n || weights.size() != h * m ||
+      value.size() != h * n)
+    throw std::invalid_argument("Invalid writing dimensions");
+  std::vector<double> result(m * n);
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = memory[i * n + j];
+      for (size_t k = 0; k < h; ++k) {
+        result[i * n + j] = result[i * n + j] + (weights[k * m + i] * value[k * n + j]);
+      }
+    }
+  }
+  return result;
 }

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,13 +42,24 @@
 ##                                                                               ##
 ###################################################################################
 
+import math
+
 import numpy as np
 
-def accelerator_scalar_deviation_function(data_in, mean_in):
-  data_out = 0.0
 
-  # calculating deviation
-  for i in range(len(data_in)):
-    data_out += (data_in[i] - mean_in) * (data_in[i] - mean_in) / len(data_in)
-
-  return data_out
+def accelerator_scalar_deviation_function(data, mean):
+  """Population standard deviation along the last axis.
+  data[q], mean -> scalar."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  q = data.shape[0]
+  mean = float(mean)
+  total = 0.0
+  for z in range(q):
+    diff = data[z] - mean
+    total += diff * diff
+  result = math.sqrt(total / float(q))
+  return result

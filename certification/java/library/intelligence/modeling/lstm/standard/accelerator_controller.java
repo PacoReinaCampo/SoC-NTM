@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,39 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.lstm.standard;
+
+public final class accelerator_controller {
+  // Standard LSTM step with candidate, input, forget and output rows.
+  // weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+  public static double[] accelerator_controller(int m, int n, double[] weights, double[] recurrent,
+      double[] bias, double[] previous, double[] hidden, double[] data) {
+    if (m <= 0 || n <= 0 || weights == null || weights.length != 4 * m * n || recurrent == null
+        || recurrent.length != 4 * m * m || bias == null || bias.length != 4 * m || previous == null
+        || previous.length != m || hidden == null || hidden.length != m || data == null || data.length != n)
+      throw new IllegalArgumentException("Invalid controller dimensions");
+    double[] gates = new double[4];
+    double[] result = new double[m];
+    double cell;
+    double value;
+    for (int i = 0; i < m; ++i) {
+      for (int z = 0; z < 4; ++z) {
+        value = bias[z * m + i];
+        for (int j = 0; j < n; ++j) {
+          value = value + (weights[(z * m + i) * n + j] * data[j]);
+        }
+        for (int j = 0; j < m; ++j) {
+          value = value + (recurrent[(z * m + i) * m + j] * hidden[j]);
+        }
+        if (z == 0) {
+          gates[z] = Math.tanh(value);
+        } else {
+          gates[z] = (0.5 + (0.5 * Math.tanh((value * 0.5))));
+        }
+      }
+      cell = ((gates[2] * previous[i]) + (gates[1] * gates[0]));
+      result[i] = (gates[3] * Math.tanh(cell));
+    }
+    return result;
   }
 }

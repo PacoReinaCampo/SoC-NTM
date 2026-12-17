@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../accelerator_algebra.h"
+#include <math.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-
-double accelerator_matrix_differentiation(double **data_in) {
-  double **data_out;
-
-  int i, j;
-
-  data_out = (double **)malloc(SIZE_I_IN * sizeof(int *));
-
-  for (i = 0; i < SIZE_I_IN; i++) {
-    data_out[i] = (double *)malloc(SIZE_J_IN * sizeof(int));
-  }
-
-  // Output
-  for (i = 0; i < SIZE_I_IN; i++) {
-    for (j = 0; j < SIZE_J_IN; j++) {
-      data_out[i][j] = data_in[j][i];
+// Backward difference with zero initial sample.
+// data[m,n], step0, step1, axis -> result[m,n].
+bool accelerator_matrix_differentiation(size_t m, size_t n, const double *data, double step0, double step1,
+                                        size_t axis, double *result) {
+  if (m == 0 || n == 0 || !data || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  if (!(axis < 2)) return false;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      if (axis == 0) {
+        if (!(step0 != 0.0)) return false;
+        if (i > 0) {
+          result[i * n + j] = (data[i * n + j] - data[((i - 1)) * n + j]) / step0;
+        }
+      }
+      if (axis == 1) {
+        if (!(step1 != 0.0)) return false;
+        if (j > 0) {
+          result[i * n + j] = (data[i * n + j] - data[i * n + (j - 1)]) / step1;
+        }
+      }
     }
   }
-
-  return **data_out;
+  return true;
 }

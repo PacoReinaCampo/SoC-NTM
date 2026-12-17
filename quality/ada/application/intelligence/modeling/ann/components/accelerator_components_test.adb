@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,222 +42,135 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with System.Assertions;
-
-with accelerator_masked_multi_head_attention;
-use accelerator_masked_multi_head_attention;
-
-with accelerator_masked_scaled_dot_product_attention;
-use accelerator_masked_scaled_dot_product_attention;
-
-with accelerator_multi_head_attention;
-use accelerator_multi_head_attention;
-
 with accelerator_scaled_dot_product_attention;
-use accelerator_scaled_dot_product_attention;
+with accelerator_masked_scaled_dot_product_attention;
+with accelerator_multi_head_attention;
+with accelerator_masked_multi_head_attention;
 
 procedure accelerator_components_test is
-
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
-
 begin
-
-  accelerator_masked_multi_head_attention.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_multi_head_attention.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_multi_head_attention.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_multi_head_attention.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_scaled_dot_product_attention.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_scaled_dot_product_attention.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_scaled_dot_product_attention.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_masked_scaled_dot_product_attention.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_multi_head_attention.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_multi_head_attention.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_multi_head_attention.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_multi_head_attention.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scaled_dot_product_attention.accelerator_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scaled_dot_product_attention.accelerator_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scaled_dot_product_attention.accelerator_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  accelerator_scaled_dot_product_attention.accelerator_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
+  declare
+    actual : constant accelerator_scaled_dot_product_attention.Vector := accelerator_scaled_dot_product_attention.Evaluate(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25));
+    expected : constant accelerator_scaled_dot_product_attention.Vector (0 .. 3) := (0.8104291564120258, 0.31042915641202573, 0.8121547365291932, 0.3121547365291933);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "scaled_dot_product_attention";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_masked_scaled_dot_product_attention.Vector := accelerator_masked_scaled_dot_product_attention.Evaluate(2, 2, 2, 2, (0.625, 0.125, 0.5, 0.875), (0.75, 0.25, 0.625, 0.125), (0.875, 0.375, 0.75, 0.25), ((-1.0), (-4.0), (-7.0), (-3.0)));
+    expected : constant accelerator_masked_scaled_dot_product_attention.Vector (0 .. 3) := (0.8686859806906851, 0.3686859806906852, 0.7522240123137308, 0.2522240123137308);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "masked_scaled_dot_product_attention";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_multi_head_attention.Vector := accelerator_multi_head_attention.Evaluate(2, 2, 2, 2, 2, (0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75), (0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875), (0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125));
+    expected : constant accelerator_multi_head_attention.Vector (0 .. 7) := (0.4793050287515224, 0.4409491618747463, 0.48343796598644795, 0.4402603390022587, 0.6895708435879743, 0.18957084358797424, 0.6912932689196607, 0.19129326891966064);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "multi_head_attention";
+      end if;
+    end loop;
+  end;
+  declare
+    actual : constant accelerator_masked_multi_head_attention.Vector := accelerator_masked_multi_head_attention.Evaluate(2, 2, 2, 2, 2, (0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75), (0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875), (0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125), ((-2.0), (-5.0), (-1.0), (-4.0)));
+    expected : constant accelerator_masked_multi_head_attention.Vector (0 .. 7) := (0.15700760535837743, 0.49466539910693713, 0.15769158004650088, 0.49455140332558317, 0.7444350848367475, 0.24443508483674753, 0.7447215390913907, 0.24472153909139074);
+  begin
+    if actual'Length /= expected'Length then raise Program_Error; end if;
+    for i in expected'Range loop
+      if not (abs (actual(i) - expected(i)) < 1.0E-10) then
+        raise Program_Error with "masked_multi_head_attention";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_scaled_dot_product_attention.Vector := accelerator_scaled_dot_product_attention.Evaluate_Frame
+      (2, 1, 1, 2, (1.0, -1.0), (1.0, 0.0, 0.0, 1.0), (0 => 0.5));
+    expected : constant accelerator_scaled_dot_product_attention.Vector := (0.7310585786300049, 0.2689414213699951);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "scaled_dot_product_attention frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_masked_multi_head_attention.Vector := accelerator_masked_multi_head_attention.Evaluate_Frame
+      (2, 1, 1, 2, (1.0, 0.5, -0.5, 1.0), (1.0, -1.0), (1.0, 0.0, 0.0, 1.0), (0 => 0.5), (1.0,
+       1.0));
+    expected : constant accelerator_masked_multi_head_attention.Vector := (0.8655292893150024, -0.09658786794500734);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "masked_multi_head_attention frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_multi_head_attention.Vector := accelerator_multi_head_attention.Evaluate_Frame
+      (2, 1, 1, 2, (1.0, 0.5, -0.5, 1.0), (1.0, -1.0), (1.0, 0.0, 0.0, 1.0), (0 => 0.5));
+    expected : constant accelerator_multi_head_attention.Vector := (0.8655292893150024, -0.09658786794500734);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "multi_head_attention frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame.
+  declare
+    actual : constant accelerator_masked_scaled_dot_product_attention.Vector := accelerator_masked_scaled_dot_product_attention.Evaluate_Frame
+      (2, 1, 1, 2, (1.0, -1.0), (1.0, 0.0, 0.0, 1.0), (0 => 0.5), (1.0, 1.0));
+    expected : constant accelerator_masked_scaled_dot_product_attention.Vector := (0.7310585786300049, 0.2689414213699951);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "masked_scaled_dot_product_attention frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame with all positions masked.
+  declare
+    actual : constant accelerator_masked_multi_head_attention.Vector := accelerator_masked_multi_head_attention.Evaluate_Frame
+      (2, 1, 1, 2, (1.0, 0.5, -0.5, 1.0), (1.0, -1.0), (1.0, 0.0, 0.0, 1.0), (0 => 0.75), (0.0,
+       0.0));
+    expected : constant accelerator_masked_multi_head_attention.Vector := (0.0, 0.0);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "masked_multi_head_attention frame";
+      end if;
+    end loop;
+  end;
+
+  -- Two-position PU-NTM frame with all positions masked.
+  declare
+    actual : constant accelerator_masked_scaled_dot_product_attention.Vector := accelerator_masked_scaled_dot_product_attention.Evaluate_Frame
+      (2, 1, 1, 2, (1.0, -1.0), (1.0, 0.0, 0.0, 1.0), (0 => 0.75), (0.0, 0.0));
+    expected : constant accelerator_masked_scaled_dot_product_attention.Vector := (0.0, 0.0);
+  begin
+    for i in expected'Range loop
+      if not (abs (actual (i) - expected (i)) < 1.0E-10) then
+        raise Program_Error with "masked_scaled_dot_product_attention frame";
+      end if;
+    end loop;
+  end;
 end accelerator_components_test;

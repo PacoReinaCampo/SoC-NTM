@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,15 +42,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_dot_product(data_a_in: Vec<f64>, data_b_in: Vec<f64>) -> f64 {
-    let mut data_out: f64 = 0.0;
-
-    if data_a_in.len() != data_b_in.len() {
-        panic!("Vector dimensions do not match");
-    }
-
-    for i in 0..data_a_in.len() {
-        data_out += data_a_in[i] * data_b_in[i];
-    }
-    data_out
+// Inner product.
+// left[n], right[n] -> scalar.
+pub fn accelerator_dot_product(n: usize, left: &[f64], right: &[f64]) -> f64 {
+  assert!(
+    !(n == 0 || left.len() != n || right.len() != n),
+    "Invalid dot_product dimensions"
+  );
+  let mut result: f64;
+  result = 0.0;
+  for i in 0..n {
+    result = result + (left[i] * right[i]);
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,30 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <math.h>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-
-using namespace std;
-
-double accelerator_vector_module(vector<double> data_in) {
-  double data_out = 0.0;
-
-  for (int i = 0; i < data_in.size(); i++) {
-    data_out += data_in[i] * data_in[i];
+// Euclidean norm.
+// data[n] -> scalar.
+double accelerator_vector_module(std::size_t n, const std::vector<double>& data) {
+  if (n == 0 || data.size() != n) throw std::invalid_argument("Invalid vector_module dimensions");
+  double result;
+  double total;
+  total = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    total = total + (data[i] * data[i]);
   }
-
-  return sqrt(data_out);
-}
-
-int main() {
-  vector<double> data_in{4.0, 0.0, 3.0};
-
-  double data_out = 5.0;
-
-  assert(accelerator_vector_module(data_in) == data_out);
-
-  return 0;
+  result = std::sqrt(total);
+  return result;
 }

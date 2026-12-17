@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,28 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_lstm_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_input_gate_vector::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_input_gate_vector::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_input_gate_vector::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_input_gate_vector::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Convolutional LSTM input gate.
+// weights[m,n], recurrent[m,m], bias[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_convolutional_input_gate_vector(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& hidden, const std::vector<double>& data) {
+  if (m == 0 || n == 0 || weights.size() != m * n || recurrent.size() != m * m || bias.size() != m ||
+      hidden.size() != m || data.size() != n)
+    throw std::invalid_argument("Invalid input_gate_vector dimensions");
+  std::vector<double> result(m);
+  double value;
+  for (size_t i = 0; i < m; ++i) {
+    value = bias[i];
+    for (size_t j = 0; j < n; ++j) {
+      value = value + (weights[i * n + j] * data[(((i + n) - j) % n)]);
+    }
+    for (size_t j = 0; j < m; ++j) {
+      value = value + (recurrent[i * m + j] * hidden[(((i + m) - j) % m)]);
+    }
+    result[i] = 0.5 + (0.5 * std::tanh((value * 0.5)));
+  }
+  return result;
 }

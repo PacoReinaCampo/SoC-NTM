@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.dnc.memory;
+
+public final class accelerator_forward_weighting {
+  // Follow temporal links in the forward direction.
+  // links[m,m], weights[h,m] -> result[h,m].
+  public static double[] accelerator_forward_weighting(int m, int h, double[] links, double[] weights) {
+    if (m <= 0 || h <= 0 || links == null || links.length != m * m || weights == null
+        || weights.length != h * m)
+      throw new IllegalArgumentException("Invalid forward_weighting dimensions");
+    double[] result = new double[h * m];
+    for (int i = 0; i < h; ++i) {
+      for (int j = 0; j < m; ++j) {
+        for (int k = 0; k < m; ++k) {
+          result[i * m + j] = result[i * m + j] + (weights[i * m + k] * links[j * m + k]);
+        }
+      }
+    }
+    return result;
   }
 }

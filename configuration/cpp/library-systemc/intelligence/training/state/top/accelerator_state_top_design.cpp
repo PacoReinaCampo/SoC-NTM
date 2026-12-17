@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,22 +42,36 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../../../library/intelligence/training/state/accelerator_state.hpp"
+#include <systemc>
+#include <exception>
 
-SC_MODULE(adder) {
-  sc_in_clk clock;
-  sc_in<int> A;
-  sc_in<int> B;
-
-  sc_out<int> out;
-
-  SC_CTOR(adder) {
-    // cout<<"Constructor called\n";
-    SC_METHOD(add);
-    sensitive << A << B << clock.pos();
+// Transaction-level interface. Load plant and input before asserting start.
+SC_MODULE(accelerator_state_top_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  ntm::Plant plant;
+  ntm::Input input;
+  ntm::Sample result;
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
+    }
+    if (!start.read()) return;
+    try {
+      result = ntm::accelerator_state_top(plant, input);
+    } catch (const std::exception&) {
+      result = {};
+      error.write(true);
+    }
+    ready.write(true);
   }
-
-  void add() {
-    out.write(A.read() + B.read());
+  SC_CTOR(accelerator_state_top_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

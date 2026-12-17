@@ -1,22 +1,16 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph input_gate_vector_state {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=TB, label="PU-NTM /  intelligence/modeling/lstm/convolutional  /  input_gate_vector  /  State machine"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  idle [label="Idle", shape=box, fillcolor="#e7f2fe"];
+  load [label="Operands loaded\nweights[m,n]\nrecurrent[m,m]\nbias[m]\nhidden[m]\ndata[n]", shape=box, fillcolor="#e7f2fe"];
+  busy [label="Evaluating\nConvolutional LSTM input gate", shape=box, fillcolor="#e0f6ed"];
+  done [label="Result available\nresult[m]", shape=box, fillcolor="#efe8fc"];
+  bad [label="Rejected", shape=box, fillcolor="#fae6e5"];
+  idle -> load [label="start", style=solid];
+  load -> busy [label="valid", style=solid];
+  load -> bad [label="invalid", style=solid];
+  bad -> idle [label="clear", style=solid];
+  busy -> done [label="complete", style=solid];
+  done -> idle [label="consume", style=solid];
 }

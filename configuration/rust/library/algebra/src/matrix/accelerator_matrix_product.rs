@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,29 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_matrix_product(data_a_in: Vec<Vec<f64>>, data_b_in: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
-    // Multiply two matching matrices.
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    for i in 0..data_a_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        if data_a_in[i].len() != data_b_in.len() {
-            panic!("Matrix dimensions do not match");
-        }
-
-        for j in 0..data_b_in[0].len() {
-            let mut temporal: f64 = 0.0;
-
-            for m in 0..data_b_in.len() {
-                if data_b_in[0].len() != data_b_in[m].len() {
-                    panic!("Matrix dimensions do not match");
-                }
-                temporal += data_a_in[i][m] * data_b_in[m][j];
-            }
-            vector.push(temporal);
-        }
-        data_out.push(vector);
+// Contract the inner matrix dimensions.
+// left[m,n], right[n,p] -> result[m,p].
+pub fn accelerator_matrix_product(m: usize, n: usize, p: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || p == 0 || left.len() != m * n || right.len() != n * p),
+    "Invalid matrix_product dimensions"
+  );
+  let mut result = vec![0.0_f64; m * p];
+  let mut total: f64;
+  for i in 0..m {
+    for j in 0..p {
+      total = 0.0;
+      for k in 0..n {
+        total = total + (left[i * n + k] * right[k * p + j]);
+      }
+      result[i * p + j] = total;
     }
-    data_out
+  }
+  result
 }

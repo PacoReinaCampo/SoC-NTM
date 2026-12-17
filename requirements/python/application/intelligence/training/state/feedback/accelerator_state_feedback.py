@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Discrete-time state-space model                                  ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,108 +42,15 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np
+from pathlib import Path
+import sys
 
-def accelerator_state_matrix_feedforward(data_k_in, data_d_in):
-  # Package
+# Support running the examples directly from their own directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-  # Constants
-  # SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  # SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
+from library.intelligence.training.state.feedback.accelerator_state_matrix_feedforward import accelerator_state_matrix_feedforward
+from library.intelligence.training.state.feedback.accelerator_state_matrix_input import accelerator_state_matrix_input
+from library.intelligence.training.state.feedback.accelerator_state_matrix_output import accelerator_state_matrix_output
+from library.intelligence.training.state.feedback.accelerator_state_matrix_state import accelerator_state_matrix_state
 
-  SIZE_D_I_IN, SIZE_D_J_IN = data_d_in.shape
-
-  accelerator_matrix_eye = np.eye(SIZE_D_I_IN)
-
-  # Body
-  # d = inv(I + D·K)·D
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in)
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int)
-
-  data_d_out = accelerator_matrix_product(matrix_operation_int, data_d_in)
-
-  return data_d_out
-
-def accelerator_state_matrix_input(data_k_in, data_b_in, data_d_in):
-  # Package
-
-  # Constants
-  # SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  # SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
-
-  SIZE_D_I_IN, SIZE_D_J_IN = data_d_in.shape
-
-  accelerator_matrix_eye = np.eye(SIZE_D_I_IN)
-
-  # Body
-  # b = B·(I-K·inv(I + D·K)·D)
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in)
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_product(matrix_operation_int, data_d_in)
-
-  matrix_operation_int = accelerator_matrix_product(data_k_in, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_substractor(accelerator_matrix_eye, matrix_operation_int)
-
-  data_b_out = accelerator_matrix_product(data_b_in, matrix_operation_int)
-
-  return data_b_out
-
-def accelerator_state_matrix_output(data_k_in, data_c_in, data_d_in):
-  # Package
-
-  # Constants
-  # SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  # SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
-
-  SIZE_D_I_IN, SIZE_D_J_IN = data_d_in.shape
-
-  accelerator_matrix_eye = np.eye(SIZE_D_I_IN)
-
-  # Body
-  # c = inv(I + D·K)·C
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in)
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int)
-
-  data_c_out = accelerator_matrix_product(matrix_operation_int, data_c_in)
-
-  return data_c_out
-
-def accelerator_state_matrix_state(data_k_in, data_a_in, data_b_in, data_c_in, data_d_in):
-  # Package
-
-  # Constants
-  # SIZE: A[N,N]; B[N,P]; C[Q,N]; D[Q,P];
-  # SIZE: K[P,P]; x[N,1]; y[Q,1]; u[P,1];
-
-  SIZE_D_I_IN, SIZE_D_J_IN = data_d_in.shape
-
-  accelerator_matrix_eye = np.eye(SIZE_D_I_IN)
-
-  # Body
-  # a = A-B·K·inv(I + D·K)·C
-  matrix_operation_int = accelerator_matrix_product(data_d_in, data_k_in)
-
-  matrix_operation_int = accelerator_matrix_adder(accelerator_matrix_eye, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_inverse(matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_product(matrix_operation_int, data_c_in)
-
-  matrix_operation_int = accelerator_matrix_product(data_k_in, matrix_operation_int)
-
-  matrix_operation_int = accelerator_matrix_product(data_b_in, matrix_operation_int)
-
-  data_a_out = accelerator_matrix_adder(data_a_in, matrix_operation_int)
-
-  return data_a_out
+__all__ = ['accelerator_state_matrix_feedforward', 'accelerator_state_matrix_input', 'accelerator_state_matrix_output', 'accelerator_state_matrix_state']

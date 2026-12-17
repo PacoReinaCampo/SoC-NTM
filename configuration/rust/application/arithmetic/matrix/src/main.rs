@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,179 +42,63 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-extern crate arithmetic;
-
-use arithmetic::matrix::accelerator_matrix_adder::*;
-use arithmetic::matrix::accelerator_matrix_subtractor::*;
-use arithmetic::matrix::accelerator_matrix_multiplier::*;
-use arithmetic::matrix::accelerator_matrix_divider::*;
-
-use arithmetic::matrix::accelerator_matrix_arithmetic::*;
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
 
 fn main() {
-    let mut data_a_in: Vec<Vec<f64>>;
-    let mut data_b_in: Vec<Vec<f64>>;
-
-    let mut data_out: Vec<Vec<f64>>;
-
-    data_a_in = vec![
-        vec![2.0, 2.0, 2.0],
-        vec![0.0, 0.0, 0.0],
-        vec![4.0, 4.0, 4.0]
-    ];
-    data_b_in = vec![
-        vec![1.0, 1.0, 1.0],
-        vec![1.0, 1.0, 1.0],
-        vec![2.0, 2.0, 2.0]
-    ];
-
-    data_out = vec![
-        vec![3.0, 3.0, 3.0],
-        vec![1.0, 1.0, 1.0],
-        vec![6.0, 6.0, 6.0]
-    ];
-
-    assert_eq!(accelerator_matrix_adder(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![2.0, 2.0, 2.0],
-        vec![0.0, 0.0, 0.0],
-        vec![4.0, 4.0, 4.0]
-    ];
-    data_b_in = vec![
-        vec![1.0, 1.0, 1.0],
-        vec![1.0, 1.0, 1.0],
-        vec![2.0, 2.0, 2.0]
-    ];
-
-    data_out = vec![
-        vec![ 1.0,  1.0,  1.0],
-        vec![-1.0, -1.0, -1.0],
-        vec![ 2.0,  2.0,  2.0]
-    ];
-
-    assert_eq!(accelerator_matrix_subtractor(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![2.0, 2.0, 2.0],
-        vec![0.0, 0.0, 0.0],
-        vec![4.0, 4.0, 4.0]
-    ];
-    data_b_in = vec![
-        vec![1.0, 1.0, 1.0],
-        vec![1.0, 1.0, 1.0],
-        vec![2.0, 2.0, 2.0]
-    ];
-
-    data_out = vec![
-        vec![2.0, 2.0, 2.0],
-        vec![0.0, 0.0, 0.0],
-        vec![8.0, 8.0, 8.0]
-    ];
-
-    assert_eq!(accelerator_matrix_multiplier(data_a_in, data_b_in), data_out);
-
-    data_a_in = vec![
-        vec![2.0, 2.0, 2.0],
-        vec![0.0, 0.0, 0.0],
-        vec![4.0, 4.0, 4.0]
-    ];
-    data_b_in = vec![
-        vec![1.0, 1.0, 1.0],
-        vec![1.0, 1.0, 1.0],
-        vec![2.0, 2.0, 2.0]
-    ];
-
-    data_out = vec![
-        vec![2.0, 2.0, 2.0],
-        vec![0.0, 0.0, 0.0],
-        vec![2.0, 2.0, 2.0]
-    ];
-
-    assert_eq!(accelerator_matrix_divider(data_a_in, data_b_in), data_out);
-
-
-    let addition = MatrixArithmetic {
-        data_a_in: vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        data_b_in: vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-
-        data_out: vec![
-            vec![3.0, 3.0, 3.0],
-            vec![1.0, 1.0, 1.0],
-            vec![6.0, 6.0, 6.0]
-        ]
-    };
-
-    assert_eq!(addition.accelerator_matrix_subtractor(), addition.data_out);
-
-    let subtraction = MatrixArithmetic {
-        data_a_in: vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        data_b_in: vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-
-        data_out: vec![
-            vec![ 1.0,  1.0,  1.0],
-            vec![-1.0, -1.0, -1.0],
-            vec![ 2.0,  2.0,  2.0]
-        ]
-    };
-
-    assert_eq!(subtraction.accelerator_matrix_subtractor(), subtraction.data_out);
-
-    let multiplication = MatrixArithmetic {
-        data_a_in: vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        data_b_in: vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-
-        data_out: vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![8.0, 8.0, 8.0]
-        ]
-    };
-
-    assert_eq!(multiplication.accelerator_matrix_multiplier(), multiplication.data_out);
-
-    let division = MatrixArithmetic {
-        data_a_in: vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![4.0, 4.0, 4.0]
-        ],
-        data_b_in: vec![
-            vec![1.0, 1.0, 1.0],
-            vec![1.0, 1.0, 1.0],
-            vec![2.0, 2.0, 2.0]
-        ],
-
-        data_out: vec![
-            vec![2.0, 2.0, 2.0],
-            vec![0.0, 0.0, 0.0],
-            vec![2.0, 2.0, 2.0]
-        ]
-    };
-
-    assert_eq!(division.accelerator_matrix_divider(), division.data_out);
+  {
+    let actual = arithmetic::matrix::accelerator_matrix_adder(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+    );
+    let expected = &[0.875, 1.625, 0.625, 1.375];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_adder");
+    }
+  }
+  {
+    let actual = arithmetic::matrix::accelerator_matrix_subtractor(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+    );
+    let expected = &[-0.125, -0.125, -0.125, -0.125];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_subtractor");
+    }
+  }
+  {
+    let actual = arithmetic::matrix::accelerator_matrix_multiplier(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+    );
+    let expected = &[0.1875, 0.65625, 0.09375, 0.46875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_multiplier");
+    }
+  }
+  {
+    let actual = arithmetic::matrix::accelerator_matrix_divider(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+    );
+    let expected = &[0.75, 0.8571428571428571, 0.6666666666666666, 0.8333333333333334];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "matrix_divider");
+    }
+  }
 }

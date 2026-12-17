@@ -1,9 +1,18 @@
 [package]
 name = "state"
 version = "0.0.0"
-authors = []
 edition = "2021"
 
-[dependencies]
-arithmetic = { path = "../../library/arithmetic" }
-algebra = { path = "../../library/algebra" }
+[workspace]
+
+[[bin]]
+name = "state_feedback"
+path = "../../../../application/intelligence/training/state/feedback/main.rs"
+
+[[bin]]
+name = "state_outputs"
+path = "../../../../application/intelligence/training/state/outputs/main.rs"
+
+[[bin]]
+name = "state_top"
+path = "../../../../application/intelligence/training/state/top/main.rs"

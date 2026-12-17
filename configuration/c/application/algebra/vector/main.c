@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,74 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../../../library/algebra/accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
+int main(void) {
+  {
+    double actual[2];
+    const double expected[] = {0.28125, 0.15625};
+    if (!accelerator_vector_multiplication(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {1.125, 0.875};
+    if (!accelerator_vector_summation(2, 2, (double[]){0.375, 0.75, 0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.09375, 0.421875};
+    if (!accelerator_vector_convolution(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.125, 0.4375};
+    if (!accelerator_vector_integration(2, (double[]){0.25, 0.625}, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.0, 0.75};
+    if (!accelerator_vector_differentiation(2, (double[]){0.25, 0.625}, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {1.0, 0.5926665999540698};
+    if (!accelerator_vector_softmax(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.5625};
+    if (!accelerator_dot_product(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.673145600891813};
+    if (!accelerator_vector_module(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.9965457582448797};
+    if (!accelerator_vector_cosine_similarity(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual))
+      return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,20 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Weighted read from each memory head.
+// memory[m,n], weights[h,m] -> result[h,n].
+pub fn accelerator_read_vectors(m: usize, n: usize, h: usize, memory: &[f64], weights: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || h == 0 || memory.len() != m * n || weights.len() != h * m),
+    "Invalid read_vectors dimensions"
+  );
+  let mut result = vec![0.0_f64; h * n];
+  for i in 0..h {
+    for j in 0..n {
+      for k in 0..m {
+        result[i * n + j] = result[i * n + j] + (weights[i * m + k] * memory[k * n + j]);
+      }
+    }
+  }
+  result
 }

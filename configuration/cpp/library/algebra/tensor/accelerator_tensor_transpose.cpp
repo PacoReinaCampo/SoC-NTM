@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,23 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
+#include "../accelerator_algebra.hpp"
+#include <cmath>
+#include <stdexcept>
 
-int main() {
-  std::cout << "Hello QueenField!\n";
-  return 0;
+// Swap the final two axes.
+// data[b,m,n] -> result[b,n,m].
+std::vector<double> accelerator_tensor_transpose(std::size_t b, std::size_t m, std::size_t n,
+                                                 const std::vector<double>& data) {
+  if (b == 0 || m == 0 || n == 0 || data.size() != b * m * n)
+    throw std::invalid_argument("Invalid tensor_transpose dimensions");
+  std::vector<double> result(b * n * m);
+  for (size_t z = 0; z < b; ++z) {
+    for (size_t i = 0; i < m; ++i) {
+      for (size_t j = 0; j < n; ++j) {
+        result[(z * n + j) * m + i] = data[(z * m + i) * n + j];
+      }
+    }
+  }
+  return result;
 }

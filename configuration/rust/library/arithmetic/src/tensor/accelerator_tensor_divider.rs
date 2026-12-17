@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,21 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_tensor_divider(data_a_in: Vec<Vec<Vec<f64>>>, data_b_in: Vec<Vec<Vec<f64>>>) -> Vec<Vec<Vec<f64>>> {
-    // Divide two matching tensors.
-    let mut data_out: Vec<Vec<Vec<f64>>> = vec![];
-
-    if data_a_in.len() != data_b_in.len() {
-        panic!("Matrix dimensions do not match");
+// Element-wise division.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+pub fn accelerator_tensor_divider(b: usize, m: usize, n: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(b == 0 || m == 0 || n == 0 || left.len() != b * m * n || right.len() != b * m * n),
+    "Invalid tensor_divider dimensions"
+  );
+  let mut result = vec![0.0_f64; b * m * n];
+  for i in 0..b {
+    for j in 0..m {
+      for k in 0..n {
+        assert!(right[(i * m + j) * n + k] != 0.0, "tensor_divider");
+        result[(i * m + j) * n + k] = left[(i * m + j) * n + k] / right[(i * m + j) * n + k];
+      }
     }
-
-    for i in 0..data_a_in.len() {
-        let mut matrix: Vec<Vec<f64>> = vec![];
-
-        if data_a_in[i].len() != data_b_in[i].len() {
-            panic!("Matrix dimensions do not match");
-        }
-        for j in 0..data_a_in[0].len() {
-            let mut vector: Vec<f64> = vec![];
-
-            if data_a_in[i][j].len() != data_b_in[i][j].len() {
-                panic!("Matrix dimensions do not match");
-            }
-            for k in 0..data_a_in[0][0].len() {
-                let temporal = data_a_in[i][j][k] / data_b_in[i][j][k];
-
-                vector.push(temporal);
-            }
-            matrix.push(vector);
-        }
-        data_out.push(matrix);
-    }
-    data_out
+  }
+  result
 }

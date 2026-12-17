@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,22 +42,14 @@
 ##                                                                               ##
 ###################################################################################
 
-#########################################################################
-# Includes
-#########################################################################
-
 -include include-arithmetic.txt
 
 TARGET=matrix_arithmetic
 
-#########################################################################
-# Targets
-#########################################################################
-
 all: x86
 
 x86:
-	gnatmake test_${TARGET}.adb ${SOURCES_ARITHMETIC} -o ${TARGET}-x86.run
+	gnatmake test_matrix_arithmetic.adb ${SOURCES_STATE} -o ${TARGET}-x86.run
 
 clean:
 	rm -rf *.run *.ali *.o

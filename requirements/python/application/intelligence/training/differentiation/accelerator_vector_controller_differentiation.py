@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,29 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[4] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_training_differentiation_vector_controller_differentiation():
+  model = _load(LIBRARY / "intelligence/training/differentiation/accelerator_vector_controller_differentiation.py")
+  actual = model.accelerator_vector_controller_differentiation([[0.375, 0.75], [0.25, 0.625]], 0.5)
+  expected = [[0.0, 0.0], [-0.25, -0.25]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_training_differentiation_vector_controller_differentiation()

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -43,13 +43,21 @@
 ###################################################################################
 
 import math
+
 import numpy as np
 
-def accelerator_vector_module(data_in):
-  data_out = 0.0
 
-  # calculating vector_module
-  for i in range(len(data_in)):
-    data_out += data_in[i] * data_in[i]
-
-  return math.sqrt(data_out)
+def accelerator_vector_module(data):
+  """Euclidean norm.
+  data[n] -> scalar."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  n = data.shape[0]
+  total = 0.0
+  for i in range(n):
+    total += data[i] * data[i]
+  result = math.sqrt(total)
+  return result

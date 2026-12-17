@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,27 +44,25 @@
 
 import numpy as np
 
-def accelerator_backward_weighting(L_IN, W_IN):
-  # Constants
-  SIZE_R_IN, SIZE_N_IN = W_IN.shape
 
-  # Body
-  # b(t;i;j) = transpose(L(t;g;j))·w(t-1;i;j)
-
-  # Signals
-  vector_operation_int = np.zeros(SIZE_R_IN)
-
-  B_OUT = np.zeros((SIZE_R_IN, SIZE_N_IN))
-
-  for i in range(len(SIZE_R_IN)):
-    for j in range(len(SIZE_N_IN)):
-      vector_operation_int[j] = W_IN[i][j]
-    
-    matrix_operation_int = accelerator_matrix_transpose(L_IN)
-
-    vector_operation_int = accelerator_matrix_vector_product(matrix_operation_int, vector_operation_int)
-
-    for j in range(len(SIZE_N_IN)):
-      B_OUT[i][j] = vector_operation_int[j]
-
-  return B_OUT
+def accelerator_backward_weighting(links, weights):
+  """Follow temporal links in the backward direction.
+  links[m, m], weights[h, m] -> result[h, m]."""
+  links = np.asarray(links, dtype=float)
+  if links.ndim != 2 or not links.size:
+    raise ValueError("Invalid rank or empty links")
+  m = links.shape[0]
+  if links.shape != (m, m):
+    raise ValueError("Incompatible links dimensions")
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  h = weights.shape[0]
+  if weights.shape != (h, m):
+    raise ValueError("Incompatible weights dimensions")
+  result = np.zeros((h, m))
+  for i in range(h):
+    for j in range(m):
+      for k in range(m):
+        result[i, j] += weights[i, k] * links[k, j]
+  return result

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,15 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# ANN-Inputs Sources
-#####################################################################
-
-SOURCES_INPUTS =	../../../../library/nn/ann/inputs/accelerator_inputs_vector.h \
-			../../../../library/nn/ann/inputs/accelerator_inputs_vector.c \
-			../../../../library/nn/ann/inputs/accelerator_keys_vector.h \
-			../../../../library/nn/ann/inputs/accelerator_keys_vector.c \
-			../../../../library/nn/ann/inputs/accelerator_queries_vector.h \
-			../../../../library/nn/ann/inputs/accelerator_queries_vector.c \
-			../../../../library/nn/ann/inputs/accelerator_values_vector.h \
-			../../../../library/nn/ann/inputs/accelerator_values_vector.c
+SOURCES = ../../../../../library/intelligence/modeling/ann/inputs/accelerator_keys_vector.c \
+          ../../../../../library/intelligence/modeling/ann/inputs/accelerator_queries_vector.c \
+          ../../../../../library/intelligence/modeling/ann/inputs/accelerator_values_vector.c \
+          ../../../../../library/intelligence/modeling/ann/inputs/accelerator_inputs_vector.c

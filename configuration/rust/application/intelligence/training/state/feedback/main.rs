@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+use state::feedback::*;
+use state::Plant;
 fn main() {
-  println!("Hello QueenField!");
+    let s = Plant {
+        k: vec![vec![1.], vec![-1.]],
+        a: vec![vec![1., 2.], vec![0., 1.]],
+        b: vec![vec![1., 2.], vec![3., 1.]],
+        c: vec![vec![2., -1.]],
+        d: vec![vec![2., 1.]],
+    };
+    assert_eq!(
+        accelerator_state_matrix_state(&s).unwrap(),
+        vec![vec![2., 1.5], vec![-2., 2.]]
+    );
+    assert_eq!(
+        accelerator_state_matrix_input(&s).unwrap(),
+        vec![vec![2., 2.5], vec![1., 0.]]
+    );
+    assert_eq!(
+        accelerator_state_matrix_output(&s).unwrap(),
+        vec![vec![1., -0.5]]
+    );
+    assert_eq!(
+        accelerator_state_matrix_feedforward(&s).unwrap(),
+        vec![vec![1., 0.5]]
+    );
+    println!("PASS feedback");
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,39 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_lstm_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_controller::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_controller::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_controller::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_controller::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Standard LSTM step with candidate, input, forget and output rows.
+// weights[4,m,n], recurrent[4,m,m], bias[4,m], previous[m], hidden[m], data[n] -> result[m].
+std::vector<double> ntm_modeling_lstm_standard_controller(
+    std::size_t m, std::size_t n, const std::vector<double>& weights, const std::vector<double>& recurrent,
+    const std::vector<double>& bias, const std::vector<double>& previous, const std::vector<double>& hidden,
+    const std::vector<double>& data) {
+  if (m == 0 || n == 0 || weights.size() != 4 * m * n || recurrent.size() != 4 * m * m ||
+      bias.size() != 4 * m || previous.size() != m || hidden.size() != m || data.size() != n)
+    throw std::invalid_argument("Invalid controller dimensions");
+  std::vector<double> gates(4);
+  std::vector<double> result(m);
+  double cell;
+  double value;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t z = 0; z < 4; ++z) {
+      value = bias[z * m + i];
+      for (size_t j = 0; j < n; ++j) {
+        value = value + (weights[(z * m + i) * n + j] * data[j]);
+      }
+      for (size_t j = 0; j < m; ++j) {
+        value = value + (recurrent[(z * m + i) * m + j] * hidden[j]);
+      }
+      if (z == 0) {
+        gates[z] = std::tanh(value);
+      } else {
+        gates[z] = 0.5 + (0.5 * std::tanh((value * 0.5)));
+      }
+    }
+    cell = (gates[2] * previous[i]) + (gates[1] * gates[0]);
+    result[i] = gates[3] * std::tanh(cell);
+  }
+  return result;
 }

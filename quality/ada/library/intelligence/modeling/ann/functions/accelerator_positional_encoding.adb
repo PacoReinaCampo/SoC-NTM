@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,49 +42,31 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_positional_encoding is
-
-  procedure accelerator_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  function Evaluate (m: Natural; n: Natural; data: Vector; encoding: Vector) return Vector is
+    result : Vector (0 .. m * n - 1) := (others => 0.0);
   begin
-    data_out := data_a_in + data_b_in;
-  end accelerator_scalar_adder;
+    if m = 0 or else n = 0 or else data'First /= 0 or else data'Length /= m * n or else encoding'First /= 0 or else encoding'Length /= m * n then raise Constraint_Error with "Invalid positional_encoding dimensions"; end if;
+    for i in 0 .. m - 1 loop
+      for j in 0 .. n - 1 loop
+        result((i) * n + j) := data((i) * n + j) + encoding((i) * n + j);
+      end loop;
+    end loop;
+    return result;
+  end Evaluate;
 
-  procedure accelerator_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
+  -- PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  -- bias[length], hidden[length] -> result[length].
+  function Evaluate_Frame(length : Natural; bias : Vector; hidden : Vector) return Vector is
+    result : Vector (0 .. length - 1) := (others => 0.0);
   begin
-    data_out := data_a_in - data_b_in;
-  end accelerator_scalar_substractor;
-
-  procedure accelerator_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in * data_b_in;
-  end accelerator_scalar_multiplier;
-
-  procedure accelerator_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  ) is
-  begin
-    data_out := data_a_in / data_b_in;
-  end accelerator_scalar_divider;
-
+    if length = 0 or else bias'First /= 0 or else bias'Length /= length or else hidden'First /= 0 or else
+        hidden'Length /= length then
+      raise Constraint_Error with "Invalid frame dimensions";
+    end if;
+    for j in 0 .. length - 1 loop
+      result(j) := hidden(j) + bias(j);
+    end loop;
+    return result;
+  end Evaluate_Frame;
 end accelerator_positional_encoding;

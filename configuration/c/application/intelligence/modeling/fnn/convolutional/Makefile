@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,38 +42,22 @@
 ##                                                                               ##
 ###################################################################################
 
-##########################################################################
-# Includes
-##########################################################################
-
-#-include include-arithmetic.txt
-#-include include-math.txt
 -include include-convolutional.txt
 
 TARGET=fnn-convolutional
 
-##########################################################################
-# Targets
-##########################################################################
-
 all: x86 riscv or1k
 
 x86:
-	gcc main.c ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_CONVOLUTIONAL} -o ${TARGET}-x86.run
+	gcc main.c ${SOURCES} -lm -o ${TARGET}-x86.run
 
 riscv:
-	# Compilation. From FNN-Convolutional source code to ELF
-	riscv64-unknown-elf-gcc -o ${TARGET}-riscv.elf main.c ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_CONVOLUTIONAL}
-	# Conversion. From ELF to HEX
+	riscv64-unknown-elf-gcc -o ${TARGET}-riscv.elf main.c ${SOURCES} -lm
 	riscv64-unknown-elf-objcopy -O ihex ${TARGET}-riscv.elf ${TARGET}-riscv.hex
 
 or1k:
-	# Compilation. From FNN-Convolutional source code to ELF
-	or1k-elf-gcc -o ${TARGET}-or1k.elf main.c ${SOURCES_ARITHMETIC} ${SOURCES_MATH} ${SOURCES_CONVOLUTIONAL}
-	# Conversion. From ELF to HEX
+	or1k-elf-gcc -o ${TARGET}-or1k.elf main.c ${SOURCES} -lm
 	or1k-elf-objcopy -O ihex ${TARGET}-or1k.elf ${TARGET}-or1k.hex
 
 clean:
-	rm -rf *.run
-	rm -rf *.elf
-	rm -rf *.hex
+	rm -rf *.run *.elf *.hex

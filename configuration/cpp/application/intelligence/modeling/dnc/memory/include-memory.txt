@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,20 +42,15 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# DNC-Memory Sources
-#####################################################################
-
-SOURCES_MEMORY =	../../../../library/nn/dnc/accelerator_controller.hpp \
-			../../../../library/nn/dnc/memory/accelerator_addressing.cpp \
-			../../../../library/nn/dnc/memory/accelerator_allocation_weighting.cpp \
-			../../../../library/nn/dnc/memory/accelerator_backward_weighting.cpp \
-			../../../../library/nn/dnc/memory/accelerator_forward_weighting.cpp \
-			../../../../library/nn/dnc/memory/accelerator_matrix_content_based_addressing.cpp \
-			../../../../library/nn/dnc/memory/accelerator_memory_matrix.cpp \
-			../../../../library/nn/dnc/memory/accelerator_memory_retention_vector.cpp \
-			../../../../library/nn/dnc/memory/accelerator_precedence_weighting.cpp \
-			../../../../library/nn/dnc/memory/accelerator_sort_vector.cpp \
-			../../../../library/nn/dnc/memory/accelerator_temporal_link_matrix.cpp \
-			../../../../library/nn/dnc/memory/accelerator_usage_vector.cpp \
-			../../../../library/nn/dnc/memory/accelerator_vector_content_based_addressing.cpp
+SOURCES = ../../../../../library/intelligence/modeling/dnc/memory/accelerator_vector_content_based_addressing.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_matrix_content_based_addressing.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_sort_vector.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_allocation_weighting.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_addressing.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_forward_weighting.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_backward_weighting.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_memory_matrix.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_memory_retention_vector.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_precedence_weighting.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_temporal_link_matrix.cpp \
+          ../../../../../library/intelligence/modeling/dnc/memory/accelerator_usage_vector.cpp

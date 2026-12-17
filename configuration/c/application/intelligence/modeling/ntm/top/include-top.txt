@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,17 +42,8 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# NTM-Top
-#####################################################################
-
-SOURCES_TOP =	../../../../library/nn/ntm/top/accelerator_interface_matrix.h \
-		../../../../library/nn/ntm/top/accelerator_interface_matrix.c \
-		../../../../library/nn/ntm/top/accelerator_interface_top.h \
-		../../../../library/nn/ntm/top/accelerator_interface_top.c \
-		../../../../library/nn/ntm/top/accelerator_interface_vector.h \
-		../../../../library/nn/ntm/top/accelerator_interface_vector.c \
-		../../../../library/nn/ntm/top/accelerator_output_vector.h \
-		../../../../library/nn/ntm/top/accelerator_output_vector.c \
-		../../../../library/nn/ntm/top/accelerator_top.h \
-		../../../../library/nn/ntm/top/accelerator_top.c
+SOURCES = ../../../../../library/intelligence/modeling/ntm/top/accelerator_interface_vector.c \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_interface_matrix.c \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_output_vector.c \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_interface_top.c \
+          ../../../../../library/intelligence/modeling/ntm/top/accelerator_top.c

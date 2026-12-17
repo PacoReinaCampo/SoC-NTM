@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.training.differentiation;
+
+public final class accelerator_vector_controller_differentiation {
+  // Differentiate controller samples along the time axis.
+  // data[t,n], step -> result[t,n].
+  public static double[] accelerator_vector_controller_differentiation(
+      int t, int n, double[] data, double step) {
+    if (t <= 0 || n <= 0 || data == null || data.length != t * n)
+      throw new IllegalArgumentException("Invalid vector_controller_differentiation dimensions");
+    double[] result = new double[t * n];
+    if (!(step != 0.0))
+      throw new IllegalArgumentException("vector_controller_differentiation");
+    for (int i = 0; i < t; ++i) {
+      for (int j = 0; j < n; ++j) {
+        if (i > 0) {
+          result[i * n + j] = ((data[i * n + j] - data[((i - 1)) * n + j]) / step);
+        }
+      }
+    }
+    return result;
   }
 }

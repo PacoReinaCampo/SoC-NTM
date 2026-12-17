@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -43,30 +43,27 @@
 ###################################################################################
 
 import math
+
 import numpy as np
 
-def accelerator_matrix_softmax(data_in):
-  temporal0 = 0.0
-  temporal1 = 0.0
 
-  inputs = np.array(data_in)
-
-  data_int = []
-
-  data_out = []
-
-  # calculating softmax
-  for i in range(len(data_in)):
-    data_int.append([])
-    data_out.append([])
-    for j in range(len(data_in[i])):
-      temporal0 += math.exp(data_in[i][j])
-
-      temporal1 = math.exp(data_in[i][j])
-
-      data_int[i].append(temporal1)
-
-    for j in range(len(data_in[i])):
-      data_out[i].append(data_int[i][j]/temporal0)
-
-  return data_out
+def accelerator_matrix_softmax(data):
+  """Stable prefix softmax in row-major stream order.
+  data[m,n] -> result[m,n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  result = np.zeros((m, n))
+  peak = data[0,0]
+  total = 0.0
+  for i in range(m):
+    for j in range(n):
+      if data[i,j] > peak:
+        total *= math.exp(peak - data[i,j])
+        peak = data[i,j]
+      result[i,j] = math.exp(data[i,j] - peak)
+      total += result[i,j]
+      result[i,j] /= total
+  return result

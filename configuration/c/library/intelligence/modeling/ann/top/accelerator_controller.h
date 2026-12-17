@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_controller_adder(double, double);
-double accelerator_controller_subtractor(double, double);
-double accelerator_controller_multiplier(double, double);
-double accelerator_controller_divider(double, double);
+// Cross attention with residual feed-forward block and output projection.
+// data[m,n], context[p,n], first[n,h], bias1[h], second[h,n], bias2[n], projection[n,d] -> result[m,d].
+bool ntm_modeling_ann_top_controller(size_t m, size_t n, size_t p, size_t h, size_t d, const double *data,
+                                    const double *context, const double *first, const double *bias1,
+                                    const double *second, const double *bias2, const double *projection,
+                                    double *result);
+
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// weights[length,inputs], keys[heads,length,width], values[heads,length,depth],
+// recurrent[length,length], projection[length,channels], bias[length], data[inputs],
+// queries[heads,width], rho[heads,depth], xi[channels], hidden[length] -> result[length].
+bool accelerator_controller_frame(size_t length, size_t inputs, size_t heads, size_t width,
+    size_t depth, size_t channels, const double *weights, const double *keys, const double *values,
+    const double *recurrent, const double *projection, const double *bias, const double *data,
+    const double *queries, const double *rho, const double *xi, const double *hidden, double *result);

@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,21 +44,31 @@
 
 import numpy as np
 
-def accelerator_erasing(M_IN, W_IN, E_IN):
-  # Constants
-  SIZE_N_IN, SIZE_W_IN = M_IN.shape
 
-  SIZE_R_IN, _ = W_IN.shape
-
-  # Body
-  # M(t;j;k) = M(t;j;k)·(1 - w(t;i;j)·e(t;k))
-  matrix_first_operation_int = ones(SIZE_N_IN, SIZE_W_IN)
-
-  for i in range(len(SIZE_R_IN)):
-    matrix_second_operation_int = accelerator_transpose_vector_product(W_IN[i, :], E_IN)
-
-    matrix_first_operation_int = matrix_first_operation_int - matrix_second_operation_int
-  
-  M_OUT = accelerator_matrix_multiplier(M_IN, matrix_first_operation_int)
-
-  return M_OUT
+def accelerator_erasing(memory, weights, erase):
+  """Subtract all head masks from one before multiplying the memory cell.
+  memory[m,n], weights[h,m], erase[h,n] -> result[m,n]."""
+  memory = np.asarray(memory, dtype=float)
+  if memory.ndim != 2 or not memory.size:
+    raise ValueError("Invalid rank or empty memory")
+  m = memory.shape[0]
+  n = memory.shape[1]
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  h = weights.shape[0]
+  if weights.shape != (h, m):
+    raise ValueError("Incompatible weights dimensions")
+  erase = np.asarray(erase, dtype=float)
+  if erase.ndim != 2 or not erase.size:
+    raise ValueError("Invalid rank or empty erase")
+  if erase.shape != (h, n):
+    raise ValueError("Incompatible erase dimensions")
+  result = np.zeros((m, n))
+  for i in range(m):
+    for j in range(n):
+      result[i,j] = 1.0
+      for k in range(h):
+        result[i,j] -= weights[k,i] * erase[k,j]
+      result[i,j] *= memory[i,j]
+  return result

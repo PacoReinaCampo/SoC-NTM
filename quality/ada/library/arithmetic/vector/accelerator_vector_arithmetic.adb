@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,61 +42,45 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
 package body accelerator_vector_arithmetic is
-
-  procedure accelerator_vector_adder (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out vector
-  ) is
+  function accelerator_vector_adder (n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range loop
-      data_out(i) := data_a_in(i) + data_b_in(i);
+    if n = 0 or else left'First /= 0 or else left'Length /= n or else right'First /= 0 or else right'Length /= n then raise Constraint_Error with "Invalid vector_adder dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      result(i) := left(i) + right(i);
     end loop;
-
+    return result;
   end accelerator_vector_adder;
 
-  procedure accelerator_vector_substractor (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out vector
-  ) is
+  function accelerator_vector_subtractor (n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range loop
-      data_out(i) := data_a_in(i) - data_b_in(i);
+    if n = 0 or else left'First /= 0 or else left'Length /= n or else right'First /= 0 or else right'Length /= n then raise Constraint_Error with "Invalid vector_subtractor dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      result(i) := left(i) - right(i);
     end loop;
+    return result;
+  end accelerator_vector_subtractor;
 
-  end accelerator_vector_substractor;
-
-  procedure accelerator_vector_multiplier (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out vector
-  ) is
+  function accelerator_vector_multiplier (n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range loop
-      data_out(i) := data_a_in(i) * data_b_in(i);
-   end loop;
-
+    if n = 0 or else left'First /= 0 or else left'Length /= n or else right'First /= 0 or else right'Length /= n then raise Constraint_Error with "Invalid vector_multiplier dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      result(i) := left(i) * right(i);
+    end loop;
+    return result;
   end accelerator_vector_multiplier;
 
-  procedure accelerator_vector_divider (
-    data_a_in : in vector;
-    data_b_in : in vector;
-
-    data_out : out vector
-  ) is
+  function accelerator_vector_divider (n: Natural; left: Vector; right: Vector) return Vector is
+    result : Vector (0 .. n - 1) := (others => 0.0);
   begin
-    for i in data_out'Range loop
-      data_out(i) := data_a_in(i) / data_b_in(i);
+    if n = 0 or else left'First /= 0 or else left'Length /= n or else right'First /= 0 or else right'Length /= n then raise Constraint_Error with "Invalid vector_divider dimensions"; end if;
+    for i in 0 .. n - 1 loop
+      if not (right(i) /= 0.0) then raise Constraint_Error with "vector_divider"; end if;
+      result(i) := left(i) / right(i);
     end loop;
-
+    return result;
   end accelerator_vector_divider;
-
 end accelerator_vector_arithmetic;

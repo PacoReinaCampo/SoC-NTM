@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,29 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_positional_encoding.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_positional_encoding_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Add positional embeddings to tokens.
+// data[m,n], encoding[m,n] -> result[m,n].
+bool ntm_modeling_ann_functions_positional_encoding(size_t m, size_t n, const double *data,
+                                                   const double *encoding, double *result) {
+  if (m == 0 || n == 0 || !data || !encoding || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = data[i * n + j] + encoding[i * n + j];
+    }
+  }
+  return true;
 }
 
-double accelerator_positional_encoding_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_positional_encoding_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_positional_encoding_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], hidden[length] -> result[length].
+bool accelerator_positional_encoding_frame(size_t length, const double *bias, const double *hidden, double *result) {
+  if (length == 0 || !bias || !hidden || !result)
+    return false;
+  for (size_t j = 0; j < length; ++j) {
+    result[j] = hidden[j] + bias[j];
+  }
+  return true;
 }

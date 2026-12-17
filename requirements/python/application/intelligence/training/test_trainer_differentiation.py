@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,51 +42,38 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class MatrixArithmetic:
-  def __init__(self, data_a_in, data_b_in):
-    self.data_a_in = data_a_in
-    self.data_b_in = data_b_in
-
-  def accelerator_matrix_adder(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
-
-    # calculating addition
-    return (a_in + b_in)
-
-  def accelerator_matrix_multiplier(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
-
-    # calculating multiplication
-    return (a_in * b_in)
-
-  def accelerator_matrix_divider(self):
-    a_in = np.array(self.data_a_in)
-    b_in = np.array(self.data_b_in)
-
-    # calculating division
-    return (a_in / b_in)
+import numpy as np
 
 
-data_a_in = [[2.0, 0.0, 4.0], [2.0, 0.0, 4.0], [2.0, 0.0, 4.0]]
-data_b_in = [[1.0, 1.0, 2.0], [1.0, 1.0, 2.0], [1.0, 1.0, 2.0]]
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
 
-arithmetic = MatrixArithmetic(data_a_in, data_b_in)
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
 
-addition_data_out = [[3.0, 1.0, 6.0], [3.0, 1.0, 6.0], [3.0, 1.0, 6.0]]
+def test_ntm_training_differentiation_vector_controller_differentiation():
+  model = _load(LIBRARY / "intelligence/training/differentiation/accelerator_vector_controller_differentiation.py")
+  actual = model.accelerator_vector_controller_differentiation([[0.375, 0.75], [0.25, 0.625]], 0.5)
+  expected = [[0.0, 0.0], [-0.25, -0.25]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-multiplication_data_out = [[2.0, 0.0, 8.0], [2.0, 0.0, 8.0], [2.0, 0.0, 8.0]]
 
-division_data_out = [[2.0, 0.0, 2.0], [2.0, 0.0, 2.0], [2.0, 0.0, 2.0]]
+def test_ntm_training_differentiation_matrix_controller_differentiation():
+  model = _load(LIBRARY / "intelligence/training/differentiation/accelerator_matrix_controller_differentiation.py")
+  actual = model.accelerator_matrix_controller_differentiation([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], 0.5)
+  expected = [[[0.0, 0.0], [0.0, 0.0]], [[-0.5, -0.5], [-0.5, -0.5]]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
 
-np.testing.assert_array_equal(arithmetic.accelerator_matrix_adder(), addition_data_out)
-
-np.testing.assert_array_equal(arithmetic.accelerator_matrix_multiplier(), multiplication_data_out)
-
-np.testing.assert_array_equal(arithmetic.accelerator_matrix_divider(), division_data_out)
+if __name__ == "__main__":
+  test_ntm_training_differentiation_vector_controller_differentiation()
+  test_ntm_training_differentiation_matrix_controller_differentiation()

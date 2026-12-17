@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,6 +42,29 @@
 ##                                                                               ##
 ###################################################################################
 
-from trained import accelerator_trained_top as trained_top
+import importlib.util
+from pathlib import Path
 
-print('Hello, world!')
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[4] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_modeling_dnc_trained_trained_top():
+  model = _load(LIBRARY / "intelligence/modeling/dnc/trained/accelerator_trained_top.py")
+  actual = model.accelerator_trained_top([[0.75, 0.25], [0.625, 0.125]], [[0.875, 0.375], [0.75, 0.25]], [[[0.125, 0.5], [0.875, 0.375]], [[0.75, 0.25], [0.625, 0.125]]], [[0.25, 0.625], [0.125, 0.5]], [0.375, 0.75], [0.5, 0.875])
+  expected = [2.1527512663613795, 2.5355634716932394]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_modeling_dnc_trained_trained_top()

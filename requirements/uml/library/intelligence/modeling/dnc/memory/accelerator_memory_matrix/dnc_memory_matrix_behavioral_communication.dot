@@ -1,22 +1,14 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph memory_matrix_communication {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=LR, label="PU-NTM /  intelligence/modeling/dnc/memory  /  memory_matrix  /  Communication"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  producer [label="caller : Application", shape=box, fillcolor="#e7f2fe"];
+  data [label="request : Operands\nmemory[m,n]\nweights[m]\nvalue[n]\nerase[n]", shape=box, fillcolor="#e7f2fe"];
+  service [label="model : accelerator_memory_matrix", shape=box, fillcolor="#e0f6ed"];
+  consumer [label="sink : Checker\nresult[m,n]", shape=box, fillcolor="#efe8fc"];
+  producer -> data [label="1. Prepare", style=solid];
+  data -> service [label="2. Submit", style=solid];
+  service -> service [label="3. Erase and add a single write head", style=solid];
+  service -> consumer [label="4. Publish", style=solid];
+  consumer -> producer [label="5. Report", style=dashed];
 }

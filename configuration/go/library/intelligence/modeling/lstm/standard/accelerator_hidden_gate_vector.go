@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,19 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package standard
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+import "math"
+
+// Expose gated cell state.
+// cell[m], outputs[m] -> result[m].
+func AcceleratorHiddenGateVector(m int, cell []float64, outputs []float64) []float64 {
+	if m <= 0 || len(cell) != m || len(outputs) != m {
+		panic("Invalid hidden_gate_vector dimensions")
+	}
+	result := make([]float64, m)
+	for i := 0; i < m; i++ {
+		result[i] = (math.Tanh(cell[i]) * outputs[i])
+	}
+	return result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,63 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../ann_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_layer_norm::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Normalize each token and apply learned scale and bias.
+// data[m,n], gain[n], bias[n] -> result[m,n].
+std::vector<double> ntm_modeling_ann_functions_layer_norm(std::size_t m, std::size_t n,
+                                                         const std::vector<double>& data,
+                                                         const std::vector<double>& gain,
+                                                         const std::vector<double>& bias) {
+  if (m == 0 || n == 0 || data.size() != m * n || gain.size() != n || bias.size() != n)
+    throw std::invalid_argument("Invalid layer_norm dimensions");
+  std::vector<double> result(m * n);
+  double total;
+  double mean;
+  double variance;
+  double scale;
+  double diff;
+  for (size_t i = 0; i < m; ++i) {
+    total = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      total = total + data[i * n + j];
+    }
+    mean = total / (double)n;
+    variance = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      diff = data[i * n + j] - mean;
+      variance = variance + (diff * diff);
+    }
+    scale = std::sqrt(((variance / (double)n) + 1.0e-05));
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = (((data[i * n + j] - mean) / scale) * gain[j]) + bias[j];
+    }
+  }
+  return result;
 }
 
-double accelerator_layer_norm::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_layer_norm::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_layer_norm::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], xi[length], hidden[length] -> result[length].
+std::vector<double> accelerator_layer_norm_frame(std::size_t length,
+    const std::vector<double>& bias, const std::vector<double>& xi,
+    const std::vector<double>& hidden) {
+  if (length == 0 || bias.size() != length || xi.size() != length || hidden.size() != length)
+    throw std::invalid_argument("Invalid frame dimensions");
+  std::vector<double> result(length);
+  double mean = 0.0;
+  for (std::size_t j = 0; j < length; ++j) {
+    mean = mean + hidden[j];
+  }
+  mean = mean / length;
+  double variance = 0.0;
+  for (std::size_t j = 0; j < length; ++j) {
+    double diff = hidden[j] - mean;
+    variance = variance + diff * diff;
+  }
+  double scale = 1.0 / std::sqrt(variance / length + 0.00001);
+  for (std::size_t j = 0; j < length; ++j) {
+    result[j] = (hidden[j] - mean) * scale * xi[j] + bias[j];
+  }
+  return result;
 }

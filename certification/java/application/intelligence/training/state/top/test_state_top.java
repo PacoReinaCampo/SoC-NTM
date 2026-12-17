@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,31 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package top;
+
+import static top.accelerator_state_top.*;
+
+import java.util.Arrays;
+public class test_state_top {
+  private static void check(double[][] actual, double[][] expected) {
+    if (!Arrays.deepEquals(actual, expected))
+      throw new AssertionError(Arrays.deepToString(actual));
+  }
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    double[][] k = {{1}, {-1}}, a = {{1, 2}, {0, 1}}, b = {{1, 2}, {3, 1}}, c = {{2, -1}},
+               d = {{2, 1}}, u = {{1, -2, 3}, {2, 1, 0}};
+    double[] x = {1, -1};
+    check(accelerator_state_top(k, a, b, c, d, u, x, 2), new double[][] {{9, -23}, {23.5}});
+    check(accelerator_state_top(k, a, b, c, d, u, x, 0), new double[][] {{1, -1}, {3.5}});
+    double[][] one = {{1}}, two = {{2}}, three = {{3}}, four = {{4}};
+    check(accelerator_state_top(one, two, three, four, one, two, new double[] {0}, 2),
+        new double[][] {{-9}, {-17}});
+    check(accelerator_state_top(
+              new double[][] {{0}}, two, three, four, one, two, new double[] {0}, 2),
+        new double[][] {{18}, {74}});
+    check(accelerator_state_top(new double[][] {{1, 1}}, one, two, new double[][] {{1}, {3}},
+              new double[][] {{-1}, {1}}, new double[][] {{1, 2, 3}}, new double[] {2}, 2),
+        new double[][] {{88}, {437, -85}});
+    System.out.println("PASS state top");
   }
 }

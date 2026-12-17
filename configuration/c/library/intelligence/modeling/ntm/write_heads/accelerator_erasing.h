@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,14 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_erasing_adder(double, double);
-double accelerator_erasing_subtractor(double, double);
-double accelerator_erasing_multiplier(double, double);
-double accelerator_erasing_divider(double, double);
+// Subtract all head masks from one before multiplying the memory cell.
+// memory[m,n], weights[h,m], erase[h,n] -> result[m,n].
+bool ntm_modeling_ntm_write_heads_erasing(size_t m, size_t n, size_t h, const double *memory,
+                                         const double *weights, const double *erase, double *result);

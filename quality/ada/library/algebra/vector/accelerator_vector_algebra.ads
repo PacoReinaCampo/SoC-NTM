@@ -9,8 +9,8 @@
 --                  |_|                                                          --
 --                                                                               --
 --                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
+--              PU-NTM                                                           --
+--              Numerical accelerator model                                      --
 --                                                                               --
 -----------------------------------------------------------------------------------
 
@@ -42,73 +42,43 @@
 --                                                                               --
 -----------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
-
-with accelerator_size;
-use accelerator_size;
-
 package accelerator_vector_algebra is
+  -- Flat row-major storage, indexed from zero.
+  type Vector is array (Natural range <>) of Long_Float;
 
-  procedure accelerator_dot_product (
-    data_a_in : in vector;
-    data_b_in : in vector;
+  -- Reduce the last axis by product.
+  -- data[n,q] -> result[n].
+  function accelerator_vector_multiplication (n: Natural; q: Natural; data: Vector) return Vector;
 
-    data_out : out float
-  );
+  -- Reduce the last axis by sum.
+  -- data[n,q] -> result[n].
+  function accelerator_vector_summation (n: Natural; q: Natural; data: Vector) return Vector;
 
-  procedure accelerator_vector_convolution (
-    data_a_in : in vector;
-    data_b_in : in vector;
+  -- Causal convolution truncated to the input shape.
+  -- left[n], right[n] -> result[n].
+  function accelerator_vector_convolution (n: Natural; left: Vector; right: Vector) return Vector;
 
-    data_out : out vector
-  );
+  -- Accumulate rectangular samples in row-major stream order.
+  -- data[n], step -> result[n].
+  function accelerator_vector_integration (n: Natural; data: Vector; step: Long_Float) return Vector;
 
-  procedure accelerator_vector_cosine_similarity (
-    data_a_in : in vector;
-    data_b_in : in vector;
+  -- Backward difference with zero initial sample.
+  -- data[n], step0 -> result[n].
+  function accelerator_vector_differentiation (n: Natural; data: Vector; step0: Long_Float) return Vector;
 
-    data_out : out float
-  );
+  -- Stable prefix softmax in row-major stream order.
+  -- data[n] -> result[n].
+  function accelerator_vector_softmax (n: Natural; data: Vector) return Vector;
 
-  procedure accelerator_vector_module (
-    data_in : in vector;
+  -- Inner product.
+  -- left[n], right[n] -> scalar.
+  function accelerator_dot_product (n: Natural; left: Vector; right: Vector) return Long_Float;
 
-    data_out : out float
-  );
+  -- Euclidean norm.
+  -- data[n] -> scalar.
+  function accelerator_vector_module (n: Natural; data: Vector) return Long_Float;
 
-  procedure accelerator_vector_multiplication (
-    data_in : in matrix;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_vector_summation (
-    data_in : in matrix;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_vector_differentiation (
-    data_in : in vector;
-
-    length_in : in float;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_vector_integration (
-    data_in : in vector;
-
-    length_in : in float;
-
-    data_out : out vector
-  );
-
-  procedure accelerator_vector_softmax (
-    data_in : in vector;
-
-    data_out : out vector
-  );
-
+  -- Normalized inner product with zero for a zero norm.
+  -- left[n], right[n] -> scalar.
+  function accelerator_vector_cosine_similarity (n: Natural; left: Vector; right: Vector) return Long_Float;
 end accelerator_vector_algebra;

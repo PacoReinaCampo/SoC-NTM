@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,9 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# FNN-Standard Sources
-#####################################################################
-
-SOURCES_STANDARD =	../../../../library/nn/fnn/standard/accelerator_controller.h \
- 			../../../../library/nn/fnn/standard/accelerator_controller.c
+SOURCES = ../../../../../library/intelligence/modeling/fnn/standard/accelerator_controller.c

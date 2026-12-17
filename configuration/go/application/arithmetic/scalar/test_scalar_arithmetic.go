@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,35 +44,62 @@
 
 package main
 
-// fmt package provides the function to print anything
 import (
-  "fmt"
-
-  "go/library/arithmetic/ScalarArithmetic"
+	model "go/library/arithmetic/ScalarArithmetic"
+	"math"
 )
 
+func checkTestScalarArithmetic() {
+	{
+		actual := []float64{model.AcceleratorScalarAdder(0.5, 0.5)}
+		expected := []float64{1.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_adder")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarSubtractor(0.5, 0.5)}
+		expected := []float64{0.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_subtractor")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarMultiplier(0.5, 0.5)}
+		expected := []float64{0.25}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_multiplier")
+			}
+		}
+	}
+	{
+		actual := []float64{model.AcceleratorScalarDivider(0.5, 0.5)}
+		expected := []float64{1.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("scalar_divider")
+			}
+		}
+	}
+}
+
 func main() {
-  // define the float64 variables we want to add
-  var data_a_in, data_b_in float64
-
-  var adder_output float64
-  var substractor_output float64
-  var multiplier_output float64
-  var divider_output float64
-
-  // initializing the variables
-  data_a_in = 48.0
-  data_b_in = 16.0
-
-  // calling the function and storing the result
-  adder_output = ScalarArithmetic.ScalarAdder(data_a_in, data_b_in)
-  substractor_output = ScalarArithmetic.ScalarSubstractor(data_a_in, data_b_in)
-  multiplier_output = ScalarArithmetic.ScalarMultiplier(data_a_in, data_b_in)
-  divider_output = ScalarArithmetic.ScalarDivider(data_a_in, data_b_in)
-
-  // printing the results
-  fmt.Println("The addition of ", data_a_in, " and ", data_b_in, " is ", adder_output, "(adding two float numbers outside the function)")
-  fmt.Println("The substraction of ", data_a_in, " and ", data_b_in, " is ", substractor_output, "(substracting two float numbers outside the function)")
-  fmt.Println("The multiplication of ", data_a_in, " and ", data_b_in, " is ", multiplier_output, "(multiplying two float numbers outside the function)")
-  fmt.Println("The division of ", data_a_in, " and ", data_b_in, " is ", divider_output, "(dividing two float numbers outside the function)")
+	checkTestScalarArithmetic()
 }

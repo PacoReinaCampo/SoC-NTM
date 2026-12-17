@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,170 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_b_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_b_trainer;
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_d_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_d_trainer;
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_k_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_k_trainer;
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_trainer;
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_u_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_u_trainer;
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_v_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_v_trainer;
+#[path = "../../../../../library/intelligence/training/lstm/input/accelerator_lstm_input_w_trainer.rs"]
+pub mod unit_ntm_training_lstm_input_lstm_input_w_trainer;
+
+#[cfg(test)]
+#[test]
+fn verify_vectors() {
+  main();
+}
+
 fn main() {
-  println!("Hello QueenField!");
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_w_trainer::accelerator_lstm_input_w_trainer(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25, 0.625, 0.125],
+      &[0.875, 0.375, 0.75, 0.25],
+    );
+    let expected = &[
+      0.047607421875,
+      0.08880615234375,
+      0.0113525390625,
+      0.02178955078125,
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_w_trainer");
+    }
+  }
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_k_trainer::accelerator_lstm_input_k_trainer(
+      2,
+      2,
+      2,
+      2,
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+      &[0.75, 0.25, 0.625, 0.125],
+      &[0.875, 0.375, 0.75, 0.25],
+      &[0.125, 0.5, 0.875, 0.375],
+    );
+    let expected = &[
+      0.0640869140625,
+      0.04742431640625,
+      0.0487060546875,
+      0.0948486328125,
+      0.01739501953125,
+      0.0084228515625,
+      0.0135498046875,
+      0.02508544921875,
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_k_trainer");
+    }
+  }
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_d_trainer::accelerator_lstm_input_d_trainer(
+      2,
+      2,
+      2,
+      2,
+      &[0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625],
+      &[0.75, 0.25, 0.625, 0.125],
+      &[0.875, 0.375, 0.75, 0.25],
+      &[0.125, 0.5, 0.875, 0.375],
+    );
+    let expected = &[
+      0.0640869140625,
+      0.04742431640625,
+      0.0487060546875,
+      0.0948486328125,
+      0.01739501953125,
+      0.0084228515625,
+      0.0135498046875,
+      0.02508544921875,
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_d_trainer");
+    }
+  }
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_v_trainer::accelerator_lstm_input_v_trainer(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25, 0.625, 0.125],
+      &[0.875, 0.375, 0.75, 0.25],
+    );
+    let expected = &[
+      0.047607421875,
+      0.08880615234375,
+      0.0113525390625,
+      0.02178955078125,
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_v_trainer");
+    }
+  }
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_u_trainer::accelerator_lstm_input_u_trainer(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25, 0.625, 0.125],
+    );
+    let expected = &[0.032958984375, 0.0714111328125, 0.025634765625, 0.06024169921875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_u_trainer");
+    }
+  }
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_b_trainer::accelerator_lstm_input_b_trainer(
+      2,
+      2,
+      &[0.375, 0.75, 0.25, 0.625],
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+    );
+    let expected = &[0.0673828125, 0.123046875];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_b_trainer");
+    }
+  }
+  {
+    let actual = unit_ntm_training_lstm_input_lstm_input_trainer::accelerator_lstm_input_trainer(
+      2,
+      2,
+      2,
+      &[0.5, 0.875, 0.375, 0.75],
+      &[0.625, 0.125, 0.5, 0.875],
+      &[0.75, 0.25, 0.625, 0.125],
+      &[0.875, 0.375, 0.75, 0.25],
+    );
+    let expected = &[
+      0.047607421875,
+      0.08880615234375,
+      0.0113525390625,
+      0.02178955078125,
+    ];
+    assert_eq!(actual.len(), expected.len());
+    for (x, y) in actual.iter().zip(expected) {
+      assert!((x - y).abs() < 1e-10, "lstm_input_trainer");
+    }
+  }
 }

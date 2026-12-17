@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,61 +42,101 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import importlib.util
+from pathlib import Path
 
-class MatrixMath:
-  def __init__(self, data_in, mean_in):
-    self.data_in = data_in
-    self.mean_in = mean_in
+import numpy as np
 
-  def accelerator_matrix_logistic_function(self):
-    inputs = np.array(self.data_in)
 
-    ones = np.ones(inputs.shape)
+LIBRARY = Path(__file__).resolve().parents[3] / "library"
 
-    # calculating logistic
-    return (ones/(ones + ones/np.exp(inputs)))
 
-  def accelerator_matrix_oneplus_function(self):
-    inputs = np.array(self.data_in)
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
 
-    ones = np.ones(inputs.shape)
 
-    # calculating oneplus
-    return (ones + np.log(ones + np.exp(inputs)))
+def test_accelerator_matrix_logistic_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_logistic_function.py")
+  actual = model.accelerator_matrix_logistic_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[0.5926665999540697, 0.679178699175393], [0.5621765008857981, 0.6513548646660542]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-  def accelerator_matrix_mean_function(self):
 
-    data_out = []
+def test_accelerator_matrix_oneplus_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_oneplus_function.py")
+  actual = model.accelerator_matrix_oneplus_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[1.8981232641398402, 2.1368710061149], [1.8259394198788437, 2.0537006782765186]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    # calculating mean
-    for i in range(len(self.data_in)):
-      data_out.append([])
 
-      for j in range(len(self.data_in[i])):
-        temporal = 0.0
+def test_accelerator_matrix_cosh_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_oneplus_function.py")
+  actual = model.accelerator_matrix_cosh_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[1.0711403467045868, 1.2946832846768448], [1.0314130998795732, 1.2017536929756063]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-        for k in range(len(self.data_in[i][j])):
-          temporal += self.data_in[i][j][k]/len(self.data_in[i][j])
 
-        data_out[i].append(temporal)
+def test_accelerator_matrix_sinh_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_oneplus_function.py")
+  actual = model.accelerator_matrix_sinh_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[0.38385106791361456, 0.82231673193583], [0.2526123168081683, 0.666492264456616]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    return data_out
 
-  def accelerator_matrix_deviation_function(self):
+def test_accelerator_matrix_tanh_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_oneplus_function.py")
+  actual = model.accelerator_matrix_tanh_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[0.35835739835078595, 0.6351489523872873], [0.24491866240370913, 0.5545997223493823]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-    data_out = []
 
-    # calculating deviation
-    for i in range(len(self.data_in)):
-      data_out.append([])
+def test_accelerator_matrix_exponentiator_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_oneplus_function.py")
+  actual = model.accelerator_matrix_exponentiator_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[1.4549914146182013, 2.117000016612675], [1.2840254166877414, 1.8682459574322223]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-      for j in range(len(self.data_in[i])):
-        temporal = 0.0
 
-        for k in range(len(self.data_in[i][j])):
-          temporal += (self.data_in[i][j][k] - self.mean_in[i][j]) * (self.data_in[i][j][k] - self.mean_in[i][j]) / len(self.data_in[i][j])
+def test_accelerator_matrix_logarithm_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_oneplus_function.py")
+  actual = model.accelerator_matrix_logarithm_function([[0.375, 0.75], [0.25, 0.625]])
+  expected = [[-0.9808292530117262, -0.2876820724517809], [-1.3862943611198906, -0.4700036292457356]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
 
-        data_out[i].append(temporal)
 
-    return data_out
+def test_accelerator_matrix_mean_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_mean_function.py")
+  actual = model.accelerator_matrix_mean_function([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]])
+  expected = [[0.6875, 0.5625], [0.4375, 0.3125]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+def test_accelerator_matrix_deviation_function():
+  model = _load(LIBRARY / "math/matrix/accelerator_matrix_deviation_function.py")
+  actual = model.accelerator_matrix_deviation_function([[[0.5, 0.875], [0.375, 0.75]], [[0.25, 0.625], [0.125, 0.5]]], [[0.625, 0.125], [0.5, 0.875]])
+  expected = [[0.19764235376052372, 0.4759858191164943], [0.19764235376052372, 0.5929270612815711]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_accelerator_matrix_logistic_function()
+  test_accelerator_matrix_oneplus_function()
+  test_accelerator_matrix_cosh_function()
+  test_accelerator_matrix_sinh_function()
+  test_accelerator_matrix_tanh_function()
+  test_accelerator_matrix_exponentiator_function()
+  test_accelerator_matrix_logarithm_function()
+  test_accelerator_matrix_mean_function()
+  test_accelerator_matrix_deviation_function()

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,51 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package vector
+package ntm.arithmetic.vector
 
 object accelerator_vector_arithmetic {
-  def accelerator_vector_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+  // Element-wise addition.
+  // left[n], right[n] -> result[n].
+  def accelerator_vector_adder(n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(n <= 0 || left.length != n || right.length != n), "Invalid vector_adder dimensions")
+    val result = new Array[Double](n)
+    for (i <- 0 until n) {
+      result(i) = left(i) + right(i)
+    }
+    result
   }
 
-  def accelerator_vector_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
+  // Element-wise subtraction.
+  // left[n], right[n] -> result[n].
+  def accelerator_vector_subtractor(n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(n <= 0 || left.length != n || right.length != n), "Invalid vector_subtractor dimensions")
+    val result = new Array[Double](n)
+    for (i <- 0 until n) {
+      result(i) = left(i) - right(i)
+    }
+    result
   }
 
-  def accelerator_vector_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
+  // Element-wise multiplication.
+  // left[n], right[n] -> result[n].
+  def accelerator_vector_multiplier(n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(n <= 0 || left.length != n || right.length != n), "Invalid vector_multiplier dimensions")
+    val result = new Array[Double](n)
+    for (i <- 0 until n) {
+      result(i) = left(i) * right(i)
+    }
+    result
   }
 
-  def accelerator_vector_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // Element-wise division.
+  // left[n], right[n] -> result[n].
+  def accelerator_vector_divider(n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(n <= 0 || left.length != n || right.length != n), "Invalid vector_divider dimensions")
+    val result = new Array[Double](n)
+    for (i <- 0 until n) {
+      require(right(i) != 0.0, "vector_divider")
+      result(i) = left(i) / right(i)
+    }
+    result
   }
 }

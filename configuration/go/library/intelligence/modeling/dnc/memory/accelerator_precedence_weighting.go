@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package main
+package memory
 
-import "fmt"
-func main() {
-  fmt.Println("Hello QueenField!")
+// Update temporal precedence after a write.
+// weights[m], previous[m] -> result[m].
+func AcceleratorPrecedenceWeighting(m int, weights []float64, previous []float64) []float64 {
+	if m <= 0 || len(weights) != m || len(previous) != m {
+		panic("Invalid precedence_weighting dimensions")
+	}
+	result := make([]float64, m)
+	var total float64
+	total = 0.0
+	for i := 0; i < m; i++ {
+		total = total + weights[i]
+	}
+	for i := 0; i < m; i++ {
+		result[i] = (weights[i] + ((1.0 - total) * previous[i]))
+	}
+	return result
 }

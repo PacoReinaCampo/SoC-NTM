@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,22 +44,23 @@
 
 import numpy as np
 
-def accelerator_matrix_controller_differentiation(DATA_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_R_IN, SIZE_L_IN = size(DATA_IN)
 
-  # Output Signals
-  DATA_OUT = zeros(SIZE_T_IN, SIZE_R_IN, SIZE_L_IN)
-
-  # Body
-  for t in range(len(SIZE_T_IN)):
-    for i in range(len(SIZE_R_IN)):
-      for l in range(len(SIZE_L_IN)):
-        if (t == 1):
-          DATA_OUT[t][i][l] = 0
-        else:
-          scalar_operation_int = DATA_IN[t][i][l] - DATA_IN[t-1][i][l]
-
-          DATA_OUT[t][i][l] = scalar_operation_int/LENGTH_IN
-
-  return DATA_OUT
+def accelerator_matrix_controller_differentiation(data, step):
+  """Differentiate controller samples along the time axis.
+  data[t, m, n], step -> result[t, m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 3 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  t = data.shape[0]
+  m = data.shape[1]
+  n = data.shape[2]
+  step = float(step)
+  result = np.zeros((t, m, n))
+  if not (step != 0.0):
+    raise ValueError("Required condition: step != 0.0")
+  for i in range(t):
+    for j in range(m):
+      for k in range(n):
+        if i > 0:
+          result[i, j, k] = (data[i, j, k] - data[i-1, j, k]) / step
+  return result

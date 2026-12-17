@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,7 +42,10 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_scalar_adder(data_a_in: f64, data_b_in: f64) -> f64 {
-    // calculating addition
-    return data_a_in + data_b_in;
+// Element-wise addition.
+// left, right -> scalar.
+pub fn accelerator_scalar_adder(left: f64, right: f64) -> f64 {
+  let result: f64;
+  result = left + right;
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,39 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+#include "../../../../../library/intelligence/modeling/ntm/write_heads/accelerator_erasing.h"
+#include "../../../../../library/intelligence/modeling/ntm/write_heads/accelerator_writing.h"
+#include <math.h>
 
-#include "../../../../library/nn/ntm/write_heads/accelerator_erasing.h"
-#include "../../../../library/nn/ntm/write_heads/accelerator_writing.h"
-
-int main() {
-  srand(time(NULL));
-
-  int random_integer = rand();
-    
-  double data_a_in = (double)random_integer / RAND_MAX;
-  double data_b_in = (double)random_integer / RAND_MAX;
-
-  double data_out;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(accelerator_writing_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(accelerator_writing_subtractor(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(accelerator_writing_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(accelerator_writing_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[4];
+    const double expected[] = {0.109375, 0.68359375, 0.134765625, 0.64453125};
+    if (!ntm_modeling_ntm_write_heads_erasing(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                             (double[]){0.625, 0.125, 0.5, 0.875},
+                                             (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[4];
+    const double expected[] = {1.28125, 1.09375, 1.015625, 0.890625};
+    if (!ntm_modeling_ntm_write_heads_writing(2, 2, 2, (double[]){0.5, 0.875, 0.375, 0.75},
+                                             (double[]){0.625, 0.125, 0.5, 0.875},
+                                             (double[]){0.75, 0.25, 0.625, 0.125}, actual))
+      return 1;
+    for (size_t i = 0; i < 4; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

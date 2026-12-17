@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,21 +42,59 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include "systemc.h"
+#include "../../../library/math/accelerator_math.hpp"
+#include <systemc>
+#include <exception>
 
-SC_MODULE(scalar_oneplus_function) {
-  sc_in_clk clock;
-  sc_in<int> data_in;
+// Transaction model. Load row-major operands before the rising edge of start.
+SC_MODULE(accelerator_scalar_oneplus_function_design) {
+  sc_core::sc_in<bool> clk, rst_n, start;
+  sc_core::sc_out<bool> ready, error;
+  double data{};
+  double result{};
 
-  sc_out<int> data_out;
+  enum Function { Oneplus, Cosh, Sinh, Tanh, Exponentiator, Logarithm };
+  Function function = Oneplus;
 
-  SC_CTOR(scalar_oneplus_function) {
-    SC_METHOD(oneplus_function);
-    sensitive << clock.pos();
-    sensitive << data_in;
+  void tick() {
+    ready.write(false);
+    error.write(false);
+    if (!rst_n.read()) {
+      result = {};
+      return;
+    }
+    if (!start.read()) return;
+    try {
+      switch (function) {
+        case Oneplus:
+          result = accelerator_scalar_oneplus_function(data);
+          break;
+        case Cosh:
+          result = accelerator_scalar_cosh_function(data);
+          break;
+        case Sinh:
+          result = accelerator_scalar_sinh_function(data);
+          break;
+        case Tanh:
+          result = accelerator_scalar_tanh_function(data);
+          break;
+        case Exponentiator:
+          result = accelerator_scalar_exponentiator_function(data);
+          break;
+        case Logarithm:
+          result = accelerator_scalar_logarithm_function(data);
+          break;
+      }
+    } catch (const std::exception&) {
+      error.write(true);
+      result = {};
+    }
+    ready.write(true);
   }
 
-  void oneplus_function() {
-    data_out.write(data_in.read());
+  SC_CTOR(accelerator_scalar_oneplus_function_design) {
+    SC_METHOD(tick);
+    sensitive << clk.pos();
+    dont_initialize();
   }
 };

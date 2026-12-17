@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,47 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
+package ntm.application.intelligence.modeling.ann.controller.fnn;
+
+public final class accelerator_fnn {
   public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.controller.fnn.accelerator_fnn.accelerator_fnn(2,
+          2, 2, 2, new double[] {0.625, 0.125, 0.5, 0.875}, new double[] {0.75, 0.25},
+          new double[] {0.875, 0.375, 0.75, 0.25}, new double[] {0.125, 0.5},
+          new double[] {0.25, 0.625, 0.125, 0.5});
+      double[] expected = new double[] {1.8125, 1.1640625, 1.595703125, 1.080078125};
+      if (actual.length != expected.length)
+        throw new AssertionError("Output size");
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10))
+          throw new AssertionError("fnn");
+    }
+
+    // Two-position PU-NTM frame with standard products.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.controller.fnn.accelerator_fnn.evaluateFrame(
+          2, 2, 1, 1, 2, 2, 0, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, -1.0}, new
+          double[]{1.0, 0.0, 0.0, 1.0}, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.5,
+          0.0, 0.0, 0.25}, new double[]{1.0, 1.0}, new double[]{0.5, -0.25}, new
+          double[]{0.5}, new double[]{1.0, -1.0}, new double[]{1.0, -1.0}, new
+          double[]{0.25, -0.5});
+      double[] expected = new double[]{0.9465966702001758, 0.2689414213699951};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("fnn frame");
+    }
+
+    // Two-position PU-NTM frame with causal convolution.
+    {
+      double[] actual = ntm.library.intelligence.modeling.ann.controller.fnn.accelerator_fnn.evaluateFrame(
+          2, 2, 1, 1, 2, 2, 1, new double[]{1.0, 0.5, -0.5, 1.0}, new double[]{1.0, -1.0}, new
+          double[]{1.0, 0.0, 0.0, 1.0}, new double[]{0.0, 1.0, 1.0, 0.0}, new double[]{0.5,
+          0.0, 0.0, 0.25}, new double[]{1.0, 1.0}, new double[]{0.5, -0.25}, new
+          double[]{0.5}, new double[]{1.0, -1.0}, new double[]{1.0, -1.0}, new
+          double[]{0.25, -0.5});
+      double[] expected = new double[]{0.9820137900379085, 0.46879062662624377};
+      for (int i = 0; i < expected.length; ++i)
+        if (!(Math.abs(actual[i] - expected[i]) < 1e-10)) throw new AssertionError("fnn frame");
+    }
   }
 }

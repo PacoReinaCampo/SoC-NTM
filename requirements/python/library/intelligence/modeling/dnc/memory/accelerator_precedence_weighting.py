@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,27 +44,27 @@
 
 import numpy as np
 
-def accelerator_precedence_weighting(W_IN, P_IN):
-  # Constants
-  SIZE_N_IN = W_IN.shape
 
-  # Internal Signals
-  vector_operation_int = np.zeros(SIZE_N_IN)
-
-  # Body
-  # p(t;j) = (1 - summation(w(t;j))[j in 1 to N])·p(t-1;j) + w(t;j)
-
-  # p(t=0) = 0
-
-  data_summation_int = accelerator_scalar_summation(W_IN)
-
-  for j in range(len(SIZE_N_IN)):
-    vector_operation_int[j] = data_summation_int
-  
-  vector_operation_int = np.ones(SIZE_N_IN) - vector_operation_int
-
-  vector_operation_int = accelerator_vector_multiplier(vector_operation_int, P_IN)
-
-  P_OUT = vector_operation_int + W_IN
-
-  return P_OUT
+def accelerator_precedence_weighting(weights, previous):
+  """Update temporal precedence after a write.
+  weights[m], previous[m] -> result[m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim == 2 and 1 in weights.shape:
+    weights = weights.reshape(-1)
+  if weights.ndim != 1 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  m = weights.shape[0]
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim == 2 and 1 in previous.shape:
+    previous = previous.reshape(-1)
+  if previous.ndim != 1 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  if previous.shape != (m,):
+    raise ValueError("Incompatible previous dimensions")
+  result = np.zeros((m,))
+  total = 0.0
+  for i in range(m):
+    total += weights[i]
+  for i in range(m):
+    result[i] = weights[i] + (1.0 - total) * previous[i]
+  return result

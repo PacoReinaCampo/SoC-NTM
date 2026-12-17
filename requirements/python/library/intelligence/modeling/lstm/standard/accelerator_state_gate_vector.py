@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,14 +44,38 @@
 
 import numpy as np
 
-def accelerator_state_gate_vector(S_IN, I_IN, F_IN, A_IN):
-  # Body
-  # s(t;l) = f(t;l) o s(t-1;l) + i(t;l) o a(t;l)
-  # s(t=0;l) = 0
-  vector_first_operation_int = accelerator_vector_multiplier(F_IN, S_IN)
 
-  vector_second_operation_int = accelerator_vector_multiplier(I_IN, A_IN)
-
-  s_out = vector_first_operation_int + vector_second_operation_int
-
-  return s_out
+def accelerator_state_gate_vector(previous, inputs, forget, candidate):
+  """Update cell state from the candidate and retained memory.
+  previous[m], inputs[m], forget[m], candidate[m] -> result[m]."""
+  previous = np.asarray(previous, dtype=float)
+  if previous.ndim == 2 and 1 in previous.shape:
+    previous = previous.reshape(-1)
+  if previous.ndim != 1 or not previous.size:
+    raise ValueError("Invalid rank or empty previous")
+  m = previous.shape[0]
+  inputs = np.asarray(inputs, dtype=float)
+  if inputs.ndim == 2 and 1 in inputs.shape:
+    inputs = inputs.reshape(-1)
+  if inputs.ndim != 1 or not inputs.size:
+    raise ValueError("Invalid rank or empty inputs")
+  if inputs.shape != (m,):
+    raise ValueError("Incompatible inputs dimensions")
+  forget = np.asarray(forget, dtype=float)
+  if forget.ndim == 2 and 1 in forget.shape:
+    forget = forget.reshape(-1)
+  if forget.ndim != 1 or not forget.size:
+    raise ValueError("Invalid rank or empty forget")
+  if forget.shape != (m,):
+    raise ValueError("Incompatible forget dimensions")
+  candidate = np.asarray(candidate, dtype=float)
+  if candidate.ndim == 2 and 1 in candidate.shape:
+    candidate = candidate.reshape(-1)
+  if candidate.ndim != 1 or not candidate.size:
+    raise ValueError("Invalid rank or empty candidate")
+  if candidate.shape != (m,):
+    raise ValueError("Incompatible candidate dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    result[i] = previous[i] * forget[i] + inputs[i] * candidate[i]
+  return result

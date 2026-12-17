@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.training.differentiation
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
-  }
-
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+object accelerator_vector_controller_differentiation {
+  // Differentiate controller samples along the time axis.
+  // data[t,n], step -> result[t,n].
+  def accelerator_vector_controller_differentiation(t: Int, n: Int, data: Array[Double], step: Double): Array[Double] = {
+    require(!(t <= 0 || n <= 0 || data.length != t * n), "Invalid vector_controller_differentiation dimensions")
+    val result = new Array[Double](t * n)
+    require(step != 0.0, "vector_controller_differentiation")
+    for (i <- 0 until t) {
+      for (j <- 0 until n) {
+        if (i > 0) {
+          result((i) * n + j) = (data((i) * n + j) - data(((i - 1)) * n + j)) / step
+        }
+      }
+    }
+    result
   }
 }

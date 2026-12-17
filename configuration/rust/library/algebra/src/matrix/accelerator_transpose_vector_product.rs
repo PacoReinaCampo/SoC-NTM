@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,19 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_transpose_vector_product(data_a_in: Vec<f64>, data_b_in: Vec<f64>) -> Vec<Vec<f64>> {
-    // Multiply two matching matrices.
-    let mut data_out: Vec<Vec<f64>> = vec![];
-
-    for i in 0..data_a_in.len() {
-        let mut vector: Vec<f64> = vec![];
-
-        for j in 0..data_b_in.len() {
-            let temporal = data_a_in[i] * data_b_in[j];
-
-            vector.push(temporal);
-        }
-        data_out.push(vector);
+// Outer product of two vectors.
+// left[m], right[n] -> result[m,n].
+pub fn accelerator_transpose_vector_product(m: usize, n: usize, left: &[f64], right: &[f64]) -> Vec<f64> {
+  assert!(
+    !(m == 0 || n == 0 || left.len() != m || right.len() != n),
+    "Invalid transpose_vector_product dimensions"
+  );
+  let mut result = vec![0.0_f64; m * n];
+  for i in 0..m {
+    for j in 0..n {
+      result[i * n + j] = left[i] * right[j];
     }
-    data_out
+  }
+  result
 }

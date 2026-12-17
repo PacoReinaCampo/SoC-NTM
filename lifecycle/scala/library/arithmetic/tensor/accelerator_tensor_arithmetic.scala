@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,67 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package tensor
+package ntm.arithmetic.tensor
 
 object accelerator_tensor_arithmetic {
-  def accelerator_tensor_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+  // Element-wise addition.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  def accelerator_tensor_adder(b: Int, m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(b <= 0 || m <= 0 || n <= 0 || left.length != b * m * n || right.length != b * m * n), "Invalid tensor_adder dimensions")
+    val result = new Array[Double](b * m * n)
+    for (i <- 0 until b) {
+      for (j <- 0 until m) {
+        for (k <- 0 until n) {
+          result(((i) * m + j) * n + k) = left(((i) * m + j) * n + k) + right(((i) * m + j) * n + k)
+        }
+      }
+    }
+    result
   }
 
-  def accelerator_tensor_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
+  // Element-wise subtraction.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  def accelerator_tensor_subtractor(b: Int, m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(b <= 0 || m <= 0 || n <= 0 || left.length != b * m * n || right.length != b * m * n), "Invalid tensor_subtractor dimensions")
+    val result = new Array[Double](b * m * n)
+    for (i <- 0 until b) {
+      for (j <- 0 until m) {
+        for (k <- 0 until n) {
+          result(((i) * m + j) * n + k) = left(((i) * m + j) * n + k) - right(((i) * m + j) * n + k)
+        }
+      }
+    }
+    result
   }
 
-  def accelerator_tensor_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
+  // Element-wise multiplication.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  def accelerator_tensor_multiplier(b: Int, m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(b <= 0 || m <= 0 || n <= 0 || left.length != b * m * n || right.length != b * m * n), "Invalid tensor_multiplier dimensions")
+    val result = new Array[Double](b * m * n)
+    for (i <- 0 until b) {
+      for (j <- 0 until m) {
+        for (k <- 0 until n) {
+          result(((i) * m + j) * n + k) = left(((i) * m + j) * n + k) * right(((i) * m + j) * n + k)
+        }
+      }
+    }
+    result
   }
 
-  def accelerator_tensor_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // Element-wise division.
+  // left[b,m,n], right[b,m,n] -> result[b,m,n].
+  def accelerator_tensor_divider(b: Int, m: Int, n: Int, left: Array[Double], right: Array[Double]): Array[Double] = {
+    require(!(b <= 0 || m <= 0 || n <= 0 || left.length != b * m * n || right.length != b * m * n), "Invalid tensor_divider dimensions")
+    val result = new Array[Double](b * m * n)
+    for (i <- 0 until b) {
+      for (j <- 0 until m) {
+        for (k <- 0 until n) {
+          require(right(((i) * m + j) * n + k) != 0.0, "tensor_divider")
+          result(((i) * m + j) * n + k) = left(((i) * m + j) * n + k) / right(((i) * m + j) * n + k)
+        }
+      }
+    }
+    result
   }
 }

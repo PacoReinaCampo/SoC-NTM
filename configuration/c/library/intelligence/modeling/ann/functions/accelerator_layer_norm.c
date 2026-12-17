@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,57 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_layer_norm.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_layer_norm_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
+// Normalize each token and apply learned scale and bias.
+// data[m,n], gain[n], bias[n] -> result[m,n].
+bool ntm_modeling_ann_functions_layer_norm(size_t m, size_t n, const double *data, const double *gain,
+                                          const double *bias, double *result) {
+  if (m == 0 || n == 0 || !data || !gain || !bias || !result) return false;
+  for (size_t idx = 0; idx < m * n; ++idx) result[idx] = 0.0;
+  double total;
+  double mean;
+  double variance;
+  double scale;
+  double diff;
+  for (size_t i = 0; i < m; ++i) {
+    total = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      total = total + data[i * n + j];
+    }
+    mean = total / (double)n;
+    variance = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      diff = data[i * n + j] - mean;
+      variance = variance + (diff * diff);
+    }
+    scale = sqrt(((variance / (double)n) + 1.0e-05));
+    for (size_t j = 0; j < n; ++j) {
+      result[i * n + j] = (((data[i * n + j] - mean) / scale) * gain[j]) + bias[j];
+    }
+  }
+  return true;
 }
 
-double accelerator_layer_norm_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_layer_norm_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_layer_norm_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+// bias[length], xi[length], hidden[length] -> result[length].
+bool accelerator_layer_norm_frame(size_t length, const double *bias, const double *xi,
+    const double *hidden, double *result) {
+  if (length == 0 || !bias || !xi || !hidden || !result)
+    return false;
+  double mean = 0.0;
+  for (size_t j = 0; j < length; ++j) {
+    mean = mean + hidden[j];
+  }
+  mean = mean / length;
+  double variance = 0.0;
+  for (size_t j = 0; j < length; ++j) {
+    double diff = hidden[j] - mean;
+    variance = variance + diff * diff;
+  }
+  double scale = 1.0 / sqrt(variance / length + 0.00001);
+  for (size_t j = 0; j < length; ++j) {
+    result[j] = (hidden[j] - mean) * scale * xi[j] + bias[j];
+  }
+  return true;
 }

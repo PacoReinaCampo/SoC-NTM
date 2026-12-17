@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,8 +42,26 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-class HelloWorld {
-  public static void main(String[] args) {
-    System.out.println("Hello, World!"); 
+package ntm.library.intelligence.modeling.ntm.write_heads;
+
+public final class accelerator_erasing {
+  // Subtract all head masks from one before multiplying the memory cell.
+  // memory[m,n], weights[h,m], erase[h,n] -> result[m,n].
+  public static double[] accelerator_erasing(
+      int m, int n, int h, double[] memory, double[] weights, double[] erase) {
+    if (m <= 0 || n <= 0 || h <= 0 || memory == null || memory.length != m * n || weights == null
+        || weights.length != h * m || erase == null || erase.length != h * n)
+      throw new IllegalArgumentException("Invalid erasing dimensions");
+    double[] result = new double[m * n];
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        result[(i) * n + j] = 1.0;
+        for (int k = 0; k < h; ++k) {
+          result[(i) * n + j] = result[(i) * n + j] - (weights[(k) * m + i] * erase[(k) * n + j]);
+        }
+        result[(i) * n + j] = result[(i) * n + j] * memory[(i) * n + j];
+      }
+    }
+    return result;
   }
 }

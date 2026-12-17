@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,24 +42,28 @@
 ##                                                                               ##
 ###################################################################################
 
-import numpy as np 
+import numpy as np
 
-def accelerator_matrix_vector_product(data_a_in, data_b_in):
 
-  a_in = np.array(data_a_in)
-  b_in = np.array(data_b_in)
-
-  data_out = []
-
-  # calculating product
-  for i in range(len(data_a_in)):
-    data_out.append([])
-    for j in range(len(data_a_in[i])):
-      temporal = 0.0
-
-      for m in range(len(data_b_in)):
-        temporal += a_in[i][m] * b_in[m]
-
-      data_out[i].append(temporal)
-
-  return data_out
+def accelerator_matrix_vector_product(weights, data):
+  """Matrix by column vector.
+  weights[m, n], data[n] -> result[m]."""
+  weights = np.asarray(weights, dtype=float)
+  if weights.ndim != 2 or not weights.size:
+    raise ValueError("Invalid rank or empty weights")
+  m = weights.shape[0]
+  n = weights.shape[1]
+  data = np.asarray(data, dtype=float)
+  if data.ndim == 2 and 1 in data.shape:
+    data = data.reshape(-1)
+  if data.ndim != 1 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  if data.shape != (n,):
+    raise ValueError("Incompatible data dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    total = 0.0
+    for j in range(n):
+      total += weights[i, j] * data[j]
+    result[i] = total
+  return result

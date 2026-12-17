@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -45,34 +45,145 @@
 package main
 
 import (
-  "fmt"
-
-  "go/library/math/TensorMath"
+	model "go/library/algebra/TensorMath"
+	"math"
 )
 
+func checkTestTensorAlgebra() {
+	{
+		actual := model.AcceleratorTensorMultiplication(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125})
+		expected := []float64{0.078125, 0.4375, 0.28125, 0.15625, 0.0625, 0.328125, 0.1875, 0.078125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_multiplication")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorSummation(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125})
+		expected := []float64{0.75, 1.375, 1.125, 0.875, 0.625, 1.25, 1.0, 0.75}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_summation")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorConvolution(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625})
+		expected := []float64{0.3125, 0.609375, 0.484375, 1.390625, 0.34375, 1.125, 0.46875, 1.953125}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_convolution")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorIntegration(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, 0.5)
+		expected := []float64{0.25, 0.6875, 0.875, 1.25, 1.375, 1.6875, 1.75, 2.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_integration")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorDifferentiation(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, 0.5, 0.5, 0.5, 0)
+		expected := []float64{0.0, 0.0, 0.0, 0.0, -0.5, -0.5, -0.5, -0.5}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_differentiation")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorSoftmax(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5})
+		expected := []float64{1.0, 0.5926665999540698, 0.26441947318162606, 0.2778365467729137, 0.1442139676541534, 0.17343764834437203, 0.09518250385938834, 0.12164336908992367}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_softmax")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorTranspose(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5})
+		expected := []float64{0.5, 0.375, 0.875, 0.75, 0.25, 0.125, 0.625, 0.5}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_transpose")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorProduct(2, 2, 2, 2, []float64{0.625, 0.125, 0.5, 0.875, 0.375, 0.75, 0.25, 0.625}, []float64{0.75, 0.25, 0.625, 0.125, 0.5, 0.875, 0.375, 0.75})
+		expected := []float64{0.546875, 0.171875, 0.921875, 0.234375, 0.46875, 0.890625, 0.359375, 0.6875}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_product")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorInverse(2, 2, []float64{0.0, 0.75, 0.25, 1.625, 0.0, 0.5, 0.875, 1.375})
+		expected := []float64{-8.666666666666666, 4.0, 1.3333333333333333, 0.0, -3.142857142857143, 1.1428571428571428, 2.0, 0.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_inverse")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorMatrixProduct(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{0.421875, 0.328125, 0.671875, 0.5}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_matrix_product")
+			}
+		}
+	}
+	{
+		actual := model.AcceleratorTensorMatrixConvolution(2, 2, 2, []float64{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, []float64{0.625, 0.125, 0.5, 0.875})
+		expected := []float64{1.171875, 1.171875, 1.640625, 3.0}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("tensor_matrix_convolution")
+			}
+		}
+	}
+}
+
 func main() {
-
-  var data_in = [][][]float64 {
-    {
-        { 2.0, 2.0, 2.0 },
-        { 0.0, 0.0, 0.0 },
-        { 4.0, 4.0, 4.0 },
-    },
-    {
-        { 2.0, 2.0, 2.0 },
-        { 0.0, 0.0, 0.0 },
-        { 4.0, 4.0, 4.0 },
-    },
-    {
-        { 2.0, 2.0, 2.0 },
-        { 0.0, 0.0, 0.0 },
-        { 4.0, 4.0, 4.0 },
-    },
-  }
-
-  fmt.Println("data_in:", data_in)
-
-  fmt.Println("differentiation: ", TensorMath.TensorDifferentiation(data_in))
-  fmt.Println("integration: ", TensorMath.TensorIntegration(data_in))
-  fmt.Println("softmax: ", TensorMath.TensorSoftmax(data_in))
+	checkTestTensorAlgebra()
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,34 +42,57 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package scalar
+package ntm.intelligence.modeling.ann.functions
 
-object accelerator_scalar_arithmetic {
-  def accelerator_scalar_adder(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in + data_b_in
- 
-    data_out
+object accelerator_layer_norm {
+  // Normalize each token and apply learned scale and bias.
+  // data[m,n], gain[n], bias[n] -> result[m,n].
+  def accelerator_layer_norm(m: Int, n: Int, data: Array[Double], gain: Array[Double], bias: Array[Double]): Array[Double] = {
+    require(!(m <= 0 || n <= 0 || data.length != m * n || gain.length != n || bias.length != n), "Invalid layer_norm dimensions")
+    val result = new Array[Double](m * n)
+    var total: Double = 0.0
+    var mean: Double = 0.0
+    var variance: Double = 0.0
+    var scale: Double = 0.0
+    var diff: Double = 0.0
+    for (i <- 0 until m) {
+      total = 0.0
+      for (j <- 0 until n) {
+        total = total + data((i) * n + j)
+      }
+      mean = total / n.toDouble
+      variance = 0.0
+      for (j <- 0 until n) {
+        diff = data((i) * n + j) - mean
+        variance = variance + (diff * diff)
+      }
+      scale = scala.math.sqrt(((variance / n.toDouble) + 1.0e-05))
+      for (j <- 0 until n) {
+        result((i) * n + j) = (((data((i) * n + j) - mean) / scale) * gain(j)) + bias(j)
+      }
+    }
+    result
   }
 
-  def accelerator_scalar_subtractor(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in - data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_multiplier(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in * data_b_in;
- 
-    data_out
-  }
-
-  def accelerator_scalar_divider(data_a_in: Double, data_b_in: Double): Double = {
- 
-    val data_out = data_a_in / data_b_in;
- 
-    data_out
+  // PU-NTM frame in row-major order. Dimensions follow SIZE_L, X, R, W, M, S as applicable.
+  // bias[length], xi[length], hidden[length] -> result[length].
+  def evaluateFrame(length: Int, bias: Array[Double], xi: Array[Double], hidden: Array[Double]): Array[Double] = {
+    require(!(length <= 0 || bias.length != length || xi.length != length || hidden.length != length), "Invalid frame dimensions")
+    val result = new Array[Double](length)
+    var mean = 0.0
+    for (j <- 0 until (length)) {
+      mean = mean + hidden(j)
+    }
+    mean = mean / length.toDouble
+    var variance = 0.0
+    for (j <- 0 until (length)) {
+      val diff = hidden(j) - mean
+      variance = variance + diff * diff
+    }
+    val scale = 1.0 / math.sqrt(variance / length.toDouble + 0.00001)
+    for (j <- 0 until (length)) {
+      result(j) = (hidden(j) - mean) * scale * xi(j) + bias(j)
+    }
+    result
   }
 }

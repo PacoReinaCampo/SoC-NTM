@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,59 +42,37 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../../../library/arithmetic/accelerator_arithmetic.h"
+#include <math.h>
 
-int main() {
-  double *data_a_in;
-  double *data_b_in;
-
-  double *data_out;
-
-  data_a_in = (double *)malloc(sizeof(int) * SIZE_IN);
-  data_b_in = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  data_out = (double *)malloc(sizeof(int) * SIZE_IN);
-
-  data_a_in[0] = 2.0;
-  data_a_in[1] = 0.0;
-  data_a_in[2] = 4.0;
-
-  data_b_in[0] = 1.0;
-  data_b_in[1] = 1.0;
-  data_b_in[2] = 2.0;
-
-  data_out[0] = 3.0;
-  data_out[1] = 1.0;
-  data_out[2] = 6.0;
-
-  assert(accelerator_vector_adder(data_a_in, data_b_in) == *data_out);
-
-  data_out[0] = 1.0;
-  data_out[1] = -1.0;
-  data_out[2] = 2.0;
-
-  assert(accelerator_vector_subtractor(data_a_in, data_b_in) == *data_out);
-
-  data_out[0] = 2.0;
-  data_out[1] = 0.0;
-  data_out[2] = 8.0;
-
-  assert(accelerator_vector_multiplier(data_a_in, data_b_in) == *data_out);
-
-  data_out[0] = 3.0;
-  data_out[1] = 1.0;
-  data_out[2] = 6.0;
-
-  assert(accelerator_vector_adder(data_a_in, data_b_in) == *data_out);
-
-  free(data_a_in);
-  free(data_b_in);
-
-  free(data_out);
-
+int main(void) {
+  {
+    double actual[2];
+    const double expected[] = {0.625, 1.375};
+    if (!accelerator_vector_adder(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {-0.125, -0.125};
+    if (!accelerator_vector_subtractor(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.09375, 0.46875};
+    if (!accelerator_vector_multiplier(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[2];
+    const double expected[] = {0.6666666666666666, 0.8333333333333334};
+    if (!accelerator_vector_divider(2, (double[]){0.25, 0.625}, (double[]){0.375, 0.75}, actual)) return 1;
+    for (size_t i = 0; i < 2; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

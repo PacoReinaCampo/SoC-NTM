@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,27 +43,51 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "../accelerator_controller.hpp"
+#include <cmath>
+#include <stdexcept>
 
-#include <iostream>
-
-using namespace std;
-
-double accelerator_vector_content_based_addressing::accelerator_scalar_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_vector_content_based_addressing::accelerator_scalar_subtract(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_vector_content_based_addressing::accelerator_scalar_multiplier(double data_a_in, double data_b_in) {
-  // calculating multiplication
-  return data_a_in * data_b_in;
-}
-
-double accelerator_vector_content_based_addressing::accelerator_scalar_divider(double data_a_in, double data_b_in) {
-  // calculating division
-  return data_a_in / data_b_in;
+// Stream the normalized exponential of strength-scaled cosine scores.
+// keys[n], strength, memory[m,n] -> result[m].
+std::vector<double>
+ntm_modeling_ntm_memory_vector_content_based_addressing(std::size_t n, std::size_t m,
+                                                        const std::vector<double> &keys, double strength,
+                                                        const std::vector<double> &memory) {
+  if (n == 0 || m == 0 || keys.size() != n || memory.size() != m * n)
+    throw std::invalid_argument("Invalid vector_content_based_addressing dimensions");
+  std::vector<double> scores(m);
+  std::vector<double> result(m);
+  double peak;
+  double total;
+  double dot;
+  double aa;
+  double bb;
+  peak = 0.0;
+  total = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    dot = 0.0;
+    aa = 0.0;
+    bb = 0.0;
+    for (size_t j = 0; j < n; ++j) {
+      dot = dot + (keys[j] * memory[(i)*n + j]);
+      aa = aa + (keys[j] * keys[j]);
+      bb = bb + (memory[(i)*n + j] * memory[(i)*n + j]);
+    }
+    scores[i] = 0.0;
+    if ((aa > 0.0 && bb > 0.0)) {
+      scores[i] = strength * (dot / (std::sqrt(aa) * std::sqrt(bb)));
+    }
+  }
+  for (size_t i = 0; i < m; ++i) {
+    if (total == 0.0) {
+      peak = scores[i];
+    }
+    if (scores[i] > peak) {
+      total = total * std::exp((peak - scores[i]));
+      peak = scores[i];
+    }
+    scores[i] = std::exp((scores[i] - peak));
+    total = total + scores[i];
+    result[i] = scores[i] / total;
+  }
+  return result;
 }

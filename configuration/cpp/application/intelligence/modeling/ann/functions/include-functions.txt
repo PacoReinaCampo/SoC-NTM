@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,10 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# ANN-Functions Sources
-#####################################################################
-
-SOURCES_FUNCTIONS =	../../../../library/nn/ann/ann_controller.hpp \
-			../../../../library/nn/ann/functions/accelerator_layer_norm.cpp \
-			../../../../library/nn/ann/functions/accelerator_positional_encoding.cpp
+SOURCES = ../../../../../library/intelligence/modeling/ann/functions/accelerator_layer_norm.cpp \
+          ../../../../../library/intelligence/modeling/ann/functions/accelerator_positional_encoding.cpp

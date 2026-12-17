@@ -1,22 +1,18 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "accelerator_state_matrix_feedforward_behavioral_state" {
+  graph [bgcolor="white", fontname="DejaVu Sans", fontsize=17, fontcolor="#1D374F", pad=0.32, nodesep=0.42, ranksep=0.60, labelloc=t, rankdir=TB, label="PU-NTM /  Feedthrough matrix  /  State machine"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.11", color="#516B81", fontcolor="#14334E"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#526D83", fontcolor="#31485F", arrowsize=0.75];
+  idle [shape=box, fillcolor="#eae5fb", label="Idle"];
+  read [shape=box, fillcolor="#edf4fc", label="Collect D, K"];
+  execute [shape=box, fillcolor="#e2f5ee", label="Solve for D\nDy = solve(I + DK, D)"];
+  publish [shape=box, fillcolor="#fef1d8", label="Stream DATA_D_OUT"];
+  reset [shape=ellipse, fillcolor="#fbe6e6", label="RST = 0"];
+  reset -> idle [label="clear enables"];
+  idle -> read [label="START, valid sizes"];
+  idle -> idle [label="invalid START / READY"];
+  read -> read [label="waiting for input"];
+  read -> execute [label="all operands accepted"];
+  execute -> publish [label="result available"];
+  publish -> publish [label="more elements"];
+  publish -> idle [label="last element / READY"];
 }

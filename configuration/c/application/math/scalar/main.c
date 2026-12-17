@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,33 +42,72 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-
 #include "../../../library/math/accelerator_math.h"
+#include <math.h>
 
-int main() {
-  double data_a_in = 48.0;
-  double data_b_in = 16.0;
-
-  double data_out;
-
-  data_out = 64.0;
-
-  assert(accelerator_scalar_logistic_function(data_a_in, data_b_in) == data_out);
-
-  data_out = 32.0;
-
-  assert(accelerator_scalar_oneplus_function(data_a_in, data_b_in) == data_out);
-
-  data_out = 768.0;
-
-  assert(accelerator_scalar_mean_function(data_a_in, data_b_in) == data_out);
-
-  data_out = 3.0;
-
-  assert(accelerator_scalar_deviation_function(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    double actual[1];
+    const double expected[] = {0.6224593312018546};
+    if (!accelerator_scalar_logistic_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {1.9740769841801067};
+    if (!accelerator_scalar_oneplus_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {1.1276259652063807};
+    if (!accelerator_scalar_cosh_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.5210953054937474};
+    if (!accelerator_scalar_sinh_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.46211715726000974};
+    if (!accelerator_scalar_tanh_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {1.6487212707001282};
+    if (!accelerator_scalar_exponentiator_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {-0.6931471805599453};
+    if (!accelerator_scalar_logarithm_function(0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.4375};
+    if (!accelerator_scalar_mean_function(2, (double[]){0.25, 0.625}, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    double actual[1];
+    const double expected[] = {0.19764235376052372};
+    if (!accelerator_scalar_deviation_function(2, (double[]){0.25, 0.625}, 0.5, actual)) return 1;
+    for (size_t i = 0; i < 1; ++i)
+      if (!(fabs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

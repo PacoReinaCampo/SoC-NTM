@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,50 +44,73 @@
 
 package TensorArithmetic
 
-func TensorAdder(data_a_in [][][]float64, data_b_in [][][]float64) [][][]float64 {
-  data_out := make([][][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, y := range x {
-      for k, _ := range y {
-        data_out[i][j] = append(data_out[i][j], data_a_in[i][j][k] + data_b_in[i][j][k])
-      }
-    }
-  }
-  return data_out
+// Element-wise addition.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+func AcceleratorTensorAdder(b int, m int, n int, left []float64, right []float64) []float64 {
+	if b <= 0 || m <= 0 || n <= 0 || len(left) != b*m*n || len(right) != b*m*n {
+		panic("Invalid tensor_adder dimensions")
+	}
+	result := make([]float64, b*m*n)
+	for i := 0; i < b; i++ {
+		for j := 0; j < m; j++ {
+			for k := 0; k < n; k++ {
+				result[(i*m+j)*n+k] = (left[(i*m+j)*n+k] + right[(i*m+j)*n+k])
+			}
+		}
+	}
+	return result
 }
 
-func TensorSubstractor(data_a_in [][][]float64, data_b_in [][][]float64) [][][]float64 {
-  data_out := make([][][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, y := range x {
-      for k, _ := range y {
-        data_out[i][j] = append(data_out[i][j], data_a_in[i][j][k] - data_b_in[i][j][k])
-      }
-    }
-  }
-  return data_out
+// Element-wise subtraction.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+func AcceleratorTensorSubtractor(b int, m int, n int, left []float64, right []float64) []float64 {
+	if b <= 0 || m <= 0 || n <= 0 || len(left) != b*m*n || len(right) != b*m*n {
+		panic("Invalid tensor_subtractor dimensions")
+	}
+	result := make([]float64, b*m*n)
+	for i := 0; i < b; i++ {
+		for j := 0; j < m; j++ {
+			for k := 0; k < n; k++ {
+				result[(i*m+j)*n+k] = (left[(i*m+j)*n+k] - right[(i*m+j)*n+k])
+			}
+		}
+	}
+	return result
 }
 
-func TensorMultiplier(data_a_in [][][]float64, data_b_in [][][]float64) [][][]float64 {
-  data_out := make([][][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, y := range x {
-      for k, _ := range y {
-        data_out[i][j] = append(data_out[i][j], data_a_in[i][j][k] * data_b_in[i][j][k])
-      }
-    }
-  }
-  return data_out
+// Element-wise multiplication.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+func AcceleratorTensorMultiplier(b int, m int, n int, left []float64, right []float64) []float64 {
+	if b <= 0 || m <= 0 || n <= 0 || len(left) != b*m*n || len(right) != b*m*n {
+		panic("Invalid tensor_multiplier dimensions")
+	}
+	result := make([]float64, b*m*n)
+	for i := 0; i < b; i++ {
+		for j := 0; j < m; j++ {
+			for k := 0; k < n; k++ {
+				result[(i*m+j)*n+k] = (left[(i*m+j)*n+k] * right[(i*m+j)*n+k])
+			}
+		}
+	}
+	return result
 }
 
-func TensorDivider(data_a_in [][][]float64, data_b_in [][][]float64) [][][]float64 {
-  data_out := make([][][]float64, len(data_a_in))
-  for i, x := range data_a_in {
-    for j, y := range x {
-      for k, _ := range y {
-        data_out[i][j] = append(data_out[i][j], data_a_in[i][j][k] / data_b_in[i][j][k])
-      }
-    }
-  }
-  return data_out
+// Element-wise division.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+func AcceleratorTensorDivider(b int, m int, n int, left []float64, right []float64) []float64 {
+	if b <= 0 || m <= 0 || n <= 0 || len(left) != b*m*n || len(right) != b*m*n {
+		panic("Invalid tensor_divider dimensions")
+	}
+	result := make([]float64, b*m*n)
+	for i := 0; i < b; i++ {
+		for j := 0; j < m; j++ {
+			for k := 0; k < n; k++ {
+				if !(right[(i*m+j)*n+k] != 0.0) {
+					panic("tensor_divider")
+				}
+				result[(i*m+j)*n+k] = (left[(i*m+j)*n+k] / right[(i*m+j)*n+k])
+			}
+		}
+	}
+	return result
 }

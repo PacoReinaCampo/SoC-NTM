@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,20 +44,32 @@
 
 import numpy as np
 
-def accelerator_matrix_differentiation(data_in, length_i_in, length_j_in, control):
-  temporal = 0.0
 
-  data_out = []
-
-  # calculating differentiation
-  for i in range(len(data_in)):
-    data_out.append([])
-    for j in range(len(data_in[i])):
-      if control == 0:
-        temporal = (data_in[i][j] - data_in[i-1][j])/length_i_in
-      else:
-        temporal = (data_in[i][j] - data_in[i][j-1])/length_j_in
-
-      data_out[i].append(temporal)
-
-  return data_out
+def accelerator_matrix_differentiation(data, step0, step1, axis):
+  """Backward difference with zero initial sample.
+  data[m, n], step0, step1, axis -> result[m, n]."""
+  data = np.asarray(data, dtype=float)
+  if data.ndim != 2 or not data.size:
+    raise ValueError("Invalid rank or empty data")
+  m = data.shape[0]
+  n = data.shape[1]
+  step0 = float(step0)
+  step1 = float(step1)
+  if not isinstance(axis, (int, np.integer)) or axis < 0:
+    raise ValueError("Invalid axis")
+  result = np.zeros((m, n))
+  if not (axis < 2):
+    raise ValueError("Required condition: axis < 2")
+  for i in range(m):
+    for j in range(n):
+      if axis == 0:
+        if not (step0 != 0.0):
+          raise ValueError("Required condition: step0 != 0.0")
+        if i > 0:
+          result[i, j] = (data[i, j] - data[i - 1, j]) / step0
+      if axis == 1:
+        if not (step1 != 0.0):
+          raise ValueError("Required condition: step1 != 0.0")
+        if j > 0:
+          result[i, j] = (data[i, j] - data[i, j - 1]) / step1
+  return result

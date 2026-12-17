@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,31 +42,79 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_scalar_adder(double, double);
-double accelerator_scalar_subtractor(double, double);
-double accelerator_scalar_multiplier(double, double);
-double accelerator_scalar_divider(double, double);
+// Element-wise addition.
+// left[m,n], right[m,n] -> result[m,n].
+bool accelerator_matrix_adder(size_t m, size_t n, const double *left, const double *right, double *result);
 
-double accelerator_vector_adder(double *, double *);
-double accelerator_vector_subtractor(double *, double *);
-double accelerator_vector_multiplier(double *, double *);
-double accelerator_vector_divider(double *, double *);
+// Element-wise division.
+// left[m,n], right[m,n] -> result[m,n].
+bool accelerator_matrix_divider(size_t m, size_t n, const double *left, const double *right, double *result);
 
-double accelerator_matrix_adder(double **, double **);
-double accelerator_matrix_subtractor(double **, double **);
-double accelerator_matrix_multiplier(double **, double **);
-double accelerator_matrix_divider(double **, double **);
+// Element-wise multiplication.
+// left[m,n], right[m,n] -> result[m,n].
+bool accelerator_matrix_multiplier(size_t m, size_t n, const double *left, const double *right,
+                                   double *result);
 
-double accelerator_tensor_adder(double ***, double ***);
-double accelerator_tensor_subtractor(double ***, double ***);
-double accelerator_tensor_multiplier(double ***, double ***);
-double accelerator_tensor_divider(double ***, double ***);
+// Element-wise subtraction.
+// left[m,n], right[m,n] -> result[m,n].
+bool accelerator_matrix_subtractor(size_t m, size_t n, const double *left, const double *right,
+                                   double *result);
+
+// Element-wise addition.
+// left, right -> scalar.
+bool accelerator_scalar_adder(double left, double right, double *result);
+
+// Element-wise division.
+// left, right -> scalar.
+bool accelerator_scalar_divider(double left, double right, double *result);
+
+// Element-wise multiplication.
+// left, right -> scalar.
+bool accelerator_scalar_multiplier(double left, double right, double *result);
+
+// Element-wise subtraction.
+// left, right -> scalar.
+bool accelerator_scalar_subtractor(double left, double right, double *result);
+
+// Element-wise addition.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+bool accelerator_tensor_adder(size_t b, size_t m, size_t n, const double *left, const double *right,
+                              double *result);
+
+// Element-wise division.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+bool accelerator_tensor_divider(size_t b, size_t m, size_t n, const double *left, const double *right,
+                                double *result);
+
+// Element-wise multiplication.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+bool accelerator_tensor_multiplier(size_t b, size_t m, size_t n, const double *left, const double *right,
+                                   double *result);
+
+// Element-wise subtraction.
+// left[b,m,n], right[b,m,n] -> result[b,m,n].
+bool accelerator_tensor_subtractor(size_t b, size_t m, size_t n, const double *left, const double *right,
+                                   double *result);
+
+// Element-wise addition.
+// left[n], right[n] -> result[n].
+bool accelerator_vector_adder(size_t n, const double *left, const double *right, double *result);
+
+// Element-wise division.
+// left[n], right[n] -> result[n].
+bool accelerator_vector_divider(size_t n, const double *left, const double *right, double *result);
+
+// Element-wise multiplication.
+// left[n], right[n] -> result[n].
+bool accelerator_vector_multiplier(size_t n, const double *left, const double *right, double *result);
+
+// Element-wise subtraction.
+// left[n], right[n] -> result[n].
+bool accelerator_vector_subtractor(size_t n, const double *left, const double *right, double *result);

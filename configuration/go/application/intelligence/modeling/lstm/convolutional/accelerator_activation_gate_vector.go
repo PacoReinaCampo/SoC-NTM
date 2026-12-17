@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,32 @@
 
 package main
 
-import "fmt"
+import (
+	model "go/library/intelligence/modeling/lstm/convolutional"
+	"math"
+)
+
+func checkAcceleratorActivationGateVector() {
+	{
+		actual := model.AcceleratorActivationGateVector(2, 2, []float64{0.375, 0.75, 0.25, 0.625}, []float64{0.5, 0.875, 0.375, 0.75}, []float64{0.625, 0.125}, []float64{0.75, 0.25}, []float64{0.875, 0.375})
+		expected := []float64{0.9496423165987963, 0.8899894234130917}
+		if len(actual) != len(expected) {
+			panic("Output size")
+		}
+		for i, value := range expected {
+			if !(math.Abs(actual[i]-value) < 1e-10) {
+				panic("activation_gate_vector")
+			}
+		}
+	}
+}
+
 func main() {
-  fmt.Println("Hello QueenField!")
+	checkAcceleratorActivationGateVector()
+	checkAcceleratorController()
+	checkAcceleratorForgetGateVector()
+	checkAcceleratorHiddenGateVector()
+	checkAcceleratorInputGateVector()
+	checkAcceleratorOutputGateVector()
+	checkAcceleratorStateGateVector()
 }

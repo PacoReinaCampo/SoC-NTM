@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,16 +42,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
-#include <stdlib.h>
+#pragma once
 
-#define SIZE_IN 3
+#include <stdbool.h>
+#include <stddef.h>
 
-#define SIZE_I_IN 3
-#define SIZE_J_IN 3
-#define SIZE_K_IN 3
+// Row-major arrays. Provide disjoint output storage. False indicates an invalid input.
 
-double accelerator_lstm_forget_v_trainer_adder(double, double);
-double accelerator_lstm_forget_v_trainer_subtractor(double, double);
-double accelerator_lstm_forget_v_trainer_multiplier(double, double);
-double accelerator_lstm_forget_v_trainer_divider(double, double);
+// Accumulate forget gradients for context weights.
+// context[t,n], upstream[t,m], previous[t,m], forget[t,m] -> result[m,n].
+bool ntm_training_lstm_forget_lstm_forget_v_trainer(size_t t, size_t n, size_t m, const double *context,
+                                                   const double *upstream, const double *previous,
+                                                   const double *forget, double *result);

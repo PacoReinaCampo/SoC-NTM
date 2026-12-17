@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -43,26 +43,17 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 #include "accelerator_state_gate_vector.h"
+#include <math.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-
-double accelerator_state_gate_vector_adder(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in + data_b_in;
-}
-
-double accelerator_state_gate_vector_subtractor(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in - data_b_in;
-}
-
-double accelerator_state_gate_vector_multiplier(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in * data_b_in;
-}
-
-double accelerator_state_gate_vector_divider(double data_a_in, double data_b_in) {
-  // calculating addition
-  return data_a_in / data_b_in;
+// Update cell state from the candidate and retained memory.
+// previous[m], inputs[m], forget[m], candidate[m] -> result[m].
+bool ntm_modeling_lstm_convolutional_state_gate_vector(size_t m, const double *previous, const double *inputs,
+                                                      const double *forget, const double *candidate,
+                                                      double *result) {
+  if (m == 0 || !previous || !inputs || !forget || !candidate || !result) return false;
+  for (size_t idx = 0; idx < m; ++idx) result[idx] = 0.0;
+  for (size_t i = 0; i < m; ++i) {
+    result[i] = (previous[i] * forget[i]) + (inputs[i] * candidate[i]);
+  }
+  return true;
 }

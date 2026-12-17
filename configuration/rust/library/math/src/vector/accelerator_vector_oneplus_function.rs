@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,17 +42,114 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub fn accelerator_vector_oneplus_function(data_in: Vec<f64>) -> Vec<f64> {
-
-    const ONE: f64 = 1.0;
-
-    let mut data_out: Vec<f64> = vec![];
-
-    for i in 0..data_in.len() {
-        let temporal0: f64 = ONE + data_in[i].exp();
-        let temporal1: f64 = ONE + temporal0.ln();
-
-        data_out.push(temporal1);
+// Apply one plus softplus to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_oneplus_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_oneplus_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    answer = 1.0 + (1.0 + (-(value).abs()).exp()).ln();
+    if value > 0.0 {
+      answer = answer + value;
     }
-    data_out
+    result[i] = answer;
+  }
+  result
+}
+
+// Apply cosh to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_cosh_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_cosh_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    answer = (value).cosh();
+    result[i] = answer;
+  }
+  result
+}
+
+// Apply sinh to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_sinh_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_sinh_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    answer = (value).sinh();
+    result[i] = answer;
+  }
+  result
+}
+
+// Apply tanh to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_tanh_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_tanh_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    answer = (value).tanh();
+    result[i] = answer;
+  }
+  result
+}
+
+// Apply exponentiator to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_exponentiator_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_exponentiator_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    answer = (value).exp();
+    result[i] = answer;
+  }
+  result
+}
+
+// Apply logarithm to each element.
+// data[n] -> result[n].
+pub fn accelerator_vector_logarithm_function(n: usize, data: &[f64]) -> Vec<f64> {
+  assert!(
+    !(n == 0 || data.len() != n),
+    "Invalid vector_logarithm_function dimensions"
+  );
+  let mut result = vec![0.0_f64; n];
+  let mut value: f64;
+  let mut answer: f64;
+  for i in 0..n {
+    value = data[i];
+    assert!(value > 0.0, "vector_logarithm_function");
+    answer = (value).ln();
+    result[i] = answer;
+  }
+  result
 }

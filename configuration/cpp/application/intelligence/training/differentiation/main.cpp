@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,60 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <cassert>
-#include <iostream>
-#include <random>
+#include "../../../../library/intelligence/training/accelerator_differentiation.hpp"
+#include <cmath>
 
-#include "../../../library/trainer/accelerator_differentiation.hpp"
-
-using namespace std;
-
-int main() {
-
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_real_distribution<double> dis(0.0, 1.0);
-
-  double data_a_in = dis(gen);
-  double data_b_in = dis(gen);
-
-  double data_out;
-
-  accelerator_vector_controller_differentiation vector_controller_differentiation;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(vector_controller_differentiation.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(vector_controller_differentiation.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(vector_controller_differentiation.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(vector_controller_differentiation.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
-  accelerator_matrix_controller_differentiation matrix_controller_differentiation;
-
-  data_out = data_a_in + data_b_in;
-
-  assert(matrix_controller_differentiation.accelerator_scalar_adder(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in - data_b_in;
-
-  assert(matrix_controller_differentiation.accelerator_scalar_subtract(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in * data_b_in;
-
-  assert(matrix_controller_differentiation.accelerator_scalar_multiplier(data_a_in, data_b_in) == data_out);
-
-  data_out = data_a_in / data_b_in;
-
-  assert(matrix_controller_differentiation.accelerator_scalar_divider(data_a_in, data_b_in) == data_out);
-
+int main(void) {
+  {
+    const auto actual = ntm_training_differentiation_vector_controller_differentiation(
+        2, 2, std::vector<double>{0.375, 0.75, 0.25, 0.625}, 0.5);
+    const auto expected = std::vector<double>{0.0, 0.0, -0.25, -0.25};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
+  {
+    const auto actual = ntm_training_differentiation_matrix_controller_differentiation(
+        2, 2, 2, std::vector<double>{0.5, 0.875, 0.375, 0.75, 0.25, 0.625, 0.125, 0.5}, 0.5);
+    const auto expected = std::vector<double>{0.0, 0.0, 0.0, 0.0, -0.5, -0.5, -0.5, -0.5};
+    if (actual.size() != expected.size()) return 1;
+    for (std::size_t i = 0; i < expected.size(); ++i)
+      if (!(std::abs(actual[i] - expected[i]) < 1e-10)) return 1;
+  }
   return 0;
 }

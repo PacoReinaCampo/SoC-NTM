@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,30 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-fn main() {
-  println!("Hello QueenField!");
+// Accumulate activation gradients for bias.
+// upstream[t,m], inputs[t,m], candidate[t,m] -> result[m].
+pub fn accelerator_lstm_activation_b_trainer(
+  t: usize,
+  m: usize,
+  upstream: &[f64],
+  inputs: &[f64],
+  candidate: &[f64],
+) -> Vec<f64> {
+  assert!(
+    !(t == 0 || m == 0 || upstream.len() != t * m || inputs.len() != t * m || candidate.len() != t * m),
+    "Invalid lstm_activation_b_trainer dimensions"
+  );
+  let mut result = vec![0.0_f64; m];
+  let mut total: f64;
+  let mut delta: f64;
+  for i in 0..m {
+    total = 0.0;
+    for z in 0..t {
+      delta =
+        (upstream[z * m + i] * inputs[z * m + i]) * (1.0 - (candidate[z * m + i] * candidate[z * m + i]));
+      total = total + delta;
+    }
+    result[i] = total;
+  }
+  result
 }

@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,93 +42,172 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-package VectorAlgebra
+package VectorMath
 
-func VectorDotProduct(data_a_in []float64, data_b_in []float64) float64 {
-  data_out := 0.0
+import "math"
 
-  for i := range data_a_in {
-    data_out += data_a_in[i] * data_b_in[i]
-  }
-  return data_out
+// Reduce the last axis by product.
+// data[n,q] -> result[n].
+func AcceleratorVectorMultiplication(n int, q int, data []float64) []float64 {
+	if n <= 0 || q <= 0 || len(data) != n*q {
+		panic("Invalid vector_multiplication dimensions")
+	}
+	result := make([]float64, n)
+	var total float64
+	for i := 0; i < n; i++ {
+		total = 1.0
+		for z := 0; z < q; z++ {
+			total = total * data[i*q+z]
+		}
+		result[i] = total
+	}
+	return result
 }
 
-func VectorConvolution(data_a_in []float64, data_b_in []float64) float64 {
-  data_out := 0.0
-
-  for i := range data_a_in {
-    data_out += data_a_in[i] * data_b_in[i]
-  }
-  return data_out
+// Reduce the last axis by sum.
+// data[n,q] -> result[n].
+func AcceleratorVectorSummation(n int, q int, data []float64) []float64 {
+	if n <= 0 || q <= 0 || len(data) != n*q {
+		panic("Invalid vector_summation dimensions")
+	}
+	result := make([]float64, n)
+	var total float64
+	for i := 0; i < n; i++ {
+		total = 0.0
+		for z := 0; z < q; z++ {
+			total = total + data[i*q+z]
+		}
+		result[i] = total
+	}
+	return result
 }
 
-func VectorCosineSimilarity(data_a_in []float64, data_b_in []float64) float64 {
-  dot_result := 0.0
-
-  input_a_result := 0.0;
-  input_b_result := 0.0;
-
-  for i := range data_a_in {
-    dot_result += data_a_in[i] * data_b_in[i]
-  }
-
-  for i := range data_a_in {
-    input_a_result += data_a_in[i] * data_a_in[i]
-  }
-
-  for i := range data_a_in {
-    input_b_result += data_b_in[i] * data_b_in[i]
-  }
-  return dot_result/(math.Sqrt(input_a_result)*math.Sqrt(input_b_result))
+// Causal convolution truncated to the input shape.
+// left[n], right[n] -> result[n].
+func AcceleratorVectorConvolution(n int, left []float64, right []float64) []float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid vector_convolution dimensions")
+	}
+	result := make([]float64, n)
+	var total float64
+	for i := 0; i < n; i++ {
+		total = 0.0
+		for ui := 0; ui < (i + 1); ui++ {
+			total = total + (left[ui] * right[(i-ui)])
+		}
+		result[i] = total
+	}
+	return result
 }
 
-func VectorModule(data_in []float64) float64 {
-  data_out := 0.0
-
-  for i := range data_in {
-    data_out += data_in[i] * data_in[i]
-  }
-  return math.Sqrt(data_out)
+// Accumulate rectangular samples in row-major stream order.
+// data[n], step -> result[n].
+func AcceleratorVectorIntegration(n int, data []float64, step float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_integration dimensions")
+	}
+	result := make([]float64, n)
+	var total float64
+	total = 0.0
+	for i := 0; i < n; i++ {
+		total = total + (data[i] * step)
+		result[i] = total
+	}
+	return result
 }
 
-func VectorMultiplication(data_in []float64) float64 {
-  data_out := 0.0
-
-  for i := range data_in {
-    data_out += data_in[i] * data_in[i]
-  }
-  return math.Sqrt(data_out)
+// Backward difference with zero initial sample.
+// data[n], step0 -> result[n].
+func AcceleratorVectorDifferentiation(n int, data []float64, step0 float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_differentiation dimensions")
+	}
+	result := make([]float64, n)
+	for i := 0; i < n; i++ {
+		if !(step0 != 0.0) {
+			panic("vector_differentiation")
+		}
+		if i > 0 {
+			result[i] = ((data[i] - data[(i-1)]) / step0)
+		}
+	}
+	return result
 }
 
-func VectorSummation(data_in []float64) float64 {
-  data_out := 0.0
-
-  for i := range data_in {
-    data_out += data_in[i] * data_in[i]
-  }
-  return math.Sqrt(data_out)
+// Stable prefix softmax in row-major stream order.
+// data[n] -> result[n].
+func AcceleratorVectorSoftmax(n int, data []float64) []float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_softmax dimensions")
+	}
+	result := make([]float64, n)
+	var peak float64
+	var total float64
+	peak = data[0]
+	total = 0.0
+	for i := 0; i < n; i++ {
+		if data[i] > peak {
+			total = total * math.Exp((peak - data[i]))
+			peak = data[i]
+		}
+		result[i] = math.Exp((data[i] - peak))
+		total = total + result[i]
+		result[i] = result[i] / total
+	}
+	return result
 }
 
-func VectorDifferentiation(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+// Inner product.
+// left[n], right[n] -> scalar.
+func AcceleratorDotProduct(n int, left []float64, right []float64) float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid dot_product dimensions")
+	}
+	var result float64
+	result = 0.0
+	for i := 0; i < n; i++ {
+		result = result + (left[i] * right[i])
+	}
+	return result
 }
 
-func VectorIntegration(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+// Euclidean norm.
+// data[n] -> scalar.
+func AcceleratorVectorModule(n int, data []float64) float64 {
+	if n <= 0 || len(data) != n {
+		panic("Invalid vector_module dimensions")
+	}
+	var result float64
+	var total float64
+	total = 0.0
+	for i := 0; i < n; i++ {
+		total = total + (data[i] * data[i])
+	}
+	result = math.Sqrt(total)
+	return result
 }
 
-func VectorSoftmax(data_in []float64) []float64 {
-  data_out := make([]float64, len(data_in))
-  for i := range data_in {
-    data_out = append(data_out, data_in[i])
-  }
-  return data_out
+// Normalized inner product with zero for a zero norm.
+// left[n], right[n] -> scalar.
+func AcceleratorVectorCosineSimilarity(n int, left []float64, right []float64) float64 {
+	if n <= 0 || len(left) != n || len(right) != n {
+		panic("Invalid vector_cosine_similarity dimensions")
+	}
+	var result float64
+	var dot float64
+	var aa float64
+	var bb float64
+	dot = 0.0
+	aa = 0.0
+	bb = 0.0
+	for i := 0; i < n; i++ {
+		dot = dot + (left[i] * right[i])
+		aa = aa + (left[i] * left[i])
+		bb = bb + (right[i] * right[i])
+	}
+	result = 0.0
+	if aa > 0.0 && bb > 0.0 {
+		result = ((dot / math.Sqrt(aa)) / math.Sqrt(bb))
+	}
+	return result
 }

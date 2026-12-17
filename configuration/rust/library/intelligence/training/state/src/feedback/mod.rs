@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Discrete-time state-space model                                  //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,7 +42,11 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-pub mod accelerator_state_matrix_feedforward;
-//pub mod accelerator_state_matrix_input;
-//pub mod accelerator_state_matrix_output;
-//pub mod accelerator_state_matrix_state;
+mod accelerator_state_matrix_feedforward;
+pub use accelerator_state_matrix_feedforward::accelerator_state_matrix_feedforward;
+mod accelerator_state_matrix_input;
+pub use accelerator_state_matrix_input::accelerator_state_matrix_input;
+mod accelerator_state_matrix_output;
+pub use accelerator_state_matrix_output::accelerator_state_matrix_output;
+mod accelerator_state_matrix_state;
+pub use accelerator_state_matrix_state::accelerator_state_matrix_state;

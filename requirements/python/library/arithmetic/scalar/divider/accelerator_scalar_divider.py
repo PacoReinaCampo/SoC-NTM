@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,6 +42,15 @@
 ##                                                                               ##
 ###################################################################################
 
-def accelerator_scalar_divider(data_a_in, data_b_in):
-  # calculating division
-  return (data_a_in / data_b_in)
+import numpy as np
+
+
+def accelerator_scalar_divider(left, right):
+  """Element-wise division.
+  left, right -> scalar."""
+  left = float(left)
+  right = float(right)
+  if not (right != 0.0):
+    raise ValueError("Required condition: right != 0.0")
+  result = left / right
+  return result

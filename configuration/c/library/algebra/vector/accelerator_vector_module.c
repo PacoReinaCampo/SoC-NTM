@@ -9,8 +9,8 @@
 //                  |_|                                                          //
 //                                                                               //
 //                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
+//              PU-NTM                                                           //
+//              Numerical accelerator model                                      //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
@@ -42,9 +42,18 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <stdio.h>
+#include "../accelerator_algebra.h"
+#include <math.h>
 
-int main() {
-  printf("Hello QueenField!\n");
-  return 0;
+// Euclidean norm.
+// data[n] -> scalar.
+bool accelerator_vector_module(size_t n, const double *data, double *result) {
+  if (n == 0 || !data || !result) return false;
+  double total;
+  total = 0.0;
+  for (size_t i = 0; i < n; ++i) {
+    total = total + (data[i] * data[i]);
+  }
+  (*result) = sqrt(total);
+  return true;
 }

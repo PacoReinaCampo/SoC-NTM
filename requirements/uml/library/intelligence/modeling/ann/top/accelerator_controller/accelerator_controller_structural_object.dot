@@ -1,22 +1,12 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph controller_object {
+  graph [fontname="DejaVu Sans", fontsize=16, fontcolor="#153450", pad=0.3, nodesep=0.4, ranksep=0.6, labelloc=t, rankdir=LR, label="PU-NTM /  intelligence/modeling/ann/top  /  controller  /  Object"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.10", color="#49677D", fontcolor="#163550"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516B81", fontcolor="#31485F", arrowsize=0.75];
+  data [label="input : Operands\ndata = 0.75, 0.25, 0.625, 0.125\ncontext = 0.875, 0.375, 0.75, 0.25\nfirst = 0.125, 0.5, 0.875, 0.375\nbias1 = 0.25, 0.625\nsecond = 0.375, 0.75, 0.25, 0.625\nbias2 = 0.5, 0.875\nprojection = 0.625, 0.125, 0.5, 0.875", shape=box, fillcolor="#e7f2fe"];
+  model [label="op : controller\nm = 2  n = 2  p = 2  h = 2  d = 2", shape=box, fillcolor="#e0f6ed"];
+  res [label="output : Result\nresult[m,d]\n3.3431, 3.1158, 3.0735, 2.8382", shape=box, fillcolor="#efe8fc"];
+  data -> model [label="", style=solid];
+  model -> res [label="", style=solid];
+  frame [label="PU-NTM frame / controller\nweights[length,inputs], keys[heads,length,width],\nvalues[heads,length,depth],\nrecurrent[length,length],\nprojection[length,channels], bias[length],\ndata[inputs], queries[heads,width],\nrho[heads,depth], xi[channels], hidden[length]\nsigmoid(W X + U H + V XI + B + attention)\nresult[length]", shape=note, fillcolor="#f4f8fc"];
+  frame -> data [style=dashed, arrowhead=none, constraint=false];
 }

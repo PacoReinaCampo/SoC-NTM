@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,12 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
-#####################################################################
-# ANN-Inputs Sources
-#####################################################################
-
-SOURCES_INPUTS =	../../../../library/nn/ann/ann_controller.hpp \
-			../../../../library/nn/ann/inputs/accelerator_keys_vector.cpp \
-			../../../../library/nn/ann/inputs/accelerator_inputs_vector.cpp \
-			../../../../library/nn/ann/inputs/accelerator_values_vector.cpp \
-			../../../../library/nn/ann/inputs/accelerator_queries_vector.cpp
+SOURCES = ../../../../../library/intelligence/modeling/ann/inputs/accelerator_keys_vector.cpp \
+          ../../../../../library/intelligence/modeling/ann/inputs/accelerator_queries_vector.cpp \
+          ../../../../../library/intelligence/modeling/ann/inputs/accelerator_values_vector.cpp \
+          ../../../../../library/intelligence/modeling/ann/inputs/accelerator_inputs_vector.cpp

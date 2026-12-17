@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -42,4 +42,29 @@
 ##                                                                               ##
 ###################################################################################
 
-print('Hello, world!')
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+
+
+LIBRARY = Path(__file__).resolve().parents[6] / "library"
+
+
+def _load(path):
+  spec = importlib.util.spec_from_file_location(path.stem, path)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def test_ntm_modeling_ann_controller_fnn_fnn():
+  model = _load(LIBRARY / "intelligence/modeling/ann/controller/fnn/accelerator_fnn.py")
+  actual = model.accelerator_fnn([[0.625, 0.125], [0.5, 0.875]], [0.75, 0.25], [[0.875, 0.375], [0.75, 0.25]], [0.125, 0.5], [[0.25, 0.625], [0.125, 0.5]])
+  expected = [[1.8125, 1.1640625], [1.595703125, 1.080078125]]
+  assert np.shape(actual) == np.shape(expected)
+  np.testing.assert_allclose(actual, expected, rtol=1e-10, atol=1e-12)
+
+
+if __name__ == "__main__":
+  test_ntm_modeling_ann_controller_fnn_fnn()

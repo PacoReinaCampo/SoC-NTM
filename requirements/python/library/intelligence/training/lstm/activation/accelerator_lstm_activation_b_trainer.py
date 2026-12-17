@@ -9,8 +9,8 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Numerical accelerator model                                      ##
 ##                                                                               ##
 ###################################################################################
 
@@ -44,30 +44,30 @@
 
 import numpy as np
 
-def accelerator_lstm_activation_b_trainer(A_IN, I_IN, F_IN, O_IN, S_IN, H_IN, LENGTH_IN):
-  # Constants
-  SIZE_T_IN, SIZE_L_IN = A_IN.shape
 
-  vector_ones_int = np.ones(SIZE_L_IN)
-
-  # Output Signals
-  B_OUT = np.zeros(SIZE_L_IN)
-
-  # Body
-  # ds(t;l) = dh(t;l) o o(t;l) o (1 - (tanh(s(t;l)))^2) + ds(t+1;l) + f(t+1;l)
-  vector_dh_int = accelerator_vector_controller_differentiation(H_IN, LENGTH_IN)
-  vector_ds_int = accelerator_vector_controller_differentiation(S_IN, LENGTH_IN)
-
-  vector_ds_int = vector_dh_int*O_IN*(vector_ones_int - np.tanh(S_IN)^2) + vector_ds_int + F_IN
-
-  # da(t;l) = ds(t;l) o i(t;l) o (1 - a(t;l)^2)
-  vector_da_int = vector_ds_int*I_IN*(vector_ones_int - A_IN)^2;
-
-  # db[l] = summation(da(t+1+;l))[t in 0 to T]
-  for t in range(len(SIZE_T_IN)):
-    for l in range(len(SIZE_L_IN)):
-      scalar_operation_int = vector_da_int[t][l]
-
-      B_OUT[l] = B_OUT[l] + scalar_operation_int
-
-  return B_OUT
+def accelerator_lstm_activation_b_trainer(upstream, inputs, candidate):
+  """Accumulate activation gradients for bias.
+  upstream[t, m], inputs[t, m], candidate[t, m] -> result[m]."""
+  upstream = np.asarray(upstream, dtype=float)
+  if upstream.ndim != 2 or not upstream.size:
+    raise ValueError("Invalid rank or empty upstream")
+  t = upstream.shape[0]
+  m = upstream.shape[1]
+  inputs = np.asarray(inputs, dtype=float)
+  if inputs.ndim != 2 or not inputs.size:
+    raise ValueError("Invalid rank or empty inputs")
+  if inputs.shape != (t, m):
+    raise ValueError("Incompatible inputs dimensions")
+  candidate = np.asarray(candidate, dtype=float)
+  if candidate.ndim != 2 or not candidate.size:
+    raise ValueError("Invalid rank or empty candidate")
+  if candidate.shape != (t, m):
+    raise ValueError("Incompatible candidate dimensions")
+  result = np.zeros((m,))
+  for i in range(m):
+    total = 0.0
+    for z in range(t):
+      delta = upstream[z, i] * inputs[z, i] * (1.0 - candidate[z, i] * candidate[z, i])
+      total += delta
+    result[i] = total
+  return result
