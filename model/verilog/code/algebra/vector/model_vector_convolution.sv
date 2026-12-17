@@ -52,18 +52,32 @@ module model_vector_convolution #(
   input DATA_A_IN_ENABLE,
   input DATA_B_IN_ENABLE,
 
+  output reg DATA_ENABLE,
+
   output reg DATA_OUT_ENABLE,
 
   // DATA
-  input      [DATA_SIZE-1:0] LENGTH_IN,
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  input      [CONTROL_SIZE-1:0] LENGTH_IN,
+  input      [   DATA_SIZE-1:0] DATA_A_IN,
+  input      [   DATA_SIZE-1:0] DATA_B_IN,
+  output reg [   DATA_SIZE-1:0] DATA_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
+
+  // Finite State Machine
+  typedef enum logic [2:0] {
+    STARTER_STATE,
+    INPUT_STATE,
+    ENDER_STATE,
+    CLEAN_STATE,
+    OPERATION_STATE
+  } convolution_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -73,68 +87,167 @@ module model_vector_convolution #(
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
-  // SCALAR ADDER
-  // CONTROL
-  wire                 start_scalar_float_adder;
-  wire                 ready_scalar_float_adder;
-  wire                 operation_scalar_float_adder;
+  // Finite State Machine
+  convolution_ctrl_fsm                    convolution_ctrl_fsm_int = STARTER_STATE;
 
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  // Buffer
+  vector_buffer                           vector_a_int;
+  vector_buffer                           vector_b_int;
 
-  // SCALAR MULTIPLIER
-  // CONTROL
-  wire                 start_scalar_float_multiplier;
-  wire                 ready_scalar_float_multiplier;
+  vector_buffer                           vector_out_int;
 
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_multiplier;
+  // Data Internal
+  reg                  [CONTROL_SIZE-1:0] index_loop;
+
+  reg                                     data_a_in_convolution_int;
+  reg                                     data_b_in_convolution_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // SCALAR ADDER
-  model_scalar_float_adder #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_adder (
-    // GLOBAL
-    .CLK  (CLK),
-    .RST  (RST),
-    // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+  // DATA_OUT = DATA_A_IN * DATA_B_IN
 
-    .OPERATION(operation_scalar_float_adder),
+  // CONTROL
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      DATA_OUT                  <= ZERO_DATA;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
-    .DATA_OUT (data_out_scalar_float_adder)
-  );
+      // Control Outputs
+      READY                     <= 1'b0;
 
-  // SCALAR MULTIPLIER
-  model_scalar_float_multiplier #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_multiplier (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+      DATA_OUT_ENABLE           <= 1'b0;
 
-    // CONTROL
-    .START(start_scalar_float_multiplier),
-    .READY(ready_scalar_float_multiplier),
+      // Control Internal
+      data_a_in_convolution_int <= 1'b0;
+      data_b_in_convolution_int <= 1'b0;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_multiplier),
-    .DATA_B_IN(data_b_in_scalar_float_multiplier),
-    .DATA_OUT (data_out_scalar_float_multiplier)
-  );
+      index_loop                <= ZERO_CONTROL;
+
+    end else begin
+
+      case (convolution_ctrl_fsm_int)
+        STARTER_STATE: begin  // STEP 0
+          // Control Outputs
+          READY           <= 1'b0;
+
+          DATA_ENABLE     <= 1'b0;
+
+          DATA_OUT_ENABLE <= 1'b0;
+
+          if (START == 1'b1) begin
+            // Control Outputs
+            DATA_ENABLE              <= 1'b1;
+
+            // Control Internal
+            index_loop               <= ZERO_CONTROL;
+
+            // FSM Control
+            convolution_ctrl_fsm_int <= INPUT_STATE;
+          end else begin
+            // Control Outputs
+            DATA_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_STATE: begin  // STEP 1
+
+          if (DATA_A_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_a_int[index_loop]  <= DATA_A_IN;
+
+            // Control Internal
+            data_a_in_convolution_int <= 1'b1;
+          end
+
+          if (DATA_B_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_b_int[index_loop]  <= DATA_B_IN;
+
+            // Control Internal
+            data_b_in_convolution_int <= 1'b1;
+          end
+
+          if (data_a_in_convolution_int == 1'b1 && data_b_in_convolution_int == 1'b1) begin
+            // Control Internal
+            data_a_in_convolution_int <= 1'b0;
+            data_b_in_convolution_int <= 1'b0;
+
+            // Data Internal
+            vector_out_int            <= function_vector_convolution(LENGTH_IN, vector_a_int, vector_b_int);
+
+            // FSM Control
+            convolution_ctrl_fsm_int  <= ENDER_STATE;
+          end
+
+          // Control Outputs
+          DATA_ENABLE <= 1'b0;
+
+        end
+        ENDER_STATE: begin  // STEP 2
+
+          if (index_loop == LENGTH_IN - ONE_CONTROL) begin
+            // Control Internal
+            index_loop               <= ZERO_CONTROL;
+
+            // FSM Control
+            convolution_ctrl_fsm_int <= CLEAN_STATE;
+          end else begin
+            // Control Internal
+            index_loop               <= index_loop + ONE_CONTROL;
+
+            // Control Outputs
+            DATA_ENABLE              <= 1'b1;
+
+            // FSM Control
+            convolution_ctrl_fsm_int <= INPUT_STATE;
+          end
+
+        end
+        CLEAN_STATE: begin  // STEP 3
+
+          // Control Outputs
+          DATA_ENABLE              <= 1'b0;
+
+          DATA_OUT_ENABLE          <= 1'b0;
+
+          // FSM Control
+          convolution_ctrl_fsm_int <= OPERATION_STATE;
+
+        end
+        OPERATION_STATE: begin  // STEP 4
+
+          if (index_loop == LENGTH_IN - ONE_CONTROL) begin
+            // Control Outputs
+            READY                    <= 1'b1;
+
+            // Control Internal
+            index_loop               <= ZERO_CONTROL;
+
+            // FSM Control
+            convolution_ctrl_fsm_int <= STARTER_STATE;
+          end else begin
+            // Control Internal
+            index_loop               <= index_loop + ONE_CONTROL;
+
+            // FSM Control
+            convolution_ctrl_fsm_int <= CLEAN_STATE;
+          end
+
+          // Data Outputs
+          DATA_OUT        <= vector_out_int[index_loop];
+
+          // Control Outputs
+          DATA_OUT_ENABLE <= 1'b1;
+
+        end
+        default: begin
+          // FSM Control
+          convolution_ctrl_fsm_int <= STARTER_STATE;
+        end
+      endcase
+    end
+  end
 
 endmodule

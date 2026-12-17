@@ -160,6 +160,9 @@ begin
   ctrl_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      -- FSM Control
+      differentiation_ctrl_fsm_int <= STARTER_STATE;
+
       -- Data Outputs
       DATA_OUT <= ZERO_DATA;
 
@@ -215,23 +218,9 @@ begin
             DATA_J_ENABLE <= '0';
           end if;
 
-        when INPUT_I_STATE =>           -- STEP 1
+        when INPUT_I_STATE | INPUT_J_STATE =>
 
-          if ((DATA_IN_I_ENABLE = '1') and (DATA_IN_J_ENABLE = '1')) then
-            -- Data Inputs
-            matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop))) <= DATA_IN;
-
-            -- FSM Control
-            differentiation_ctrl_fsm_int <= ENDER_J_STATE;
-          end if;
-
-          -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-
-        when INPUT_J_STATE =>           -- STEP 2
-
-          if (DATA_IN_J_ENABLE = '1') then
+          if (((differentiation_ctrl_fsm_int = INPUT_J_STATE) or (DATA_IN_I_ENABLE = '1')) and (DATA_IN_J_ENABLE = '1')) then
             -- Data Inputs
             matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop))) <= DATA_IN;
 
@@ -291,19 +280,18 @@ begin
             differentiation_ctrl_fsm_int <= INPUT_J_STATE;
           end if;
 
-        when CLEAN_I_STATE =>           -- STEP 5
+        when CLEAN_I_STATE | CLEAN_J_STATE =>
 
           -- Data Inputs
           data_a_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
-          if (unsigned(index_i_loop) = unsigned(ZERO_CONTROL)) then
-            data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+          -- Use the current sample at the boundary of the selected axis.
+          if ((CONTROL = '0') and (index_i_loop /= ZERO_CONTROL)) then
+            data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)));
+          elsif ((CONTROL = '1') and (index_j_loop /= ZERO_CONTROL)) then
+            data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)));
           else
-            if (CONTROL = '0') then
-              data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)));
-            else
-              data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)));
-            end if;
+            data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
           end if;
 
           -- Control Outputs
@@ -311,36 +299,6 @@ begin
           DATA_J_ENABLE <= '0';
 
           DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-
-          -- Control Internal
-          start_scalar_float_adder <= '1';
-
-          operation_scalar_float_adder <= '1';
-
-          -- FSM Control
-          differentiation_ctrl_fsm_int <= SCALAR_ADDER_J_STATE;
-
-        when CLEAN_J_STATE =>           -- STEP 6
-
-          -- Data Inputs
-          data_a_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-
-          if (unsigned(index_i_loop) = unsigned(ZERO_CONTROL)) then
-            data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-          else
-            if (CONTROL = '0') then
-              data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)));
-            else
-              data_b_in_scalar_float_adder <= matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)));
-            end if;
-          end if;
-
-          -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-
-          DATA_OUT_J_ENABLE <= '0';
           DATA_OUT_J_ENABLE <= '0';
 
           -- Control Internal

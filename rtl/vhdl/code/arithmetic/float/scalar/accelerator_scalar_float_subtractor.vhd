@@ -47,7 +47,7 @@ use ieee.float_pkg.all;
 
 use work.accelerator_arithmetic_vhdl_pkg.all;
 
-entity accelerator_scalar_float_adder is
+entity accelerator_scalar_float_subtractor is
   generic (
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
@@ -70,9 +70,9 @@ entity accelerator_scalar_float_adder is
     DATA_OUT     : out std_logic_vector(DATA_SIZE-1 downto 0);
     OVERFLOW_OUT : out std_logic
     );
-end accelerator_scalar_float_adder;
+end accelerator_scalar_float_subtractor;
 
-architecture accelerator_scalar_float_adder_architecture of accelerator_scalar_float_adder is
+architecture accelerator_scalar_float_subtractor_architecture of accelerator_scalar_float_subtractor is
 
   ------------------------------------------------------------------------------
   -- Types
@@ -135,9 +135,9 @@ begin
 
           -- Data Outputs
           if (OPERATION = '1') then
-            DATA_OUT <= std_logic_vector(to_float(data_a_int-data_b_int, float64'high, -float64'low));
+            DATA_OUT <= to_slv(to_float(data_a_int-data_b_int, float64'high, -float64'low));
           else
-            DATA_OUT <= std_logic_vector(to_float(data_a_int+data_b_int, float64'high, -float64'low));
+            DATA_OUT <= to_slv(to_float(data_a_int+data_b_int, float64'high, -float64'low));
           end if;
 
           OVERFLOW_OUT <= '0';
@@ -155,4 +155,4 @@ begin
     end if;
   end process;
 
-end accelerator_scalar_float_adder_architecture;
+end accelerator_scalar_float_subtractor_architecture;

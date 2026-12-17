@@ -215,8 +215,8 @@ package accelerator_core_vhdl_pkg is
       C_OUT_ENABLE : out std_logic;
 
       -- DATA
-      SIZE_I_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      SIZE_J_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      SIZE_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      SIZE_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
 
       K_IN    : in std_logic_vector(DATA_SIZE-1 downto 0);
       BETA_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
@@ -418,10 +418,10 @@ package accelerator_core_vhdl_pkg is
       -- Hidden State
       H_IN_ENABLE : in std_logic;       -- for l in 0 to L-1
 
-      H_OUT_ENABLE : in std_logic;      -- for l in 0 to L-1
+      H_OUT_ENABLE : out std_logic;      -- for l in 0 to L-1
 
       -- Interface
-      XI_OUT_ENABLE : in std_logic;     -- for s in 0 to S-1
+      XI_OUT_ENABLE : out std_logic;     -- for s in 0 to S-1
 
       -- DATA
       SIZE_S_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
@@ -454,7 +454,7 @@ package accelerator_core_vhdl_pkg is
       U_IN_M_ENABLE : in std_logic;     -- for m in 0 to M-1
       U_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
 
-      U_OUT_I_ENABLE : in  std_logic;   -- for i in 0 to R-1
+      U_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
       U_OUT_M_ENABLE : out std_logic;   -- for m in 0 to M-1
       U_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
 
@@ -462,8 +462,8 @@ package accelerator_core_vhdl_pkg is
       H_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
       H_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
 
-      H_OUT_I_ENABLE : in std_logic;    -- for i in 0 to R-1
-      H_OUT_L_ENABLE : in std_logic;    -- for l in 0 to L-1
+      H_OUT_I_ENABLE : out std_logic;    -- for i in 0 to R-1
+      H_OUT_L_ENABLE : out std_logic;    -- for l in 0 to L-1
 
       -- Interface
       RHO_OUT_I_ENABLE : out std_logic;  -- for i in 0 to R-1

@@ -1,0 +1,70 @@
+////////////////////////////////////////////////////////////////////////////////
+//                                            __ _      _     _               //
+//                                           / _(_)    | |   | |              //
+//                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |              //
+//               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |              //
+//              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |              //
+//               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|              //
+//                  | |                                                       //
+//                  |_|                                                       //
+//                                                                            //
+//                                                                            //
+//              Peripheral-NTM for MPSoC                                      //
+//              Neural Turing Machine for MPSoC                               //
+//                                                                            //
+////////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2020-2021 by the author(s)
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
+//
+////////////////////////////////////////////////////////////////////////////////
+// Author(s):
+//   Paco Reina Campo <pacoreinacampo@queenfield.tech>
+
+// MIMD: each processor has its own command, input stream, status and results.
+// IRQ remains asserted until all pending completions have been acknowledged.
+// Byte address bit 8 selects the bank (0x000 or 0x100). Keep upper bits for range checks.
+module model_mpsoc #(
+  parameter ENABLE_ACCELERATOR_TOP = 1'b1
+) (
+  input wire clk, rst_n, access_en, wr,
+  input wire [31:0] addr, wdata,
+  input wire [3:0] strb,
+  output wire [31:0] rdata,
+  output wire error, irq
+);
+  wire [31:0] offset = addr & 32'hfffffeff;
+  wire [31:0] data [0:1];
+  wire [1:0] fault, done;
+
+  assign rdata = data[addr[8]];
+  assign error = fault[addr[8]];
+  assign irq = |done;
+
+  for (genvar i = 0; i < 2; i = i + 1) begin : lanes
+    wire enable = access_en && (addr[8] == i);
+    model_pu #(
+      .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+    ) registers (
+      .clk(clk), .rst_n(rst_n), .access_en(enable), .wr(wr),
+      .addr(offset), .wdata(wdata), .strb(strb),
+      .rdata(data[i]), .error(fault[i]), .irq(done[i])
+    );
+  end
+endmodule

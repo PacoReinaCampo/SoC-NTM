@@ -1,0 +1,10 @@
+../../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_fnn_controller_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_lstm_controller_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_ntm_core_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/algebra/matrix/model_matrix_vector_product.sv
+../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_interface_vector.sv
+../../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+../../../../../../../../../validation/tasks/verilog/application/intelligence/ntm_model_intelligence_design.sv
+../../../../../../../../../validation/tasks/verilog/library/intelligence/ntm_model_intelligence_tasks_testbench.sv

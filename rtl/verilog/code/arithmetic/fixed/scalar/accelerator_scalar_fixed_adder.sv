@@ -37,8 +37,6 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import accelerator_arithmetic_verilog_pkg::*;
-
 module accelerator_scalar_fixed_adder #(
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
@@ -54,88 +52,227 @@ module accelerator_scalar_fixed_adder #(
   input OPERATION,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
+  input [DATA_SIZE-1:0] DATA_A_IN,
+  input [DATA_SIZE-1:0] DATA_B_IN,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  output wire [DATA_SIZE-1:0] DATA_OUT,
+  output reg                  OVERFLOW_OUT
 );
+
+  import accelerator_arithmetic_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter STARTER_STATE = 1'b0;
-  parameter ENDER_STATE = 1'b1;
+  typedef enum logic [1:0] {
+    STARTER_STATE,
+    ALIGNMENT_STATE,
+    ADDITION_STATE,
+    NORMALIZATION_STATE
+  } adder_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
+
+  localparam integer MANTISSA_SIZE = 52;
+  localparam integer EXPONENT_SIZE = 11;
+
+  localparam logic [MANTISSA_SIZE+1:0] ZERO_MANTISSA = '0;
+  localparam logic [MANTISSA_SIZE+1:0] ONE_MANTISSA = (MANTISSA_SIZE + 2)'(1);
+
+  localparam logic [EXPONENT_SIZE:0] ZERO_EXPONENT = '0;
+  localparam logic [EXPONENT_SIZE:0] ONE_EXPONENT = (EXPONENT_SIZE + 1)'(1);
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  adder_ctrl_fsm_int;
+  adder_ctrl_fsm                     adder_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  real data_a_int;
-  real data_b_int;
+  reg            [MANTISSA_SIZE+1:0] data_a_in_mantissa_int;
+  reg            [MANTISSA_SIZE+1:0] data_b_in_mantissa_int;
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Body
-  //////////////////////////////////////////////////////////////////////////////
+  reg            [  EXPONENT_SIZE:0] data_a_in_exponent_int;
+  reg            [  EXPONENT_SIZE:0] data_b_in_exponent_int;
 
-  // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  reg                                data_a_in_sign_int;
+  reg                                data_b_in_sign_int;
+
+  reg            [MANTISSA_SIZE+1:0] data_out_mantissa_int;
+
+  reg            [  EXPONENT_SIZE:0] data_out_exponent_int;
+
+  reg                                data_out_sign_int;
+
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT           <= ZERO_DATA;
-
-      OVERFLOW_OUT       <= 1'b0;
+      OVERFLOW_OUT           <= 1'b0;
 
       // Control Outputs
-      READY              <= 1'b0;
+      READY                  <= 1'b0;
 
       // Data Internal
-      data_a_int         <= 0.0;
-      data_b_int         <= 0.0;
+      data_a_in_mantissa_int <= ZERO_MANTISSA;
+      data_b_in_mantissa_int <= ZERO_MANTISSA;
 
-      // FSM Control
-      adder_ctrl_fsm_int <= STARTER_STATE;
+      data_a_in_exponent_int <= ZERO_EXPONENT;
+      data_b_in_exponent_int <= ZERO_EXPONENT;
+
+      data_a_in_sign_int     <= 1'b0;
+      data_b_in_sign_int     <= 1'b0;
+
+      data_out_mantissa_int  <= ZERO_MANTISSA;
+
+      data_out_exponent_int  <= ZERO_EXPONENT;
+
+      data_out_sign_int      <= 1'b0;
 
     end else begin
       case (adder_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STARTER_STATE: begin
           // Control Outputs
           READY <= 1'b0;
 
           if (START == 1'b1) begin
             // Data Internal
-            data_a_int         <= $bitstoreal(DATA_A_IN);
-            data_b_int         <= $bitstoreal(DATA_B_IN);
+            data_a_in_mantissa_int <= {2'b01, DATA_A_IN[MANTISSA_SIZE-1:0]};
+            data_b_in_mantissa_int <= {2'b01, DATA_B_IN[MANTISSA_SIZE-1:0]};
+
+            data_a_in_exponent_int <= {1'b0, DATA_A_IN[DATA_SIZE-2:MANTISSA_SIZE]};
+            data_b_in_exponent_int <= {1'b0, DATA_B_IN[DATA_SIZE-2:MANTISSA_SIZE]};
+
+            data_a_in_sign_int     <= DATA_A_IN[DATA_SIZE-1];
+
+            if (OPERATION == 1'b1) begin
+              data_b_in_sign_int <= ~DATA_B_IN[DATA_SIZE-1];
+            end else begin
+              data_b_in_sign_int <= DATA_B_IN[DATA_SIZE-1];
+            end
 
             // FSM Control
-            adder_ctrl_fsm_int <= ENDER_STATE;
+            adder_ctrl_fsm_int <= ALIGNMENT_STATE;
           end
+
         end
-        ENDER_STATE: begin  // STEP 1
+        ALIGNMENT_STATE: begin
 
-          // Data Outputs
-          if (OPERATION == 1'b1) begin
-            DATA_OUT         <= $realtobits(data_a_int - data_b_int);
+          if (data_a_in_exponent_int > data_b_in_exponent_int) begin
+            if ($signed(data_a_in_exponent_int) - $signed(data_b_in_exponent_int) > (EXPONENT_SIZE + 1)'(MANTISSA_SIZE)) begin
+              // Data Internal
+              data_out_mantissa_int <= data_a_in_mantissa_int;
+
+              data_out_exponent_int <= data_a_in_exponent_int;
+
+              data_out_sign_int     <= data_a_in_sign_int;
+
+              // Control Outputs
+              READY                 <= 1'b1;
+
+              // FSM Control
+              adder_ctrl_fsm_int    <= STARTER_STATE;
+            end else begin
+              // Data Internal
+              data_b_in_mantissa_int <= data_b_in_mantissa_int >> (data_a_in_exponent_int - data_b_in_exponent_int);
+
+              data_out_exponent_int  <= data_a_in_exponent_int;
+
+              // FSM Control
+              adder_ctrl_fsm_int     <= ADDITION_STATE;
+            end
+          end else if (data_a_in_exponent_int < data_b_in_exponent_int) begin
+            if ($signed(data_b_in_exponent_int) - $signed(data_a_in_exponent_int) > (EXPONENT_SIZE + 1)'(MANTISSA_SIZE)) begin
+              // Data Internal
+              data_out_mantissa_int <= data_b_in_mantissa_int;
+
+              data_out_exponent_int <= data_b_in_exponent_int;
+
+              data_out_sign_int     <= data_b_in_sign_int;
+
+              // Control Outputs
+              READY                 <= 1'b1;
+
+              // FSM Control
+              adder_ctrl_fsm_int    <= STARTER_STATE;
+            end else begin
+              // Data Internal
+              data_a_in_mantissa_int <= data_a_in_mantissa_int >> (data_b_in_exponent_int - data_a_in_exponent_int);
+
+              data_out_exponent_int  <= data_b_in_exponent_int;
+
+              // FSM Control
+              adder_ctrl_fsm_int     <= ADDITION_STATE;
+            end
           end else begin
-            DATA_OUT         <= $realtobits(data_a_int + data_b_int);
+            // Data Internal
+            data_out_exponent_int <= data_a_in_exponent_int;
+
+            // FSM Control
+            adder_ctrl_fsm_int    <= ADDITION_STATE;
           end
 
-          OVERFLOW_OUT       <= 1'b0;
+        end
+        ADDITION_STATE: begin
 
-          // Control Outputs
-          READY              <= 1'b1;
+          if ((data_a_in_sign_int ^ data_b_in_sign_int) == 1'b0) begin
+            // Data Internal
+            data_out_mantissa_int <= (data_a_in_mantissa_int + data_b_in_mantissa_int);
+
+            data_out_sign_int     <= data_a_in_sign_int;
+          end else if (data_a_in_mantissa_int < data_b_in_mantissa_int) begin
+            // Data Internal
+            data_out_mantissa_int <= (data_b_in_mantissa_int - data_a_in_mantissa_int);
+
+            data_out_sign_int     <= data_b_in_sign_int;
+          end else begin
+            // Data Internal
+            data_out_mantissa_int <= (data_a_in_mantissa_int - data_b_in_mantissa_int);
+
+            data_out_sign_int     <= data_a_in_sign_int;
+          end
 
           // FSM Control
-          adder_ctrl_fsm_int <= STARTER_STATE;
+          adder_ctrl_fsm_int <= NORMALIZATION_STATE;
+
+        end
+        NORMALIZATION_STATE: begin
+
+          if (data_out_mantissa_int == '0) begin
+            // Data Internal
+            data_out_mantissa_int <= ZERO_MANTISSA;
+            data_out_exponent_int <= ZERO_EXPONENT;
+
+            // Control Outputs
+            READY                 <= 1'b1;
+
+            // FSM Control
+            adder_ctrl_fsm_int    <= STARTER_STATE;
+          end else if (data_out_mantissa_int[MANTISSA_SIZE+1] == 1'b1) begin
+            // Data Internal
+            data_out_mantissa_int <= {1'b0, data_out_mantissa_int[MANTISSA_SIZE+1:1]};
+            data_out_exponent_int <= data_out_exponent_int + ONE_EXPONENT;
+
+            // Control Outputs
+            READY                 <= 1'b1;
+
+            // FSM Control
+            adder_ctrl_fsm_int    <= STARTER_STATE;
+          end else if (data_out_mantissa_int[MANTISSA_SIZE] == 1'b0) begin
+            // Data Internal
+            data_out_mantissa_int <= {data_out_mantissa_int[MANTISSA_SIZE:0], 1'b0};
+            data_out_exponent_int <= data_out_exponent_int - ONE_EXPONENT;
+          end else begin
+            // Control Outputs
+            READY              <= 1'b1;
+
+            // FSM Control
+            adder_ctrl_fsm_int <= STARTER_STATE;
+          end
+
         end
         default: begin
           // FSM Control
@@ -144,5 +281,8 @@ module accelerator_scalar_fixed_adder #(
       endcase
     end
   end
+
+  // Data Outputs
+  assign DATA_OUT = {data_out_sign_int, data_out_exponent_int[EXPONENT_SIZE-1:0], data_out_mantissa_int[MANTISSA_SIZE-1:0]};
 
 endmodule

@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -43,7 +42,12 @@
 ###################################################################################
 
 +incdir+../../../../../../../../verification/uvm/src
-
-../../../../../../../../verification/uvm/application/algebra/tensor/accelerator_tensor_matrix_convolution/accelerator_design.sv
-
-../../../../../../../../verification/uvm/library/algebra/tensor/accelerator_tensor_matrix_convolution/accelerator_uvm_testbench.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_transpose.sv
+../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../verification/tasks/verilog/application/algebra/ntm_accelerator_algebra_design.sv
+../../../../../../../../verification/uvm/library/ntm_accelerator_uvm_pkg.sv
+../../../../../../../../verification/uvm/application/algebra/ntm_accelerator_algebra_uvm_design.sv
+../../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_convolution.sv
+../../../../../../../../verification/uvm/library/algebra/ntm_accelerator_algebra_uvm_testbench.sv

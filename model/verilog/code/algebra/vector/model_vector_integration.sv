@@ -49,139 +49,178 @@ module model_vector_integration #(
   input      START,
   output reg READY,
 
-  input DATA_IN_VECTOR_ENABLE,
-  input DATA_IN_SCALAR_ENABLE,
+  input DATA_IN_ENABLE,
 
-  output reg DATA_OUT_VECTOR_ENABLE,
-  output reg DATA_OUT_SCALAR_ENABLE,
+  output reg DATA_ENABLE,
+
+  output reg DATA_OUT_ENABLE,
 
   // DATA
-  input      [DATA_SIZE-1:0] SIZE_IN,
-  input      [DATA_SIZE-1:0] PERIOD_IN,
-  input      [DATA_SIZE-1:0] LENGTH_IN,
-  input      [DATA_SIZE-1:0] DATA_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  input      [CONTROL_SIZE-1:0] SIZE_IN,
+  input      [   DATA_SIZE-1:0] LENGTH_IN,
+  input      [   DATA_SIZE-1:0] DATA_IN,
+  output reg [   DATA_SIZE-1:0] DATA_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Finite State Machine
+  typedef enum logic [2:0] {
+    STARTER_STATE,
+    INPUT_STATE,
+    ENDER_STATE,
+    CLEAN_STATE,
+    OPERATION_STATE
+  } integration_ctrl_fsm;
+
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
-  // SCALAR ADDER
-  // CONTROL
-  wire                 start_scalar_float_adder;
-  wire                 ready_scalar_float_adder;
+  // Finite State Machine
+  integration_ctrl_fsm                    integration_ctrl_fsm_int = STARTER_STATE;
 
-  wire                 operation_scalar_float_adder;
+  // Buffer
+  vector_buffer                           vector_in_int;
 
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  vector_buffer                           vector_out_int;
 
-  // SCALAR MULTIPLIER
-  // CONTROL
-  wire                 start_scalar_float_multiplier;
-  wire                 ready_scalar_float_multiplier;
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_multiplier;
-
-  // SCALAR DIVIDER
-  // CONTROL
-  wire                 start_scalar_float_divider;
-  wire                 ready_scalar_float_divider;
-
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_divider;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_divider;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_divider;
+  // Control Internal
+  reg                  [CONTROL_SIZE-1:0] index_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // SCALAR ADDER
-  model_scalar_float_adder #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_adder (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+  // DATA_OUT = integration(DATA_IN)
 
-    // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+  // CONTROL
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      DATA_OUT        <= ZERO_DATA;
 
-    .OPERATION(operation_scalar_float_adder),
+      // Control Outputs
+      READY           <= 1'b0;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
-    .DATA_OUT (data_out_scalar_float_adder)
-  );
+      DATA_OUT_ENABLE <= 1'b0;
 
-  // SCALAR MULTIPLIER
-  model_scalar_float_multiplier #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_multiplier (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+      // Control Internal
+      index_loop      <= ZERO_CONTROL;
 
-    // CONTROL
-    .START(start_scalar_float_multiplier),
-    .READY(ready_scalar_float_multiplier),
+    end else begin
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_multiplier),
-    .DATA_B_IN(data_b_in_scalar_float_multiplier),
-    .DATA_OUT (data_out_scalar_float_multiplier)
-  );
+      case (integration_ctrl_fsm_int)
+        STARTER_STATE: begin  // STEP 0
+          // Control Outputs
+          READY           <= 1'b0;
 
-  // SCALAR DIVIDER
-  model_scalar_float_divider #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_divider (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+          DATA_OUT_ENABLE <= 1'b0;
 
-    // CONTROL
-    .START(start_scalar_float_divider),
-    .READY(ready_scalar_float_divider),
+          if (START == 1'b1) begin
+            // Control Outputs
+            DATA_ENABLE              <= 1'b1;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_divider),
-    .DATA_B_IN(data_b_in_scalar_float_divider),
-    .DATA_OUT (data_out_scalar_float_divider)
-  );
+            // Control Internal
+            index_loop               <= ZERO_CONTROL;
+
+            // FSM Control
+            integration_ctrl_fsm_int <= INPUT_STATE;
+          end else begin
+            // Control Outputs
+            DATA_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_STATE: begin  // STEP 1
+
+          if (DATA_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_in_int[index_loop] <= DATA_IN;
+
+            // FSM Control
+            integration_ctrl_fsm_int  <= ENDER_STATE;
+          end
+
+          // Control Outputs
+          DATA_ENABLE <= 1'b0;
+
+        end
+        ENDER_STATE: begin  // STEP 2
+
+          if (index_loop == SIZE_IN - ONE_CONTROL) begin
+            // Control Internal
+            index_loop               <= ZERO_CONTROL;
+
+            // Data Internal
+            vector_out_int           <= function_vector_integration(SIZE_IN, LENGTH_IN, vector_in_int);
+
+            // FSM Control
+            integration_ctrl_fsm_int <= CLEAN_STATE;
+          end else begin
+            // Control Internal
+            index_loop               <= index_loop + ONE_CONTROL;
+
+            // Control Outputs
+            DATA_ENABLE              <= 1'b1;
+
+            // FSM Control
+            integration_ctrl_fsm_int <= INPUT_STATE;
+          end
+
+        end
+        CLEAN_STATE: begin  // STEP 3
+
+          // Control Outputs
+          DATA_ENABLE              <= 1'b0;
+
+          DATA_OUT_ENABLE          <= 1'b0;
+
+          // FSM Control
+          integration_ctrl_fsm_int <= OPERATION_STATE;
+
+        end
+        OPERATION_STATE: begin  // STEP 4
+
+          if (index_loop == SIZE_IN - ONE_CONTROL) begin
+            // Control Outputs
+            READY                    <= 1'b1;
+
+            // Control Internal
+            index_loop               <= ZERO_CONTROL;
+
+            // FSM Control
+            integration_ctrl_fsm_int <= STARTER_STATE;
+          end else begin
+            // Control Internal
+            index_loop               <= index_loop + ONE_CONTROL;
+
+            // FSM Control
+            integration_ctrl_fsm_int <= CLEAN_STATE;
+          end
+
+          // Data Outputs
+          DATA_OUT        <= vector_out_int[index_loop];
+
+          // Control Outputs
+          DATA_OUT_ENABLE <= 1'b1;
+
+        end
+        default: begin
+          // FSM Control
+          integration_ctrl_fsm_int <= STARTER_STATE;
+        end
+      endcase
+    end
+  end
 
 endmodule

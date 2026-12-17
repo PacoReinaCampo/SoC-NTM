@@ -359,26 +359,6 @@ architecture accelerator_addressing_architecture of accelerator_addressing is
   signal data_out_matrix_float_divider     : std_logic_vector(DATA_SIZE-1 downto 0);
   signal overflow_out_matrix_float_divider : std_logic;
 
-  -- MATRIX POWER
-  -- CONTROL
-  signal start_matrix_power_function : std_logic;
-  signal ready_matrix_power_function : std_logic;
-
-  signal data_a_in_i_enable_matrix_power_function : std_logic;
-  signal data_a_in_j_enable_matrix_power_function : std_logic;
-  signal data_b_in_i_enable_matrix_power_function : std_logic;
-  signal data_b_in_j_enable_matrix_power_function : std_logic;
-
-  signal data_out_i_enable_matrix_power_function : std_logic;
-  signal data_out_j_enable_matrix_power_function : std_logic;
-
-  -- DATA
-  signal size_i_in_matrix_power_function : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_power_function : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_power_function : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_power_function : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_power_function  : std_logic_vector(DATA_SIZE-1 downto 0);
-
   -- TRANSPOSE VECTOR PRODUCT
   -- CONTROL
   signal start_transpose_vector_product : std_logic;
@@ -1380,38 +1360,6 @@ begin
 
       DATA_OUT     => data_out_matrix_float_divider,
       OVERFLOW_OUT => overflow_out_matrix_float_divider
-      );
-
-  -- MATRIX POWER
-  matrix_power_function : accelerator_matrix_power_function
-    generic map (
-      DATA_SIZE    => DATA_SIZE,
-      CONTROL_SIZE => CONTROL_SIZE
-      )
-    port map (
-      -- GLOBAL
-      CLK => CLK,
-      RST => RST,
-
-      -- CONTROL
-      START => start_matrix_power_function,
-      READY => ready_matrix_power_function,
-
-      DATA_A_IN_I_ENABLE => data_a_in_i_enable_matrix_power_function,
-      DATA_A_IN_J_ENABLE => data_a_in_j_enable_matrix_power_function,
-      DATA_B_IN_I_ENABLE => data_b_in_i_enable_matrix_power_function,
-      DATA_B_IN_J_ENABLE => data_b_in_j_enable_matrix_power_function,
-
-      DATA_OUT_I_ENABLE => data_out_i_enable_matrix_power_function,
-      DATA_OUT_J_ENABLE => data_out_j_enable_matrix_power_function,
-
-      -- DATA
-      SIZE_I_IN => size_i_in_matrix_power_function,
-      SIZE_J_IN => size_j_in_matrix_power_function,
-      DATA_A_IN => data_a_in_matrix_power_function,
-      DATA_B_IN => data_b_in_matrix_power_function,
-
-      DATA_OUT => data_out_matrix_power_function
       );
 
   -- TRANSPOSE VECTOR PRODUCT

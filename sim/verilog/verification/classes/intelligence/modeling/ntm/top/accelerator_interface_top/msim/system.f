@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,6 +41,50 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../../verification/classes/application/intelligence/modeling/ntm/top/accelerator_interface_top/accelerator_design.sv
-
-../../../../../../../../../verification/classes/library/intelligence/modeling/ntm/top/accelerator_interface_top/accelerator_testbench.sv
+../../../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
+../../../../../../../../../../rtl/verilog/code/pkg/accelerator_lstm_controller_verilog_pkg.sv
+../../../../../../../../../../rtl/verilog/code/pkg/accelerator_core_verilog_pkg.sv
+../../../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv
+../../../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../../../verification/tasks/verilog/application/intelligence/ntm_accelerator_intelligence_design.sv
+../../../../../../../../../../verification/classes/library/ntm_accelerator_classes_pkg.sv
+../../../../../../../../../../verification/classes/application/intelligence/ntm_accelerator_intelligence_classes_design.sv
+../../../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_transpose_vector_product.sv
+../../../../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_product.sv
+../../../../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_convolution.sv
+../../../../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_cosine_similarity.sv
+../../../../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_softmax.sv
+../../../../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_summation.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/matrix/accelerator_matrix_float_adder.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/matrix/accelerator_matrix_float_divider.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/matrix/accelerator_matrix_float_multiplier.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_divider.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/vector/accelerator_vector_float_adder.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/float/vector/accelerator_vector_float_multiplier.sv
+../../../../../../../../../../rtl/verilog/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_activation_gate_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_controller.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_forget_gate_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_hidden_gate_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_input_gate_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_output_gate_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_state_gate_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_addressing.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_content_based_addressing.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/read_heads/accelerator_reading.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_matrix.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_writing.sv
+../../../../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_exponentiator_function.sv
+../../../../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_logistic_function.sv
+../../../../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_tanh_function.sv
+../../../../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_exponentiator_function.sv
+../../../../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_logistic_function.sv
+../../../../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_tanh_function.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_top.sv
+../../../../../../../../../../verification/classes/library/intelligence/ntm_accelerator_intelligence_classes_testbench.sv

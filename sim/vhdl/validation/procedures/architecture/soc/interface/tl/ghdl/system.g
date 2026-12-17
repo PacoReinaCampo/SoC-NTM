@@ -1,0 +1,17 @@
+set -eu
+GHDL=${GHDL:-ghdl}
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_math_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_fnn_controller_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_ntm_core_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/architecture/pu/common/model_pu.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/architecture/soc/common/model_soc.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/architecture/soc/interface/tl/model_soc_tl.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/procedures/vhdl/library/ntm_model_vectors.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/procedures/vhdl/application/architecture/pu/common/ntm_model_registers.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/procedures/vhdl/application/architecture/soc/common/ntm_model_soc_steps.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/procedures/vhdl/application/architecture/soc/interface/tl/ntm_model_soc_tl_design.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/procedures/vhdl/library/architecture/soc/common/ntm_model_soc_procedures_clock.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/procedures/vhdl/library/architecture/soc/interface/tl/ntm_model_soc_tl_procedures_testbench.vhd

@@ -49,83 +49,79 @@ module accelerator_tensor_softmax #(
   input      START,
   output reg READY,
 
-  input      DATA_IN_MATRIX_ENABLE,
-  input      DATA_IN_VECTOR_ENABLE,
-  input      DATA_IN_SCALAR_ENABLE,
-  output reg DATA_OUT_MATRIX_ENABLE,
-  output reg DATA_OUT_VECTOR_ENABLE,
-  output reg DATA_OUT_SCALAR_ENABLE,
+  input DATA_IN_I_ENABLE,
+  input DATA_IN_J_ENABLE,
+  input DATA_IN_K_ENABLE,
+
+  output reg DATA_I_ENABLE,
+  output reg DATA_J_ENABLE,
+  output reg DATA_K_ENABLE,
+
+  output reg DATA_OUT_I_ENABLE,
+  output reg DATA_OUT_J_ENABLE,
+  output reg DATA_OUT_K_ENABLE,
 
   // DATA
-  input      [DATA_SIZE-1:0] SIZE_I_IN,
-  input      [DATA_SIZE-1:0] SIZE_J_IN,
-  input      [DATA_SIZE-1:0] LENGTH_IN,
-  input      [DATA_SIZE-1:0] DATA_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  input      [CONTROL_SIZE-1:0] SIZE_I_IN,
+  input      [CONTROL_SIZE-1:0] SIZE_J_IN,
+  input      [CONTROL_SIZE-1:0] SIZE_K_IN,
+  input      [   DATA_SIZE-1:0] DATA_IN,
+  output reg [   DATA_SIZE-1:0] DATA_OUT
 );
+
+  import accelerator_arithmetic_verilog_pkg::*;
+  import accelerator_math_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [2:0] STARTER_STATE = 0;
-  parameter [2:0] INPUT_MATRIX_STATE = 1;
-  parameter [2:0] INPUT_VECTOR_STATE = 2;
-  parameter [2:0] INPUT_SCALAR_STATE = 3;
-  parameter [2:0] ENDER_STATE = 4;
+  // Finite State Machine
+  typedef enum logic [3:0] {
+    STARTER_STATE,
+    INPUT_I_STATE,
+    INPUT_J_STATE,
+    INPUT_K_STATE,
+    ENDER_I_STATE,
+    ENDER_J_STATE,
+    ENDER_K_STATE,
+    CLEAN_I_STATE,
+    CLEAN_J_STATE,
+    CLEAN_K_STATE,
+    OPERATION_I_STATE,
+    OPERATION_J_STATE,
+    OPERATION_K_STATE
+  } softmax_ctrl_fsm;
+
+  // Buffer
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  [             2:0] softmax_ctrl_fsm_int;
+  softmax_ctrl_fsm                    softmax_ctrl_fsm_int = STARTER_STATE;
 
-  // Data Internal
-  reg  [CONTROL_SIZE-1:0] index_matrix_loop;
-  reg  [CONTROL_SIZE-1:0] index_vector_loop;
-  reg  [CONTROL_SIZE-1:0] index_scalar_loop;
+  // Buffer
+  tensor_buffer                       tensor_int;
 
-  // VECTOR SOFTMAX
-  // CONTROL
-  reg                     start_vector_softmax;
-  wire                    ready_vector_softmax;
-
-  reg                     data_in_vector_enable_vector_softmax;
-  reg                     data_in_scalar_enable_vector_softmax;
-  wire                    data_out_vector_enable_vector_softmax;
-  wire                    data_out_scalar_enable_vector_softmax;
-
-  // DATA
-  reg  [   DATA_SIZE-1:0] size_in_vector_softmax;
-  reg  [   DATA_SIZE-1:0] length_in_vector_softmax;
-  reg  [   DATA_SIZE-1:0] data_in_vector_softmax;
-  wire [   DATA_SIZE-1:0] data_out_vector_softmax;
+  // Control Internal
+  reg              [CONTROL_SIZE-1:0] index_i_loop;
+  reg              [CONTROL_SIZE-1:0] index_j_loop;
+  reg              [CONTROL_SIZE-1:0] index_k_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  always @(posedge CLK or posedge RST) begin
+  // DATA_OUT = softmax(DATA_IN)
+
+  // CONTROL
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
       DATA_OUT          <= ZERO_DATA;
@@ -133,150 +129,305 @@ module accelerator_tensor_softmax #(
       // Control Outputs
       READY             <= 1'b0;
 
-      // Assignations
-      index_matrix_loop <= ZERO_DATA;
-      index_vector_loop <= ZERO_DATA;
-      index_scalar_loop <= ZERO_DATA;
+      DATA_I_ENABLE     <= 1'b0;
+      DATA_J_ENABLE     <= 1'b0;
+      DATA_K_ENABLE     <= 1'b0;
+
+      DATA_OUT_I_ENABLE <= 1'b0;
+      DATA_OUT_J_ENABLE <= 1'b0;
+      DATA_OUT_K_ENABLE <= 1'b0;
+
+      // Control Internal
+      index_i_loop      <= ZERO_CONTROL;
+      index_j_loop      <= ZERO_CONTROL;
+      index_k_loop      <= ZERO_CONTROL;
+
     end else begin
       case (softmax_ctrl_fsm_int)
-        STARTER_STATE: begin
-          // STEP 0
+        STARTER_STATE: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          READY             <= 1'b0;
+
+          DATA_OUT_I_ENABLE <= 1'b0;
+          DATA_OUT_J_ENABLE <= 1'b0;
+          DATA_OUT_K_ENABLE <= 1'b0;
+
           if (START == 1'b1) begin
-            // Assignations
-            index_matrix_loop    <= ZERO_DATA;
-            index_vector_loop    <= ZERO_DATA;
-            index_scalar_loop    <= ZERO_DATA;
+            // Control Outputs
+            DATA_I_ENABLE        <= 1'b1;
+            DATA_J_ENABLE        <= 1'b1;
+            DATA_K_ENABLE        <= 1'b1;
 
-            // FSM Control
-            softmax_ctrl_fsm_int <= INPUT_MATRIX_STATE;
-          end
-        end
-        INPUT_MATRIX_STATE: begin  // STEP 1
-          if (DATA_IN_MATRIX_ENABLE == 1'b1) begin
-            // Data Inputs
-            data_in_vector_softmax <= DATA_IN;
-
-            if (index_matrix_loop == ZERO_DATA) begin
-              // Control Internal
-              start_vector_softmax <= 1'b1;
-            end
-
-            data_in_vector_enable_vector_softmax <= 1'b1;
-            data_in_scalar_enable_vector_softmax <= 1'b1;
-
-            // FSM Control
-            softmax_ctrl_fsm_int                 <= ENDER_STATE;
-          end else begin
             // Control Internal
-            data_in_vector_enable_vector_softmax <= 1'b0;
-            data_in_scalar_enable_vector_softmax <= 1'b0;
+            index_i_loop         <= ZERO_CONTROL;
+            index_j_loop         <= ZERO_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= INPUT_I_STATE;
+          end else begin
+            // Control Outputs
+            DATA_I_ENABLE <= 1'b0;
+            DATA_J_ENABLE <= 1'b0;
+            DATA_K_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_I_STATE: begin  // STEP 1
+
+          if ((DATA_IN_I_ENABLE == 1'b1) && (DATA_IN_J_ENABLE == 1'b1) && (DATA_IN_K_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+
+            // FSM Control
+            softmax_ctrl_fsm_int                                               <= ENDER_K_STATE;
           end
 
           // Control Outputs
-          DATA_OUT_MATRIX_ENABLE <= 1'b0;
-          DATA_OUT_VECTOR_ENABLE <= 1'b0;
-          DATA_OUT_SCALAR_ENABLE <= 1'b0;
+          DATA_I_ENABLE <= 1'b0;
+          DATA_J_ENABLE <= 1'b0;
+          DATA_K_ENABLE <= 1'b0;
+
         end
-        INPUT_VECTOR_STATE: begin  // STEP 1
-          if (DATA_IN_VECTOR_ENABLE == 1'b1) begin
+        INPUT_J_STATE: begin  // STEP 2
+
+          if ((DATA_IN_J_ENABLE == 1'b1) && (DATA_IN_K_ENABLE == 1'b1)) begin
             // Data Inputs
-            size_in_vector_softmax <= SIZE_J_IN;
-            data_in_vector_softmax <= DATA_IN;
-
-            if ((index_vector_loop == ZERO_DATA)) begin
-              // Control Internal
-              start_vector_softmax <= 1'b1;
-            end
-
-            data_in_vector_enable_vector_softmax <= 1'b1;
-            data_in_scalar_enable_vector_softmax <= 1'b1;
+            tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
 
             // FSM Control
-            softmax_ctrl_fsm_int                 <= ENDER_STATE;
-          end else begin
-            // Control Internal
-            data_in_vector_enable_vector_softmax <= 1'b0;
-            data_in_scalar_enable_vector_softmax <= 1'b0;
+            if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+              softmax_ctrl_fsm_int <= ENDER_J_STATE;
+            end else begin
+              softmax_ctrl_fsm_int <= ENDER_K_STATE;
+            end
           end
 
           // Control Outputs
-          DATA_OUT_VECTOR_ENABLE <= 1'b0;
-          DATA_OUT_SCALAR_ENABLE <= 1'b0;
+          DATA_I_ENABLE <= 1'b0;
+          DATA_J_ENABLE <= 1'b0;
+          DATA_K_ENABLE <= 1'b0;
+
         end
-        INPUT_SCALAR_STATE: begin  // STEP 2
-          if (DATA_IN_SCALAR_ENABLE == 1'b1) begin
+        INPUT_K_STATE: begin  // STEP 3
+
+          if (DATA_IN_K_ENABLE == 1'b1) begin
             // Data Inputs
-            length_in_vector_softmax <= LENGTH_IN;
-            data_in_vector_softmax   <= DATA_IN;
-
-            if ((index_scalar_loop == ZERO_DATA)) begin
-              // Control Internal
-              start_vector_softmax <= 1'b1;
-            end
-
-            data_in_scalar_enable_vector_softmax <= 1'b1;
+            tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
 
             // FSM Control
-            softmax_ctrl_fsm_int                 <= ENDER_STATE;
-          end else begin
-            // Control Internal
-            data_in_scalar_enable_vector_softmax <= 1'b0;
-          end
-          // Control Outputs
-          DATA_OUT_SCALAR_ENABLE <= 1'b0;
-        end
-        ENDER_STATE: begin  // STEP 3
-          if (ready_vector_softmax == 1'b1) begin
-            if (index_matrix_loop == (SIZE_I_IN - ONE_CONTROL) && index_vector_loop == (SIZE_J_IN - ONE_CONTROL) && index_scalar_loop == (LENGTH_IN - ONE_CONTROL)) begin
-              // Control Outputs
-              READY                  <= 1'b1;
-              DATA_OUT_VECTOR_ENABLE <= 1'b1;
-
-              // FSM Control
-              softmax_ctrl_fsm_int   <= STARTER_STATE;
-            end else if (index_matrix_loop < (SIZE_I_IN - ONE_CONTROL) && index_vector_loop == (SIZE_J_IN - ONE_CONTROL) && index_scalar_loop == (LENGTH_IN - ONE_CONTROL)) begin
-              // Control Internal
-              index_matrix_loop      <= (index_matrix_loop + ONE_CONTROL);
-              index_vector_loop      <= ZERO_DATA;
-
-              // Control Outputs
-              DATA_OUT_MATRIX_ENABLE <= 1'b1;
-              DATA_OUT_VECTOR_ENABLE <= 1'b1;
-              DATA_OUT_SCALAR_ENABLE <= 1'b1;
-
-              // FSM Control
-              softmax_ctrl_fsm_int   <= INPUT_MATRIX_STATE;
-            end else if (index_matrix_loop < (SIZE_I_IN - ONE_CONTROL) && index_vector_loop < (SIZE_J_IN - ONE_CONTROL) && index_scalar_loop == (LENGTH_IN - ONE_CONTROL)) begin
-              // Control Internal
-              index_vector_loop      <= (index_vector_loop + ONE_CONTROL);
-              index_scalar_loop      <= ZERO_DATA;
-
-              // Control Outputs
-              DATA_OUT_VECTOR_ENABLE <= 1'b1;
-              DATA_OUT_SCALAR_ENABLE <= 1'b1;
-
-              // FSM Control
-              softmax_ctrl_fsm_int   <= INPUT_VECTOR_STATE;
-            end else if (index_matrix_loop < (SIZE_I_IN - ONE_CONTROL) && index_vector_loop < (SIZE_J_IN - ONE_CONTROL) && index_scalar_loop < (LENGTH_IN - ONE_CONTROL)) begin
-              // Control Internal
-              index_scalar_loop      <= (index_scalar_loop + ONE_CONTROL);
-
-              // Control Outputs
-              DATA_OUT_SCALAR_ENABLE <= 1'b1;
-
-              // FSM Control
-              softmax_ctrl_fsm_int   <= INPUT_SCALAR_STATE;
+            if ((index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+              softmax_ctrl_fsm_int <= ENDER_I_STATE;
+            end else if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+              softmax_ctrl_fsm_int <= ENDER_J_STATE;
+            end else begin
+              softmax_ctrl_fsm_int <= ENDER_K_STATE;
             end
+          end
+
+          // Control Outputs
+          DATA_I_ENABLE <= 1'b0;
+          DATA_J_ENABLE <= 1'b0;
+          DATA_K_ENABLE <= 1'b0;
+
+        end
+        ENDER_I_STATE: begin  // STEP 4
+
+          if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
             // Data Outputs
-            DATA_OUT <= data_out_vector_softmax;
-          end else begin
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)];
+
             // Control Internal
-            start_vector_softmax                 <= 1'b0;
-            data_in_vector_enable_vector_softmax <= 1'b0;
-            data_in_scalar_enable_vector_softmax <= 1'b0;
+            index_i_loop         <= ZERO_CONTROL;
+            index_j_loop         <= ZERO_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= CLEAN_I_STATE;
+          end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)];
+
+            // Control Outputs
+            DATA_I_ENABLE        <= 1'b1;
+            DATA_J_ENABLE        <= 1'b1;
+            DATA_K_ENABLE        <= 1'b1;
+
+            // Control Internal
+            index_i_loop         <= index_i_loop + ONE_CONTROL;
+            index_j_loop         <= ZERO_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= INPUT_I_STATE;
           end
+
+        end
+        ENDER_J_STATE: begin  // STEP 5
+
+          if ((index_j_loop < SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)];
+
+            // Control Outputs
+            DATA_J_ENABLE        <= 1'b1;
+            DATA_K_ENABLE        <= 1'b1;
+
+            // Control Internal
+            index_j_loop         <= index_j_loop + ONE_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= INPUT_J_STATE;
+          end
+
+        end
+        ENDER_K_STATE: begin  // STEP 6
+
+          if (index_k_loop < SIZE_K_IN - ONE_CONTROL) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)];
+
+            // Control Outputs
+            DATA_K_ENABLE        <= 1'b1;
+
+            // Control Internal
+            index_k_loop         <= index_k_loop + ONE_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= INPUT_K_STATE;
+          end
+
+        end
+        CLEAN_I_STATE: begin  // STEP 7
+
+          // Control Outputs
+          DATA_I_ENABLE        <= 1'b0;
+          DATA_J_ENABLE        <= 1'b0;
+          DATA_K_ENABLE        <= 1'b0;
+
+          DATA_OUT_I_ENABLE    <= 1'b0;
+          DATA_OUT_J_ENABLE    <= 1'b0;
+          DATA_OUT_K_ENABLE    <= 1'b0;
+
+          // FSM Control
+          softmax_ctrl_fsm_int <= OPERATION_K_STATE;
+
+        end
+        CLEAN_J_STATE: begin  // STEP 8
+
+          // Control Outputs
+          DATA_I_ENABLE     <= 1'b0;
+          DATA_J_ENABLE     <= 1'b0;
+          DATA_K_ENABLE     <= 1'b0;
+
+          DATA_OUT_I_ENABLE <= 1'b0;
+          DATA_OUT_J_ENABLE <= 1'b0;
+          DATA_OUT_K_ENABLE <= 1'b0;
+
+          // FSM Control
+          if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+            softmax_ctrl_fsm_int <= OPERATION_J_STATE;
+          end else begin
+            softmax_ctrl_fsm_int <= OPERATION_K_STATE;
+          end
+
+        end
+        CLEAN_K_STATE: begin  // STEP 9
+
+          // Control Outputs
+          DATA_I_ENABLE     <= 1'b0;
+          DATA_J_ENABLE     <= 1'b0;
+          DATA_K_ENABLE     <= 1'b0;
+
+          DATA_OUT_I_ENABLE <= 1'b0;
+          DATA_OUT_J_ENABLE <= 1'b0;
+          DATA_OUT_K_ENABLE <= 1'b0;
+
+          // FSM Control
+          if ((index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            softmax_ctrl_fsm_int <= OPERATION_I_STATE;
+          end else if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+            softmax_ctrl_fsm_int <= OPERATION_J_STATE;
+          end else begin
+            softmax_ctrl_fsm_int <= OPERATION_K_STATE;
+          end
+
+        end
+        OPERATION_I_STATE: begin  // STEP 10
+
+          if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            READY                <= 1'b1;
+
+            DATA_OUT_I_ENABLE    <= 1'b1;
+            DATA_OUT_J_ENABLE    <= 1'b1;
+            DATA_OUT_K_ENABLE    <= 1'b1;
+
+            // Control Internal
+            index_i_loop         <= ZERO_CONTROL;
+            index_j_loop         <= ZERO_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= STARTER_STATE;
+          end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            DATA_OUT_I_ENABLE    <= 1'b1;
+            DATA_OUT_J_ENABLE    <= 1'b1;
+            DATA_OUT_K_ENABLE    <= 1'b1;
+
+            // Control Internal
+            index_i_loop         <= index_i_loop + ONE_CONTROL;
+            index_j_loop         <= ZERO_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= CLEAN_I_STATE;
+          end
+
+        end
+        OPERATION_J_STATE: begin  // STEP 11
+
+          if ((index_j_loop < SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            DATA_OUT_J_ENABLE    <= 1'b1;
+            DATA_OUT_K_ENABLE    <= 1'b1;
+
+            // Control Internal
+            index_j_loop         <= index_j_loop + ONE_CONTROL;
+            index_k_loop         <= ZERO_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= CLEAN_J_STATE;
+          end
+
+        end
+        OPERATION_K_STATE: begin  // STEP 12
+
+          if (index_k_loop < SIZE_K_IN - ONE_CONTROL) begin
+            // Data Outputs
+            DATA_OUT             <= tensor_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            DATA_OUT_K_ENABLE    <= 1'b1;
+
+            // Control Internal
+            index_k_loop         <= index_k_loop + ONE_CONTROL;
+
+            // FSM Control
+            softmax_ctrl_fsm_int <= CLEAN_K_STATE;
+          end
+
         end
         default: begin
           // FSM Control
@@ -285,30 +436,5 @@ module accelerator_tensor_softmax #(
       endcase
     end
   end
-
-  // VECTOR SOFTMAX
-  accelerator_vector_softmax #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) vector_softmax (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_vector_softmax),
-    .READY(ready_vector_softmax),
-
-    .DATA_IN_VECTOR_ENABLE (data_in_vector_enable_vector_softmax),
-    .DATA_IN_SCALAR_ENABLE (data_in_scalar_enable_vector_softmax),
-    .DATA_OUT_VECTOR_ENABLE(data_out_vector_enable_vector_softmax),
-    .DATA_OUT_SCALAR_ENABLE(data_out_scalar_enable_vector_softmax),
-
-    // DATA
-    .SIZE_IN  (size_in_vector_softmax),
-    .LENGTH_IN(length_in_vector_softmax),
-    .DATA_IN  (data_in_vector_softmax),
-    .DATA_OUT (data_out_vector_softmax)
-  );
 
 endmodule

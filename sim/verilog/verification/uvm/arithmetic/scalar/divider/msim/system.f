@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -43,7 +42,11 @@
 ###################################################################################
 
 +incdir+../../../../../../../../verification/uvm/src
-
-../../../../../../../../verification/uvm/application/arithmetic/scalar/divider/accelerator_design.sv
-
-../../../../../../../../verification/uvm/library/arithmetic/scalar/divider/accelerator_uvm_testbench.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.sv
+../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../verification/tasks/verilog/application/arithmetic/ntm_accelerator_arithmetic_design.sv
+../../../../../../../../verification/uvm/library/ntm_accelerator_uvm_pkg.sv
+../../../../../../../../verification/uvm/application/arithmetic/ntm_accelerator_arithmetic_uvm_design.sv
+../../../../../../../../rtl/verilog/code/arithmetic/integer/scalar/accelerator_scalar_integer_divider.sv
+../../../../../../../../verification/uvm/library/arithmetic/ntm_accelerator_arithmetic_uvm_testbench.sv

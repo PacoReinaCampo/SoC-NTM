@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,10 +41,12 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../verification/osvvm/application/math/tensor/accelerator_tensor_softmax/accelerator_design.vhd
-../../../../../../../../verification/osvvm/application/math/tensor/accelerator_tensor_softmax/accelerator_design_pkg.vhd
-
-../../../../../../../../verification/osvvm/library/math/tensor/accelerator_tensor_softmax/accelerator_model.vhd
-../../../../../../../../verification/osvvm/library/math/tensor/accelerator_tensor_softmax/accelerator_model_pkg.vhd
-
-../../../../../../../../verification/osvvm/library/math/tensor/accelerator_tensor_softmax/accelerator_testbench.vhd
+../../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+../../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+../../../../../../../../rtl/vhdl/code/algebra/matrix/accelerator_matrix_transpose.vhd
+../../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+../../../../../../../../verification/procedures/vhdl/application/algebra/ntm_accelerator_algebra_design.vhd
+../../../../../../../../verification/osvvm/library/ntm_accelerator_coverage_pkg.vhd
+../../../../../../../../verification/osvvm/application/algebra/ntm_accelerator_algebra_osvvm_design.vhd
+../../../../../../../../rtl/vhdl/code/algebra/tensor/accelerator_tensor_softmax.vhd
+../../../../../../../../verification/osvvm/library/algebra/ntm_accelerator_algebra_osvvm_testbench.vhd

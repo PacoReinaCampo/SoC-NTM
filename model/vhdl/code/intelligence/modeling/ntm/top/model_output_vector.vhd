@@ -247,7 +247,7 @@ begin
             data_p_in_enable_int <= '0';
 
             -- FSM Control
-            controller_p_in_fsm_int <= INPUT_P_IN_Y_STATE;
+            controller_p_in_fsm_int <= INPUT_P_IN_I_STATE;
           else
             -- Control Outputs
             P_OUT_I_ENABLE <= '0';
@@ -255,42 +255,11 @@ begin
             P_OUT_K_ENABLE <= '0';
           end if;
 
-        when INPUT_P_IN_I_STATE =>      -- STEP 1
+        when INPUT_P_IN_I_STATE | INPUT_P_IN_Y_STATE | INPUT_P_IN_K_STATE =>
 
-          if ((P_IN_I_ENABLE = '1') and (P_IN_Y_ENABLE = '1') and (P_IN_K_ENABLE = '1')) then
-            -- Data Inputs
-            tensor_p_in_int(to_integer(unsigned(index_i_p_in_loop)), to_integer(unsigned(index_y_p_in_loop)), to_integer(unsigned(index_k_p_in_loop))) <= P_IN;
-
-            -- FSM Control
-            controller_p_in_fsm_int <= CLEAN_P_IN_I_STATE;
-          end if;
-
-          -- Control Outputs
-          P_OUT_I_ENABLE <= '0';
-          P_OUT_Y_ENABLE <= '0';
-          P_OUT_K_ENABLE <= '0';
-
-        when INPUT_P_IN_Y_STATE =>      -- STEP 2
-
-          if ((P_IN_Y_ENABLE = '1') and (P_IN_K_ENABLE = '1')) then
-            -- Data Inputs
-            tensor_p_in_int(to_integer(unsigned(index_i_p_in_loop)), to_integer(unsigned(index_y_p_in_loop)), to_integer(unsigned(index_k_p_in_loop))) <= P_IN;
-
-            -- FSM Control
-            if (unsigned(index_k_p_in_loop) = unsigned(SIZE_W_IN)-unsigned(ONE_CONTROL)) then
-              controller_p_in_fsm_int <= CLEAN_P_IN_I_STATE;
-            else
-              controller_p_in_fsm_int <= CLEAN_P_IN_Y_STATE;
-            end if;
-          end if;
-
-          -- Control Outputs
-          P_OUT_Y_ENABLE <= '0';
-          P_OUT_K_ENABLE <= '0';
-
-        when INPUT_P_IN_K_STATE =>      -- STEP 3
-
-          if (P_IN_K_ENABLE = '1') then
+          if ((P_IN_I_ENABLE = '1' or controller_p_in_fsm_int = INPUT_P_IN_Y_STATE or controller_p_in_fsm_int = INPUT_P_IN_K_STATE) and
+              (P_IN_Y_ENABLE = '1' or controller_p_in_fsm_int = INPUT_P_IN_K_STATE) and
+              (P_IN_K_ENABLE = '1')) then
             -- Data Inputs
             tensor_p_in_int(to_integer(unsigned(index_i_p_in_loop)), to_integer(unsigned(index_y_p_in_loop)), to_integer(unsigned(index_k_p_in_loop))) <= P_IN;
 
@@ -305,6 +274,8 @@ begin
           end if;
 
           -- Control Outputs
+          P_OUT_I_ENABLE <= '0';
+          P_OUT_Y_ENABLE <= '0';
           P_OUT_K_ENABLE <= '0';
 
         when CLEAN_P_IN_I_STATE =>      -- STEP 3
@@ -697,7 +668,10 @@ begin
 
       case controller_y_out_fsm_int is
         when STARTER_Y_OUT_STATE =>     -- STEP 0
-          if (data_p_in_enable_int = '1' and data_r_in_enable_int = '1' and data_q_in_enable_int = '1' and data_h_in_enable_int = '1') then
+          Y_OUT_ENABLE <= '0';
+          if (START = '1') then
+            READY <= '0';
+          elsif (READY = '0' and data_p_in_enable_int = '1' and data_r_in_enable_int = '1' and data_q_in_enable_int = '1' and data_h_in_enable_int = '1') then
             -- Control Internal
             vector_y_out_int <= function_model_output_vector (
               SIZE_Y_IN => SIZE_Y_IN,

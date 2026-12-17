@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,10 +41,11 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 work ../../../../../../../../verification/osvvm/application/arithmetic/matrix/divider/accelerator_design.vhd
-vhdl2008 work ../../../../../../../../verification/osvvm/application/arithmetic/matrix/divider/accelerator_design_pkg.vhd
-
-vhdl2008 work ../../../../../../../../verification/osvvm/library/arithmetic/matrix/divider/accelerator_model.vhd
-vhdl2008 work ../../../../../../../../verification/osvvm/library/arithmetic/matrix/divider/accelerator_model_pkg.vhd
-
-vhdl2008 work ../../../../../../../../verification/osvvm/library/arithmetic/matrix/divider/accelerator_testbench.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.vhd
+vhdl2008 work ../../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+vhdl2008 work ../../../../../../../../verification/procedures/vhdl/application/arithmetic/ntm_accelerator_arithmetic_design.vhd
+vhdl2008 work ../../../../../../../../verification/osvvm/library/ntm_accelerator_coverage_pkg.vhd
+vhdl2008 work ../../../../../../../../verification/osvvm/application/arithmetic/ntm_accelerator_arithmetic_osvvm_design.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/arithmetic/integer/matrix/accelerator_matrix_integer_divider.vhd
+vhdl2008 work ../../../../../../../../verification/osvvm/library/arithmetic/ntm_accelerator_arithmetic_osvvm_testbench.vhd

@@ -43,7 +43,7 @@
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 @echo off
-call ../../../../../../../settings64_iverilog.bat
+call ../../../../../../../../../settings64_iverilog.bat
 
 gtkwave system.vcd
 pause

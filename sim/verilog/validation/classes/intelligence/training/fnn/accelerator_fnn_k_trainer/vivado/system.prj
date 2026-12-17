@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,6 +41,16 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-sv work ../../../../../../../../validation/classes/application/intelligence/training/fnn/accelerator_fnn_k_trainer/accelerator_design.sv
-
-sv work ../../../../../../../../validation/classes/library/intelligence/training/fnn/accelerator_fnn_k_trainer/accelerator_testbench.sv
+sv work ../../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+sv work ../../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+sv work ../../../../../../../../../model/verilog/code/pkg/model_fnn_controller_verilog_pkg.sv
+sv work ../../../../../../../../../model/verilog/code/pkg/model_lstm_controller_verilog_pkg.sv
+sv work ../../../../../../../../../model/verilog/code/pkg/model_ntm_core_verilog_pkg.sv
+sv work ../../../../../../../../../model/verilog/code/algebra/matrix/model_matrix_vector_product.sv
+sv work ../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_interface_vector.sv
+sv work ../../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+sv work ../../../../../../../../../validation/tasks/verilog/application/intelligence/ntm_model_intelligence_design.sv
+sv work ../../../../../../../../../validation/classes/library/ntm_model_classes_pkg.sv
+sv work ../../../../../../../../../validation/classes/application/intelligence/ntm_model_intelligence_classes_design.sv
+sv work ../../../../../../../../../model/verilog/code/intelligence/training/fnn/model_trainer.sv
+sv work ../../../../../../../../../validation/classes/library/intelligence/ntm_model_intelligence_classes_testbench.sv

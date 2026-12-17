@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,6 +41,15 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-sv work ../../../../../../../../verification/classes/application/math/scalar/accelerator_scalar_oneplus_function/accelerator_design.sv
-
-sv work ../../../../../../../../verification/classes/library/math/scalar/accelerator_scalar_oneplus_function/accelerator_testbench.sv
+sv work ../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+sv work ../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
+sv work ../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv
+sv work ../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_divider.sv
+sv work ../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv
+sv work ../../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_cosh_function.sv
+sv work ../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+sv work ../../../../../../../../verification/tasks/verilog/application/math/ntm_accelerator_math_design.sv
+sv work ../../../../../../../../verification/classes/library/ntm_accelerator_classes_pkg.sv
+sv work ../../../../../../../../verification/classes/application/math/ntm_accelerator_math_classes_design.sv
+sv work ../../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_oneplus_function.sv
+sv work ../../../../../../../../verification/classes/library/math/ntm_accelerator_math_classes_testbench.sv

@@ -1437,7 +1437,7 @@ package body model_ann_controller_vhdl_pkg is
 
     for i in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
       for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        matrix_dimension_int(i, j) := std_logic_vector(to_float(sqrt(to_real(to_float(SIZE_D_IN, float64'high, -float64'low))), float64'high, -float64'low));
+        matrix_dimension_int(i, j) := to_slv(to_float(sqrt(to_real(to_float(SIZE_D_IN, float64'high, -float64'low))), float64'high, -float64'low));
       end loop;
     end loop;
 
@@ -1727,9 +1727,9 @@ package body model_ann_controller_vhdl_pkg is
           scalar_operation_two_int := to_real(to_float(tensor_x_input(l, n, d), float64'high, -float64'low));
 
           if (tensor_x_input(l, n, d)(0) = '0') then
-            tensor_y_output(l, n, d) := std_logic_vector(to_float(sin(scalar_operation_one_int/10000.0**(2.0*scalar_operation_two_int/scalar_operation_three_int)), float64'high, -float64'low));
+            tensor_y_output(l, n, d) := to_slv(to_float(sin(scalar_operation_one_int/10000.0**(2.0*scalar_operation_two_int/scalar_operation_three_int)), float64'high, -float64'low));
           else
-            tensor_y_output(l, n, d) := std_logic_vector(to_float(cos(scalar_operation_one_int/10000.0**(2.0*scalar_operation_two_int/scalar_operation_three_int)), float64'high, -float64'low));
+            tensor_y_output(l, n, d) := to_slv(to_float(cos(scalar_operation_one_int/10000.0**(2.0*scalar_operation_two_int/scalar_operation_three_int)), float64'high, -float64'low));
           end if;
         end loop;
       end loop;

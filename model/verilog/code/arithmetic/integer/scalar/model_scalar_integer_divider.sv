@@ -37,8 +37,6 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import model_arithmetic_verilog_pkg::*;
-
 module model_scalar_integer_divider #(
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
@@ -52,19 +50,23 @@ module model_scalar_integer_divider #(
   output reg READY,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
+  input [DATA_SIZE-1:0] DATA_A_IN,
+  input [DATA_SIZE-1:0] DATA_B_IN,
 
   output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 REMAINDER_OUT
+  output reg [DATA_SIZE-1:0] REMAINDER_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter STARTER_STATE = 1'b0;
-  parameter ENDER_STATE = 1'b1;
+  typedef enum logic [0:0] {
+    STARTER_STATE,
+    ENDER_STATE
+  } divider_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -75,61 +77,64 @@ module model_scalar_integer_divider #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  divider_ctrl_fsm_int;
+  divider_ctrl_fsm                 divider_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  integer data_a_int;
-  integer data_b_int;
+  reg              [DATA_SIZE-1:0] divider_int;
+  reg              [DATA_SIZE-1:0] remainder_int;
+
+  // Control Internal
+  reg              [DATA_SIZE-1:0] index_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
+  // DATA_OUT = DATA_A_IN / DATA_B_IN
+
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT             <= ZERO_DATA;
-
-      REMAINDER_OUT        <= ZERO_DATA;
+      DATA_OUT      <= ZERO_SDATA;
+      REMAINDER_OUT <= ZERO_SDATA;
 
       // Control Outputs
-      READY                <= 1'b0;
+      READY         <= 1'b0;
 
-      // Data Internal
-      data_a_int           <= 0;
-      data_b_int           <= 0;
-
-      // FSM Control
-      divider_ctrl_fsm_int <= STARTER_STATE;
+      // Assignations
+      divider_int   <= ZERO_SDATA;
+      remainder_int <= ZERO_SDATA;
 
     end else begin
+
       case (divider_ctrl_fsm_int)
         STARTER_STATE: begin  // STEP 0
           // Control Outputs
           READY <= 1'b0;
 
           if (START == 1'b1) begin
-            // Data Internal
-            data_a_int           <= DATA_A_IN;
-            data_b_int           <= DATA_B_IN;
+            // Assignations
+            divider_int          <= $signed(DATA_A_IN) / $signed(DATA_B_IN);
+            remainder_int        <= $signed(DATA_A_IN) % $signed(DATA_B_IN);
 
             // FSM Control
             divider_ctrl_fsm_int <= ENDER_STATE;
           end
+
         end
         ENDER_STATE: begin  // STEP 1
 
           // Data Outputs
-          DATA_OUT             <= data_a_int / data_b_int;
-
-          REMAINDER_OUT        <= data_a_int % data_b_int;
+          DATA_OUT             <= divider_int;
+          REMAINDER_OUT        <= remainder_int;
 
           // Control Outputs
           READY                <= 1'b1;
 
           // FSM Control
           divider_ctrl_fsm_int <= STARTER_STATE;
+
         end
         default: begin
           // FSM Control

@@ -49,378 +49,622 @@ module model_trainer #(
   input      START,
   output reg READY,
 
-  input X_IN_ENABLE,  // for l in 0 to L-1
+  input X_IN_T_ENABLE,
+  input X_IN_X_ENABLE,
 
-  output reg X_OUT_ENABLE,  // for l in 0 to L-1
+  output reg X_OUT_T_ENABLE,
+  output reg X_OUT_X_ENABLE,
 
-  input R_IN_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  input R_IN_K_ENABLE,  // for k in 0 to W-1
+  input H_IN_T_ENABLE,
+  input H_IN_L_ENABLE,
 
-  output reg R_OUT_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  output reg R_OUT_K_ENABLE,  // for k in 0 to W-1
+  output reg H_OUT_T_ENABLE,
+  output reg H_OUT_L_ENABLE,
 
-  input H_IN_ENABLE,  // for l in 0 to L-1
+  output reg W_OUT_L_ENABLE,
+  output reg W_OUT_X_ENABLE,
 
-  output reg H_OUT_ENABLE,  // for l in 0 to L-1
-
-  output reg W_OUT_L_ENABLE,  // for l in 0 to L-1
-  output reg W_OUT_X_ENABLE,  // for x in 0 to X-1
-
-  output reg K_OUT_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  output reg K_OUT_L_ENABLE,  // for l in 0 to L-1
-  output reg K_OUT_K_ENABLE,  // for k in 0 to W-1
-
-  output reg U_OUT_L_ENABLE,  // for l in 0 to L-1
-  output reg U_OUT_P_ENABLE,  // for p in 0 to L-1
-
-  output reg B_OUT_ENABLE,  // for l in 0 to L-1
+  output reg B_OUT_L_ENABLE,
 
   // DATA
-  input [DATA_SIZE-1:0] SIZE_X_IN,
-  input [DATA_SIZE-1:0] SIZE_W_IN,
-  input [DATA_SIZE-1:0] SIZE_L_IN,
-  input [DATA_SIZE-1:0] SIZE_R_IN,
+  input [CONTROL_SIZE-1:0] SIZE_T_IN,
+  input [CONTROL_SIZE-1:0] SIZE_X_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
 
   input [DATA_SIZE-1:0] X_IN,
-  input [DATA_SIZE-1:0] R_IN,
   input [DATA_SIZE-1:0] H_IN,
 
   output reg [DATA_SIZE-1:0] W_OUT,
-  output reg [DATA_SIZE-1:0] K_OUT,
-  output reg [DATA_SIZE-1:0] U_OUT,
   output reg [DATA_SIZE-1:0] B_OUT
 );
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Types
-  //////////////////////////////////////////////////////////////////////////////
-
-  parameter [2:0] STARTER_STATE = 0;
-  parameter [2:0] VECTOR_DIFFERENTIATION_W_STATE = 1;
-  parameter [2:0] VECTOR_DIFFERENTIATION_K_STATE = 2;
-  parameter [2:0] VECTOR_DIFFERENTIATION_U_STATE = 3;
-  parameter [2:0] VECTOR_DIFFERENTIATION_B_STATE = 4;
-
-  parameter [2:0] STARTER_DW_STATE = 0;
-  parameter [2:0] VECTOR_DIFFERENTIATION_DW_STATE = 1;
-  parameter [2:0] MATRIX_PRODUCT_DW_STATE = 2;
-  parameter [2:0] VECTOR_SUMMATION_DW_STATE = 3;
-
-  parameter [2:0] STARTER_DK_STATE = 0;
-  parameter [2:0] VECTOR_DIFFERENTIATION_DK_STATE = 1;
-  parameter [2:0] MATRIX_PRODUCT_DK_STATE = 2;
-  parameter [2:0] VECTOR_SUMMATION_DK_STATE = 3;
-
-  parameter [2:0] STARTER_DU_STATE = 0;
-  parameter [2:0] VECTOR_DIFFERENTIATION_DU_STATE = 1;
-  parameter [2:0] MATRIX_PRODUCT_DU_STATE = 2;
-  parameter [2:0] VECTOR_SUMMATION_DU_STATE = 3;
-
-  parameter [1:0] STARTER_DB_STATE = 0;
-  parameter [1:0] VECTOR_DIFFERENTIATION_DB_STATE = 1;
-  parameter [1:0] VECTOR_SUMMATION_DB_STATE = 2;
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
+  import model_pnn_controller_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
+  //////////////////////////////////////////////////////////////////////////////
+  // Types
+  //////////////////////////////////////////////////////////////////////////////
 
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
+  // Finite State Machine
+  typedef enum logic [2:0] {
+    STARTER_X_IN_STATE,
+    INPUT_X_IN_T_STATE,
+    INPUT_X_IN_X_STATE,
+    CLEAN_X_IN_T_STATE,
+    CLEAN_X_IN_X_STATE
+  } controller_x_in_fsm;
 
-  parameter FULL = 1;
-  parameter EMPTY = 0;
+  typedef enum logic [2:0] {
+    STARTER_H_IN_STATE,
+    INPUT_H_IN_T_STATE,
+    INPUT_H_IN_L_STATE,
+    CLEAN_H_IN_T_STATE,
+    CLEAN_H_IN_L_STATE
+  } controller_h_in_fsm;
 
-  parameter EULER = 0;
+  typedef enum logic [2:0] {
+    STARTER_W_OUT_STATE,
+    CLEAN_W_OUT_L_STATE,
+    CLEAN_W_OUT_X_STATE,
+    OUTPUT_W_OUT_L_STATE,
+    OUTPUT_W_OUT_X_STATE
+  } controller_w_out_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_B_OUT_STATE,
+    CLEAN_B_OUT_L_STATE,
+    OUTPUT_B_OUT_L_STATE
+  } controller_b_out_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_OUT_STATE,
+    CLEAN_OUT_STATE,
+    OUTPUT_OUT_STATE
+  } controller_out_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  [          2:0] controller_ctrl_fsm_int;
+  controller_x_in_fsm                     controller_x_in_fsm_int = STARTER_X_IN_STATE;
+  controller_h_in_fsm                     controller_h_in_fsm_int = STARTER_H_IN_STATE;
 
-  reg  [          2:0] differentiation_w_ctrl_fsm_int;
-  reg  [          2:0] differentiation_k_ctrl_fsm_int;
-  reg  [          2:0] differentiation_u_ctrl_fsm_int;
-  reg  [          1:0] differentiation_b_ctrl_fsm_int;
+  controller_w_out_fsm                    controller_w_out_fsm_int = STARTER_W_OUT_STATE;
+  controller_b_out_fsm                    controller_b_out_fsm_int = STARTER_B_OUT_STATE;
 
-  // VECTOR SUMMATION
-  // CONTROL
-  wire                 start_vector_summation;
-  wire                 ready_vector_summation;
-  wire                 data_in_vector_enable_vector_summation;
-  wire                 data_in_scalar_enable_vector_summation;
-  wire                 data_out_vector_enable_vector_summation;
-  wire                 data_out_scalar_enable_vector_summation;
+  controller_out_fsm                      controller_out_fsm_int = STARTER_OUT_STATE;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_in_vector_summation;
-  wire [DATA_SIZE-1:0] length_in_vector_summation;
-  wire [DATA_SIZE-1:0] data_in_vector_summation;
-  wire [DATA_SIZE-1:0] data_out_vector_summation;
+  // Buffer
+  matrix_buffer                           matrix_x_in_int;
+  matrix_buffer                           matrix_h_in_int;
 
-  // VECTOR DIFFERENTIATION
-  // CONTROL
-  wire                 start_vector_differentiation;
-  wire                 ready_vector_differentiation;
+  matrix_buffer                           matrix_w_out_int;
+  vector_buffer                           vector_b_out_int;
 
-  wire                 data_in_vector_enable_vector_differentiation;
-  wire                 data_in_scalar_enable_vector_differentiation;
+  // Control Internal
+  reg                  [CONTROL_SIZE-1:0] index_t_x_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_x_x_in_loop;
 
-  wire                 data_out_vector_enable_vector_differentiation;
-  wire                 data_out_scalar_enable_vector_differentiation;
+  reg                  [CONTROL_SIZE-1:0] index_t_h_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_l_h_in_loop;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_in_vector_differentiation;
-  wire [DATA_SIZE-1:0] period_in_vector_differentiation;
-  wire [DATA_SIZE-1:0] length_in_vector_differentiation;
-  wire [DATA_SIZE-1:0] data_in_vector_differentiation;
-  wire [DATA_SIZE-1:0] data_out_vector_differentiation;
+  reg                  [CONTROL_SIZE-1:0] index_l_w_out_loop;
+  reg                  [CONTROL_SIZE-1:0] index_x_w_out_loop;
 
-  // MATRIX PRODUCT
-  // CONTROL
-  wire                 start_matrix_product;
-  wire                 ready_matrix_product;
-  wire                 data_a_in_i_enable_matrix_product;
-  wire                 data_a_in_j_enable_matrix_product;
-  wire                 data_b_in_i_enable_matrix_product;
-  wire                 data_b_in_j_enable_matrix_product;
-  wire                 data_out_i_enable_matrix_product;
-  wire                 data_out_j_enable_matrix_product;
+  reg                  [CONTROL_SIZE-1:0] index_l_b_out_loop;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_a_i_in_matrix_product;
-  wire [DATA_SIZE-1:0] size_a_j_in_matrix_product;
-  wire [DATA_SIZE-1:0] size_b_i_in_matrix_product;
-  wire [DATA_SIZE-1:0] size_b_j_in_matrix_product;
-  wire [DATA_SIZE-1:0] data_a_in_matrix_product;
-  wire [DATA_SIZE-1:0] data_b_in_matrix_product;
-  wire [DATA_SIZE-1:0] data_out_matrix_product;
+  reg                                     data_x_in_enable_int;
+  reg                                     data_h_in_enable_int;
+
+  reg                                     data_w_out_enable_int;
+  reg                                     data_b_out_enable_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // dW(t;l) = summation(d*(t;l) · x(t;x))[t in 0 to T]
-  // dK(t;l) = summation(d*(t;l) · r(t;i;k))[t in 0 to T-1]
-  // dU(t;l) = summation(d*(t+1;l) · h(t;l))[t in 0 to T-1]
-  // db(l) = summation(d*(t;l))[t in 0 to T]
-
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : x_in_fsm
     if (RST == 1'b0) begin
-      // Data Outputs
-      W_OUT <= ZERO_DATA;
-      K_OUT <= ZERO_DATA;
-      U_OUT <= ZERO_DATA;
-      B_OUT <= ZERO_DATA;
-
       // Control Outputs
-      READY <= 1'b0;
+      X_OUT_T_ENABLE       <= 1'b0;
+      X_OUT_X_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_t_x_in_loop    <= ZERO_CONTROL;
+      index_x_x_in_loop    <= ZERO_CONTROL;
+
+      data_x_in_enable_int <= 1'b0;
+
     end else begin
-      case (controller_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
-          // Control Outputs
-          READY <= 1'b0;
 
+      case (controller_x_in_fsm_int)
+        STARTER_X_IN_STATE: begin  // STEP 0
           if (START == 1'b1) begin
+            // Control Outputs
+            X_OUT_T_ENABLE          <= 1'b1;
+            X_OUT_X_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_t_x_in_loop       <= ZERO_CONTROL;
+            index_x_x_in_loop       <= ZERO_CONTROL;
+
+            data_x_in_enable_int    <= 1'b0;
+
             // FSM Control
-            controller_ctrl_fsm_int <= VECTOR_DIFFERENTIATION_W_STATE;
+            controller_x_in_fsm_int <= INPUT_X_IN_T_STATE;
+          end else begin
+            // Control Outputs
+            X_OUT_T_ENABLE <= 1'b0;
+            X_OUT_X_ENABLE <= 1'b0;
           end
+
         end
+        INPUT_X_IN_T_STATE: begin  // STEP 1
 
-        VECTOR_DIFFERENTIATION_W_STATE: begin  // STEP 1
+          if ((X_IN_T_ENABLE == 1'b1) && (X_IN_X_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_x_in_int[matrix_index(index_t_x_in_loop, index_x_x_in_loop)] <= X_IN;
 
-          case (differentiation_w_ctrl_fsm_int)
-            STARTER_DW_STATE: begin  // STEP 0
-            end
+            // FSM Control
+            controller_x_in_fsm_int                                             <= CLEAN_X_IN_X_STATE;
+          end
 
-            VECTOR_DIFFERENTIATION_DW_STATE: begin  // STEP 1
-            end
+          // Control Outputs
+          X_OUT_T_ENABLE <= 1'b0;
+          X_OUT_X_ENABLE <= 1'b0;
 
-            MATRIX_PRODUCT_DW_STATE: begin  // STEP 2
-            end
-
-            VECTOR_SUMMATION_DW_STATE: begin  // STEP 3
-
-              // Data Outputs
-              W_OUT <= data_out_vector_summation;
-            end
-
-            default: begin
-              // FSM Control
-              differentiation_w_ctrl_fsm_int <= STARTER_DW_STATE;
-            end
-          endcase
         end
+        INPUT_X_IN_X_STATE: begin  // STEP 2
 
-        VECTOR_DIFFERENTIATION_K_STATE: begin  // STEP 2
+          if (X_IN_X_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_x_in_int[matrix_index(index_t_x_in_loop, index_x_x_in_loop)] <= X_IN;
 
-          case (differentiation_k_ctrl_fsm_int)
-            STARTER_DK_STATE: begin  // STEP 0
+            // FSM Control
+            if (index_x_x_in_loop == SIZE_X_IN - ONE_CONTROL) begin
+              controller_x_in_fsm_int <= CLEAN_X_IN_T_STATE;
+            end else begin
+              controller_x_in_fsm_int <= CLEAN_X_IN_X_STATE;
             end
+          end
 
-            VECTOR_DIFFERENTIATION_DK_STATE: begin  // STEP 1
-            end
+          // Control Outputs
+          X_OUT_X_ENABLE <= 1'b0;
 
-            MATRIX_PRODUCT_DK_STATE: begin  // STEP 2
-            end
-
-            VECTOR_SUMMATION_DK_STATE: begin  // STEP 3
-
-              // Data Outputs
-              K_OUT <= data_out_vector_summation;
-            end
-
-            default: begin
-              // FSM Control
-              differentiation_k_ctrl_fsm_int <= STARTER_DK_STATE;
-            end
-          endcase
         end
+        CLEAN_X_IN_T_STATE: begin  // STEP 3
 
-        VECTOR_DIFFERENTIATION_U_STATE: begin  // STEP 3
+          if ((index_t_x_in_loop == SIZE_T_IN - ONE_CONTROL) && (index_x_x_in_loop == SIZE_X_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            X_OUT_T_ENABLE          <= 1'b1;
+            X_OUT_X_ENABLE          <= 1'b1;
 
-          case (differentiation_u_ctrl_fsm_int)
-            STARTER_DK_STATE: begin  // STEP 0
-            end
+            // Control Internal
+            index_t_x_in_loop       <= ZERO_CONTROL;
+            index_x_x_in_loop       <= ZERO_CONTROL;
 
-            VECTOR_DIFFERENTIATION_DU_STATE: begin  // STEP 1
-            end
+            data_x_in_enable_int    <= 1'b1;
 
-            MATRIX_PRODUCT_DU_STATE: begin  // STEP 2
-            end
+            // FSM Control
+            controller_x_in_fsm_int <= STARTER_X_IN_STATE;
+          end else if ((index_t_x_in_loop < SIZE_T_IN - ONE_CONTROL) && (index_x_x_in_loop == SIZE_X_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            X_OUT_T_ENABLE          <= 1'b1;
+            X_OUT_X_ENABLE          <= 1'b1;
 
-            VECTOR_SUMMATION_DU_STATE: begin  // STEP 3
+            // Control Internal
+            index_t_x_in_loop       <= index_t_x_in_loop + ONE_CONTROL;
+            index_x_x_in_loop       <= ZERO_CONTROL;
 
-              // Data Outputs
-              U_OUT <= data_out_vector_summation;
-            end
+            // FSM Control
+            controller_x_in_fsm_int <= INPUT_X_IN_T_STATE;
+          end
 
-            default: begin
-              // FSM Control
-              differentiation_u_ctrl_fsm_int <= STARTER_DU_STATE;
-            end
-          endcase
         end
+        CLEAN_X_IN_X_STATE: begin  // STEP 4
 
-        VECTOR_DIFFERENTIATION_B_STATE: begin  // STEP 4
+          if (index_x_x_in_loop < SIZE_X_IN - ONE_CONTROL) begin
+            // Control Outputs
+            X_OUT_X_ENABLE          <= 1'b1;
 
-          case (differentiation_b_ctrl_fsm_int)
-            STARTER_DB_STATE: begin  // STEP 0
-            end
+            // Control Internal
+            index_x_x_in_loop       <= index_x_x_in_loop + ONE_CONTROL;
 
-            VECTOR_DIFFERENTIATION_DB_STATE: begin  // STEP 1
-            end
+            // FSM Control
+            controller_x_in_fsm_int <= INPUT_X_IN_X_STATE;
+          end
 
-            VECTOR_SUMMATION_DB_STATE: begin  // STEP 2
-
-              // Data Outputs
-              B_OUT <= data_out_vector_summation;
-            end
-
-            default: begin
-              // FSM Control
-              differentiation_b_ctrl_fsm_int <= STARTER_DB_STATE;
-            end
-          endcase
         end
-
         default: begin
           // FSM Control
-          controller_ctrl_fsm_int <= STARTER_STATE;
+          controller_x_in_fsm_int <= STARTER_X_IN_STATE;
         end
       endcase
     end
   end
 
-  // VECTOR SUMMATION
-  model_vector_summation #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) vector_summation (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+  always @(posedge CLK or negedge RST) begin : h_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      H_OUT_T_ENABLE       <= 1'b0;
+      H_OUT_L_ENABLE       <= 1'b0;
 
-    // CONTROL
-    .START(start_vector_summation),
-    .READY(ready_vector_summation),
+      // Control Internal
+      index_t_h_in_loop    <= ZERO_CONTROL;
+      index_l_h_in_loop    <= ZERO_CONTROL;
 
-    .DATA_IN_VECTOR_ENABLE (data_in_vector_enable_vector_summation),
-    .DATA_IN_SCALAR_ENABLE (data_in_scalar_enable_vector_summation),
-    .DATA_OUT_VECTOR_ENABLE(data_out_vector_enable_vector_summation),
-    .DATA_OUT_SCALAR_ENABLE(data_out_scalar_enable_vector_summation),
+      data_h_in_enable_int <= 1'b0;
 
-    // DATA
-    .SIZE_IN  (size_in_vector_summation),
-    .LENGTH_IN(length_in_vector_summation),
-    .DATA_IN  (data_in_vector_summation),
-    .DATA_OUT (data_out_vector_summation)
-  );
+    end else begin
 
-  // VECTOR DIFFERENTIATION
-  model_vector_differentiation #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) vector_differentiation (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+      case (controller_h_in_fsm_int)
+        STARTER_H_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            H_OUT_T_ENABLE          <= 1'b1;
+            H_OUT_L_ENABLE          <= 1'b1;
 
-    // CONTROL
-    .START(start_vector_differentiation),
-    .READY(ready_vector_differentiation),
+            // Control Internal
+            index_t_h_in_loop       <= ZERO_CONTROL;
+            index_l_h_in_loop       <= ZERO_CONTROL;
 
-    .DATA_IN_VECTOR_ENABLE(data_in_vector_enable_vector_differentiation),
-    .DATA_IN_SCALAR_ENABLE(data_in_scalar_enable_vector_differentiation),
+            data_h_in_enable_int    <= 1'b0;
 
-    .DATA_OUT_VECTOR_ENABLE(data_out_vector_enable_vector_differentiation),
-    .DATA_OUT_SCALAR_ENABLE(data_out_scalar_enable_vector_differentiation),
+            // FSM Control
+            controller_h_in_fsm_int <= INPUT_H_IN_T_STATE;
+          end else begin
+            // Control Outputs
+            H_OUT_T_ENABLE <= 1'b0;
+            H_OUT_L_ENABLE <= 1'b0;
+          end
 
-    // DATA
-    .SIZE_IN  (size_in_vector_differentiation),
-    .PERIOD_IN(period_in_vector_differentiation),
-    .LENGTH_IN(length_in_vector_differentiation),
-    .DATA_IN  (data_in_vector_differentiation),
-    .DATA_OUT (data_out_vector_differentiation)
-  );
+        end
+        INPUT_H_IN_T_STATE: begin  // STEP 1
 
-  // MATRIX PRODUCT
-  model_matrix_product #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) matrix_product (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+          if ((H_IN_T_ENABLE == 1'b1) && (H_IN_L_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_h_in_int[matrix_index(index_t_h_in_loop, index_l_h_in_loop)] <= H_IN;
 
-    // CONTROL
-    .START(start_matrix_product),
-    .READY(ready_matrix_product),
+            // FSM Control
+            controller_h_in_fsm_int                                             <= CLEAN_H_IN_L_STATE;
+          end
 
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_product),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_product),
-    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_product),
-    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_product),
-    .DATA_OUT_I_ENABLE (data_out_i_enable_matrix_product),
-    .DATA_OUT_J_ENABLE (data_out_j_enable_matrix_product),
+          // Control Outputs
+          H_OUT_T_ENABLE <= 1'b0;
+          H_OUT_L_ENABLE <= 1'b0;
 
-    // DATA
-    .SIZE_A_I_IN(size_a_i_in_matrix_product),
-    .SIZE_A_J_IN(size_a_j_in_matrix_product),
-    .SIZE_B_I_IN(size_b_i_in_matrix_product),
-    .SIZE_B_J_IN(size_b_j_in_matrix_product),
-    .DATA_A_IN  (data_a_in_matrix_product),
-    .DATA_B_IN  (data_b_in_matrix_product),
-    .DATA_OUT   (data_out_matrix_product)
-  );
+        end
+        INPUT_H_IN_L_STATE: begin  // STEP 2
+
+          if (H_IN_L_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_h_in_int[matrix_index(index_t_h_in_loop, index_l_h_in_loop)] <= H_IN;
+
+            // FSM Control
+            if (index_l_h_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+              controller_h_in_fsm_int <= CLEAN_H_IN_T_STATE;
+            end else begin
+              controller_h_in_fsm_int <= CLEAN_H_IN_L_STATE;
+            end
+          end
+
+          // Control Outputs
+          H_OUT_L_ENABLE <= 1'b0;
+
+        end
+        CLEAN_H_IN_T_STATE: begin  // STEP 3
+
+          if ((index_t_h_in_loop == SIZE_T_IN - ONE_CONTROL) && (index_l_h_in_loop == SIZE_L_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            H_OUT_T_ENABLE          <= 1'b1;
+            H_OUT_L_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_t_h_in_loop       <= ZERO_CONTROL;
+            index_l_h_in_loop       <= ZERO_CONTROL;
+
+            data_h_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_h_in_fsm_int <= STARTER_H_IN_STATE;
+          end else if ((index_t_h_in_loop < SIZE_T_IN - ONE_CONTROL) && (index_l_h_in_loop == SIZE_L_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            H_OUT_T_ENABLE          <= 1'b1;
+            H_OUT_L_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_t_h_in_loop       <= index_t_h_in_loop + ONE_CONTROL;
+            index_l_h_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_h_in_fsm_int <= INPUT_H_IN_T_STATE;
+          end
+
+        end
+        CLEAN_H_IN_L_STATE: begin  // STEP 4
+
+          if (index_l_h_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            H_OUT_L_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_h_in_loop       <= index_l_h_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_h_in_fsm_int <= INPUT_H_IN_L_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_h_in_fsm_int <= STARTER_H_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  // dW(l;x) = summation(d*(t;l) · x(t;x))[t in 0 to T]
+  always @(posedge CLK or negedge RST) begin : w_out_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      W_OUT                 <= ZERO_DATA;
+
+      // Control Outputs
+      W_OUT_L_ENABLE        <= 1'b0;
+      W_OUT_X_ENABLE        <= 1'b0;
+
+      // Control Internal
+      data_w_out_enable_int <= 1'b0;
+
+      index_l_w_out_loop    <= ZERO_CONTROL;
+      index_x_w_out_loop    <= ZERO_CONTROL;
+
+    end else begin
+
+      case (controller_w_out_fsm_int)
+        STARTER_W_OUT_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Internal
+            index_l_w_out_loop       <= ZERO_CONTROL;
+            index_x_w_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_w_out_fsm_int <= CLEAN_W_OUT_L_STATE;
+          end
+
+          // Control Outputs
+          W_OUT_L_ENABLE <= 1'b0;
+          W_OUT_X_ENABLE <= 1'b0;
+
+        end
+        CLEAN_W_OUT_L_STATE: begin  // STEP 1
+          if (index_l_w_out_loop == ZERO_CONTROL && index_x_w_out_loop == ZERO_CONTROL) begin
+            if (data_x_in_enable_int == 1'b1 && data_h_in_enable_int == 1'b1) begin
+              // Data Internal
+              matrix_w_out_int         <= function_model_pnn_w_trainer(SIZE_T_IN, SIZE_X_IN, SIZE_L_IN, matrix_x_in_int, matrix_h_in_int);
+
+              // Control Internal
+              data_w_out_enable_int    <= 1'b0;
+
+              index_l_w_out_loop       <= ZERO_CONTROL;
+              index_x_w_out_loop       <= ZERO_CONTROL;
+
+              // FSM Control
+              controller_w_out_fsm_int <= OUTPUT_W_OUT_X_STATE;
+            end
+          end else begin
+            // FSM Control
+            controller_w_out_fsm_int <= OUTPUT_W_OUT_X_STATE;
+          end
+
+          // Control Outputs
+          W_OUT_L_ENABLE <= 1'b0;
+          W_OUT_X_ENABLE <= 1'b0;
+
+        end
+        CLEAN_W_OUT_X_STATE: begin  // STEP 2
+
+          // Control Outputs
+          W_OUT_X_ENABLE <= 1'b0;
+
+          // FSM Control
+          if (index_x_w_out_loop == SIZE_X_IN - ONE_CONTROL) begin
+            controller_w_out_fsm_int <= OUTPUT_W_OUT_L_STATE;
+          end else begin
+            controller_w_out_fsm_int <= OUTPUT_W_OUT_X_STATE;
+          end
+
+        end
+        OUTPUT_W_OUT_L_STATE: begin  // STEP 3
+
+          if ((index_l_w_out_loop == SIZE_L_IN - ONE_CONTROL) && (index_x_w_out_loop == SIZE_X_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            W_OUT                    <= matrix_w_out_int[matrix_index(index_l_w_out_loop, index_x_w_out_loop)];
+
+            // Control Outputs
+            W_OUT_L_ENABLE           <= 1'b1;
+            W_OUT_X_ENABLE           <= 1'b1;
+
+            // Control Internal
+            data_w_out_enable_int    <= 1'b1;
+
+            index_l_w_out_loop       <= ZERO_CONTROL;
+            index_x_w_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_w_out_fsm_int <= STARTER_W_OUT_STATE;
+          end else if ((index_l_w_out_loop < SIZE_L_IN - ONE_CONTROL) && (index_x_w_out_loop == SIZE_X_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            W_OUT                    <= matrix_w_out_int[matrix_index(index_l_w_out_loop, index_x_w_out_loop)];
+
+            // Control Outputs
+            W_OUT_L_ENABLE           <= 1'b1;
+            W_OUT_X_ENABLE           <= 1'b1;
+
+            // Control Internal
+            index_l_w_out_loop       <= index_l_w_out_loop + ONE_CONTROL;
+            index_x_w_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_w_out_fsm_int <= CLEAN_W_OUT_L_STATE;
+          end
+
+        end
+        OUTPUT_W_OUT_X_STATE: begin  // STEP 4
+
+          if (index_x_w_out_loop < SIZE_X_IN - ONE_CONTROL) begin
+            // Control Outputs
+            W_OUT_X_ENABLE           <= 1'b1;
+
+            // Control Internal
+            index_x_w_out_loop       <= index_x_w_out_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_w_out_fsm_int <= CLEAN_W_OUT_X_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_w_out_fsm_int <= STARTER_W_OUT_STATE;
+        end
+      endcase
+    end
+  end
+
+  // db(l) = summation(d*(t;l))[t in 0 to T]
+  always @(posedge CLK or negedge RST) begin : b_out_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      B_OUT                 <= ZERO_DATA;
+
+      // Control Outputs
+      B_OUT_L_ENABLE        <= 1'b0;
+
+      // Control Internal
+      data_b_out_enable_int <= 1'b0;
+
+      index_l_b_out_loop    <= ZERO_CONTROL;
+
+    end else begin
+
+      case (controller_b_out_fsm_int)
+        STARTER_B_OUT_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Internal
+            index_l_b_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_b_out_fsm_int <= CLEAN_B_OUT_L_STATE;
+          end
+
+          // Control Outputs
+          B_OUT_L_ENABLE <= 1'b0;
+
+        end
+        CLEAN_B_OUT_L_STATE: begin  // STEP 1
+          if (index_l_b_out_loop == ZERO_CONTROL) begin
+            if (data_h_in_enable_int == 1'b1) begin
+              // Control Internal
+              vector_b_out_int         <= function_model_pnn_b_trainer(SIZE_T_IN, SIZE_L_IN, matrix_h_in_int);
+
+              // Control Internal
+              data_b_out_enable_int    <= 1'b0;
+
+              index_l_b_out_loop       <= ZERO_CONTROL;
+
+              // FSM Control
+              controller_b_out_fsm_int <= OUTPUT_B_OUT_L_STATE;
+            end
+          end else begin
+            // FSM Control
+            controller_b_out_fsm_int <= OUTPUT_B_OUT_L_STATE;
+          end
+
+          // Control Outputs
+          B_OUT_L_ENABLE <= 1'b0;
+
+        end
+        OUTPUT_B_OUT_L_STATE: begin  // STEP 2
+
+          if (index_l_b_out_loop == SIZE_L_IN - ONE_CONTROL) begin
+            // Control Internal
+            data_b_out_enable_int    <= 1'b1;
+
+            index_l_b_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_b_out_fsm_int <= STARTER_B_OUT_STATE;
+          end else if (index_l_b_out_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Internal
+            index_l_b_out_loop       <= index_l_b_out_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_b_out_fsm_int <= CLEAN_B_OUT_L_STATE;
+          end
+
+          // Data Outputs
+          B_OUT          <= vector_b_out_int[index_l_b_out_loop];
+
+          // Control Outputs
+          B_OUT_L_ENABLE <= 1'b1;
+
+        end
+        default: begin
+          // FSM Control
+          controller_b_out_fsm_int <= STARTER_B_OUT_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : out_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      READY <= 1'b0;
+    end else begin
+
+      case (controller_out_fsm_int)
+        STARTER_OUT_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // FSM Control
+            controller_out_fsm_int <= CLEAN_OUT_STATE;
+          end
+
+          // Control Outputs
+          READY <= 1'b0;
+
+        end
+        CLEAN_OUT_STATE: begin  // STEP 1
+
+          if (data_w_out_enable_int == 1'b1 && data_b_out_enable_int == 1'b1) begin
+            // FSM Control
+            controller_out_fsm_int <= OUTPUT_OUT_STATE;
+          end
+
+        end
+        OUTPUT_OUT_STATE: begin  // STEP 2
+
+          // Control Outputs
+          READY                  <= 1'b1;
+
+          // FSM Control
+          controller_out_fsm_int <= STARTER_OUT_STATE;
+
+        end
+        default: begin
+          // FSM Control
+          controller_out_fsm_int <= STARTER_OUT_STATE;
+        end
+      endcase
+    end
+  end
 
 endmodule

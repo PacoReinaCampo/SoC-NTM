@@ -2,546 +2,600 @@ library
 ├── algebra
 │   ├── matrix
 │   │   ├── accelerator_matrix_convolution
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_differentiation
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_integration
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_inverse
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_multiplication
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_product
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_softmax
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_summation
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_transpose
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_vector_convolution
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_matrix_vector_product
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   └── accelerator_transpose_vector_product
-│   │       ├── accelerator_model_pkg.vhd
 │   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
 │   │       └── accelerator_testbench.vhd
+│   ├── ntm_accelerator_algebra_osvvm_testbench.vhd
 │   ├── scalar
 │   │   ├── accelerator_scalar_multiplication
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   └── accelerator_scalar_summation
-│   │       ├── accelerator_model_pkg.vhd
 │   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
 │   │       └── accelerator_testbench.vhd
 │   ├── tensor
 │   │   ├── accelerator_tensor_convolution
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_differentiation
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_integration
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_inverse
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_matrix_convolution
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_matrix_product
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_multiplication
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_product
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_softmax
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── accelerator_tensor_summation
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   └── accelerator_tensor_transpose
-│   │       ├── accelerator_model_pkg.vhd
 │   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
 │   │       └── accelerator_testbench.vhd
 │   └── vector
 │       ├── accelerator_dot_product
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_convolution
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_cosine_similarity
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_differentiation
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_integration
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_module
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_multiplication
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── accelerator_vector_softmax
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       └── accelerator_vector_summation
-│           ├── accelerator_model_pkg.vhd
 │           ├── accelerator_model.vhd
+│           ├── accelerator_model_pkg.vhd
 │           └── accelerator_testbench.vhd
+├── architecture
+│   ├── mpsoc
+│   │   ├── common
+│   │   │   └── ntm_accelerator_mpsoc_osvvm_clock.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── ntm_accelerator_mpsoc_ahb4_osvvm_testbench.vhd
+│   │       ├── apb4
+│   │       │   └── ntm_accelerator_mpsoc_apb4_osvvm_testbench.vhd
+│   │       ├── axi4
+│   │       │   └── ntm_accelerator_mpsoc_axi4_osvvm_testbench.vhd
+│   │       ├── bb
+│   │       │   └── ntm_accelerator_mpsoc_bb_osvvm_testbench.vhd
+│   │       ├── tl
+│   │       │   └── ntm_accelerator_mpsoc_tl_osvvm_testbench.vhd
+│   │       └── wb
+│   │           └── ntm_accelerator_mpsoc_wb_osvvm_testbench.vhd
+│   ├── pu
+│   │   ├── common
+│   │   │   └── ntm_accelerator_pu_osvvm_clock.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── ntm_accelerator_pu_ahb4_osvvm_testbench.vhd
+│   │       ├── apb4
+│   │       │   └── ntm_accelerator_pu_apb4_osvvm_testbench.vhd
+│   │       ├── axi4
+│   │       │   └── ntm_accelerator_pu_axi4_osvvm_testbench.vhd
+│   │       ├── bb
+│   │       │   └── ntm_accelerator_pu_bb_osvvm_testbench.vhd
+│   │       ├── tl
+│   │       │   └── ntm_accelerator_pu_tl_osvvm_testbench.vhd
+│   │       └── wb
+│   │           └── ntm_accelerator_pu_wb_osvvm_testbench.vhd
+│   └── soc
+│       ├── common
+│       │   └── ntm_accelerator_soc_osvvm_clock.vhd
+│       └── interface
+│           ├── ahb4
+│           │   └── ntm_accelerator_soc_ahb4_osvvm_testbench.vhd
+│           ├── apb4
+│           │   └── ntm_accelerator_soc_apb4_osvvm_testbench.vhd
+│           ├── axi4
+│           │   └── ntm_accelerator_soc_axi4_osvvm_testbench.vhd
+│           ├── bb
+│           │   └── ntm_accelerator_soc_bb_osvvm_testbench.vhd
+│           ├── tl
+│           │   └── ntm_accelerator_soc_tl_osvvm_testbench.vhd
+│           └── wb
+│               └── ntm_accelerator_soc_wb_osvvm_testbench.vhd
 ├── arithmetic
 │   ├── matrix
 │   │   ├── adder
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── divider
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── multiplier
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   └── subtractor
-│   │       ├── accelerator_model_pkg.vhd
 │   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
 │   │       └── accelerator_testbench.vhd
+│   ├── ntm_accelerator_arithmetic_osvvm_testbench.vhd
 │   ├── scalar
 │   │   ├── adder
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── divider
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── multiplier
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   └── subtractor
-│   │       ├── accelerator_model_pkg.vhd
 │   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
 │   │       └── accelerator_testbench.vhd
 │   ├── tensor
 │   │   ├── adder
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── divider
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   ├── multiplier
-│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   └── accelerator_testbench.vhd
 │   │   └── subtractor
-│   │       ├── accelerator_model_pkg.vhd
 │   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
 │   │       └── accelerator_testbench.vhd
 │   └── vector
 │       ├── adder
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── divider
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       ├── multiplier
-│       │   ├── accelerator_model_pkg.vhd
 │       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
 │       │   └── accelerator_testbench.vhd
 │       └── subtractor
-│           ├── accelerator_model_pkg.vhd
 │           ├── accelerator_model.vhd
+│           ├── accelerator_model_pkg.vhd
 │           └── accelerator_testbench.vhd
 ├── intelligence
 │   ├── modeling
 │   │   ├── fnn
 │   │   │   ├── convolutional
 │   │   │   │   └── accelerator_controller
-│   │   │   │       ├── accelerator_model_pkg.vhd
 │   │   │   │       ├── accelerator_model.vhd
+│   │   │   │       ├── accelerator_model_pkg.vhd
 │   │   │   │       └── accelerator_testbench.vhd
 │   │   │   └── standard
 │   │   │       └── accelerator_controller
-│   │   │           ├── accelerator_model_pkg.vhd
 │   │   │           ├── accelerator_model.vhd
+│   │   │           ├── accelerator_model_pkg.vhd
 │   │   │           └── accelerator_testbench.vhd
 │   │   ├── lstm
 │   │   │   ├── convolutional
 │   │   │   │   ├── accelerator_activation_gate_vector
-│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   ├── accelerator_model.vhd
+│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   └── accelerator_testbench.vhd
 │   │   │   │   ├── accelerator_controller
-│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   ├── accelerator_model.vhd
+│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   └── accelerator_testbench.vhd
 │   │   │   │   ├── accelerator_forget_gate_vector
-│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   ├── accelerator_model.vhd
+│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   └── accelerator_testbench.vhd
 │   │   │   │   ├── accelerator_hidden_gate_vector
-│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   ├── accelerator_model.vhd
+│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   └── accelerator_testbench.vhd
 │   │   │   │   ├── accelerator_input_gate_vector
-│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   ├── accelerator_model.vhd
+│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   └── accelerator_testbench.vhd
 │   │   │   │   ├── accelerator_output_gate_vector
-│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   ├── accelerator_model.vhd
+│   │   │   │   │   ├── accelerator_model_pkg.vhd
 │   │   │   │   │   └── accelerator_testbench.vhd
 │   │   │   │   └── accelerator_state_gate_vector
-│   │   │   │       ├── accelerator_model_pkg.vhd
 │   │   │   │       ├── accelerator_model.vhd
+│   │   │   │       ├── accelerator_model_pkg.vhd
 │   │   │   │       └── accelerator_testbench.vhd
 │   │   │   └── standard
 │   │   │       ├── accelerator_activation_gate_vector
-│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   ├── accelerator_model.vhd
+│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   └── accelerator_testbench.vhd
 │   │   │       ├── accelerator_controller
-│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   ├── accelerator_model.vhd
+│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   └── accelerator_testbench.vhd
 │   │   │       ├── accelerator_forget_gate_vector
-│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   ├── accelerator_model.vhd
+│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   └── accelerator_testbench.vhd
 │   │   │       ├── accelerator_hidden_gate_vector
-│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   ├── accelerator_model.vhd
+│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   └── accelerator_testbench.vhd
 │   │   │       ├── accelerator_input_gate_vector
-│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   ├── accelerator_model.vhd
+│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   └── accelerator_testbench.vhd
 │   │   │       ├── accelerator_output_gate_vector
-│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   ├── accelerator_model.vhd
+│   │   │       │   ├── accelerator_model_pkg.vhd
 │   │   │       │   └── accelerator_testbench.vhd
 │   │   │       └── accelerator_state_gate_vector
-│   │   │           ├── accelerator_model_pkg.vhd
 │   │   │           ├── accelerator_model.vhd
+│   │   │           ├── accelerator_model_pkg.vhd
 │   │   │           └── accelerator_testbench.vhd
 │   │   └── ntm
 │   │       ├── memory
 │   │       │   ├── accelerator_addressing
-│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   ├── accelerator_model.vhd
+│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   └── accelerator_testbench.vhd
 │   │       │   ├── accelerator_matrix_content_based_addressing
-│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   ├── accelerator_model.vhd
+│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   └── accelerator_testbench.vhd
 │   │       │   └── accelerator_vector_content_based_addressing
-│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       ├── accelerator_model.vhd
+│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       └── accelerator_testbench.vhd
 │   │       ├── read_heads
 │   │       │   └── accelerator_reading
-│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       ├── accelerator_model.vhd
+│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       └── accelerator_testbench.vhd
 │   │       ├── top
 │   │       │   ├── accelerator_interface_matrix
-│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   ├── accelerator_model.vhd
+│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   └── accelerator_testbench.vhd
 │   │       │   ├── accelerator_interface_top
-│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   ├── accelerator_model.vhd
+│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   └── accelerator_testbench.vhd
 │   │       │   ├── accelerator_interface_vector
-│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   ├── accelerator_model.vhd
+│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   └── accelerator_testbench.vhd
 │   │       │   ├── accelerator_output_vector
-│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   ├── accelerator_model.vhd
+│   │       │   │   ├── accelerator_model_pkg.vhd
 │   │       │   │   └── accelerator_testbench.vhd
 │   │       │   └── accelerator_top
-│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       ├── accelerator_model.vhd
+│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       └── accelerator_testbench.vhd
 │   │       ├── trained
 │   │       │   └── accelerator_trained_top
-│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       ├── accelerator_model.vhd
+│   │       │       ├── accelerator_model_pkg.vhd
 │   │       │       └── accelerator_testbench.vhd
 │   │       └── write_heads
 │   │           ├── accelerator_erasing
-│   │           │   ├── accelerator_model_pkg.vhd
 │   │           │   ├── accelerator_model.vhd
+│   │           │   ├── accelerator_model_pkg.vhd
 │   │           │   └── accelerator_testbench.vhd
 │   │           └── accelerator_writing
-│   │               ├── accelerator_model_pkg.vhd
 │   │               ├── accelerator_model.vhd
+│   │               ├── accelerator_model_pkg.vhd
 │   │               └── accelerator_testbench.vhd
+│   ├── ntm_accelerator_intelligence_osvvm_testbench.vhd
 │   └── training
 │       ├── differentiation
 │       │   ├── accelerator_matrix_controller_differentiation
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   └── accelerator_vector_controller_differentiation
-│       │       ├── accelerator_model_pkg.vhd
 │       │       ├── accelerator_model.vhd
+│       │       ├── accelerator_model_pkg.vhd
 │       │       └── accelerator_testbench.vhd
 │       ├── fnn
 │       │   ├── accelerator_fnn_b_trainer
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   ├── accelerator_fnn_d_trainer
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   ├── accelerator_fnn_k_trainer
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   ├── accelerator_fnn_trainer
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   ├── accelerator_fnn_u_trainer
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   ├── accelerator_fnn_v_trainer
-│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   ├── accelerator_model.vhd
+│       │   │   ├── accelerator_model_pkg.vhd
 │       │   │   └── accelerator_testbench.vhd
 │       │   └── accelerator_fnn_w_trainer
-│       │       ├── accelerator_model_pkg.vhd
 │       │       ├── accelerator_model.vhd
+│       │       ├── accelerator_model_pkg.vhd
 │       │       └── accelerator_testbench.vhd
 │       └── lstm
 │           ├── activation
 │           │   ├── accelerator_lstm_activation_b_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_activation_d_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_activation_k_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_activation_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_activation_u_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_activation_v_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   └── accelerator_lstm_activation_w_trainer
-│           │       ├── accelerator_model_pkg.vhd
 │           │       ├── accelerator_model.vhd
+│           │       ├── accelerator_model_pkg.vhd
 │           │       └── accelerator_testbench.vhd
 │           ├── forget
 │           │   ├── accelerator_lstm_forget_b_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_forget_d_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_forget_k_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_forget_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_forget_u_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_forget_v_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   └── accelerator_lstm_forget_w_trainer
-│           │       ├── accelerator_model_pkg.vhd
 │           │       ├── accelerator_model.vhd
+│           │       ├── accelerator_model_pkg.vhd
 │           │       └── accelerator_testbench.vhd
 │           ├── input
 │           │   ├── accelerator_lstm_input_b_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_input_d_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_input_k_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_input_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_input_u_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   ├── accelerator_lstm_input_v_trainer
-│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   ├── accelerator_model.vhd
+│           │   │   ├── accelerator_model_pkg.vhd
 │           │   │   └── accelerator_testbench.vhd
 │           │   └── accelerator_lstm_input_w_trainer
-│           │       ├── accelerator_model_pkg.vhd
 │           │       ├── accelerator_model.vhd
+│           │       ├── accelerator_model_pkg.vhd
 │           │       └── accelerator_testbench.vhd
 │           └── output
 │               ├── accelerator_lstm_output_b_trainer
-│               │   ├── accelerator_model_pkg.vhd
 │               │   ├── accelerator_model.vhd
+│               │   ├── accelerator_model_pkg.vhd
 │               │   └── accelerator_testbench.vhd
 │               ├── accelerator_lstm_output_d_trainer
-│               │   ├── accelerator_model_pkg.vhd
 │               │   ├── accelerator_model.vhd
+│               │   ├── accelerator_model_pkg.vhd
 │               │   └── accelerator_testbench.vhd
 │               ├── accelerator_lstm_output_k_trainer
-│               │   ├── accelerator_model_pkg.vhd
 │               │   ├── accelerator_model.vhd
+│               │   ├── accelerator_model_pkg.vhd
 │               │   └── accelerator_testbench.vhd
 │               ├── accelerator_lstm_output_trainer
-│               │   ├── accelerator_model_pkg.vhd
 │               │   ├── accelerator_model.vhd
+│               │   ├── accelerator_model_pkg.vhd
 │               │   └── accelerator_testbench.vhd
 │               ├── accelerator_lstm_output_u_trainer
-│               │   ├── accelerator_model_pkg.vhd
 │               │   ├── accelerator_model.vhd
+│               │   ├── accelerator_model_pkg.vhd
 │               │   └── accelerator_testbench.vhd
 │               ├── accelerator_lstm_output_v_trainer
-│               │   ├── accelerator_model_pkg.vhd
 │               │   ├── accelerator_model.vhd
+│               │   ├── accelerator_model_pkg.vhd
 │               │   └── accelerator_testbench.vhd
 │               └── accelerator_lstm_output_w_trainer
-│                   ├── accelerator_model_pkg.vhd
 │                   ├── accelerator_model.vhd
+│                   ├── accelerator_model_pkg.vhd
 │                   └── accelerator_testbench.vhd
-└── math
-    ├── matrix
-    │   ├── accelerator_matrix_deviation_function
-    │   │   ├── accelerator_model_pkg.vhd
-    │   │   ├── accelerator_model.vhd
-    │   │   └── accelerator_testbench.vhd
-    │   ├── accelerator_matrix_logistic_function
-    │   │   ├── accelerator_model_pkg.vhd
-    │   │   ├── accelerator_model.vhd
-    │   │   └── accelerator_testbench.vhd
-    │   ├── accelerator_matrix_mean_function
-    │   │   ├── accelerator_model_pkg.vhd
-    │   │   ├── accelerator_model.vhd
-    │   │   └── accelerator_testbench.vhd
-    │   └── accelerator_matrix_oneplus_function
-    │       ├── accelerator_model_pkg.vhd
-    │       ├── accelerator_model.vhd
-    │       └── accelerator_testbench.vhd
-    ├── scalar
-    │   ├── accelerator_scalar_deviation_function
-    │   │   ├── accelerator_model_pkg.vhd
-    │   │   ├── accelerator_model.vhd
-    │   │   └── accelerator_testbench.vhd
-    │   ├── accelerator_scalar_logistic_function
-    │   │   ├── accelerator_model_pkg.vhd
-    │   │   ├── accelerator_model.vhd
-    │   │   └── accelerator_testbench.vhd
-    │   ├── accelerator_scalar_mean_function
-    │   │   ├── accelerator_model_pkg.vhd
-    │   │   ├── accelerator_model.vhd
-    │   │   └── accelerator_testbench.vhd
-    │   └── accelerator_scalar_oneplus_function
-    │       ├── accelerator_model_pkg.vhd
-    │       ├── accelerator_model.vhd
-    │       └── accelerator_testbench.vhd
-    └── vector
-        ├── accelerator_vector_deviation_function
-        │   ├── accelerator_model_pkg.vhd
-        │   ├── accelerator_model.vhd
-        │   └── accelerator_testbench.vhd
-        ├── accelerator_vector_logistic_function
-        │   ├── accelerator_model_pkg.vhd
-        │   ├── accelerator_model.vhd
-        │   └── accelerator_testbench.vhd
-        ├── accelerator_vector_mean_function
-        │   ├── accelerator_model_pkg.vhd
-        │   ├── accelerator_model.vhd
-        │   └── accelerator_testbench.vhd
-        └── accelerator_vector_oneplus_function
-            ├── accelerator_model_pkg.vhd
-            ├── accelerator_model.vhd
-            └── accelerator_testbench.vhd
+├── math
+│   ├── matrix
+│   │   ├── accelerator_matrix_deviation_function
+│   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
+│   │   │   └── accelerator_testbench.vhd
+│   │   ├── accelerator_matrix_logistic_function
+│   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
+│   │   │   └── accelerator_testbench.vhd
+│   │   ├── accelerator_matrix_mean_function
+│   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
+│   │   │   └── accelerator_testbench.vhd
+│   │   └── accelerator_matrix_oneplus_function
+│   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
+│   │       └── accelerator_testbench.vhd
+│   ├── ntm_accelerator_math_osvvm_testbench.vhd
+│   ├── scalar
+│   │   ├── accelerator_scalar_deviation_function
+│   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
+│   │   │   └── accelerator_testbench.vhd
+│   │   ├── accelerator_scalar_logistic_function
+│   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
+│   │   │   └── accelerator_testbench.vhd
+│   │   ├── accelerator_scalar_mean_function
+│   │   │   ├── accelerator_model.vhd
+│   │   │   ├── accelerator_model_pkg.vhd
+│   │   │   └── accelerator_testbench.vhd
+│   │   └── accelerator_scalar_oneplus_function
+│   │       ├── accelerator_model.vhd
+│   │       ├── accelerator_model_pkg.vhd
+│   │       └── accelerator_testbench.vhd
+│   └── vector
+│       ├── accelerator_vector_deviation_function
+│       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
+│       │   └── accelerator_testbench.vhd
+│       ├── accelerator_vector_logistic_function
+│       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
+│       │   └── accelerator_testbench.vhd
+│       ├── accelerator_vector_mean_function
+│       │   ├── accelerator_model.vhd
+│       │   ├── accelerator_model_pkg.vhd
+│       │   └── accelerator_testbench.vhd
+│       └── accelerator_vector_oneplus_function
+│           ├── accelerator_model.vhd
+│           ├── accelerator_model_pkg.vhd
+│           └── accelerator_testbench.vhd
+└── ntm_accelerator_coverage_pkg.vhd
 
-163 directories, 381 files
+191 directories, 407 files

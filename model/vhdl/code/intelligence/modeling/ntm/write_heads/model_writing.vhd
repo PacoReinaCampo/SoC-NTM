@@ -179,7 +179,13 @@ architecture model_writing_architecture of model_writing is
   signal data_m_in_enable_int : std_logic;
   signal data_a_in_enable_int : std_logic;
 
+  signal m_out_j_enable_m_in_driver, m_out_j_enable_m_out_driver : std_logic;
+  signal m_out_k_enable_m_in_driver, m_out_k_enable_m_out_driver : std_logic;
+
 begin
+
+  M_OUT_J_ENABLE <= m_out_j_enable_m_in_driver or m_out_j_enable_m_out_driver;
+  M_OUT_K_ENABLE <= m_out_k_enable_m_in_driver or m_out_k_enable_m_out_driver;
 
   ------------------------------------------------------------------------------
   -- Body
@@ -306,8 +312,8 @@ begin
   m_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
-      M_OUT_J_ENABLE <= '0';
-      M_OUT_K_ENABLE <= '0';
+      m_out_j_enable_m_in_driver <= '0';
+      m_out_k_enable_m_in_driver <= '0';
 
       -- Control Internal
       index_j_m_in_loop <= ZERO_CONTROL;
@@ -321,8 +327,8 @@ begin
         when STARTER_M_IN_STATE =>      -- STEP 0
           if (START = '1') then
             -- Control Outputs
-            M_OUT_J_ENABLE <= '1';
-            M_OUT_K_ENABLE <= '1';
+            m_out_j_enable_m_in_driver <= '1';
+            m_out_k_enable_m_in_driver <= '1';
 
             -- Control Internal
             index_j_m_in_loop <= ZERO_CONTROL;
@@ -334,8 +340,8 @@ begin
             controller_m_in_fsm_int <= INPUT_M_IN_J_STATE;
           else
             -- Control Outputs
-            M_OUT_J_ENABLE <= '0';
-            M_OUT_K_ENABLE <= '0';
+            m_out_j_enable_m_in_driver <= '0';
+            m_out_k_enable_m_in_driver <= '0';
           end if;
 
         when INPUT_M_IN_J_STATE =>      -- STEP 1
@@ -349,8 +355,8 @@ begin
           end if;
 
           -- Control Outputs
-          M_OUT_J_ENABLE <= '0';
-          M_OUT_K_ENABLE <= '0';
+          m_out_j_enable_m_in_driver <= '0';
+          m_out_k_enable_m_in_driver <= '0';
 
         when INPUT_M_IN_K_STATE =>      -- STEP 2
 
@@ -367,15 +373,14 @@ begin
           end if;
 
           -- Control Outputs
-          M_OUT_K_ENABLE <= '0';
-          W_OUT_J_ENABLE <= '0';
+          m_out_k_enable_m_in_driver <= '0';
 
         when CLEAN_M_IN_J_STATE =>      -- STEP 3
 
           if ((unsigned(index_j_m_in_loop) = unsigned(SIZE_N_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_m_in_loop) = unsigned(SIZE_W_IN)-unsigned(ONE_CONTROL))) then
             -- Control Outputs
-            M_OUT_J_ENABLE <= '1';
-            M_OUT_K_ENABLE <= '1';
+            m_out_j_enable_m_in_driver <= '1';
+            m_out_k_enable_m_in_driver <= '1';
 
             -- Control Internal
             index_j_m_in_loop <= ZERO_CONTROL;
@@ -387,8 +392,8 @@ begin
             controller_m_in_fsm_int <= STARTER_M_IN_STATE;
           elsif ((unsigned(index_j_m_in_loop) < unsigned(SIZE_N_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_m_in_loop) = unsigned(SIZE_W_IN)-unsigned(ONE_CONTROL))) then
             -- Control Outputs
-            M_OUT_J_ENABLE <= '1';
-            M_OUT_K_ENABLE <= '1';
+            m_out_j_enable_m_in_driver <= '1';
+            m_out_k_enable_m_in_driver <= '1';
 
             -- Control Internal
             index_j_m_in_loop <= std_logic_vector(unsigned(index_j_m_in_loop) + unsigned(ONE_CONTROL));
@@ -402,7 +407,7 @@ begin
 
           if (unsigned(index_k_m_in_loop) < unsigned(SIZE_W_IN)-unsigned(ONE_CONTROL)) then
             -- Control Outputs
-            M_OUT_K_ENABLE <= '1';
+            m_out_k_enable_m_in_driver <= '1';
 
             -- Control Internal
             index_k_m_in_loop <= std_logic_vector(unsigned(index_k_m_in_loop) + unsigned(ONE_CONTROL));
@@ -472,6 +477,9 @@ begin
 
             -- FSM Control
             controller_a_in_fsm_int <= INPUT_A_IN_STATE;
+          else
+            data_a_in_enable_int <= '1';
+            controller_a_in_fsm_int <= STARTER_A_IN_STATE;
           end if;
 
         when others =>
@@ -490,8 +498,8 @@ begin
       -- Control Outputs
       READY <= '0';
 
-      M_OUT_J_ENABLE <= '0';
-      M_OUT_K_ENABLE <= '0';
+      m_out_j_enable_m_out_driver <= '0';
+      m_out_k_enable_m_out_driver <= '0';
 
       -- Control Internal
       index_j_m_out_loop <= ZERO_CONTROL;
@@ -501,7 +509,11 @@ begin
 
       case controller_m_out_fsm_int is
         when STARTER_M_OUT_STATE =>     -- STEP 0
-          if (data_w_in_enable_int = '1' and data_m_in_enable_int = '1' and data_a_in_enable_int = '1') then
+          m_out_j_enable_m_out_driver <= '0';
+          m_out_k_enable_m_out_driver <= '0';
+          if (START = '1') then
+            READY <= '0';
+          elsif (READY = '0' and data_w_in_enable_int = '1' and data_m_in_enable_int = '1' and data_a_in_enable_int = '1') then
             -- Control Internal
             matrix_m_out_int <= function_model_writing (
               SIZE_R_IN => SIZE_R_IN,
@@ -523,8 +535,8 @@ begin
 
         when CLEAN_M_OUT_J_STATE =>     -- STEP 1
           -- Control Outputs
-          M_OUT_J_ENABLE <= '0';
-          M_OUT_K_ENABLE <= '0';
+          m_out_j_enable_m_out_driver <= '0';
+          m_out_k_enable_m_out_driver <= '0';
 
           -- FSM Control
           controller_m_out_fsm_int <= OUTPUT_M_OUT_K_STATE;
@@ -532,7 +544,7 @@ begin
         when CLEAN_M_OUT_K_STATE =>     -- STEP 2
 
           -- Control Outputs
-          M_OUT_K_ENABLE <= '0';
+          m_out_k_enable_m_out_driver <= '0';
 
           -- FSM Control
           if (unsigned(index_k_m_out_loop) = unsigned(SIZE_W_IN)-unsigned(ONE_CONTROL)) then
@@ -550,8 +562,8 @@ begin
             -- Control Outputs
             READY <= '1';
 
-            M_OUT_J_ENABLE <= '1';
-            M_OUT_K_ENABLE <= '1';
+            m_out_j_enable_m_out_driver <= '1';
+            m_out_k_enable_m_out_driver <= '1';
 
             -- Control Internal
             index_j_m_out_loop <= ZERO_CONTROL;
@@ -564,8 +576,8 @@ begin
             M_OUT <= matrix_m_out_int(to_integer(unsigned(index_j_m_out_loop)), to_integer(unsigned(index_k_m_out_loop)));
 
             -- Control Outputs
-            M_OUT_J_ENABLE <= '1';
-            M_OUT_K_ENABLE <= '1';
+            m_out_j_enable_m_out_driver <= '1';
+            m_out_k_enable_m_out_driver <= '1';
 
             -- Control Internal
             index_j_m_out_loop <= std_logic_vector(unsigned(index_j_m_out_loop) + unsigned(ONE_CONTROL));
@@ -582,7 +594,7 @@ begin
             M_OUT <= matrix_m_out_int(to_integer(unsigned(index_j_m_out_loop)), to_integer(unsigned(index_k_m_out_loop)));
 
             -- Control Outputs
-            M_OUT_K_ENABLE <= '1';
+            m_out_k_enable_m_out_driver <= '1';
 
             -- Control Internal
             index_k_m_out_loop <= std_logic_vector(unsigned(index_k_m_out_loop) + unsigned(ONE_CONTROL));

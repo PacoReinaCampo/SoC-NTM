@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,10 +41,11 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../validation/osvvm/application/arithmetic/scalar/divider/accelerator_design.vhd
-../../../../../../../../validation/osvvm/application/arithmetic/scalar/divider/accelerator_design_pkg.vhd
-
-../../../../../../../../validation/osvvm/library/arithmetic/scalar/divider/accelerator_model.vhd
-../../../../../../../../validation/osvvm/library/arithmetic/scalar/divider/accelerator_model_pkg.vhd
-
-../../../../../../../../validation/osvvm/library/arithmetic/scalar/divider/accelerator_testbench.vhd
+../../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
+../../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
+../../../../../../../../validation/procedures/vhdl/library/ntm_model_vectors.vhd
+../../../../../../../../validation/procedures/vhdl/application/arithmetic/ntm_model_arithmetic_design.vhd
+../../../../../../../../validation/osvvm/library/ntm_model_coverage_pkg.vhd
+../../../../../../../../validation/osvvm/application/arithmetic/ntm_model_arithmetic_osvvm_design.vhd
+../../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_divider.vhd
+../../../../../../../../validation/osvvm/library/arithmetic/ntm_model_arithmetic_osvvm_testbench.vhd

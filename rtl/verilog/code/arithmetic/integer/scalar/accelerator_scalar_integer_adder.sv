@@ -52,47 +52,37 @@ module accelerator_scalar_integer_adder #(
   input OPERATION,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
+  input [DATA_SIZE-1:0] DATA_A_IN,
+  input [DATA_SIZE-1:0] DATA_B_IN,
+
   output reg [DATA_SIZE-1:0] DATA_OUT,
   output reg                 OVERFLOW_OUT
 );
+
+  import accelerator_arithmetic_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter STARTER_STATE = 0;
-  parameter ENDER_STATE = 1;
+  typedef enum logic [0:0] {
+    STARTER_STATE,
+    ENDER_STATE
+  } adder_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg               adder_ctrl_fsm_int;
+  adder_ctrl_fsm               adder_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  reg [DATA_SIZE:0] adder_int;
+  reg            [DATA_SIZE:0] adder_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -101,16 +91,20 @@ module accelerator_scalar_integer_adder #(
   // DATA_OUT = DATA_A_IN ± DATA_B_IN
 
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
+      adder_ctrl_fsm_int <= STARTER_STATE;
+
       // Data Outputs
-      DATA_OUT  <= ZERO_DATA;
+      DATA_OUT     <= ZERO_SDATA;
+      OVERFLOW_OUT <= 1'b0;
 
       // Control Outputs
-      READY     <= 1'b0;
+      READY        <= 1'b0;
 
       // Assignations
-      adder_int <= ZERO_DATA;
+      adder_int    <= '0;
+
     end else begin
       case (adder_ctrl_fsm_int)
         STARTER_STATE: begin  // STEP 0
@@ -120,136 +114,28 @@ module accelerator_scalar_integer_adder #(
           if (START == 1'b1) begin
             // Assignations
             if (OPERATION == 1'b1) begin
-              if (DATA_A_IN > DATA_B_IN) begin
-                adder_int <= ({1'b0, DATA_A_IN} - {1'b0, DATA_B_IN});
-              end else begin
-                adder_int <= ({1'b0, DATA_B_IN} - {1'b0, DATA_A_IN});
-              end
+              adder_int <= {1'b0, DATA_A_IN} - ({1'b0, DATA_B_IN});
             end else begin
-              adder_int <= ({1'b0, DATA_A_IN} + ({1'b0, DATA_B_IN}));
+              adder_int <= {1'b0, DATA_A_IN} + ({1'b0, DATA_B_IN});
             end
 
             // FSM Control
             adder_ctrl_fsm_int <= ENDER_STATE;
           end
+
         end
         ENDER_STATE: begin  // STEP 1
-          if (OVERFLOW_OUT > ZERO_DATA) begin
-            if (DATA_A_IN > DATA_B_IN) begin
-              if (adder_int == {1'b0, OVERFLOW_OUT}) begin
-                // Data Outputs
-                DATA_OUT           <= ZERO_DATA;
 
-                // Control Outputs
-                READY              <= 1'b1;
-                // FSM Control
-                adder_ctrl_fsm_int <= STARTER_STATE;
-              end else if (adder_int < {1'b0, OVERFLOW_OUT}) begin
-                // Data Outputs
-                DATA_OUT           <= adder_int[DATA_SIZE-1:0];
+          // Data Outputs
+          DATA_OUT           <= adder_int[DATA_SIZE-1:0];
+          OVERFLOW_OUT       <= adder_int[DATA_SIZE];
 
-                // Control Outputs
-                READY              <= 1'b1;
+          // Control Outputs
+          READY              <= 1'b1;
 
-                // FSM Control
-                adder_ctrl_fsm_int <= STARTER_STATE;
-              end else begin
-                // Assignations
-                adder_int <= (adder_int - {1'b0, OVERFLOW_OUT});
-              end
-            end else if (DATA_A_IN == DATA_B_IN) begin
-              if (OPERATION == 1'b1) begin
-                // Data Outputs
-                DATA_OUT           <= ZERO_DATA;
+          // FSM Control
+          adder_ctrl_fsm_int <= STARTER_STATE;
 
-                // Control Outputs
-                READY              <= 1'b1;
-
-                // FSM Control
-                adder_ctrl_fsm_int <= STARTER_STATE;
-              end else begin
-                if (adder_int == {1'b0, OVERFLOW_OUT}) begin
-                  // Data Outputs
-                  DATA_OUT           <= ZERO_DATA;
-
-                  // Control Outputs
-                  READY              <= 1'b1;
-
-                  // FSM Control
-                  adder_ctrl_fsm_int <= STARTER_STATE;
-                end else if (adder_int < {1'b0, OVERFLOW_OUT}) begin
-                  // Data Outputs
-                  DATA_OUT           <= adder_int[DATA_SIZE-1:0];
-
-                  // Control Outputs
-                  READY              <= 1'b1;
-
-                  // FSM Control
-                  adder_ctrl_fsm_int <= STARTER_STATE;
-                end else begin
-                  // Assignations
-                  adder_int <= (adder_int - {1'b0, OVERFLOW_OUT});
-                end
-              end
-            end else if (DATA_A_IN < DATA_B_IN) begin
-              if (OPERATION == 1'b1) begin
-                if (adder_int == {1'b0, OVERFLOW_OUT}) begin
-                  // Data Outputs
-                  DATA_OUT           <= ZERO_DATA;
-
-                  // Control Outputs
-                  READY              <= 1'b1;
-
-                  // FSM Control
-                  adder_ctrl_fsm_int <= STARTER_STATE;
-                end else if (adder_int < {1'b0, OVERFLOW_OUT}) begin
-                  // Data Outputs
-                  DATA_OUT           <= (OVERFLOW_OUT - adder_int[DATA_SIZE-1:0]);
-
-                  // Control Outputs
-                  READY              <= 1'b1;
-
-                  // FSM Control
-                  adder_ctrl_fsm_int <= STARTER_STATE;
-                end else begin
-                  // Assignations
-                  adder_int <= (adder_int - {1'b0, OVERFLOW_OUT});
-                end
-              end else begin
-                if (adder_int == {1'b0, OVERFLOW_OUT}) begin
-                  // Data Outputs
-                  DATA_OUT           <= ZERO_DATA;
-
-                  // Control Outputs
-                  READY              <= 1'b1;
-
-                  // FSM Control
-                  adder_ctrl_fsm_int <= STARTER_STATE;
-                end else if (adder_int < {1'b0, OVERFLOW_OUT}) begin
-                  // Data Outputs
-                  DATA_OUT           <= adder_int[DATA_SIZE-1:0];
-
-                  // Control Outputs
-                  READY              <= 1'b1;
-
-                  // FSM Control
-                  adder_ctrl_fsm_int <= STARTER_STATE;
-                end else begin
-                  // Assignations
-                  adder_int <= (adder_int - {1'b0, OVERFLOW_OUT});
-                end
-              end
-            end
-          end else if (OVERFLOW_OUT == ZERO_DATA) begin
-            // Data Outputs
-            DATA_OUT           <= adder_int[DATA_SIZE-1:0];
-
-            // Control Outputs
-            READY              <= 1'b1;
-
-            // FSM Control
-            adder_ctrl_fsm_int <= STARTER_STATE;
-          end
         end
         default: begin
           // FSM Control

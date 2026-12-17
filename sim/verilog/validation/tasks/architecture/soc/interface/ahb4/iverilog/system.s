@@ -1,0 +1,15 @@
+../../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_fnn_controller_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_ntm_core_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/arithmetic/integer/scalar/model_scalar_integer_adder.sv
+../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_top.sv
+../../../../../../../../../model/verilog/code/architecture/pu/common/model_pu.sv
+../../../../../../../../../model/verilog/code/architecture/soc/common/model_soc.sv
+../../../../../../../../../model/verilog/code/architecture/soc/interface/ahb4/model_soc_ahb4.sv
+../../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+../../../../../../../../../validation/tasks/verilog/application/architecture/pu/common/ntm_model_registers.sv
+../../../../../../../../../validation/tasks/verilog/application/architecture/soc/common/ntm_model_soc_steps.sv
+../../../../../../../../../validation/tasks/verilog/application/architecture/soc/interface/ahb4/ntm_model_soc_ahb4_design.sv
+../../../../../../../../../validation/tasks/verilog/library/architecture/soc/common/ntm_model_soc_tasks_clock.sv
+../../../../../../../../../validation/tasks/verilog/library/architecture/soc/interface/ahb4/ntm_model_soc_ahb4_tasks_testbench.sv

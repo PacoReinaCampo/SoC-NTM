@@ -44,7 +44,7 @@ use ieee.numeric_std.all;
 
 use work.accelerator_arithmetic_vhdl_pkg.all;
 
-entity accelerator_tensor_fixed_adder is
+entity accelerator_tensor_fixed_subtractor is
   generic (
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
@@ -83,7 +83,7 @@ entity accelerator_tensor_fixed_adder is
     );
 end entity;
 
-architecture accelerator_tensor_fixed_adder_architecture of accelerator_tensor_fixed_adder is
+architecture accelerator_tensor_fixed_subtractor_architecture of accelerator_tensor_fixed_subtractor is
 
   ------------------------------------------------------------------------------
   -- Types

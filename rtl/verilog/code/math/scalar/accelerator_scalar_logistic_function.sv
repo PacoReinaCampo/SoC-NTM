@@ -54,9 +54,20 @@ module accelerator_scalar_logistic_function #(
   output reg [DATA_SIZE-1:0] DATA_OUT
 );
 
+  import accelerator_arithmetic_verilog_pkg::*;
+  import accelerator_math_verilog_pkg::*;
+
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
+
+  typedef enum logic [2:0] {
+    STARTER_STATE,
+    SCALAR_EXPONENTIATOR_STATE,
+    SCALAR_FIRST_DIVIDER_STATE,
+    SCALAR_ADDER_STATE,
+    SCALAR_SECOND_DIVIDER_STATE
+  } controller_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -66,40 +77,171 @@ module accelerator_scalar_logistic_function #(
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
+  // Finite State Machine
+  controller_ctrl_fsm                 controller_ctrl_fsm_int = STARTER_STATE;
+
   // SCALAR ADDER
   // CONTROL
-  wire                 start_scalar_float_adder;
-  wire                 ready_scalar_float_adder;
+  reg                                 start_scalar_float_adder;
+  wire                                ready_scalar_float_adder;
 
-  wire                 operation_scalar_float_adder;
+  reg                                 operation_scalar_float_adder;
 
   // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  reg                 [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
+  reg                 [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
+  wire                [DATA_SIZE-1:0] data_out_scalar_float_adder;
 
   // SCALAR DIVIDER
   // CONTROL
-  wire                 start_scalar_float_divider;
-  wire                 ready_scalar_float_divider;
+  reg                                 start_scalar_float_divider;
+  wire                                ready_scalar_float_divider;
 
   // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_divider;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_divider;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_divider;
+  reg                 [DATA_SIZE-1:0] data_a_in_scalar_float_divider;
+  reg                 [DATA_SIZE-1:0] data_b_in_scalar_float_divider;
+  wire                [DATA_SIZE-1:0] data_out_scalar_float_divider;
 
   // SCALAR EXPONENTIATOR
   // CONTROL
-  wire                 start_scalar_exponentiator_function;
-  wire                 ready_scalar_exponentiator_function;
+  reg                                 start_scalar_exponentiator_function;
+  wire                                ready_scalar_exponentiator_function;
 
   // DATA
-  wire [DATA_SIZE-1:0] data_in_scalar_exponentiator_function;
-  wire [DATA_SIZE-1:0] data_out_scalar_exponentiator_function;
+  reg                 [DATA_SIZE-1:0] data_in_scalar_exponentiator_function;
+  wire                [DATA_SIZE-1:0] data_out_scalar_exponentiator_function;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
+
+  // DATA_OUT = 1/(1 + 1/exponentiation(DATA_IN))
+
+  // CONTROL
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      DATA_OUT                              <= ZERO_DATA;
+
+      // Control Outputs
+      READY                                 <= 1'b0;
+
+      // Control Internal
+      start_scalar_float_adder              <= 1'b0;
+
+      operation_scalar_float_adder          <= 1'b0;
+
+      start_scalar_float_divider            <= 1'b0;
+
+      start_scalar_exponentiator_function   <= 1'b0;
+
+      // Data Internal
+      data_a_in_scalar_float_adder          <= ZERO_DATA;
+      data_b_in_scalar_float_adder          <= ZERO_DATA;
+
+      data_a_in_scalar_float_divider        <= ZERO_DATA;
+      data_b_in_scalar_float_divider        <= ZERO_DATA;
+
+      data_in_scalar_exponentiator_function <= ZERO_DATA;
+
+    end else begin
+      case (controller_ctrl_fsm_int)
+        STARTER_STATE: begin  // STEP 0
+          // Control Outputs
+          READY <= 1'b0;
+
+          if (START == 1'b1) begin
+            // Control Internal
+            start_scalar_exponentiator_function   <= 1'b1;
+
+            // Data Inputs
+            data_in_scalar_exponentiator_function <= DATA_IN;
+
+            // FSM Control
+            controller_ctrl_fsm_int               <= SCALAR_EXPONENTIATOR_STATE;
+          end
+
+        end
+        SCALAR_EXPONENTIATOR_STATE: begin  // STEP 1
+
+          if (ready_scalar_exponentiator_function == 1'b1) begin
+            // Control Internal
+            start_scalar_float_divider     <= 1'b1;
+
+            // Data Inputs
+            data_a_in_scalar_float_divider <= ONE_DATA;
+            data_b_in_scalar_float_divider <= data_out_scalar_exponentiator_function;
+
+            // FSM Control
+            controller_ctrl_fsm_int        <= SCALAR_FIRST_DIVIDER_STATE;
+          end else begin
+            // Control Internal
+            start_scalar_exponentiator_function <= 1'b0;
+          end
+
+        end
+        SCALAR_FIRST_DIVIDER_STATE: begin  // STEP 3
+
+          if (ready_scalar_float_divider == 1'b1) begin
+            // Control Internal
+            start_scalar_float_adder     <= 1'b1;
+
+            operation_scalar_float_adder <= 1'b0;
+
+            // Data Internal
+            data_a_in_scalar_float_adder <= ONE_DATA;
+            data_b_in_scalar_float_adder <= data_out_scalar_float_divider;
+
+            // FSM Control
+            controller_ctrl_fsm_int      <= SCALAR_ADDER_STATE;
+          end else begin
+            // Control Internal
+            start_scalar_float_divider <= 1'b0;
+          end
+
+        end
+        SCALAR_ADDER_STATE: begin  // STEP 4
+
+          if (ready_scalar_float_adder == 1'b1) begin
+            // Control Internal
+            start_scalar_float_divider     <= 1'b1;
+
+            // Data Inputs
+            data_a_in_scalar_float_divider <= ONE_DATA;
+            data_b_in_scalar_float_divider <= data_out_scalar_float_adder;
+
+            // FSM Control
+            controller_ctrl_fsm_int        <= SCALAR_SECOND_DIVIDER_STATE;
+          end else begin
+            // Control Internal
+            start_scalar_float_adder <= 1'b0;
+          end
+
+        end
+        SCALAR_SECOND_DIVIDER_STATE: begin  // STEP 5
+
+          if (ready_scalar_float_divider == 1'b1) begin
+            // Data Outputs
+            DATA_OUT                <= data_out_scalar_float_divider;
+
+            // Control Outputs
+            READY                   <= 1'b1;
+
+            // FSM Control
+            controller_ctrl_fsm_int <= STARTER_STATE;
+          end else begin
+            // Control Internal
+            start_scalar_float_divider <= 1'b0;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_ctrl_fsm_int <= STARTER_STATE;
+        end
+      endcase
+    end
+  end
 
   // SCALAR ADDER
   accelerator_scalar_float_adder #(

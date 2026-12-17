@@ -1,14 +1,31 @@
-all: build simulate
+TOP := ntm_accelerator_arithmetic_procedures_testbench
+GHDL ?= ghdl
+export GHDL
 
-build:
+.PHONY: all build simulate test check clean
+all: simulate
+test: simulate
+
+check:
+	@set -eu; set -f; \
+	paths=$$(awk '/^[[:space:]]*(#|\/\/|$$)/ {next} \
+	  {p=$$NF; sub(/^\+incdir\+/, "", p); if (p !~ /^\.\.\//) {if (p ~ /[.](vhd|sv)$$/) exit 1; next} \
+	   root=p; sub(/^(\.\.\/)+/, "", root); if (root ~ /\/\.\.\//) exit 1; sub(/\/.*/, "", root); \
+	   if (root != "rtl" && root != "verification" || seen[FILENAME,p]++) exit 1; \
+	   roots[root]++; if (p ~ "/$(TOP)[.](sv|vhd)$$") found=1; print p} \
+	  END {if (!roots["rtl"] || !roots["verification"] || !found) exit 1}' system.g); \
+	for path in $$paths; do test -e "$$path" || { echo "Missing source: $$path"; exit 1; }; done
+	@echo "OK verification -> rtl $(TOP) (ghdl)"
+
+test: DUMP_FLAGS := --wave=system.ghw
+build: check
 	sh system.g
+	$(GHDL) -e --std=08 -frelaxed $(TOP)
 
-simulate:
-	ghdl -e --std=08 accelerator_float_testbench
-	ghdl -r --std=08 accelerator_float_testbench --ieee-asserts=disable-at-0 --vcd=accelerator_float_testbench.vcd --wave=system.ghw --stop-time=1ms
-
-test:
-	gtkwave system.ghw
+simulate: build
+	$(GHDL) -r --std=08 -frelaxed $(TOP) --assert-level=error --ieee-asserts=disable-at-0 $(DUMP_FLAGS) > system.log || { cat system.log; exit 1; }
+	@cat system.log
+	@grep -q 'PASS ' system.log && ! grep -Eq 'Fatal:|Failure:|FATAL_ERROR|ERROR:|assertion failure|UVM_(FATAL|ERROR) +: +[1-9]' system.log
 
 clean:
-	rm -f *.cf *.vcd *.wdb *.ghw
+	rm -f work-obj08.cf osvvm-obj08.cf *.o system.log system.ghw $(TOP)

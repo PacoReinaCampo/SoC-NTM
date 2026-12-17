@@ -49,142 +49,389 @@ module model_tensor_differentiation #(
   input      START,
   output reg READY,
 
-  input DATA_IN_MATRIX_ENABLE,
-  input DATA_IN_VECTOR_ENABLE,
-  input DATA_IN_SCALAR_ENABLE,
+  input [1:0] CONTROL,
 
-  output reg DATA_OUT_MATRIX_ENABLE,
-  output reg DATA_OUT_VECTOR_ENABLE,
-  output reg DATA_OUT_SCALAR_ENABLE,
+  input DATA_IN_I_ENABLE,
+  input DATA_IN_J_ENABLE,
+  input DATA_IN_K_ENABLE,
+
+  output reg DATA_I_ENABLE,
+  output reg DATA_J_ENABLE,
+  output reg DATA_K_ENABLE,
+
+  output reg DATA_OUT_I_ENABLE,
+  output reg DATA_OUT_J_ENABLE,
+  output reg DATA_OUT_K_ENABLE,
 
   // DATA
-  input      [DATA_SIZE-1:0] SIZE_I_IN,
-  input      [DATA_SIZE-1:0] SIZE_J_IN,
-  input      [DATA_SIZE-1:0] PERIOD_IN,
-  input      [DATA_SIZE-1:0] LENGTH_IN,
-  input      [DATA_SIZE-1:0] DATA_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  input      [CONTROL_SIZE-1:0] SIZE_I_IN,
+  input      [CONTROL_SIZE-1:0] SIZE_J_IN,
+  input      [CONTROL_SIZE-1:0] SIZE_K_IN,
+  input      [   DATA_SIZE-1:0] LENGTH_I_IN,
+  input      [   DATA_SIZE-1:0] LENGTH_J_IN,
+  input      [   DATA_SIZE-1:0] LENGTH_K_IN,
+  input      [   DATA_SIZE-1:0] DATA_IN,
+  output reg [   DATA_SIZE-1:0] DATA_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Finite State Machine
+  typedef enum logic [3:0] {
+    STARTER_STATE,
+    INPUT_I_STATE,
+    INPUT_J_STATE,
+    INPUT_K_STATE,
+    ENDER_I_STATE,
+    ENDER_J_STATE,
+    ENDER_K_STATE,
+    CLEAN_I_STATE,
+    CLEAN_J_STATE,
+    CLEAN_K_STATE,
+    OPERATION_I_STATE,
+    OPERATION_J_STATE,
+    OPERATION_K_STATE
+  } differentiation_ctrl_fsm;
+
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
-  // SCALAR ADDER
-  // CONTROL
-  wire                 start_scalar_float_adder;
-  wire                 ready_scalar_float_adder;
+  // Finite State Machine
+  differentiation_ctrl_fsm                    differentiation_ctrl_fsm_int = STARTER_STATE;
 
-  wire                 operation_scalar_float_adder;
+  // Buffer
+  tensor_buffer                               tensor_in_int;
 
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  tensor_buffer                               tensor_out_int;
 
-  // SCALAR MULTIPLIER
-  // CONTROL
-  wire                 start_scalar_float_multiplier;
-  wire                 ready_scalar_float_multiplier;
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_multiplier;
-
-  // SCALAR DIVIDER
-  // CONTROL
-  wire                 start_scalar_float_divider;
-  wire                 ready_scalar_float_divider;
-
-  // DATA
-  wire [DATA_SIZE-1:0] data_a_in_scalar_float_divider;
-  wire [DATA_SIZE-1:0] data_b_in_scalar_float_divider;
-  wire [DATA_SIZE-1:0] data_out_scalar_float_divider;
+  // Control Internal
+  reg                      [CONTROL_SIZE-1:0] index_i_loop;
+  reg                      [CONTROL_SIZE-1:0] index_j_loop;
+  reg                      [CONTROL_SIZE-1:0] index_k_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // SCALAR ADDER
-  model_scalar_float_adder #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_adder (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+  // DATA_OUT = differentiation(DATA_IN)
 
-    // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+  // CONTROL
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      DATA_OUT          <= ZERO_DATA;
 
-    .OPERATION(operation_scalar_float_adder),
+      // Control Outputs
+      READY             <= 1'b0;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
-    .DATA_OUT (data_out_scalar_float_adder)
-  );
+      DATA_I_ENABLE     <= 1'b0;
+      DATA_J_ENABLE     <= 1'b0;
+      DATA_K_ENABLE     <= 1'b0;
 
-  // SCALAR MULTIPLIER
-  model_scalar_float_multiplier #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_multiplier (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+      DATA_OUT_I_ENABLE <= 1'b0;
+      DATA_OUT_J_ENABLE <= 1'b0;
+      DATA_OUT_K_ENABLE <= 1'b0;
 
-    // CONTROL
-    .START(start_scalar_float_multiplier),
-    .READY(ready_scalar_float_multiplier),
+      // Control Internal
+      index_i_loop      <= ZERO_CONTROL;
+      index_j_loop      <= ZERO_CONTROL;
+      index_k_loop      <= ZERO_CONTROL;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_multiplier),
-    .DATA_B_IN(data_b_in_scalar_float_multiplier),
-    .DATA_OUT (data_out_scalar_float_multiplier)
-  );
+    end else begin
 
-  // SCALAR DIVIDER
-  model_scalar_float_divider #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) scalar_float_divider (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+      case (differentiation_ctrl_fsm_int)
+        STARTER_STATE: begin  // STEP 0
+          // Control Outputs
+          READY             <= 1'b0;
 
-    // CONTROL
-    .START(start_scalar_float_divider),
-    .READY(ready_scalar_float_divider),
+          DATA_OUT_I_ENABLE <= 1'b0;
+          DATA_OUT_J_ENABLE <= 1'b0;
+          DATA_OUT_K_ENABLE <= 1'b0;
 
-    // DATA
-    .DATA_A_IN(data_a_in_scalar_float_divider),
-    .DATA_B_IN(data_b_in_scalar_float_divider),
-    .DATA_OUT (data_out_scalar_float_divider)
-  );
+          if (START == 1'b1) begin
+            // Control Outputs
+            DATA_I_ENABLE                <= 1'b1;
+            DATA_J_ENABLE                <= 1'b1;
+            DATA_K_ENABLE                <= 1'b1;
+
+            // Control Internal
+            index_i_loop                 <= ZERO_CONTROL;
+            index_j_loop                 <= ZERO_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= INPUT_I_STATE;
+          end else begin
+            // Control Outputs
+            DATA_I_ENABLE <= 1'b0;
+            DATA_J_ENABLE <= 1'b0;
+            DATA_K_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_I_STATE: begin  // STEP 1
+
+          if ((DATA_IN_I_ENABLE == 1'b1) && (DATA_IN_J_ENABLE == 1'b1) && (DATA_IN_K_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int                                          <= ENDER_K_STATE;
+          end
+
+          // Control Outputs
+          DATA_I_ENABLE <= 1'b0;
+          DATA_J_ENABLE <= 1'b0;
+          DATA_K_ENABLE <= 1'b0;
+
+        end
+        INPUT_J_STATE: begin  // STEP 2
+
+          if ((DATA_IN_J_ENABLE == 1'b1) && (DATA_IN_K_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+
+            // FSM Control
+            if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+              differentiation_ctrl_fsm_int <= ENDER_J_STATE;
+            end else begin
+              differentiation_ctrl_fsm_int <= ENDER_K_STATE;
+            end
+          end
+
+          // Control Outputs
+          DATA_I_ENABLE <= 1'b0;
+          DATA_J_ENABLE <= 1'b0;
+          DATA_K_ENABLE <= 1'b0;
+
+        end
+        INPUT_K_STATE: begin  // STEP 3
+
+          if (DATA_IN_K_ENABLE == 1'b1) begin
+            // Data Inputs
+            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+
+            // FSM Control
+            if ((index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+              differentiation_ctrl_fsm_int <= ENDER_I_STATE;
+            end else if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+              differentiation_ctrl_fsm_int <= ENDER_J_STATE;
+            end else begin
+              differentiation_ctrl_fsm_int <= ENDER_K_STATE;
+            end
+          end
+
+          // Control Outputs
+          DATA_I_ENABLE <= 1'b0;
+          DATA_J_ENABLE <= 1'b0;
+          DATA_K_ENABLE <= 1'b0;
+
+        end
+        ENDER_I_STATE: begin  // STEP 4
+
+          if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Control Internal
+            index_i_loop                 <= ZERO_CONTROL;
+            index_j_loop                 <= ZERO_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // Data Internal
+            tensor_out_int               <= function_tensor_differentiation(CONTROL, SIZE_I_IN, SIZE_J_IN, SIZE_K_IN, LENGTH_I_IN, LENGTH_J_IN, LENGTH_K_IN, tensor_in_int);
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= CLEAN_I_STATE;
+          end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            DATA_I_ENABLE                <= 1'b1;
+            DATA_J_ENABLE                <= 1'b1;
+            DATA_K_ENABLE                <= 1'b1;
+
+            // Control Internal
+            index_i_loop                 <= index_i_loop + ONE_CONTROL;
+            index_j_loop                 <= ZERO_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= INPUT_I_STATE;
+          end
+
+        end
+        ENDER_J_STATE: begin  // STEP 5
+
+          if ((index_j_loop < SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            DATA_J_ENABLE                <= 1'b1;
+            DATA_K_ENABLE                <= 1'b1;
+
+            // Control Internal
+            index_j_loop                 <= index_j_loop + ONE_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= INPUT_J_STATE;
+          end
+
+        end
+        ENDER_K_STATE: begin  // STEP 6
+
+          if (index_k_loop < SIZE_K_IN - ONE_CONTROL) begin
+            // Control Outputs
+            DATA_K_ENABLE                <= 1'b1;
+
+            // Control Internal
+            index_k_loop                 <= index_k_loop + ONE_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= INPUT_K_STATE;
+          end
+
+        end
+        CLEAN_I_STATE: begin  // STEP 7
+
+          // Control Outputs
+          DATA_I_ENABLE                <= 1'b0;
+          DATA_J_ENABLE                <= 1'b0;
+          DATA_K_ENABLE                <= 1'b0;
+
+          DATA_OUT_I_ENABLE            <= 1'b0;
+          DATA_OUT_J_ENABLE            <= 1'b0;
+          DATA_OUT_K_ENABLE            <= 1'b0;
+
+          // FSM Control
+          differentiation_ctrl_fsm_int <= OPERATION_K_STATE;
+
+        end
+        CLEAN_J_STATE: begin  // STEP 8
+
+          // Control Outputs
+          DATA_I_ENABLE     <= 1'b0;
+          DATA_J_ENABLE     <= 1'b0;
+          DATA_K_ENABLE     <= 1'b0;
+
+          DATA_OUT_I_ENABLE <= 1'b0;
+          DATA_OUT_J_ENABLE <= 1'b0;
+          DATA_OUT_K_ENABLE <= 1'b0;
+
+          // FSM Control
+          if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+            differentiation_ctrl_fsm_int <= OPERATION_J_STATE;
+          end else begin
+            differentiation_ctrl_fsm_int <= OPERATION_K_STATE;
+          end
+
+        end
+        CLEAN_K_STATE: begin  // STEP 9
+
+          // Control Outputs
+          DATA_I_ENABLE     <= 1'b0;
+          DATA_J_ENABLE     <= 1'b0;
+          DATA_K_ENABLE     <= 1'b0;
+
+          DATA_OUT_I_ENABLE <= 1'b0;
+          DATA_OUT_J_ENABLE <= 1'b0;
+          DATA_OUT_K_ENABLE <= 1'b0;
+
+          // FSM Control
+          if ((index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            differentiation_ctrl_fsm_int <= OPERATION_I_STATE;
+          end else if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
+            differentiation_ctrl_fsm_int <= OPERATION_J_STATE;
+          end else begin
+            differentiation_ctrl_fsm_int <= OPERATION_K_STATE;
+          end
+
+        end
+        OPERATION_I_STATE: begin  // STEP 10
+
+          if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT                     <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            READY                        <= 1'b1;
+
+            DATA_OUT_I_ENABLE            <= 1'b1;
+            DATA_OUT_J_ENABLE            <= 1'b1;
+            DATA_OUT_K_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_i_loop                 <= ZERO_CONTROL;
+            index_j_loop                 <= ZERO_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= STARTER_STATE;
+          end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT                     <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            DATA_OUT_I_ENABLE            <= 1'b1;
+            DATA_OUT_J_ENABLE            <= 1'b1;
+            DATA_OUT_K_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_i_loop                 <= index_i_loop + ONE_CONTROL;
+            index_j_loop                 <= ZERO_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= CLEAN_I_STATE;
+          end
+
+        end
+        OPERATION_J_STATE: begin  // STEP 11
+
+          if ((index_j_loop < SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            // Data Outputs
+            DATA_OUT                     <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            DATA_OUT_J_ENABLE            <= 1'b1;
+            DATA_OUT_K_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_j_loop                 <= index_j_loop + ONE_CONTROL;
+            index_k_loop                 <= ZERO_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= CLEAN_J_STATE;
+          end
+
+        end
+        OPERATION_K_STATE: begin  // STEP 12
+
+          if (index_k_loop < SIZE_K_IN - ONE_CONTROL) begin
+            // Data Outputs
+            DATA_OUT                     <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+
+            // Control Outputs
+            DATA_OUT_K_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_k_loop                 <= index_k_loop + ONE_CONTROL;
+
+            // FSM Control
+            differentiation_ctrl_fsm_int <= CLEAN_K_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          differentiation_ctrl_fsm_int <= STARTER_STATE;
+        end
+      endcase
+    end
+  end
 
 endmodule

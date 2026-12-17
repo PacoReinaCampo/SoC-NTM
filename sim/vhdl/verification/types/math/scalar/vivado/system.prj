@@ -1,0 +1,10 @@
+vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_adder.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_divider.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/math/scalar/accelerator_scalar_cosh_function.vhd
+vhdl2008 work ../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+vhdl2008 work ../../../../../../../verification/procedures/vhdl/application/math/ntm_accelerator_math_design.vhd
+vhdl2008 work ../../../../../../../verification/types/application/math/ntm_accelerator_math_types_design.vhd
+vhdl2008 work ../../../../../../../verification/types/library/math/ntm_accelerator_math_types_testbench.vhd

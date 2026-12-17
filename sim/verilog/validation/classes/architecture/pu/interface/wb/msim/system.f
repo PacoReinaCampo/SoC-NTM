@@ -1,0 +1,17 @@
+../../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_fnn_controller_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/pkg/model_ntm_core_verilog_pkg.sv
+../../../../../../../../../model/verilog/code/arithmetic/integer/scalar/model_scalar_integer_adder.sv
+../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_top.sv
+../../../../../../../../../model/verilog/code/architecture/pu/common/model_pu.sv
+../../../../../../../../../model/verilog/code/architecture/pu/interface/wb/model_pu_wb.sv
+../../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+../../../../../../../../../validation/tasks/verilog/application/architecture/pu/common/ntm_model_registers.sv
+../../../../../../../../../validation/tasks/verilog/application/architecture/pu/common/ntm_model_pu_steps.sv
+../../../../../../../../../validation/tasks/verilog/application/architecture/pu/interface/wb/ntm_model_pu_wb_design.sv
+../../../../../../../../../validation/classes/library/ntm_model_classes_pkg.sv
+../../../../../../../../../validation/classes/application/architecture/pu/common/ntm_model_pu_classes_monitor.sv
+../../../../../../../../../validation/classes/application/architecture/pu/interface/wb/ntm_model_pu_wb_classes_design.sv
+../../../../../../../../../validation/classes/library/architecture/pu/common/ntm_model_pu_classes_clock.sv
+../../../../../../../../../validation/classes/library/architecture/pu/interface/wb/ntm_model_pu_wb_classes_testbench.sv

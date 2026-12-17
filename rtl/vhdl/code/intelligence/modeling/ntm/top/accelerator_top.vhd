@@ -487,12 +487,6 @@ architecture accelerator_top_architecture of accelerator_top is
   signal xi_in_controller  : std_logic_vector(DATA_SIZE-1 downto 0);
   signal h_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
 
-  signal w_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
 
   signal h_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
 
@@ -834,6 +828,8 @@ begin
   w_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_w_in_fsm_int <= STARTER_W_IN_STATE;
+
       -- Control Outputs
       W_OUT_X_ENABLE <= '0';
       W_OUT_L_ENABLE <= '0';
@@ -949,6 +945,8 @@ begin
   k_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_k_in_fsm_int <= STARTER_K_IN_STATE;
+
       -- Control Outputs
       K_OUT_I_ENABLE <= '0';
       K_OUT_L_ENABLE <= '0';
@@ -1109,6 +1107,8 @@ begin
   u_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_u_in_fsm_int <= STARTER_U_IN_STATE;
+
       -- Control Outputs
       U_OUT_L_ENABLE <= '0';
       U_OUT_P_ENABLE <= '0';
@@ -1224,6 +1224,8 @@ begin
   v_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_v_in_fsm_int <= STARTER_V_IN_STATE;
+
       -- Control Outputs
       V_OUT_L_ENABLE <= '0';
       V_OUT_S_ENABLE <= '0';
@@ -1339,6 +1341,8 @@ begin
   d_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_d_in_fsm_int <= STARTER_D_IN_STATE;
+
       -- Control Outputs
       D_OUT_I_ENABLE <= '0';
       D_OUT_L_ENABLE <= '0';
@@ -1499,6 +1503,8 @@ begin
   b_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_b_in_fsm_int <= STARTER_B_IN_STATE;
+
       -- Control Outputs
       B_OUT_ENABLE <= '0';
 
@@ -1574,6 +1580,8 @@ begin
   x_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_x_in_fsm_int <= STARTER_X_IN_STATE;
+
       -- Control Outputs
       X_OUT_ENABLE <= '0';
 
@@ -1649,6 +1657,8 @@ begin
   p_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_p_in_fsm_int <= STARTER_P_IN_STATE;
+
       -- Control Outputs
       P_OUT_I_ENABLE <= '0';
       P_OUT_Y_ENABLE <= '0';
@@ -1809,6 +1819,8 @@ begin
   q_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_q_in_fsm_int <= STARTER_Q_IN_STATE;
+
       -- Control Outputs
       Q_OUT_Y_ENABLE <= '0';
       Q_OUT_L_ENABLE <= '0';
@@ -1927,6 +1939,8 @@ begin
   matrix_vector_product_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_matrix_vector_product_fsm_int <= STARTER_MATRIX_VECTOR_PRODUCT_STATE;
+
       -- Control Internal
       data_a_in_i_enable_matrix_vector_product <= '0';
       data_a_in_j_enable_matrix_vector_product <= '0';
@@ -2063,6 +2077,8 @@ begin
   tensor_matrix_product_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_tensor_matrix_product_fsm_int <= STARTER_TENSOR_MATRIX_PRODUCT_STATE;
+
       -- Control Internal
       data_a_in_i_enable_tensor_matrix_product <= '0';
       data_a_in_j_enable_tensor_matrix_product <= '0';
@@ -2292,6 +2308,8 @@ begin
   y_out_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      controller_y_out_fsm_int <= STARTER_Y_OUT_STATE;
+
       -- Data Outputs
       Y_OUT <= ZERO_DATA;
 
@@ -2307,6 +2325,8 @@ begin
 
       case controller_y_out_fsm_int is
         when STARTER_Y_OUT_STATE =>     -- STEP 0
+          READY <= '0';
+          Y_OUT_ENABLE <= '0';
           if (data_w_in_enable_int = '1' and data_k_in_enable_int = '1' and data_u_in_enable_int = '1' and data_d_in_enable_int = '1' and data_b_in_enable_int = '1' and data_x_in_enable_int = '1' and data_p_in_enable_int = '1' and data_q_in_enable_int = '1') then
             -- Data Internal
 
@@ -2466,12 +2486,6 @@ begin
       XI_IN  => xi_in_controller,
       H_IN   => h_in_controller,
 
-      W_OUT => w_out_controller,
-      D_OUT => d_out_controller,
-      K_OUT => k_out_controller,
-      U_OUT => u_out_controller,
-      V_OUT => v_out_controller,
-      B_OUT => b_out_controller,
 
       H_OUT => h_out_controller
       );

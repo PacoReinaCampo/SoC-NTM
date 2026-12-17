@@ -44,7 +44,7 @@ use ieee.numeric_std.all;
 
 use work.model_arithmetic_vhdl_pkg.all;
 
-entity model_matrix_float_adder is
+entity model_matrix_float_subtractor is
   generic (
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
@@ -79,7 +79,7 @@ entity model_matrix_float_adder is
     );
 end entity;
 
-architecture model_matrix_float_adder_architecture of model_matrix_float_adder is
+architecture model_matrix_float_subtractor_architecture of model_matrix_float_subtractor is
 
   ------------------------------------------------------------------------------
   -- Types

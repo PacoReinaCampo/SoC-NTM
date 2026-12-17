@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,6 +41,11 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-sv work ../../../../../../../../validation/uvm/application/math/vector/accelerator_vector_mean_function/accelerator_design.sv
-
-sv work ../../../../../../../../validation/uvm/library/math/vector/accelerator_vector_mean_function/accelerator_uvm_testbench.sv
+sv work ../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+sv work ../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+sv work ../../../../../../../../model/verilog/code/math/scalar/model_scalar_cosh_function.sv
+sv work ../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+sv work ../../../../../../../../validation/tasks/verilog/application/math/ntm_model_math_design.sv
+sv work ../../../../../../../../validation/uvm/library/ntm_model_uvm_pkg.sv
+sv work ../../../../../../../../validation/uvm/application/math/ntm_model_math_uvm_design.sv
+sv work ../../../../../../../../validation/uvm/library/math/ntm_model_math_uvm_testbench.sv

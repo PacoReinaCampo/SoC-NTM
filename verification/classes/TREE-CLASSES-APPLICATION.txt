@@ -37,6 +37,7 @@ application
 │   │   └── accelerator_transpose_vector_product
 │   │       ├── accelerator_design.sv
 │   │       └── accelerator_testbench.sv
+│   ├── ntm_accelerator_algebra_classes_design.sv
 │   ├── scalar
 │   │   ├── accelerator_scalar_multiplication
 │   │   │   ├── accelerator_design.sv
@@ -106,6 +107,55 @@ application
 │       └── accelerator_vector_summation
 │           ├── accelerator_design.sv
 │           └── accelerator_testbench.sv
+├── architecture
+│   ├── mpsoc
+│   │   ├── common
+│   │   │   └── ntm_accelerator_mpsoc_classes_monitor.sv
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── ntm_accelerator_mpsoc_ahb4_classes_design.sv
+│   │       ├── apb4
+│   │       │   └── ntm_accelerator_mpsoc_apb4_classes_design.sv
+│   │       ├── axi4
+│   │       │   └── ntm_accelerator_mpsoc_axi4_classes_design.sv
+│   │       ├── bb
+│   │       │   └── ntm_accelerator_mpsoc_bb_classes_design.sv
+│   │       ├── tl
+│   │       │   └── ntm_accelerator_mpsoc_tl_classes_design.sv
+│   │       └── wb
+│   │           └── ntm_accelerator_mpsoc_wb_classes_design.sv
+│   ├── pu
+│   │   ├── common
+│   │   │   └── ntm_accelerator_pu_classes_monitor.sv
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── ntm_accelerator_pu_ahb4_classes_design.sv
+│   │       ├── apb4
+│   │       │   └── ntm_accelerator_pu_apb4_classes_design.sv
+│   │       ├── axi4
+│   │       │   └── ntm_accelerator_pu_axi4_classes_design.sv
+│   │       ├── bb
+│   │       │   └── ntm_accelerator_pu_bb_classes_design.sv
+│   │       ├── tl
+│   │       │   └── ntm_accelerator_pu_tl_classes_design.sv
+│   │       └── wb
+│   │           └── ntm_accelerator_pu_wb_classes_design.sv
+│   └── soc
+│       ├── common
+│       │   └── ntm_accelerator_soc_classes_monitor.sv
+│       └── interface
+│           ├── ahb4
+│           │   └── ntm_accelerator_soc_ahb4_classes_design.sv
+│           ├── apb4
+│           │   └── ntm_accelerator_soc_apb4_classes_design.sv
+│           ├── axi4
+│           │   └── ntm_accelerator_soc_axi4_classes_design.sv
+│           ├── bb
+│           │   └── ntm_accelerator_soc_bb_classes_design.sv
+│           ├── tl
+│           │   └── ntm_accelerator_soc_tl_classes_design.sv
+│           └── wb
+│               └── ntm_accelerator_soc_wb_classes_design.sv
 ├── arithmetic
 │   ├── matrix
 │   │   ├── adder
@@ -120,6 +170,7 @@ application
 │   │   └── subtractor
 │   │       ├── accelerator_design.sv
 │   │       └── accelerator_testbench.sv
+│   ├── ntm_accelerator_arithmetic_classes_design.sv
 │   ├── scalar
 │   │   ├── adder
 │   │   │   ├── accelerator_design.sv
@@ -257,6 +308,7 @@ application
 │   │           └── accelerator_writing
 │   │               ├── accelerator_design.sv
 │   │               └── accelerator_testbench.sv
+│   ├── ntm_accelerator_intelligence_classes_design.sv
 │   └── training
 │       ├── differentiation
 │       │   ├── accelerator_matrix_controller_differentiation
@@ -390,6 +442,7 @@ application
     │   └── accelerator_matrix_oneplus_function
     │       ├── accelerator_design.sv
     │       └── accelerator_testbench.sv
+    ├── ntm_accelerator_math_classes_design.sv
     ├── scalar
     │   ├── accelerator_scalar_deviation_function
     │   │   ├── accelerator_design.sv
@@ -417,4 +470,4 @@ application
             ├── accelerator_design.sv
             └── accelerator_testbench.sv
 
-163 directories, 254 files
+191 directories, 279 files

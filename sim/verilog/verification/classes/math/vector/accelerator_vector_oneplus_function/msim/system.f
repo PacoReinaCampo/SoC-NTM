@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,6 +41,15 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../verification/classes/application/math/vector/accelerator_vector_oneplus_function/accelerator_design.sv
-
-../../../../../../../../verification/classes/library/math/vector/accelerator_vector_oneplus_function/accelerator_testbench.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv
+../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_divider.sv
+../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv
+../../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_cosh_function.sv
+../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../verification/tasks/verilog/application/math/ntm_accelerator_math_design.sv
+../../../../../../../../verification/classes/library/ntm_accelerator_classes_pkg.sv
+../../../../../../../../verification/classes/application/math/ntm_accelerator_math_classes_design.sv
+../../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_oneplus_function.sv
+../../../../../../../../verification/classes/library/math/ntm_accelerator_math_classes_testbench.sv

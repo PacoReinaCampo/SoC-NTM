@@ -49,16 +49,16 @@ module model_hidden_gate_vector #(
   input      START,
   output reg READY,
 
-  input S_IN_ENABLE,  // for l in 0 to L-1
-  input O_IN_ENABLE,  // for l in 0 to L-1
+  input S_IN_ENABLE,
+  input O_IN_ENABLE,
 
-  output reg S_OUT_ENABLE,  // for l in 0 to L-1
-  output reg O_OUT_ENABLE,  // for l in 0 to L-1
+  output reg S_OUT_ENABLE,
+  output reg O_OUT_ENABLE,
 
-  output reg H_OUT_ENABLE,  // for l in 0 to L-1
+  output reg H_OUT_ENABLE,
 
   // DATA
-  input [DATA_SIZE-1:0] SIZE_L_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
 
   input [DATA_SIZE-1:0] S_IN,
   input [DATA_SIZE-1:0] O_IN,
@@ -66,165 +66,259 @@ module model_hidden_gate_vector #(
   output reg [DATA_SIZE-1:0] H_OUT
 );
 
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
+  import model_lstm_controller_verilog_pkg::*;
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Functionality
+  //////////////////////////////////////////////////////////////////////////////
+
+  // Inputs:
+  // S_IN [L]
+  // O_IN [L]
+
+  // Outputs:
+  // H_OUT [L]
+
+  // States:
+  // INPUT_S_STATE, CLEAN_IN_S_STATE
+  // INPUT_O_STATE, CLEAN_IN_O_STATE
+
+  // OUTPUT_L_STATE, CLEAN_OUT_L_STATE
+
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [1:0] STARTER_STATE = 0;
-  parameter [1:0] VECTOR_TANH_STATE = 1;
-  parameter [1:0] VECTOR_MULTIPLIER_STATE = 2;
+  // Finite State Machine
+  typedef enum logic [1:0] {
+    STARTER_STATE,
+    INPUT_STATE,
+    CLEAN_STATE
+  } controller_in_fsm;
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Constants
-  //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
+  typedef enum logic [1:0] {
+    STARTER_H_OUT_STATE,
+    CLEAN_H_OUT_L_STATE,
+    OUTPUT_H_OUT_L_STATE
+  } controller_h_out_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  [          1:0] controller_ctrl_fsm_int;
+  controller_in_fsm                       controller_in_fsm_int = STARTER_STATE;
 
-  // VECTOR MULTIPLIER
-  // CONTROL
-  wire                 start_vector_float_multiplier;
-  wire                 ready_vector_float_multiplier;
+  controller_h_out_fsm                    controller_h_out_fsm_int = STARTER_H_OUT_STATE;
 
-  wire                 data_a_in_enable_vector_float_multiplier;
-  wire                 data_b_in_enable_vector_float_multiplier;
-  wire                 data_out_enable_vector_float_multiplier;
+  // Buffer
+  vector_buffer                           vector_s_in_int;
+  vector_buffer                           vector_o_in_int;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_in_vector_float_multiplier;
-  wire [DATA_SIZE-1:0] data_a_in_vector_float_multiplier;
-  wire [DATA_SIZE-1:0] data_b_in_vector_float_multiplier;
-  wire [DATA_SIZE-1:0] data_out_vector_float_multiplier;
+  vector_buffer                           vector_h_out_int;
 
-  // VECTOR TANH
-  // CONTROL
-  wire                 start_vector_tanh;
-  wire                 ready_vector_tanh;
+  // Control Internal
+  reg                  [CONTROL_SIZE-1:0] index_l_in_loop;
 
-  wire                 data_in_enable_vector_tanh;
-  wire                 data_out_enable_vector_tanh;
+  reg                  [CONTROL_SIZE-1:0] index_l_h_out_loop;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_in_vector_tanh;
-  wire [DATA_SIZE-1:0] data_in_vector_tanh;
-  wire [DATA_SIZE-1:0] data_out_vector_tanh;
+  reg                                     data_s_in_enable_int;
+  reg                                     data_o_in_enable_int;
+
+  reg                                     data_in_enable_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
   // h(t;l) = o(t;l) o tanh(s(t;l))
+
   // h(t=0;l) = 0; h(t;l=0) = 0
 
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : in_fsm
     if (RST == 1'b0) begin
-      // Data Outputs
-      H_OUT <= ZERO_DATA;
-
       // Control Outputs
-      READY <= 1'b0;
+      S_OUT_ENABLE         <= 1'b0;
+      O_OUT_ENABLE         <= 1'b0;
+
+      // Control Internal
+      index_l_in_loop      <= ZERO_CONTROL;
+
+      data_s_in_enable_int <= 1'b0;
+      data_o_in_enable_int <= 1'b0;
+
+      data_in_enable_int   <= 1'b0;
+
     end else begin
-      case (controller_ctrl_fsm_int)
+
+      case (controller_in_fsm_int)
         STARTER_STATE: begin  // STEP 0
-          // Control Outputs
-          READY <= 1'b0;
-
           if (START == 1'b1) begin
+            // Control Outputs
+            S_OUT_ENABLE          <= 1'b1;
+            O_OUT_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_in_loop       <= ZERO_CONTROL;
+
+            data_s_in_enable_int  <= 1'b0;
+            data_o_in_enable_int  <= 1'b0;
+
+            data_in_enable_int    <= 1'b0;
+
             // FSM Control
-            controller_ctrl_fsm_int <= VECTOR_TANH_STATE;
+            controller_in_fsm_int <= INPUT_STATE;
+          end else begin
+            // Control Outputs
+            S_OUT_ENABLE <= 1'b0;
+            O_OUT_ENABLE <= 1'b0;
           end
+
         end
+        INPUT_STATE: begin  // STEP 1 s,o
 
-        VECTOR_TANH_STATE: begin  // STEP 1
+          if (S_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_s_in_int[index_l_in_loop] <= S_IN;
+
+            // Control Internal
+            data_s_in_enable_int             <= 1'b1;
+          end
+
+          if (O_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_o_in_int[index_l_in_loop] <= O_IN;
+
+            // Control Internal
+            data_o_in_enable_int             <= 1'b1;
+          end
+
+          // Control Outputs
+          S_OUT_ENABLE <= 1'b0;
+          O_OUT_ENABLE <= 1'b0;
+
+          if (data_s_in_enable_int == 1'b1 && data_o_in_enable_int == 1'b1) begin
+            // Control Internal
+            data_s_in_enable_int  <= 1'b0;
+            data_o_in_enable_int  <= 1'b0;
+
+            // FSM Control
+            controller_in_fsm_int <= CLEAN_STATE;
+          end
+
         end
+        CLEAN_STATE: begin  // STEP 2
 
-        VECTOR_MULTIPLIER_STATE: begin  // STEP 2
+          if (index_l_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            S_OUT_ENABLE          <= 1'b1;
+            O_OUT_ENABLE          <= 1'b1;
 
-          // Data Outputs
-          H_OUT <= data_out_vector_float_multiplier;
+            // Control Internal
+            index_l_in_loop       <= ZERO_CONTROL;
+
+            data_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_in_fsm_int <= STARTER_STATE;
+          end else if (index_l_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            S_OUT_ENABLE          <= 1'b1;
+            O_OUT_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_in_loop       <= index_l_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_in_fsm_int <= INPUT_STATE;
+          end
+
         end
-
         default: begin
           // FSM Control
-          controller_ctrl_fsm_int <= STARTER_STATE;
+          controller_in_fsm_int <= STARTER_STATE;
         end
       endcase
     end
   end
 
-  // VECTOR TANH
-  assign size_in_vector_tanh               = SIZE_L_IN;
-  assign data_in_vector_tanh               = S_IN;
+  always @(posedge CLK or negedge RST) begin : h_out_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      H_OUT              <= ZERO_DATA;
 
-  // VECTOR MULTIPLIER
-  assign size_in_vector_float_multiplier   = SIZE_L_IN;
-  assign data_a_in_vector_float_multiplier = O_IN;
-  assign data_b_in_vector_float_multiplier = data_out_vector_tanh;
+      // Control Outputs
+      READY              <= 1'b0;
 
-  // VECTOR MULTIPLIER
-  model_vector_float_multiplier #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) vector_float_multiplier (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+      H_OUT_ENABLE       <= 1'b0;
 
-    // CONTROL
-    .START(start_vector_float_multiplier),
-    .READY(ready_vector_float_multiplier),
+      // Control Internal
+      index_l_h_out_loop <= ZERO_CONTROL;
 
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_float_multiplier),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_float_multiplier),
-    .DATA_OUT_ENABLE (data_out_enable_vector_float_multiplier),
+    end else begin
 
-    // DATA
-    .SIZE_IN  (size_in_vector_float_multiplier),
-    .DATA_A_IN(data_a_in_vector_float_multiplier),
-    .DATA_B_IN(data_b_in_vector_float_multiplier),
-    .DATA_OUT (data_out_vector_float_multiplier)
-  );
+      case (controller_h_out_fsm_int)
+        STARTER_H_OUT_STATE: begin  // STEP 0
+          if (data_in_enable_int == 1'b1) begin
+            // Data Internal
+            vector_h_out_int         <= function_model_hidden_convolutional_gate_vector(SIZE_L_IN, SIZE_L_IN, SIZE_L_IN, SIZE_L_IN, SIZE_L_IN, SIZE_L_IN, vector_s_in_int, vector_o_in_int);
 
-  // VECTOR TANH
-  model_vector_tanh_function #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) vector_tanh_function (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+            // Control Internal
+            index_l_h_out_loop       <= ZERO_CONTROL;
 
-    // CONTROL
-    .START(start_vector_tanh),
-    .READY(ready_vector_tanh),
+            // FSM Control
+            controller_h_out_fsm_int <= CLEAN_H_OUT_L_STATE;
+          end
 
-    .DATA_IN_ENABLE (data_in_enable_vector_tanh),
-    .DATA_OUT_ENABLE(data_out_enable_vector_tanh),
+        end
+        CLEAN_H_OUT_L_STATE: begin  // STEP 1
+          // Control Outputs
+          H_OUT_ENABLE             <= 1'b0;
 
-    // DATA
-    .SIZE_IN (size_in_vector_tanh),
-    .DATA_IN (data_in_vector_tanh),
-    .DATA_OUT(data_out_vector_tanh)
-  );
+          // FSM Control
+          controller_h_out_fsm_int <= OUTPUT_H_OUT_L_STATE;
+
+        end
+        OUTPUT_H_OUT_L_STATE: begin  // STEP 2
+
+          if (index_l_h_out_loop == SIZE_L_IN - ONE_CONTROL) begin
+            // Data Outputs
+            H_OUT                    <= vector_h_out_int[index_l_h_out_loop];
+
+            // Control Outputs
+            READY                    <= 1'b1;
+
+            H_OUT_ENABLE             <= 1'b1;
+
+            // Control Internal
+            index_l_h_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_h_out_fsm_int <= STARTER_H_OUT_STATE;
+          end else if (index_l_h_out_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Data Outputs
+            H_OUT                    <= vector_h_out_int[index_l_h_out_loop];
+
+            // Control Outputs
+            H_OUT_ENABLE             <= 1'b1;
+
+            // Control Internal
+            index_l_h_out_loop       <= index_l_h_out_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_h_out_fsm_int <= CLEAN_H_OUT_L_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_h_out_fsm_int <= STARTER_H_OUT_STATE;
+        end
+      endcase
+    end
+  end
 
 endmodule

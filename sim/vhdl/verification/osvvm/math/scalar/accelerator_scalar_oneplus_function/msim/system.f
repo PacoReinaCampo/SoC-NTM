@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,10 +41,15 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../verification/osvvm/application/math/scalar/accelerator_scalar_oneplus_function/accelerator_design.vhd
-../../../../../../../../verification/osvvm/application/math/scalar/accelerator_scalar_oneplus_function/accelerator_design_pkg.vhd
-
-../../../../../../../../verification/osvvm/library/math/scalar/accelerator_scalar_oneplus_function/accelerator_model.vhd
-../../../../../../../../verification/osvvm/library/math/scalar/accelerator_scalar_oneplus_function/accelerator_model_pkg.vhd
-
-../../../../../../../../verification/osvvm/library/math/scalar/accelerator_scalar_oneplus_function/accelerator_testbench.vhd
+../../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+../../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_adder.vhd
+../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_divider.vhd
+../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.vhd
+../../../../../../../../rtl/vhdl/code/math/scalar/accelerator_scalar_cosh_function.vhd
+../../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+../../../../../../../../verification/procedures/vhdl/application/math/ntm_accelerator_math_design.vhd
+../../../../../../../../verification/osvvm/library/ntm_accelerator_coverage_pkg.vhd
+../../../../../../../../verification/osvvm/application/math/ntm_accelerator_math_osvvm_design.vhd
+../../../../../../../../rtl/vhdl/code/math/scalar/accelerator_scalar_oneplus_function.vhd
+../../../../../../../../verification/osvvm/library/math/ntm_accelerator_math_osvvm_testbench.vhd

@@ -13,7 +13,6 @@
 ##              Neural Turing Machine for MPSoC                                  ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2020-2021 by the author(s)                                      ##
@@ -42,6 +41,14 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../verification/uvm/application/arithmetic/scalar/adder/accelerator_design.sv
-
-../../../../../../../verification/uvm/application/arithmetic/scalar/adder/accelerator_testbench.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_lstm_controller_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_core_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv
+../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv
+../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv
+../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv
+../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../verification/tasks/verilog/application/intelligence/ntm_accelerator_intelligence_design.sv
+../../../../../../../../verification/tasks/verilog/library/intelligence/ntm_accelerator_intelligence_tasks_testbench.sv

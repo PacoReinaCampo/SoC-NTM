@@ -44,7 +44,7 @@ use ieee.numeric_std.all;
 
 use work.model_arithmetic_vhdl_pkg.all;
 
-entity model_tensor_integer_adder is
+entity model_tensor_integer_subtractor is
   generic (
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
@@ -83,7 +83,7 @@ entity model_tensor_integer_adder is
     );
 end entity;
 
-architecture model_tensor_integer_adder_architecture of model_tensor_integer_adder is
+architecture model_tensor_integer_subtractor_architecture of model_tensor_integer_subtractor is
 
   ------------------------------------------------------------------------------
   -- Types

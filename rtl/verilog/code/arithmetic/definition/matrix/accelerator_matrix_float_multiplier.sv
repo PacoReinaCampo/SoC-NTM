@@ -49,102 +49,104 @@ module accelerator_matrix_float_multiplier #(
   input      START,
   output reg READY,
 
-  input      DATA_A_IN_I_ENABLE,
-  input      DATA_A_IN_J_ENABLE,
-  input      DATA_B_IN_I_ENABLE,
-  input      DATA_B_IN_J_ENABLE,
+  input DATA_A_IN_I_ENABLE,
+  input DATA_A_IN_J_ENABLE,
+  input DATA_B_IN_I_ENABLE,
+  input DATA_B_IN_J_ENABLE,
+
   output reg DATA_OUT_I_ENABLE,
   output reg DATA_OUT_J_ENABLE,
 
   // DATA
-  input      [DATA_SIZE-1:0] SIZE_I_IN,
-  input      [DATA_SIZE-1:0] SIZE_J_IN,
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  input [CONTROL_SIZE-1:0] SIZE_I_IN,
+  input [CONTROL_SIZE-1:0] SIZE_J_IN,
+  input [   DATA_SIZE-1:0] DATA_A_IN,
+  input [   DATA_SIZE-1:0] DATA_B_IN,
+
+  output reg [DATA_SIZE-1:0] DATA_OUT,
+  output reg                 OVERFLOW_OUT
 );
+
+  import accelerator_arithmetic_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [1:0] STARTER_STATE = 0;
-  parameter [1:0] INPUT_I_STATE = 1;
-  parameter [1:0] INPUT_J_STATE = 2;
-  parameter [1:0] ENDER_STATE = 3;
+  typedef enum logic [2:0] {
+    STARTER_STATE,
+    INPUT_I_STATE,
+    INPUT_J_STATE,
+    ENDER_I_STATE,
+    ENDER_J_STATE
+  } multiplier_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  [             1:0] multiplier_ctrl_fsm_int;
+  multiplier_ctrl_fsm                    multiplier_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  reg  [CONTROL_SIZE-1:0] index_i_loop;
-  reg  [CONTROL_SIZE-1:0] index_j_loop;
+  reg                 [CONTROL_SIZE-1:0] index_i_loop;
+  reg                 [CONTROL_SIZE-1:0] index_j_loop;
 
-  reg                     data_a_in_i_multiplier_int;
-  reg                     data_a_in_j_multiplier_int;
-  reg                     data_b_in_i_multiplier_int;
-  reg                     data_b_in_j_multiplier_int;
+  reg                                    data_a_in_i_multiplier_int;
+  reg                                    data_a_in_j_multiplier_int;
+  reg                                    data_b_in_i_multiplier_int;
+  reg                                    data_b_in_j_multiplier_int;
 
-  // MULTIPLIER
+  // SCALAR MULTIPLIER
   // CONTROL
-  reg                     start_vector_float_multiplier;
-  wire                    ready_vector_float_multiplier;
-  reg                     data_a_in_enable_vector_float_multiplier;
-  reg                     data_b_in_enable_vector_float_multiplier;
-  wire                    data_out_enable_vector_float_multiplier;
+  reg                                    start_scalar_float_multiplier;
+  wire                                   ready_scalar_float_multiplier;
 
   // DATA
-  reg  [   DATA_SIZE-1:0] size_in_vector_float_multiplier;
-  reg  [   DATA_SIZE-1:0] data_a_in_vector_float_multiplier;
-  reg  [   DATA_SIZE-1:0] data_b_in_vector_float_multiplier;
-  wire [   DATA_SIZE-1:0] data_out_vector_float_multiplier;
+  reg                 [   DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
+  reg                 [   DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
+
+  wire                [   DATA_SIZE-1:0] data_out_scalar_float_multiplier;
+  wire                                   overflow_out_scalar_float_multiplier;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // DATA_OUT = DATA_A_IN · DATA_B_IN = M_A_IN · M_B_IN · 2^(E_A_IN + E_B_IN)
+  // DATA_OUT = DATA_A_IN / DATA_B_IN
 
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT                   <= ZERO_DATA;
+      DATA_OUT                          <= ZERO_DATA;
+      OVERFLOW_OUT                      <= 1'b0;
 
       // Control Outputs
-      READY                      <= 1'b0;
+      READY                             <= 1'b0;
 
-      // Assignations
-      index_i_loop               <= ZERO_DATA;
-      index_j_loop               <= ZERO_DATA;
+      DATA_OUT_I_ENABLE                 <= 1'b0;
+      DATA_OUT_J_ENABLE                 <= 1'b0;
 
-      data_a_in_i_multiplier_int <= 1'b0;
-      data_a_in_j_multiplier_int <= 1'b0;
-      data_b_in_i_multiplier_int <= 1'b0;
-      data_b_in_j_multiplier_int <= 1'b0;
+      // Control Internal
+      start_scalar_float_multiplier     <= 1'b0;
+
+      index_i_loop                      <= ZERO_CONTROL;
+      index_j_loop                      <= ZERO_CONTROL;
+
+      data_a_in_i_multiplier_int        <= 1'b0;
+      data_a_in_j_multiplier_int        <= 1'b0;
+      data_b_in_i_multiplier_int        <= 1'b0;
+      data_b_in_j_multiplier_int        <= 1'b0;
+
+      // Data Internal
+      data_a_in_scalar_float_multiplier <= ZERO_DATA;
+      data_b_in_scalar_float_multiplier <= ZERO_DATA;
+
     end else begin
       case (multiplier_ctrl_fsm_int)
         STARTER_STATE: begin  // STEP 0
@@ -152,129 +154,166 @@ module accelerator_matrix_float_multiplier #(
           READY <= 1'b0;
 
           if (START == 1'b1) begin
+            // Control Outputs
+            DATA_OUT_I_ENABLE       <= 1'b1;
+            DATA_OUT_J_ENABLE       <= 1'b1;
+
             // Assignations
-            index_i_loop            <= ZERO_DATA;
-            index_j_loop            <= ZERO_DATA;
+            index_i_loop            <= ZERO_CONTROL;
+            index_j_loop            <= ZERO_CONTROL;
 
             // FSM Control
             multiplier_ctrl_fsm_int <= INPUT_I_STATE;
+          end else begin
+            // Control Outputs
+            DATA_OUT_I_ENABLE <= 1'b0;
+            DATA_OUT_J_ENABLE <= 1'b0;
           end
+
         end
         INPUT_I_STATE: begin  // STEP 1
-          if (DATA_A_IN_I_ENABLE == 1'b1) begin
+
+          if ((DATA_A_IN_I_ENABLE == 1'b1) && (DATA_A_IN_J_ENABLE == 1'b1)) begin
             // Data Inputs
-            data_a_in_vector_float_multiplier        <= DATA_A_IN;
+            data_a_in_scalar_float_multiplier <= DATA_A_IN;
 
             // Control Internal
-            data_a_in_enable_vector_float_multiplier <= 1'b1;
-            data_a_in_i_multiplier_int               <= 1'b1;
-          end else begin
-            // Control Internal
-            data_a_in_enable_vector_float_multiplier <= 1'b0;
+            data_a_in_i_multiplier_int        <= 1'b1;
+            data_a_in_j_multiplier_int        <= 1'b1;
           end
-          if (DATA_B_IN_I_ENABLE == 1'b1) begin
+
+          if ((DATA_B_IN_I_ENABLE == 1'b1) && (DATA_B_IN_J_ENABLE == 1'b1)) begin
             // Data Inputs
-            data_b_in_vector_float_multiplier        <= DATA_B_IN;
+            data_b_in_scalar_float_multiplier <= DATA_B_IN;
 
             // Control Internal
-            data_b_in_enable_vector_float_multiplier <= 1'b1;
-            data_b_in_i_multiplier_int               <= 1'b1;
-          end else begin
-            // Control Internal
-            data_b_in_enable_vector_float_multiplier <= 1'b0;
+            data_b_in_i_multiplier_int        <= 1'b1;
+            data_b_in_j_multiplier_int        <= 1'b1;
           end
-          if (data_a_in_i_multiplier_int == 1'b1 && data_b_in_i_multiplier_int == 1'b1) begin
-            if (index_i_loop == ZERO_DATA) begin
-              // Control Internal
-              start_vector_float_multiplier <= 1'b1;
-            end
-            // Data Inputs
 
-            // FSM Control
-            multiplier_ctrl_fsm_int <= ENDER_STATE;
-          end
           // Control Outputs
           DATA_OUT_I_ENABLE <= 1'b0;
           DATA_OUT_J_ENABLE <= 1'b0;
-        end
-        INPUT_J_STATE: begin  // STEP 2
-          if (DATA_A_IN_J_ENABLE == 1'b1) begin
-            // Data Inputs
-            data_a_in_vector_float_multiplier        <= DATA_A_IN;
 
+          if (data_a_in_i_multiplier_int == 1'b1 && data_a_in_j_multiplier_int == 1'b1 && data_b_in_i_multiplier_int == 1'b1 && data_b_in_j_multiplier_int == 1'b1) begin
             // Control Internal
-            data_a_in_enable_vector_float_multiplier <= 1'b1;
-            data_a_in_j_multiplier_int               <= 1'b1;
-          end else begin
-            // Control Internal
-            data_a_in_enable_vector_float_multiplier <= 1'b0;
-          end
-          if (DATA_B_IN_J_ENABLE == 1'b1) begin
-            // Data Inputs
-            data_b_in_vector_float_multiplier        <= DATA_B_IN;
-
-            // Control Internal
-            data_b_in_enable_vector_float_multiplier <= 1'b1;
-            data_b_in_j_multiplier_int               <= 1'b1;
-          end else begin
-            // Control Internal
-            data_b_in_enable_vector_float_multiplier <= 1'b0;
-          end
-          if ((data_a_in_j_multiplier_int == 1'b1 && data_b_in_j_multiplier_int == 1'b1)) begin
-            if (index_j_loop == ZERO_DATA) begin
-              // Control Internal
-              start_vector_float_multiplier <= 1'b1;
-            end
-            // Data Inputs
-            size_in_vector_float_multiplier <= SIZE_J_IN;
-
-            // FSM Control
-            multiplier_ctrl_fsm_int         <= ENDER_STATE;
-          end
-          // Control Outputs
-          DATA_OUT_J_ENABLE <= 1'b0;
-        end
-        ENDER_STATE: begin  // STEP 3
-          if ((ready_vector_float_multiplier == 1'b1)) begin
-            if ((index_i_loop == (SIZE_I_IN - ONE_CONTROL)) && (index_j_loop == (SIZE_J_IN - ONE_CONTROL))) begin
-              // Control Outputs
-              READY                   <= 1'b1;
-              DATA_OUT_J_ENABLE       <= 1'b1;
-
-              // FSM Control
-              multiplier_ctrl_fsm_int <= STARTER_STATE;
-            end else if ((index_i_loop < (SIZE_I_IN - ONE_CONTROL)) && (index_j_loop == (SIZE_J_IN - ONE_CONTROL))) begin
-              // Control Internal
-              index_i_loop            <= (index_i_loop + ONE_CONTROL);
-              index_j_loop            <= ZERO_DATA;
-
-              // Control Outputs
-              DATA_OUT_I_ENABLE       <= 1'b1;
-              DATA_OUT_J_ENABLE       <= 1'b1;
-
-              // FSM Control
-              multiplier_ctrl_fsm_int <= INPUT_I_STATE;
-            end else if ((index_i_loop < (SIZE_I_IN - ONE_CONTROL)) && (index_j_loop < (SIZE_J_IN - ONE_CONTROL))) begin
-              // Control Internal
-              index_j_loop            <= (index_j_loop + ONE_CONTROL);
-
-              // Control Outputs
-              DATA_OUT_J_ENABLE       <= 1'b1;
-
-              // FSM Control
-              multiplier_ctrl_fsm_int <= INPUT_J_STATE;
-            end
-            // Data Outputs
-            DATA_OUT <= data_out_vector_float_multiplier;
-          end else begin
-            // Control Internal
-            start_vector_float_multiplier <= 1'b0;
+            start_scalar_float_multiplier <= 1'b1;
 
             data_a_in_i_multiplier_int    <= 1'b0;
             data_a_in_j_multiplier_int    <= 1'b0;
             data_b_in_i_multiplier_int    <= 1'b0;
             data_b_in_j_multiplier_int    <= 1'b0;
+
+            // FSM Control
+            if (index_j_loop == SIZE_J_IN - ONE_CONTROL) begin
+              multiplier_ctrl_fsm_int <= ENDER_I_STATE;
+            end else begin
+              multiplier_ctrl_fsm_int <= ENDER_J_STATE;
+            end
           end
+
+        end
+        INPUT_J_STATE: begin  // STEP 2
+
+          if (DATA_A_IN_J_ENABLE == 1'b1) begin
+            // Data Inputs
+            data_a_in_scalar_float_multiplier <= DATA_A_IN;
+
+            // Control Internal
+            data_a_in_j_multiplier_int        <= 1'b1;
+          end
+
+          if (DATA_B_IN_J_ENABLE == 1'b1) begin
+            // Data Inputs
+            data_b_in_scalar_float_multiplier <= DATA_B_IN;
+
+            // Control Internal
+            data_b_in_j_multiplier_int        <= 1'b1;
+          end
+
+          // Control Outputs
+          DATA_OUT_J_ENABLE <= 1'b0;
+
+          if (data_a_in_j_multiplier_int == 1'b1 && data_b_in_j_multiplier_int == 1'b1) begin
+            // Control Internal
+            start_scalar_float_multiplier <= 1'b1;
+
+            data_a_in_j_multiplier_int    <= 1'b0;
+            data_b_in_j_multiplier_int    <= 1'b0;
+
+            // FSM Control
+            if (index_j_loop == SIZE_J_IN - ONE_CONTROL) begin
+              multiplier_ctrl_fsm_int <= ENDER_I_STATE;
+            end else begin
+              multiplier_ctrl_fsm_int <= ENDER_J_STATE;
+            end
+          end
+
+        end
+        ENDER_I_STATE: begin  // STEP 3
+
+          if (ready_scalar_float_multiplier == 1'b1) begin
+            if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL)) begin
+              // Data Outputs
+              DATA_OUT                <= data_out_scalar_float_multiplier;
+              OVERFLOW_OUT            <= overflow_out_scalar_float_multiplier;
+
+              // Control Outputs
+              DATA_OUT_I_ENABLE       <= 1'b1;
+              DATA_OUT_J_ENABLE       <= 1'b1;
+
+              READY                   <= 1'b1;
+
+              // Control Internal
+              index_i_loop            <= ZERO_CONTROL;
+              index_j_loop            <= ZERO_CONTROL;
+
+              // FSM Control
+              multiplier_ctrl_fsm_int <= STARTER_STATE;
+            end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL)) begin
+              // Data Outputs
+              DATA_OUT                <= data_out_scalar_float_multiplier;
+              OVERFLOW_OUT            <= overflow_out_scalar_float_multiplier;
+
+              // Control Outputs
+              DATA_OUT_I_ENABLE       <= 1'b1;
+              DATA_OUT_J_ENABLE       <= 1'b1;
+
+              // Control Internal
+              index_i_loop            <= index_i_loop + ONE_CONTROL;
+              index_j_loop            <= ZERO_CONTROL;
+
+              // FSM Control
+              multiplier_ctrl_fsm_int <= INPUT_I_STATE;
+            end
+          end else begin
+            // Control Internal
+            start_scalar_float_multiplier <= 1'b0;
+          end
+
+        end
+        ENDER_J_STATE: begin  // STEP 3
+
+          if (ready_scalar_float_multiplier == 1'b1) begin
+            if (index_j_loop < SIZE_J_IN - ONE_CONTROL) begin
+              // Data Outputs
+              DATA_OUT                <= data_out_scalar_float_multiplier;
+              OVERFLOW_OUT            <= overflow_out_scalar_float_multiplier;
+
+              // Control Outputs
+              DATA_OUT_J_ENABLE       <= 1'b1;
+
+              // Control Internal
+              index_j_loop            <= index_j_loop + ONE_CONTROL;
+
+              // FSM Control
+              multiplier_ctrl_fsm_int <= INPUT_J_STATE;
+            end
+          end else begin
+            // Control Internal
+            start_scalar_float_multiplier <= 1'b0;
+          end
+
         end
         default: begin
           // FSM Control
@@ -284,28 +323,25 @@ module accelerator_matrix_float_multiplier #(
     end
   end
 
-  // MULTIPLIER
-  accelerator_vector_float_multiplier #(
+  // SCALAR MULTIPLIER
+  accelerator_scalar_float_multiplier #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
-  ) vector_float_multiplier (
+  ) scalar_float_multiplier (
     // GLOBAL
     .CLK(CLK),
     .RST(RST),
 
     // CONTROL
-    .START(start_vector_float_multiplier),
-    .READY(ready_vector_float_multiplier),
-
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_float_multiplier),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_float_multiplier),
-    .DATA_OUT_ENABLE (data_out_enable_vector_float_multiplier),
+    .START(start_scalar_float_multiplier),
+    .READY(ready_scalar_float_multiplier),
 
     // DATA
-    .SIZE_IN  (size_in_vector_float_multiplier),
-    .DATA_A_IN(data_a_in_vector_float_multiplier),
-    .DATA_B_IN(data_b_in_vector_float_multiplier),
-    .DATA_OUT (data_out_vector_float_multiplier)
+    .DATA_A_IN(data_a_in_scalar_float_multiplier),
+    .DATA_B_IN(data_b_in_scalar_float_multiplier),
+
+    .DATA_OUT    (data_out_scalar_float_multiplier),
+    .OVERFLOW_OUT(overflow_out_scalar_float_multiplier)
   );
 
 endmodule

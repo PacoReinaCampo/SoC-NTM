@@ -2,419 +2,472 @@ application
 ├── algebra
 │   ├── matrix
 │   │   ├── accelerator_matrix_convolution
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_differentiation
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_integration
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_inverse
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_multiplication
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_product
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_softmax
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_summation
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_transpose
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_vector_convolution
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_matrix_vector_product
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   └── accelerator_transpose_vector_product
-│   │       ├── accelerator_design_pkg.vhd
-│   │       └── accelerator_design.vhd
+│   │       ├── accelerator_design.vhd
+│   │       └── accelerator_design_pkg.vhd
+│   ├── ntm_model_algebra_types_design.vhd
 │   ├── scalar
 │   │   ├── accelerator_scalar_multiplication
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   └── accelerator_scalar_summation
-│   │       ├── accelerator_design_pkg.vhd
-│   │       └── accelerator_design.vhd
+│   │       ├── accelerator_design.vhd
+│   │       └── accelerator_design_pkg.vhd
 │   ├── tensor
 │   │   ├── accelerator_tensor_convolution
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_differentiation
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_integration
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_inverse
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_matrix_convolution
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_matrix_product
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_multiplication
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_product
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_softmax
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── accelerator_tensor_summation
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   └── accelerator_tensor_transpose
-│   │       ├── accelerator_design_pkg.vhd
-│   │       └── accelerator_design.vhd
+│   │       ├── accelerator_design.vhd
+│   │       └── accelerator_design_pkg.vhd
 │   └── vector
 │       ├── accelerator_dot_product
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_convolution
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_cosine_similarity
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_differentiation
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_integration
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_module
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_multiplication
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── accelerator_vector_softmax
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       └── accelerator_vector_summation
-│           ├── accelerator_design_pkg.vhd
-│           └── accelerator_design.vhd
+│           ├── accelerator_design.vhd
+│           └── accelerator_design_pkg.vhd
+├── architecture
+│   ├── mpsoc
+│   │   ├── common
+│   │   │   └── ntm_model_mpsoc_types_monitor.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── ntm_model_mpsoc_ahb4_types_design.vhd
+│   │       ├── apb4
+│   │       │   └── ntm_model_mpsoc_apb4_types_design.vhd
+│   │       ├── axi4
+│   │       │   └── ntm_model_mpsoc_axi4_types_design.vhd
+│   │       ├── bb
+│   │       │   └── ntm_model_mpsoc_bb_types_design.vhd
+│   │       ├── tl
+│   │       │   └── ntm_model_mpsoc_tl_types_design.vhd
+│   │       └── wb
+│   │           └── ntm_model_mpsoc_wb_types_design.vhd
+│   ├── pu
+│   │   ├── common
+│   │   │   └── ntm_model_pu_types_monitor.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── ntm_model_pu_ahb4_types_design.vhd
+│   │       ├── apb4
+│   │       │   └── ntm_model_pu_apb4_types_design.vhd
+│   │       ├── axi4
+│   │       │   └── ntm_model_pu_axi4_types_design.vhd
+│   │       ├── bb
+│   │       │   └── ntm_model_pu_bb_types_design.vhd
+│   │       ├── tl
+│   │       │   └── ntm_model_pu_tl_types_design.vhd
+│   │       └── wb
+│   │           └── ntm_model_pu_wb_types_design.vhd
+│   └── soc
+│       ├── common
+│       │   └── ntm_model_soc_types_monitor.vhd
+│       └── interface
+│           ├── ahb4
+│           │   └── ntm_model_soc_ahb4_types_design.vhd
+│           ├── apb4
+│           │   └── ntm_model_soc_apb4_types_design.vhd
+│           ├── axi4
+│           │   └── ntm_model_soc_axi4_types_design.vhd
+│           ├── bb
+│           │   └── ntm_model_soc_bb_types_design.vhd
+│           ├── tl
+│           │   └── ntm_model_soc_tl_types_design.vhd
+│           └── wb
+│               └── ntm_model_soc_wb_types_design.vhd
 ├── arithmetic
 │   ├── matrix
 │   │   ├── adder
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── divider
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── multiplier
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   └── subtractor
-│   │       ├── accelerator_design_pkg.vhd
-│   │       └── accelerator_design.vhd
+│   │       ├── accelerator_design.vhd
+│   │       └── accelerator_design_pkg.vhd
+│   ├── ntm_model_arithmetic_types_design.vhd
 │   ├── scalar
 │   │   ├── adder
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── divider
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── multiplier
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   └── subtractor
-│   │       ├── accelerator_design_pkg.vhd
-│   │       └── accelerator_design.vhd
+│   │       ├── accelerator_design.vhd
+│   │       └── accelerator_design_pkg.vhd
 │   ├── tensor
 │   │   ├── adder
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── divider
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   ├── multiplier
-│   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   └── accelerator_design.vhd
+│   │   │   ├── accelerator_design.vhd
+│   │   │   └── accelerator_design_pkg.vhd
 │   │   └── subtractor
-│   │       ├── accelerator_design_pkg.vhd
-│   │       └── accelerator_design.vhd
+│   │       ├── accelerator_design.vhd
+│   │       └── accelerator_design_pkg.vhd
 │   └── vector
 │       ├── adder
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── divider
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       ├── multiplier
-│       │   ├── accelerator_design_pkg.vhd
-│       │   └── accelerator_design.vhd
+│       │   ├── accelerator_design.vhd
+│       │   └── accelerator_design_pkg.vhd
 │       └── subtractor
-│           ├── accelerator_design_pkg.vhd
-│           └── accelerator_design.vhd
+│           ├── accelerator_design.vhd
+│           └── accelerator_design_pkg.vhd
 ├── intelligence
 │   ├── modeling
 │   │   ├── fnn
 │   │   │   ├── convolutional
 │   │   │   │   └── accelerator_controller
-│   │   │   │       ├── accelerator_design_pkg.vhd
-│   │   │   │       └── accelerator_design.vhd
+│   │   │   │       ├── accelerator_design.vhd
+│   │   │   │       └── accelerator_design_pkg.vhd
 │   │   │   └── standard
 │   │   │       └── accelerator_controller
-│   │   │           ├── accelerator_design_pkg.vhd
-│   │   │           └── accelerator_design.vhd
+│   │   │           ├── accelerator_design.vhd
+│   │   │           └── accelerator_design_pkg.vhd
 │   │   ├── lstm
 │   │   │   ├── convolutional
 │   │   │   │   ├── accelerator_activation_gate_vector
-│   │   │   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   │   │   └── accelerator_design.vhd
+│   │   │   │   │   ├── accelerator_design.vhd
+│   │   │   │   │   └── accelerator_design_pkg.vhd
 │   │   │   │   ├── accelerator_controller
-│   │   │   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   │   │   └── accelerator_design.vhd
+│   │   │   │   │   ├── accelerator_design.vhd
+│   │   │   │   │   └── accelerator_design_pkg.vhd
 │   │   │   │   ├── accelerator_forget_gate_vector
-│   │   │   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   │   │   └── accelerator_design.vhd
+│   │   │   │   │   ├── accelerator_design.vhd
+│   │   │   │   │   └── accelerator_design_pkg.vhd
 │   │   │   │   ├── accelerator_hidden_gate_vector
-│   │   │   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   │   │   └── accelerator_design.vhd
+│   │   │   │   │   ├── accelerator_design.vhd
+│   │   │   │   │   └── accelerator_design_pkg.vhd
 │   │   │   │   ├── accelerator_input_gate_vector
-│   │   │   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   │   │   └── accelerator_design.vhd
+│   │   │   │   │   ├── accelerator_design.vhd
+│   │   │   │   │   └── accelerator_design_pkg.vhd
 │   │   │   │   ├── accelerator_output_gate_vector
-│   │   │   │   │   ├── accelerator_design_pkg.vhd
-│   │   │   │   │   └── accelerator_design.vhd
+│   │   │   │   │   ├── accelerator_design.vhd
+│   │   │   │   │   └── accelerator_design_pkg.vhd
 │   │   │   │   └── accelerator_state_gate_vector
-│   │   │   │       ├── accelerator_design_pkg.vhd
-│   │   │   │       └── accelerator_design.vhd
+│   │   │   │       ├── accelerator_design.vhd
+│   │   │   │       └── accelerator_design_pkg.vhd
 │   │   │   └── standard
 │   │   │       ├── accelerator_activation_gate_vector
-│   │   │       │   ├── accelerator_design_pkg.vhd
-│   │   │       │   └── accelerator_design.vhd
+│   │   │       │   ├── accelerator_design.vhd
+│   │   │       │   └── accelerator_design_pkg.vhd
 │   │   │       ├── accelerator_controller
-│   │   │       │   ├── accelerator_design_pkg.vhd
-│   │   │       │   └── accelerator_design.vhd
+│   │   │       │   ├── accelerator_design.vhd
+│   │   │       │   └── accelerator_design_pkg.vhd
 │   │   │       ├── accelerator_forget_gate_vector
-│   │   │       │   ├── accelerator_design_pkg.vhd
-│   │   │       │   └── accelerator_design.vhd
+│   │   │       │   ├── accelerator_design.vhd
+│   │   │       │   └── accelerator_design_pkg.vhd
 │   │   │       ├── accelerator_hidden_gate_vector
-│   │   │       │   ├── accelerator_design_pkg.vhd
-│   │   │       │   └── accelerator_design.vhd
+│   │   │       │   ├── accelerator_design.vhd
+│   │   │       │   └── accelerator_design_pkg.vhd
 │   │   │       ├── accelerator_input_gate_vector
-│   │   │       │   ├── accelerator_design_pkg.vhd
-│   │   │       │   └── accelerator_design.vhd
+│   │   │       │   ├── accelerator_design.vhd
+│   │   │       │   └── accelerator_design_pkg.vhd
 │   │   │       ├── accelerator_output_gate_vector
-│   │   │       │   ├── accelerator_design_pkg.vhd
-│   │   │       │   └── accelerator_design.vhd
+│   │   │       │   ├── accelerator_design.vhd
+│   │   │       │   └── accelerator_design_pkg.vhd
 │   │   │       └── accelerator_state_gate_vector
-│   │   │           ├── accelerator_design_pkg.vhd
-│   │   │           └── accelerator_design.vhd
+│   │   │           ├── accelerator_design.vhd
+│   │   │           └── accelerator_design_pkg.vhd
 │   │   └── ntm
 │   │       ├── memory
 │   │       │   ├── accelerator_addressing
-│   │       │   │   ├── accelerator_design_pkg.vhd
-│   │       │   │   └── accelerator_design.vhd
+│   │       │   │   ├── accelerator_design.vhd
+│   │       │   │   └── accelerator_design_pkg.vhd
 │   │       │   ├── accelerator_matrix_content_based_addressing
-│   │       │   │   ├── accelerator_design_pkg.vhd
-│   │       │   │   └── accelerator_design.vhd
+│   │       │   │   ├── accelerator_design.vhd
+│   │       │   │   └── accelerator_design_pkg.vhd
 │   │       │   └── accelerator_vector_content_based_addressing
-│   │       │       ├── accelerator_design_pkg.vhd
-│   │       │       └── accelerator_design.vhd
+│   │       │       ├── accelerator_design.vhd
+│   │       │       └── accelerator_design_pkg.vhd
 │   │       ├── read_heads
 │   │       │   └── accelerator_reading
-│   │       │       ├── accelerator_design_pkg.vhd
-│   │       │       └── accelerator_design.vhd
+│   │       │       ├── accelerator_design.vhd
+│   │       │       └── accelerator_design_pkg.vhd
 │   │       ├── top
 │   │       │   ├── accelerator_interface_matrix
-│   │       │   │   ├── accelerator_design_pkg.vhd
-│   │       │   │   └── accelerator_design.vhd
+│   │       │   │   ├── accelerator_design.vhd
+│   │       │   │   └── accelerator_design_pkg.vhd
 │   │       │   ├── accelerator_interface_top
-│   │       │   │   ├── accelerator_design_pkg.vhd
-│   │       │   │   └── accelerator_design.vhd
+│   │       │   │   ├── accelerator_design.vhd
+│   │       │   │   └── accelerator_design_pkg.vhd
 │   │       │   ├── accelerator_interface_vector
-│   │       │   │   ├── accelerator_design_pkg.vhd
-│   │       │   │   └── accelerator_design.vhd
+│   │       │   │   ├── accelerator_design.vhd
+│   │       │   │   └── accelerator_design_pkg.vhd
 │   │       │   ├── accelerator_output_vector
-│   │       │   │   ├── accelerator_design_pkg.vhd
-│   │       │   │   └── accelerator_design.vhd
+│   │       │   │   ├── accelerator_design.vhd
+│   │       │   │   └── accelerator_design_pkg.vhd
 │   │       │   └── accelerator_top
-│   │       │       ├── accelerator_design_pkg.vhd
-│   │       │       └── accelerator_design.vhd
+│   │       │       ├── accelerator_design.vhd
+│   │       │       └── accelerator_design_pkg.vhd
 │   │       ├── trained
 │   │       │   └── accelerator_trained_top
-│   │       │       ├── accelerator_design_pkg.vhd
-│   │       │       └── accelerator_design.vhd
+│   │       │       ├── accelerator_design.vhd
+│   │       │       └── accelerator_design_pkg.vhd
 │   │       └── write_heads
 │   │           ├── accelerator_erasing
-│   │           │   ├── accelerator_design_pkg.vhd
-│   │           │   └── accelerator_design.vhd
+│   │           │   ├── accelerator_design.vhd
+│   │           │   └── accelerator_design_pkg.vhd
 │   │           └── accelerator_writing
-│   │               ├── accelerator_design_pkg.vhd
-│   │               └── accelerator_design.vhd
+│   │               ├── accelerator_design.vhd
+│   │               └── accelerator_design_pkg.vhd
+│   ├── ntm_model_intelligence_types_design.vhd
 │   └── training
 │       ├── differentiation
 │       │   ├── accelerator_matrix_controller_differentiation
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   └── accelerator_vector_controller_differentiation
-│       │       ├── accelerator_design_pkg.vhd
-│       │       └── accelerator_design.vhd
+│       │       ├── accelerator_design.vhd
+│       │       └── accelerator_design_pkg.vhd
 │       ├── fnn
 │       │   ├── accelerator_fnn_b_trainer
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   ├── accelerator_fnn_d_trainer
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   ├── accelerator_fnn_k_trainer
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   ├── accelerator_fnn_trainer
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   ├── accelerator_fnn_u_trainer
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   ├── accelerator_fnn_v_trainer
-│       │   │   ├── accelerator_design_pkg.vhd
-│       │   │   └── accelerator_design.vhd
+│       │   │   ├── accelerator_design.vhd
+│       │   │   └── accelerator_design_pkg.vhd
 │       │   └── accelerator_fnn_w_trainer
-│       │       ├── accelerator_design_pkg.vhd
-│       │       └── accelerator_design.vhd
+│       │       ├── accelerator_design.vhd
+│       │       └── accelerator_design_pkg.vhd
 │       └── lstm
 │           ├── activation
 │           │   ├── accelerator_lstm_activation_b_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_activation_d_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_activation_k_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_activation_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_activation_u_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_activation_v_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   └── accelerator_lstm_activation_w_trainer
-│           │       ├── accelerator_design_pkg.vhd
-│           │       └── accelerator_design.vhd
+│           │       ├── accelerator_design.vhd
+│           │       └── accelerator_design_pkg.vhd
 │           ├── forget
 │           │   ├── accelerator_lstm_forget_b_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_forget_d_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_forget_k_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_forget_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_forget_u_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_forget_v_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   └── accelerator_lstm_forget_w_trainer
-│           │       ├── accelerator_design_pkg.vhd
-│           │       └── accelerator_design.vhd
+│           │       ├── accelerator_design.vhd
+│           │       └── accelerator_design_pkg.vhd
 │           ├── input
 │           │   ├── accelerator_lstm_input_b_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_input_d_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_input_k_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_input_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_input_u_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   ├── accelerator_lstm_input_v_trainer
-│           │   │   ├── accelerator_design_pkg.vhd
-│           │   │   └── accelerator_design.vhd
+│           │   │   ├── accelerator_design.vhd
+│           │   │   └── accelerator_design_pkg.vhd
 │           │   └── accelerator_lstm_input_w_trainer
-│           │       ├── accelerator_design_pkg.vhd
-│           │       └── accelerator_design.vhd
+│           │       ├── accelerator_design.vhd
+│           │       └── accelerator_design_pkg.vhd
 │           └── output
 │               ├── accelerator_lstm_output_b_trainer
-│               │   ├── accelerator_design_pkg.vhd
-│               │   └── accelerator_design.vhd
+│               │   ├── accelerator_design.vhd
+│               │   └── accelerator_design_pkg.vhd
 │               ├── accelerator_lstm_output_d_trainer
-│               │   ├── accelerator_design_pkg.vhd
-│               │   └── accelerator_design.vhd
+│               │   ├── accelerator_design.vhd
+│               │   └── accelerator_design_pkg.vhd
 │               ├── accelerator_lstm_output_k_trainer
-│               │   ├── accelerator_design_pkg.vhd
-│               │   └── accelerator_design.vhd
+│               │   ├── accelerator_design.vhd
+│               │   └── accelerator_design_pkg.vhd
 │               ├── accelerator_lstm_output_trainer
-│               │   ├── accelerator_design_pkg.vhd
-│               │   └── accelerator_design.vhd
+│               │   ├── accelerator_design.vhd
+│               │   └── accelerator_design_pkg.vhd
 │               ├── accelerator_lstm_output_u_trainer
-│               │   ├── accelerator_design_pkg.vhd
-│               │   └── accelerator_design.vhd
+│               │   ├── accelerator_design.vhd
+│               │   └── accelerator_design_pkg.vhd
 │               ├── accelerator_lstm_output_v_trainer
-│               │   ├── accelerator_design_pkg.vhd
-│               │   └── accelerator_design.vhd
+│               │   ├── accelerator_design.vhd
+│               │   └── accelerator_design_pkg.vhd
 │               └── accelerator_lstm_output_w_trainer
-│                   ├── accelerator_design_pkg.vhd
-│                   └── accelerator_design.vhd
+│                   ├── accelerator_design.vhd
+│                   └── accelerator_design_pkg.vhd
 └── math
     ├── matrix
     │   ├── accelerator_matrix_deviation_function
-    │   │   ├── accelerator_design_pkg.vhd
-    │   │   └── accelerator_design.vhd
+    │   │   ├── accelerator_design.vhd
+    │   │   └── accelerator_design_pkg.vhd
     │   ├── accelerator_matrix_logistic_function
-    │   │   ├── accelerator_design_pkg.vhd
-    │   │   └── accelerator_design.vhd
+    │   │   ├── accelerator_design.vhd
+    │   │   └── accelerator_design_pkg.vhd
     │   ├── accelerator_matrix_mean_function
-    │   │   ├── accelerator_design_pkg.vhd
-    │   │   └── accelerator_design.vhd
+    │   │   ├── accelerator_design.vhd
+    │   │   └── accelerator_design_pkg.vhd
     │   └── accelerator_matrix_oneplus_function
-    │       ├── accelerator_design_pkg.vhd
-    │       └── accelerator_design.vhd
+    │       ├── accelerator_design.vhd
+    │       └── accelerator_design_pkg.vhd
+    ├── ntm_model_math_types_design.vhd
     ├── scalar
     │   ├── accelerator_scalar_deviation_function
-    │   │   ├── accelerator_design_pkg.vhd
-    │   │   └── accelerator_design.vhd
+    │   │   ├── accelerator_design.vhd
+    │   │   └── accelerator_design_pkg.vhd
     │   ├── accelerator_scalar_logistic_function
-    │   │   ├── accelerator_design_pkg.vhd
-    │   │   └── accelerator_design.vhd
+    │   │   ├── accelerator_design.vhd
+    │   │   └── accelerator_design_pkg.vhd
     │   ├── accelerator_scalar_mean_function
-    │   │   ├── accelerator_design_pkg.vhd
-    │   │   └── accelerator_design.vhd
+    │   │   ├── accelerator_design.vhd
+    │   │   └── accelerator_design_pkg.vhd
     │   └── accelerator_scalar_oneplus_function
-    │       ├── accelerator_design_pkg.vhd
-    │       └── accelerator_design.vhd
+    │       ├── accelerator_design.vhd
+    │       └── accelerator_design_pkg.vhd
     └── vector
         ├── accelerator_vector_deviation_function
-        │   ├── accelerator_design_pkg.vhd
-        │   └── accelerator_design.vhd
+        │   ├── accelerator_design.vhd
+        │   └── accelerator_design_pkg.vhd
         ├── accelerator_vector_logistic_function
-        │   ├── accelerator_design_pkg.vhd
-        │   └── accelerator_design.vhd
+        │   ├── accelerator_design.vhd
+        │   └── accelerator_design_pkg.vhd
         ├── accelerator_vector_mean_function
-        │   ├── accelerator_design_pkg.vhd
-        │   └── accelerator_design.vhd
+        │   ├── accelerator_design.vhd
+        │   └── accelerator_design_pkg.vhd
         └── accelerator_vector_oneplus_function
-            ├── accelerator_design_pkg.vhd
-            └── accelerator_design.vhd
+            ├── accelerator_design.vhd
+            └── accelerator_design_pkg.vhd
 
-163 directories, 254 files
+191 directories, 279 files

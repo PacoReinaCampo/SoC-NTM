@@ -1,21 +1,5 @@
 vhdl2008 work ../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
-
 vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_multiplier.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_divider.vhd
-
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/vector/model_vector_integer_adder.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/vector/model_vector_integer_multiplier.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/vector/model_vector_integer_divider.vhd
-
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/matrix/model_matrix_integer_adder.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/matrix/model_matrix_integer_multiplier.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/matrix/model_matrix_integer_divider.vhd
-
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/tensor/model_tensor_integer_adder.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/tensor/model_tensor_integer_multiplier.vhd
-vhdl2008 work ../../../../../../../model/vhdl/code/arithmetic/integer/tensor/model_tensor_integer_divider.vhd
-
-vhdl2008 work ../../../../../../../validation/tasks/vhdl/library/arithmetic/integer/model_integer_pkg.vhd
-vhdl2008 work ../../../../../../../validation/tasks/vhdl/library/arithmetic/integer/model_integer_stimulus.vhd
-vhdl2008 work ../../../../../../../validation/tasks/vhdl/library/arithmetic/integer/model_integer_testbench.vhd
+vhdl2008 work ../../../../../../../validation/procedures/vhdl/library/ntm_model_vectors.vhd
+vhdl2008 work ../../../../../../../validation/procedures/vhdl/application/arithmetic/ntm_model_arithmetic_design.vhd
+vhdl2008 work ../../../../../../../validation/procedures/vhdl/library/arithmetic/ntm_model_arithmetic_procedures_testbench.vhd

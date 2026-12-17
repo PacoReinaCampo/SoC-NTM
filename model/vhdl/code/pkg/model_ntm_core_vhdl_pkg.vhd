@@ -46,6 +46,12 @@ use work.model_fnn_controller_vhdl_pkg.all;
 
 package model_ntm_core_vhdl_pkg is
 
+  -- Only the interface axes exceed the base buffer capacity.
+  constant MAX_S : integer := 2*CONTROL_SIZE;
+  constant MAX_M : integer := 2*CONTROL_SIZE + 3;
+  type ntm_v_buffer is array (CONTROL_SIZE-1 downto 0, MAX_S-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
+  type ntm_d_buffer is array (CONTROL_SIZE-1 downto 0, CONTROL_SIZE-1 downto 0, MAX_M-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
+
   ------------------------------------------------------------------------------
   -- Components
   ------------------------------------------------------------------------------
@@ -455,7 +461,7 @@ package model_ntm_core_vhdl_pkg is
       U_IN_M_ENABLE : in std_logic;     -- for m in 0 to M-1
       U_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
 
-      U_OUT_I_ENABLE : in  std_logic;   -- for i in 0 to R-1
+      U_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
       U_OUT_M_ENABLE : out std_logic;   -- for m in 0 to M-1
       U_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
 
@@ -676,8 +682,8 @@ package model_ntm_core_vhdl_pkg is
     matrix_w_input : matrix_buffer;
     tensor_k_input : tensor_buffer;
     matrix_u_input : matrix_buffer;
-    matrix_v_input : matrix_buffer;
-    tensor_d_input : tensor_buffer;
+    matrix_v_input : ntm_v_buffer;
+    tensor_d_input : ntm_d_buffer;
     vector_b_input : vector_buffer;
 
     vector_x_input : vector_buffer;
@@ -702,41 +708,14 @@ package body model_ntm_core_vhdl_pkg is
     matrix_w_input : matrix_buffer;
     matrix_m_input : matrix_buffer
     ) return matrix_buffer is
-
-    variable vector_summation_int : vector_buffer;
-
-    variable matrix_operation_int : matrix_buffer;
-
-    variable matrix_r_output : matrix_buffer;
-
+    variable matrix_r_output : matrix_buffer := (others => (others => ZERO_DATA));
   begin
-
-    -- r(t;i;k) = summation(w(t;i;j)·M(t;j;k))[j in 1 to N]
-
+    -- r(t;i;k) = summation(w(t;i;j)·M(t;j;k)) over memory locations.
     for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
-      for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
-          matrix_operation_int(j, k) := matrix_w_input(i, j);
-        end loop;
-      end loop;
-
-      matrix_operation_int := function_matrix_float_multiplier (
-        SIZE_I_IN => SIZE_N_IN,
-        SIZE_J_IN => SIZE_W_IN,
-
-        matrix_a_input => matrix_operation_int,
-        matrix_b_input => matrix_m_input
-        );
-
-      vector_summation_int := function_vector_summation (
-        SIZE_IN   => SIZE_N_IN,
-        LENGTH_IN => SIZE_W_IN,
-
-        vector_input => matrix_operation_int
-        );
-
       for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
-        matrix_r_output(i, k) := vector_summation_int(k);
+        for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
+          matrix_r_output(i, k) := function_scalar_float_adder('0', matrix_r_output(i, k), function_scalar_float_multiplier(matrix_w_input(i, j), matrix_m_input(j, k)));
+        end loop;
       end loop;
     end loop;
 
@@ -1004,16 +983,8 @@ package body model_ntm_core_vhdl_pkg is
     variable vector_wg_output : vector_buffer;
     variable matrix_wg_output : matrix_buffer;
 
-    variable matrix_operation_int : matrix_buffer;
-
-    variable vector_one_int : vector_buffer;
-
-    variable vector_summation_int : vector_buffer;
-    variable matrix_summation_int : matrix_buffer;
-
-    variable vector_s_input     : vector_buffer;
-    variable matrix_gamma_input : matrix_buffer;
-
+    variable total : std_logic_vector(DATA_SIZE-1 downto 0);
+    variable vector_s_input : vector_buffer;
     variable vector_w_output : vector_buffer;
     variable matrix_w_output : matrix_buffer;
 
@@ -1030,44 +1001,14 @@ package body model_ntm_core_vhdl_pkg is
       matrix_m_input    => matrix_m_input
       );
 
-    -- wg(t;i;j) = g(t;i)·wc(t;i;j) + (1 - g(t;i))·w(t-1;i;j)
-    for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-      vector_one_int(j) := ONE_DATA;
-    end loop;
-
-    -- 1 - g(t;i)
-    matrix_operation_int := function_transpose_vector_product (
-      SIZE_A_IN => SIZE_R_IN,
-      SIZE_B_IN => SIZE_N_IN,
-
-      vector_a_input => vector_g_input,
-      vector_b_input => vector_one_int
-      );
-
-    -- (1 - g(t;i))·w(t-1;i;j)
-    matrix_operation_int := function_matrix_float_multiplier (
-      SIZE_I_IN => SIZE_R_IN,
-      SIZE_J_IN => SIZE_N_IN,
-
-      matrix_a_input => matrix_operation_int,
-      matrix_b_input => matrix_w_input
-      );
-
-    -- g(t;i)
+    -- Interpolate each head with its previous weights.
     for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
       for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        matrix_operation_int(i, j) := vector_g_input(j);
+        matrix_wg_output(i, j) := function_scalar_float_adder('0',
+          function_scalar_float_multiplier(vector_g_input(i), matrix_wc_output(i, j)),
+          function_scalar_float_multiplier(function_scalar_float_adder('1', ONE_DATA, vector_g_input(i)), matrix_w_input(i, j)));
       end loop;
     end loop;
-
-    -- g(t;i)·wc(t;i;j)
-    matrix_wg_output := function_matrix_float_multiplier (
-      SIZE_I_IN => SIZE_R_IN,
-      SIZE_J_IN => SIZE_N_IN,
-
-      matrix_a_input => matrix_operation_int,
-      matrix_b_input => matrix_wc_output
-      );
 
     -- w(t;i;j) = wg(t;i;j)*s(t;i;j)
     for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
@@ -1088,41 +1029,23 @@ package body model_ntm_core_vhdl_pkg is
       end loop;
     end loop;
 
-    -- w(t;i;j) = exponentiation(w(t;i;j),gamma(t;i)) / summation(exponentiation(w(t;i;j),gamma(t;i)))[j in 0 to N-1]
+    -- Normalize each head. A zero exponent gives equal weights at reset.
     for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
+      total := ZERO_DATA;
       for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        matrix_gamma_input(i, j) := vector_gamma_input(i);
+        if vector_gamma_input(i) = ZERO_DATA then
+          matrix_w_output(i, j) := ONE_DATA;
+        else
+          matrix_w_output(i, j) := function_scalar_power(matrix_w_output(i, j), vector_gamma_input(i));
+        end if;
+        total := function_scalar_float_adder('0', total, matrix_w_output(i, j));
       end loop;
+      if total /= ZERO_DATA then
+        for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
+          matrix_w_output(i, j) := function_scalar_float_divider(matrix_w_output(i, j), total);
+        end loop;
+      end if;
     end loop;
-
-    matrix_w_output := function_matrix_power (
-      SIZE_I_IN => SIZE_R_IN,
-      SIZE_J_IN => SIZE_N_IN,
-
-      matrix_a_input => matrix_w_output,
-      matrix_b_input => matrix_gamma_input
-      );
-
-    vector_summation_int := function_vector_summation (
-      SIZE_IN   => SIZE_R_IN,
-      LENGTH_IN => SIZE_N_IN,
-
-      vector_input => matrix_w_output
-      );
-
-    for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
-      for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        matrix_summation_int(i, j) := vector_summation_int(i);
-      end loop;
-    end loop;
-
-    matrix_w_output := function_matrix_float_divider (
-      SIZE_I_IN => SIZE_R_IN,
-      SIZE_J_IN => SIZE_N_IN,
-
-      matrix_a_input => matrix_w_output,
-      matrix_b_input => matrix_summation_int
-      );
 
     return matrix_w_output;
   end function function_model_addressing;
@@ -1212,57 +1135,17 @@ package body model_ntm_core_vhdl_pkg is
     matrix_q_input : matrix_buffer;
     vector_h_input : vector_buffer
     ) return vector_buffer is
-
-    variable data_summation_int : matrix_buffer;
-    variable data_product_int   : vector_buffer;
-    variable data_addition_int  : vector_buffer;
-
     variable vector_y_output : vector_buffer;
-
   begin
-
-    -- y(t;y) = P(i;y;k)·r(t;i;k) + Q(y;l)·h(t;l)
-
-    data_product_int  := (others => ZERO_DATA);
-    data_addition_int := (others => ZERO_DATA);
-
-    vector_y_output := (others => ZERO_DATA);
-
-    data_summation_int := function_tensor_matrix_product (
-      SIZE_A_I_IN => SIZE_R_IN,
-      SIZE_A_J_IN => SIZE_Y_IN,
-      SIZE_A_K_IN => SIZE_W_IN,
-      SIZE_B_I_IN => SIZE_Y_IN,
-      SIZE_B_J_IN => SIZE_W_IN,
-
-      tensor_a_input => tensor_p_input,
-      matrix_b_input => matrix_r_input
-      );
-
-    data_addition_int := function_vector_summation (
-      SIZE_IN   => SIZE_R_IN,
-      LENGTH_IN => SIZE_Y_IN,
-
-      vector_input => data_summation_int
-      );
-
-    data_product_int := function_matrix_vector_product (
-      SIZE_A_I_IN => SIZE_Y_IN,
-      SIZE_A_J_IN => SIZE_L_IN,
-      SIZE_B_IN   => SIZE_L_IN,
-
-      matrix_a_input => matrix_q_input,
-      vector_b_input => vector_h_input
-      );
-
-    vector_y_output := function_vector_float_adder (
-      OPERATION => '0',
-
-      SIZE_IN => SIZE_Y_IN,
-
-      vector_a_input => data_addition_int,
-      vector_b_input => data_product_int
-      );
+    -- y(t;y) = summation(P(i;y;k)·r(t;i;k)) + Q(y;l)·h(t;l)
+    vector_y_output := function_matrix_vector_product(SIZE_Y_IN, SIZE_L_IN, SIZE_L_IN, matrix_q_input, vector_h_input);
+    for y in 0 to to_integer(unsigned(SIZE_Y_IN))-1 loop
+      for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
+        for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
+          vector_y_output(y) := function_scalar_float_adder('0', vector_y_output(y), function_scalar_float_multiplier(tensor_p_input(i, y, k), matrix_r_input(i, k)));
+        end loop;
+      end loop;
+    end loop;
 
     return vector_y_output;
   end function function_model_output_vector;
@@ -1283,8 +1166,8 @@ package body model_ntm_core_vhdl_pkg is
     matrix_w_input : matrix_buffer;
     tensor_k_input : tensor_buffer;
     matrix_u_input : matrix_buffer;
-    matrix_v_input : matrix_buffer;
-    tensor_d_input : tensor_buffer;
+    matrix_v_input : ntm_v_buffer;
+    tensor_d_input : ntm_d_buffer;
     vector_b_input : vector_buffer;
 
     vector_x_input : vector_buffer;
@@ -1292,212 +1175,93 @@ package body model_ntm_core_vhdl_pkg is
     tensor_p_input : tensor_buffer;
     matrix_q_input : matrix_buffer
     ) return vector_buffer is
+    type xi_buffer is array (MAX_S-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
+    type rho_buffer is array (CONTROL_SIZE-1 downto 0, MAX_M-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
 
-    -- Internal Variable
-    variable matrix_m_int : matrix_buffer;
-
-    variable matrix_r_int : matrix_buffer;
-
-    variable matrix_w_int : matrix_buffer;
-
-    variable vector_xi_int  : vector_buffer;
-    variable matrix_rho_int : matrix_buffer;
-
-    variable vector_a_int : vector_buffer;
-    variable vector_e_int : vector_buffer;
-    variable vector_h_int : vector_buffer;
-
-    variable matrix_k_int     : matrix_buffer;
-    variable vector_beta_int  : vector_buffer;
-    variable vector_g_int     : vector_buffer;
-    variable matrix_s_int     : matrix_buffer;
-    variable vector_gamma_int : vector_buffer;
-
-    variable SIZE_S_IN : std_logic_vector(CONTROL_SIZE-1 downto 0);
-    variable SIZE_M_IN : std_logic_vector(CONTROL_SIZE-1 downto 0);
-
-    -- Output Variable
-    variable vector_y_output : vector_buffer;
-
+    variable matrix_m_int, matrix_w_int : matrix_buffer := (others => (others => ZERO_DATA));
+    variable matrix_r_int, matrix_k_int, matrix_s_int : matrix_buffer := (others => (others => ZERO_DATA));
+    variable vector_h_int : vector_buffer := (others => ZERO_DATA);
+    variable vector_a_int, vector_e_int, vector_next_int : vector_buffer;
+    variable vector_beta_int, vector_g_int, vector_gamma_int : vector_buffer;
+    variable vector_xi_int : xi_buffer;
+    variable matrix_rho_int : rho_buffer;
+    variable SIZE_S_IN, SIZE_M_IN : std_logic_vector(CONTROL_SIZE-1 downto 0);
+    variable total : std_logic_vector(DATA_SIZE-1 downto 0);
   begin
+    SIZE_S_IN := std_logic_vector(shift_left(unsigned(SIZE_W_IN), 1));
+    SIZE_M_IN := std_logic_vector(unsigned(SIZE_N_IN) + unsigned(SIZE_W_IN) + 3);
 
-    for t in 0 to to_integer(unsigned(SIZE_T_IN))-1 loop
-      if (t = 0) then
-        vector_h_int := (others => ZERO_DATA);
-
-        matrix_m_int := (others => (others => ZERO_DATA));
-
-        matrix_w_int := (others => (others => ZERO_DATA));
-      else
-        -- ARITHMETIC S: [XI] = 2·W
-        SIZE_S_IN := function_scalar_integer_multiplier (
-          scalar_a_input => TWO_CONTROL,
-          scalar_b_input => SIZE_W_IN
-          );
-
-        -- ARITHMETIC M: [RHO] = N + W + 3
-        SIZE_M_IN := function_scalar_integer_adder (
-          OPERATION => '0',
-
-          scalar_a_input => SIZE_N_IN,
-          scalar_b_input => SIZE_W_IN
-          );
-
-        SIZE_M_IN := function_scalar_integer_adder (
-          OPERATION => '0',
-
-          scalar_a_input => SIZE_M_IN,
-          scalar_b_input => THREE_CONTROL
-          );
-
-        -- INTERFACE_VECTOR_STATE
-
-        -- xi(t;s) = U(s;l)·h(t;l)
-        vector_xi_int := function_model_interface_vector (
-          SIZE_S_IN => SIZE_S_IN,
-          SIZE_L_IN => SIZE_L_IN,
-
-          matrix_u_input => matrix_v_input,
-
-          vector_h_input => vector_h_int
-          );
-
-        vector_e_int := vector_xi_int(to_integer(unsigned(SIZE_N_IN)) + 3*to_integer(unsigned(SIZE_W_IN)) + 2 downto to_integer(unsigned(SIZE_N_IN)) + 2*to_integer(unsigned(SIZE_W_IN)) + 3);
-        vector_a_int := vector_xi_int(to_integer(unsigned(SIZE_N_IN)) + 2*to_integer(unsigned(SIZE_W_IN)) + 2 downto to_integer(unsigned(SIZE_N_IN)) + to_integer(unsigned(SIZE_W_IN)) + 3);
-
-        -- INTERFACE_MATRIX_STATE
-
-        -- rho(t;i;m) = U(i;m;l)·h(t;i;l)
-        matrix_rho_int := function_model_interface_matrix (
-          SIZE_M_IN => SIZE_S_IN,
-          SIZE_R_IN => SIZE_R_IN,
-          SIZE_L_IN => SIZE_L_IN,
-
-          tensor_u_input => tensor_d_input,
-
-          vector_h_input => vector_h_int
-          );
-
-        for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
-          for j in to_integer(unsigned(SIZE_N_IN)) + 3 to to_integer(unsigned(SIZE_N_IN)) + to_integer(unsigned(SIZE_W_IN)) + 2 loop
-            matrix_k_int(i, j) := matrix_rho_int(i, j);
-          end loop;
-
-          vector_beta_int(i) := matrix_rho_int(i, to_integer(unsigned(SIZE_N_IN)) + 2);
-          vector_g_int(i)    := matrix_rho_int(i, to_integer(unsigned(SIZE_N_IN)) + 1);
-
-          for j in 1 to to_integer(unsigned(SIZE_N_IN)) loop
-            matrix_s_int(i, j) := matrix_rho_int(i, j);
-          end loop;
-
-          vector_gamma_int(i) := matrix_rho_int(i, 0);
+    -- t = 0 initializes the state. Advance all heads before returning the final Y.
+    for t in 1 to to_integer(unsigned(SIZE_T_IN))-1 loop
+      -- V and D arrive as [L,S] and [R,L,M]. Project over the hidden dimension.
+      for s in 0 to to_integer(unsigned(SIZE_S_IN))-1 loop
+        total := ZERO_DATA;
+        for l in 0 to to_integer(unsigned(SIZE_L_IN))-1 loop
+          total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(matrix_v_input(l, s), vector_h_int(l)));
         end loop;
+        vector_xi_int(s) := total;
+      end loop;
+      for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
+        vector_a_int(k) := vector_xi_int(k);
+        vector_e_int(k) := vector_xi_int(to_integer(unsigned(SIZE_W_IN)) + k);
+      end loop;
 
-        -- WRITE_HEADS_STATE
+      for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
+        for m in 0 to to_integer(unsigned(SIZE_M_IN))-1 loop
+          total := ZERO_DATA;
+          for l in 0 to to_integer(unsigned(SIZE_L_IN))-1 loop
+            total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(tensor_d_input(i, l, m), vector_h_int(l)));
+          end loop;
+          matrix_rho_int(i, m) := total;
+        end loop;
+        vector_gamma_int(i) := matrix_rho_int(i, 0);
+        for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
+          matrix_s_int(i, j) := matrix_rho_int(i, j + 1);
+        end loop;
+        vector_g_int(i) := matrix_rho_int(i, to_integer(unsigned(SIZE_N_IN)) + 1);
+        vector_beta_int(i) := matrix_rho_int(i, to_integer(unsigned(SIZE_N_IN)) + 2);
+        for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
+          matrix_k_int(i, k) := matrix_rho_int(i, to_integer(unsigned(SIZE_N_IN)) + 3 + k);
+        end loop;
+      end loop;
 
-        -- M(t;j;k) = M(t;j;k)·(1 - w(t;i;j)·e(t;k))
-        matrix_m_int := function_model_erasing (
-          SIZE_R_IN => SIZE_R_IN,
-          SIZE_N_IN => SIZE_N_IN,
-          SIZE_W_IN => SIZE_W_IN,
+      -- Memory update and read heads
+      matrix_m_int := function_model_erasing(SIZE_R_IN, SIZE_N_IN, SIZE_W_IN, matrix_m_int, vector_e_int, matrix_w_int);
+      matrix_m_int := function_model_writing(SIZE_R_IN, SIZE_N_IN, SIZE_W_IN, matrix_m_int, vector_a_int, matrix_w_int);
+      matrix_r_int := function_model_reading(SIZE_R_IN, SIZE_N_IN, SIZE_W_IN, matrix_w_int, matrix_m_int);
 
-          matrix_m_input => matrix_m_int,
-          vector_e_input => vector_e_int,
-          matrix_w_input => matrix_w_int
-          );
-
-        -- M(t;j;k) = M(t;j;k) + w(t;i;j)·a(t;k)
-        matrix_m_int := function_model_writing (
-          SIZE_R_IN => SIZE_R_IN,
-          SIZE_N_IN => SIZE_N_IN,
-          SIZE_W_IN => SIZE_W_IN,
-
-          matrix_m_input => matrix_m_int,
-          vector_a_input => vector_a_int,
-          matrix_w_input => matrix_w_int
-          );
-
-        -- READ_HEADS_STATE
-
-        -- r(t;i;k) = summation(w(t;i;j)·M(t;j;k))[j in 1 to N]
-        matrix_r_int := function_model_reading (
-          SIZE_R_IN => SIZE_R_IN,
-          SIZE_N_IN => SIZE_N_IN,
-          SIZE_W_IN => SIZE_W_IN,
-
-          matrix_w_input => matrix_w_int,
-          matrix_m_input => matrix_m_int
-          );
-
-        -- MEMORY_STATE
-
-        -- wc(t;i;j) = C(M(t;j;k),k(t;i;k),beta(t;i))
-        -- wg(t;i;j) = g(t;i)·wc(t;i;j) + (1 - g(t;i))·w(t-1;i;j)
-        -- w(t;i;j) = wg(t;i;j)*s(t;i;j)
-        -- w(t;i;j) = exponentiation(w(t;i;j),gamma(t;i)) / summation(exponentiation(w(t;i;j),gamma(t;i)))[j in 0 to N-1]
-
-        matrix_w_int := function_model_addressing (
-          SIZE_R_IN => SIZE_R_IN,
-          SIZE_N_IN => SIZE_N_IN,
-          SIZE_W_IN => SIZE_W_IN,
-
-          matrix_k_input     => matrix_k_int,
-          vector_beta_input  => vector_beta_int,
-          vector_g_input     => vector_g_int,
-          matrix_s_input     => matrix_s_int,
-          vector_gamma_input => vector_gamma_int,
-
-          matrix_m_input => matrix_m_int,
-
-          matrix_w_input => matrix_w_int
-          );
-
-        -- CONTROLLER_BODY_STATE
-
-        -- FNN Convolutional mode: h(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + D(i;l;m)*rho(t;i;m) + V(l;s)*xi(t;s) + U(l;l)*h(t-1;l) + b(l))
-        -- FNN Standard mode:      h(t;l) = sigmoid(W(l;x)·x(t;x) + K(i;l;k)·r(t;i;k) + D(i;l;m)·rho(t;i;m) + V(l;s)·xi(t;s) + U(l;l)·h(t-1;l) + b(l))
-
-        vector_h_int := function_model_fnn_standard_controller (
-          SIZE_X_IN => SIZE_X_IN,
-          SIZE_W_IN => SIZE_W_IN,
-          SIZE_L_IN => SIZE_L_IN,
-          SIZE_R_IN => SIZE_R_IN,
-          SIZE_S_IN => SIZE_S_IN,
-          SIZE_M_IN => SIZE_M_IN,
-
-          matrix_w_input => matrix_w_input,
-          tensor_k_input => tensor_k_input,
-          matrix_u_input => matrix_u_input,
-          matrix_v_input => matrix_v_input,
-          tensor_d_input => tensor_d_input,
-          vector_b_input => vector_b_input,
-
-          vector_x_input   => vector_x_input,
-          matrix_r_input   => matrix_r_int,
-          vector_xi_input  => vector_xi_int,
-          matrix_rho_input => matrix_rho_int,
-          vector_h_input   => vector_h_int
-          );
-
-        -- OUTPUT_VECTOR_STATE
-
-        -- y(t;y) = P(i;y;k)·r(t;i;k) + Q(y;l)·h(t;l)
-        vector_y_output := function_model_output_vector (
-          SIZE_Y_IN => SIZE_Y_IN,
-          SIZE_L_IN => SIZE_L_IN,
-          SIZE_W_IN => SIZE_W_IN,
-          SIZE_R_IN => SIZE_R_IN,
-
-          tensor_p_input => tensor_p_input,
-          matrix_r_input => matrix_r_int,
-
-          matrix_q_input => matrix_q_input,
-          vector_h_input => vector_h_int
-          );
-
-        return vector_y_output;
+      -- The next weights are consumed on the following time step.
+      if t + 1 < to_integer(unsigned(SIZE_T_IN)) then
+        matrix_w_int := function_model_addressing(SIZE_R_IN, SIZE_N_IN, SIZE_W_IN, matrix_k_int, vector_beta_int, vector_g_int,
+                                                   matrix_s_int, vector_gamma_int, matrix_m_int, matrix_w_int);
       end if;
+
+      -- FNN standard controller. All rows use the same previous hidden vector.
+      for l in 0 to to_integer(unsigned(SIZE_L_IN))-1 loop
+        total := vector_b_input(l);
+        for x in 0 to to_integer(unsigned(SIZE_X_IN))-1 loop
+          total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(matrix_w_input(l, x), vector_x_input(x)));
+        end loop;
+        for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
+          for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
+            total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(tensor_k_input(i, l, k), matrix_r_int(i, k)));
+          end loop;
+          for m in 0 to to_integer(unsigned(SIZE_M_IN))-1 loop
+            total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(tensor_d_input(i, l, m), matrix_rho_int(i, m)));
+          end loop;
+        end loop;
+        for s in 0 to to_integer(unsigned(SIZE_S_IN))-1 loop
+          total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(matrix_v_input(l, s), vector_xi_int(s)));
+        end loop;
+        for p in 0 to to_integer(unsigned(SIZE_L_IN))-1 loop
+          total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(matrix_u_input(l, p), vector_h_int(p)));
+        end loop;
+        vector_next_int(l) := function_scalar_logistic(total);
+      end loop;
+      vector_h_int := vector_next_int;
     end loop;
+
+    return function_model_output_vector(SIZE_Y_IN, SIZE_L_IN, SIZE_W_IN, SIZE_R_IN, tensor_p_input, matrix_r_int, matrix_q_input, vector_h_int);
   end function function_model_top;
 
 end model_ntm_core_vhdl_pkg;

@@ -1,0 +1,16 @@
+set -eu
+GHDL=${GHDL:-ghdl}
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_math_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_fnn_controller_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/pkg/model_ntm_core_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/architecture/pu/common/model_pu.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../model/vhdl/code/architecture/pu/interface/axi4/model_pu_axi4.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/tasks/vhdl/library/ntm_model_vectors.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/tasks/vhdl/application/architecture/pu/common/ntm_model_registers.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/tasks/vhdl/application/architecture/pu/common/ntm_model_pu_steps.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/tasks/vhdl/application/architecture/pu/interface/axi4/ntm_model_pu_axi4_design.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/tasks/vhdl/library/architecture/pu/common/ntm_model_pu_tasks_clock.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../../../validation/tasks/vhdl/library/architecture/pu/interface/axi4/ntm_model_pu_axi4_tasks_testbench.vhd

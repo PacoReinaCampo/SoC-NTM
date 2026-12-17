@@ -49,66 +49,60 @@ module model_vector_float_multiplier #(
   input      START,
   output reg READY,
 
-  input      DATA_A_IN_ENABLE,
-  input      DATA_B_IN_ENABLE,
+  input DATA_A_IN_ENABLE,
+  input DATA_B_IN_ENABLE,
+
   output reg DATA_OUT_ENABLE,
 
   // DATA
-  input      [DATA_SIZE-1:0] SIZE_IN,
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  input [CONTROL_SIZE-1:0] SIZE_IN,
+  input [   DATA_SIZE-1:0] DATA_A_IN,
+  input [   DATA_SIZE-1:0] DATA_B_IN,
+
+  output reg [DATA_SIZE-1:0] DATA_OUT,
+  output reg                 OVERFLOW_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [1:0] STARTER_STATE = 0;
-  parameter [1:0] INPUT_STATE = 1;
-  parameter [1:0] ENDER_STATE = 2;
+  typedef enum logic [1:0] {
+    STARTER_STATE,
+    INPUT_STATE,
+    ENDER_STATE
+  } multiplier_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  [             1:0] multiplier_ctrl_fsm_int;
+  multiplier_ctrl_fsm                    multiplier_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  reg  [CONTROL_SIZE-1:0] index_loop;
+  reg                 [CONTROL_SIZE-1:0] index_loop;
 
-  reg                     data_a_in_multiplier_int;
-  reg                     data_b_in_multiplier_int;
+  reg                                    data_a_in_multiplier_int;
+  reg                                    data_b_in_multiplier_int;
 
   // MULTIPLIER
   // CONTROL
-  reg                     start_scalar_float_multiplier;
-  wire                    ready_scalar_float_multiplier;
+  reg                                    start_scalar_float_multiplier;
+  wire                                   ready_scalar_float_multiplier;
 
   // DATA
-  reg  [   DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
-  reg  [   DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
-  wire [   DATA_SIZE-1:0] data_out_scalar_float_multiplier;
+  reg                 [   DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
+  reg                 [   DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
+
+  wire                [   DATA_SIZE-1:0] data_out_scalar_float_multiplier;
+  wire                                   overflow_out_scalar_float_multiplier;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -117,36 +111,53 @@ module model_vector_float_multiplier #(
   // DATA_OUT = DATA_A_IN · DATA_B_IN = M_A_IN · M_B_IN · 2^(E_A_IN + E_B_IN)
 
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT                 <= ZERO_DATA;
+      DATA_OUT                          <= ZERO_DATA;
+      OVERFLOW_OUT                      <= 1'b0;
 
       // Control Outputs
-      READY                    <= 1'b0;
+      READY                             <= 1'b0;
 
-      // Assignations
-      index_loop               <= ZERO_DATA;
+      DATA_OUT_ENABLE                   <= 1'b0;
 
-      data_a_in_multiplier_int <= 1'b0;
-      data_b_in_multiplier_int <= 1'b0;
+      // Control Internal
+      start_scalar_float_multiplier     <= 1'b0;
+
+      index_loop                        <= ZERO_CONTROL;
+
+      data_a_in_multiplier_int          <= 1'b0;
+      data_b_in_multiplier_int          <= 1'b0;
+
+      // Data Internal
+      data_a_in_scalar_float_multiplier <= ZERO_DATA;
+      data_b_in_scalar_float_multiplier <= ZERO_DATA;
+
     end else begin
+
       case (multiplier_ctrl_fsm_int)
-        STARTER_STATE: begin
-          // STEP 0
+        STARTER_STATE: begin  // STEP 0
           // Control Outputs
           READY <= 1'b0;
 
           if (START == 1'b1) begin
-            // Assignations
-            index_loop              <= ZERO_DATA;
+            // Control Outputs
+            DATA_OUT_ENABLE         <= 1'b1;
+
+            // Control Internal
+            index_loop              <= ZERO_CONTROL;
 
             // FSM Control
             multiplier_ctrl_fsm_int <= INPUT_STATE;
+          end else begin
+            // Control Outputs
+            DATA_OUT_ENABLE <= 1'b0;
           end
+
         end
-        INPUT_STATE: begin
-          // STEP 1
+        INPUT_STATE: begin  // STEP 1
+
           if (DATA_A_IN_ENABLE == 1'b1) begin
             // Data Inputs
             data_a_in_scalar_float_multiplier <= DATA_A_IN;
@@ -154,6 +165,7 @@ module model_vector_float_multiplier #(
             // Control Internal
             data_a_in_multiplier_int          <= 1'b1;
           end
+
           if (DATA_B_IN_ENABLE == 1'b1) begin
             // Data Inputs
             data_b_in_scalar_float_multiplier <= DATA_B_IN;
@@ -161,35 +173,42 @@ module model_vector_float_multiplier #(
             // Control Internal
             data_b_in_multiplier_int          <= 1'b1;
           end
+
           if (data_a_in_multiplier_int == 1'b1 && data_b_in_multiplier_int == 1'b1) begin
-            if (index_loop == ZERO_DATA) begin
-              // Control Internal
-              start_scalar_float_multiplier <= 1'b1;
-            end
-            // Data Inputs
+            // Control Internal
+            start_scalar_float_multiplier <= 1'b1;
+
+            data_a_in_multiplier_int      <= 1'b0;
+            data_b_in_multiplier_int      <= 1'b0;
 
             // FSM Control
-            multiplier_ctrl_fsm_int <= ENDER_STATE;
+            multiplier_ctrl_fsm_int       <= ENDER_STATE;
           end
+
           // Control Outputs
           DATA_OUT_ENABLE <= 1'b0;
+
         end
-        ENDER_STATE: begin
-          // STEP 2
+        ENDER_STATE: begin  // STEP 2
+
           if (ready_scalar_float_multiplier == 1'b1) begin
-            if (index_loop == (SIZE_IN - ONE_CONTROL)) begin
+            if (index_loop == SIZE_IN - ONE_CONTROL) begin
               // Control Outputs
               READY                   <= 1'b1;
+
+              // Control Internal
+              index_loop              <= ZERO_CONTROL;
 
               // FSM Control
               multiplier_ctrl_fsm_int <= STARTER_STATE;
             end else begin
               // Control Internal
-              index_loop              <= (index_loop + ONE_CONTROL);
+              index_loop              <= index_loop + ONE_CONTROL;
 
               // FSM Control
               multiplier_ctrl_fsm_int <= INPUT_STATE;
             end
+
             // Data Outputs
             DATA_OUT        <= data_out_scalar_float_multiplier;
 
@@ -198,9 +217,11 @@ module model_vector_float_multiplier #(
           end else begin
             // Control Internal
             start_scalar_float_multiplier <= 1'b0;
+
             data_a_in_multiplier_int      <= 1'b0;
             data_b_in_multiplier_int      <= 1'b0;
           end
+
         end
         default: begin
           // FSM Control
@@ -210,7 +231,7 @@ module model_vector_float_multiplier #(
     end
   end
 
-  // MULTIPLIER
+  // SCALAR FLOAT MULTIPLIER
   model_scalar_float_multiplier #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
@@ -226,7 +247,9 @@ module model_vector_float_multiplier #(
     // DATA
     .DATA_A_IN(data_a_in_scalar_float_multiplier),
     .DATA_B_IN(data_b_in_scalar_float_multiplier),
-    .DATA_OUT (data_out_scalar_float_multiplier)
+
+    .DATA_OUT    (data_out_scalar_float_multiplier),
+    .OVERFLOW_OUT(overflow_out_scalar_float_multiplier)
   );
 
 endmodule

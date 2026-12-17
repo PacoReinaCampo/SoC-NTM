@@ -133,6 +133,8 @@ begin
   ctrl_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      product_ctrl_fsm_int <= STARTER_STATE;
+
       -- Data Outputs
       DATA_OUT <= ZERO_DATA;
 
@@ -185,7 +187,7 @@ begin
 
           if (DATA_A_IN_ENABLE = '1') then
             -- Data Inputs
-            vector_a_int(to_integer(unsigned(index_i_loop))) <= DATA_A_IN;
+            vector_a_int(to_integer(unsigned(index_j_loop))) <= DATA_A_IN;
 
             -- Control Internal
             data_a_in_product_int <= '1';
@@ -193,7 +195,7 @@ begin
 
           if (DATA_B_IN_ENABLE = '1') then
             -- Data Inputs
-            vector_b_int(to_integer(unsigned(index_i_loop))) <= DATA_B_IN;
+            vector_b_int(to_integer(unsigned(index_j_loop))) <= DATA_B_IN;
 
             -- Control Internal
             data_b_in_product_int <= '1';
@@ -206,15 +208,6 @@ begin
             -- Control Internal
             data_a_in_product_int <= '0';
             data_b_in_product_int <= '0';
-
-            -- Data Internal
-            matrix_out_int <= function_transpose_vector_product (
-              SIZE_A_IN => SIZE_A_IN,
-              SIZE_B_IN => SIZE_B_IN,
-
-              vector_a_input => vector_a_int,
-              vector_b_input => vector_b_int
-              );
 
             -- FSM Control
             product_ctrl_fsm_int <= ENDER_STATE;
@@ -231,6 +224,18 @@ begin
 
             -- FSM Control
             product_ctrl_fsm_int <= INPUT_STATE;
+          else
+            -- Data Internal
+            matrix_out_int <= function_transpose_vector_product (
+              SIZE_A_IN => SIZE_A_IN,
+              SIZE_B_IN => SIZE_B_IN,
+
+              vector_a_input => vector_a_int,
+              vector_b_input => vector_b_int
+              );
+
+            index_j_loop <= ZERO_CONTROL;
+            product_ctrl_fsm_int <= CLEAN_I_STATE;
           end if;
 
         when CLEAN_I_STATE =>           -- STEP 3

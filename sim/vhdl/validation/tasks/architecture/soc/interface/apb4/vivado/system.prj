@@ -1,0 +1,15 @@
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_math_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_fnn_controller_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_ntm_core_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/architecture/pu/common/model_pu.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/architecture/soc/common/model_soc.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/architecture/soc/interface/apb4/model_soc_apb4.vhd
+vhdl2008 work ../../../../../../../../../validation/tasks/vhdl/library/ntm_model_vectors.vhd
+vhdl2008 work ../../../../../../../../../validation/tasks/vhdl/application/architecture/pu/common/ntm_model_registers.vhd
+vhdl2008 work ../../../../../../../../../validation/tasks/vhdl/application/architecture/soc/common/ntm_model_soc_steps.vhd
+vhdl2008 work ../../../../../../../../../validation/tasks/vhdl/application/architecture/soc/interface/apb4/ntm_model_soc_apb4_design.vhd
+vhdl2008 work ../../../../../../../../../validation/tasks/vhdl/library/architecture/soc/common/ntm_model_soc_tasks_clock.vhd
+vhdl2008 work ../../../../../../../../../validation/tasks/vhdl/library/architecture/soc/interface/apb4/ntm_model_soc_apb4_tasks_testbench.vhd

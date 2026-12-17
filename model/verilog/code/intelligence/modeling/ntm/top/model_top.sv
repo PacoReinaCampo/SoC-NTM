@@ -49,799 +49,803 @@ module model_top #(
   input      START,
   output reg READY,
 
-  input W_IN_L_ENABLE,  // for l in 0 to L-1
-  input W_IN_X_ENABLE,  // for x in 0 to X-1
+  input W_IN_L_ENABLE,
+  input W_IN_X_ENABLE,
 
-  input W_OUT_L_ENABLE,  // for l in 0 to L-1
-  input W_OUT_X_ENABLE,  // for x in 0 to X-1
+  output reg W_OUT_L_ENABLE,
+  output reg W_OUT_X_ENABLE,
 
-  input K_IN_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  input K_IN_L_ENABLE,  // for l in 0 to L-1
-  input K_IN_K_ENABLE,  // for k in 0 to W-1
+  input K_IN_I_ENABLE,
+  input K_IN_L_ENABLE,
+  input K_IN_K_ENABLE,
 
-  input K_OUT_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  input K_OUT_L_ENABLE,  // for l in 0 to L-1
-  input K_OUT_K_ENABLE,  // for k in 0 to W-1
+  output reg K_OUT_I_ENABLE,
+  output reg K_OUT_L_ENABLE,
+  output reg K_OUT_K_ENABLE,
 
-  input U_IN_L_ENABLE,  // for l in 0 to L-1
-  input U_IN_P_ENABLE,  // for p in 0 to L-1
+  input U_IN_L_ENABLE,
+  input U_IN_P_ENABLE,
 
-  input U_OUT_L_ENABLE,  // for l in 0 to L-1
-  input U_OUT_P_ENABLE,  // for p in 0 to L-1
+  output reg U_OUT_L_ENABLE,
+  output reg U_OUT_P_ENABLE,
 
-  input B_IN_ENABLE,  // for l in 0 to L-1
+  input V_IN_L_ENABLE,
+  input V_IN_S_ENABLE,
 
-  input B_OUT_ENABLE,  // for l in 0 to L-1
+  output reg V_OUT_L_ENABLE,
+  output reg V_OUT_S_ENABLE,
 
-  input X_IN_ENABLE,  // for x in 0 to X-1
+  input D_IN_I_ENABLE,
+  input D_IN_L_ENABLE,
+  input D_IN_M_ENABLE,
 
-  input X_OUT_ENABLE,  // for x in 0 to X-1
+  output reg D_OUT_I_ENABLE,
+  output reg D_OUT_L_ENABLE,
+  output reg D_OUT_M_ENABLE,
 
-  output reg Y_OUT_ENABLE,  // for y in 0 to Y-1
+  input B_IN_ENABLE,
+
+  output reg B_OUT_ENABLE,
+
+  input X_IN_ENABLE,
+
+  output reg X_OUT_ENABLE,
+
+  input P_IN_I_ENABLE,
+  input P_IN_Y_ENABLE,
+  input P_IN_K_ENABLE,
+
+  output reg P_OUT_I_ENABLE,
+  output reg P_OUT_Y_ENABLE,
+  output reg P_OUT_K_ENABLE,
+
+  input Q_IN_Y_ENABLE,
+  input Q_IN_L_ENABLE,
+
+  output reg Q_OUT_Y_ENABLE,
+  output reg Q_OUT_L_ENABLE,
+
+  output reg Y_OUT_ENABLE,
 
   // DATA
-  input [DATA_SIZE-1:0] SIZE_X_IN,
-  input [DATA_SIZE-1:0] SIZE_Y_IN,
-  input [DATA_SIZE-1:0] SIZE_N_IN,
-  input [DATA_SIZE-1:0] SIZE_W_IN,
-  input [DATA_SIZE-1:0] SIZE_L_IN,
-  input [DATA_SIZE-1:0] SIZE_R_IN,
+  input [CONTROL_SIZE-1:0] SIZE_X_IN,
+  input [CONTROL_SIZE-1:0] SIZE_Y_IN,
+  input [CONTROL_SIZE-1:0] SIZE_N_IN,
+  input [CONTROL_SIZE-1:0] SIZE_W_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
+  input [CONTROL_SIZE-1:0] SIZE_R_IN,
 
   input [DATA_SIZE-1:0] W_IN,
   input [DATA_SIZE-1:0] K_IN,
   input [DATA_SIZE-1:0] U_IN,
+  input [DATA_SIZE-1:0] V_IN,
+  input [DATA_SIZE-1:0] D_IN,
   input [DATA_SIZE-1:0] B_IN,
 
-  input      [DATA_SIZE-1:0] X_IN,
+  input [DATA_SIZE-1:0] X_IN,
+
+  input [DATA_SIZE-1:0] P_IN,
+  input [DATA_SIZE-1:0] Q_IN,
+
   output reg [DATA_SIZE-1:0] Y_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
+  import model_ntm_core_verilog_pkg::*;
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Functionality
+  //////////////////////////////////////////////////////////////////////////////
+
+  // Inputs:
+  // W_IN [L,X],  X_IN [X]
+  // K_IN [R,L,W]
+  // D_IN [R,L,M]
+  // V_IN [L,S]
+  // U_IN [L,L]
+  // B_IN [L]
+
+  // P_IN [R,Y,W]
+  // Q_IN [Y,L]
+
+  // Outputs:
+  // Y_OUT [Y]
+
+  // Each input channel requests a sample, waits for its enables and advances independently.
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [2:0] STARTER_STATE = 0;
-  parameter [2:0] CONTROLLER_STATE = 1;
-  parameter [2:0] READ_HEADS_STATE = 2;
-  parameter [2:0] WRITE_HEADS_STATE = 3;
-  parameter [2:0] MEMORY_STATE = 4;
+  // Finite State Machine
+  typedef enum logic [1:0] {IDLE_STATE, INPUT_STATE, REQUEST_STATE} input_fsm;
 
-  parameter [2:0] STARTER_CONTROLLER_STATE = 0;
-  parameter [2:0] CONTROLLER_BODY_STATE = 1;
-  parameter [2:0] OUTPUT_VECTOR_STATE = 2;
-  parameter [2:0] INTERFACE_VECTOR_STATE = 3;
-
-  parameter [1:0] STARTER_WRITE_HEADS_STATE = 0;
-  parameter [1:0] WRITING_STATE = 1;
-  parameter [1:0] ERASING_STATE = 2;
+  typedef enum logic [1:0] {
+    STARTER_Y_OUT_STATE,
+    CLEAN_Y_OUT_Y_STATE,
+    OUTPUT_Y_OUT_Y_STATE
+  } controller_y_out_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
-
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
+  // Size
+  wire                 [CONTROL_SIZE-1:0] SIZE_M_IN;
+  wire                 [CONTROL_SIZE-1:0] SIZE_S_IN;
+
   // Finite State Machine
-  reg  [             2:0] top_ctrl_fsm_int;
+  input_fsm                               controller_w_in_fsm_int = IDLE_STATE;
+  input_fsm                               controller_k_in_fsm_int = IDLE_STATE;
+  input_fsm                               controller_u_in_fsm_int = IDLE_STATE;
+  input_fsm                               controller_v_in_fsm_int = IDLE_STATE;
+  input_fsm                               controller_d_in_fsm_int = IDLE_STATE;
+  input_fsm                               controller_b_in_fsm_int = IDLE_STATE;
 
-  reg  [             2:0] controller_ctrl_fsm_int;
-  reg  [             1:0] write_heads_ctrl_fsm_int;
+  input_fsm                               controller_x_in_fsm_int = IDLE_STATE;
 
-  // Data Internal
-  reg  [CONTROL_SIZE-1:0] index_loop;
+  input_fsm                               controller_p_in_fsm_int = IDLE_STATE;
+  input_fsm                               controller_q_in_fsm_int = IDLE_STATE;
 
-  //////////////////////////////////////////////////////////////////////////////
-  // CONTROLLER
-  //////////////////////////////////////////////////////////////////////////////
+  controller_y_out_fsm                    controller_y_out_fsm_int = STARTER_Y_OUT_STATE;
 
-  // CONTROLLER
-  // CONTROL
-  wire                    start_controller;
-  wire                    ready_controller;
+  reg computing;
 
-  wire                    w_in_l_enable_controller;
-  wire                    w_in_x_enable_controller;
+  // Buffer
+  matrix_buffer                           matrix_w_in_int;
+  tensor_buffer                           tensor_k_in_int;
+  matrix_buffer                           matrix_u_in_int;
+  ntm_v_buffer                            matrix_v_in_int;
+  ntm_d_buffer                            tensor_d_in_int;
+  vector_buffer                           vector_b_in_int;
 
-  wire                    k_in_i_enable_controller;
-  wire                    k_in_l_enable_controller;
-  wire                    k_in_k_enable_controller;
+  vector_buffer                           vector_x_in_int;
 
-  wire                    u_in_l_enable_controller;
-  wire                    u_in_p_enable_controller;
+  tensor_buffer                           tensor_p_in_int;
+  matrix_buffer                           matrix_q_in_int;
 
-  wire                    b_in_enable_controller;
+  vector_buffer                           vector_y_out_int;
 
-  wire                    x_in_enable_controller;
+  // Control Internal
+  reg                  [CONTROL_SIZE-1:0] index_l_w_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_x_w_in_loop;
 
-  wire                    x_out_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_i_k_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_l_k_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_k_k_in_loop;
 
-  wire                    r_in_i_enable_controller;
-  wire                    r_in_k_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_l_u_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_p_u_in_loop;
 
-  wire                    r_out_i_enable_controller;
-  wire                    r_out_k_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_l_v_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_s_v_in_loop;
 
-  wire                    h_in_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_i_d_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_l_d_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_m_d_in_loop;
 
-  wire                    w_out_l_enable_controller;
-  wire                    w_out_x_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_l_b_in_loop;
 
-  wire                    k_out_i_enable_controller;
-  wire                    k_out_l_enable_controller;
-  wire                    k_out_k_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_x_x_in_loop;
 
-  wire                    u_out_l_enable_controller;
-  wire                    u_out_p_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_i_p_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_y_p_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_k_p_in_loop;
 
-  wire                    b_out_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_y_q_in_loop;
+  reg                  [CONTROL_SIZE-1:0] index_l_q_in_loop;
 
-  wire                    h_out_enable_controller;
+  reg                  [CONTROL_SIZE-1:0] index_y_y_out_loop;
 
-  // DATA
-  wire [   DATA_SIZE-1:0] size_x_in_controller;
-  wire [   DATA_SIZE-1:0] size_w_in_controller;
-  wire [   DATA_SIZE-1:0] size_l_in_controller;
-  wire [   DATA_SIZE-1:0] size_r_in_controller;
+  reg                                     data_w_in_enable_int;
+  reg                                     data_k_in_enable_int;
+  reg                                     data_u_in_enable_int;
+  reg                                     data_v_in_enable_int;
+  reg                                     data_d_in_enable_int;
+  reg                                     data_b_in_enable_int;
 
-  wire [   DATA_SIZE-1:0] w_in_controller;
-  wire [   DATA_SIZE-1:0] k_in_controller;
-  wire [   DATA_SIZE-1:0] u_in_controller;
-  wire [   DATA_SIZE-1:0] b_in_controller;
+  reg                                     data_x_in_enable_int;
 
-  wire [   DATA_SIZE-1:0] x_in_controller;
-  wire [   DATA_SIZE-1:0] r_in_controller;
-  wire [   DATA_SIZE-1:0] h_in_controller;
-
-  wire [   DATA_SIZE-1:0] w_out_controller;
-  wire [   DATA_SIZE-1:0] k_out_controller;
-  wire [   DATA_SIZE-1:0] u_out_controller;
-  wire [   DATA_SIZE-1:0] b_out_controller;
-
-  wire [   DATA_SIZE-1:0] h_out_controller;
-
-  // OUTPUT VECTOR
-  // CONTROL
-  wire                    start_output_vector;
-  wire                    ready_output_vector;
-
-  wire                    k_in_i_enable_output_vector;
-  wire                    k_in_y_enable_output_vector;
-  wire                    k_in_k_enable_output_vector;
-
-  wire                    k_out_i_enable_output_vector;
-  wire                    k_out_y_enable_output_vector;
-  wire                    k_out_k_enable_output_vector;
-
-  wire                    r_in_i_enable_output_vector;
-  wire                    r_in_k_enable_output_vector;
-
-  wire                    r_out_i_enable_output_vector;
-  wire                    r_out_k_enable_output_vector;
-
-  wire                    u_in_y_enable_output_vector;
-  wire                    u_in_l_enable_output_vector;
-
-  wire                    u_out_y_enable_output_vector;
-  wire                    u_out_l_enable_output_vector;
-
-  wire                    h_in_enable_output_vector;
-
-  wire                    h_out_enable_output_vector;
-
-  wire                    y_out_enable_output_vector;
-
-  // DATA
-  wire [   DATA_SIZE-1:0] size_y_in_output_vector;
-  wire [   DATA_SIZE-1:0] size_l_in_output_vector;
-  wire [   DATA_SIZE-1:0] size_w_in_output_vector;
-  wire [   DATA_SIZE-1:0] size_r_in_output_vector;
-
-  wire [   DATA_SIZE-1:0] k_in_output_vector;
-  wire [   DATA_SIZE-1:0] r_in_output_vector;
-
-  wire [   DATA_SIZE-1:0] u_in_output_vector;
-  wire [   DATA_SIZE-1:0] h_in_output_vector;
-
-  wire [   DATA_SIZE-1:0] y_out_output_vector;
-
-  // INTERFACE VECTOR
-  // CONTROL
-  wire                    start_interface_vector;
-  wire                    ready_interface_vector;
-
-  // Key Vector
-  wire                    u_in_s_enable_interface_vector;
-  wire                    u_in_l_enable_interface_vector;
-
-  wire                    u_out_s_enable_interface_vector;
-  wire                    u_out_l_enable_interface_vector;
-
-  // Hidden State
-  wire                    h_in_enable_interface_vector;
-
-  wire                    h_out_enable_interface_vector;
-
-  // Interface
-  wire                    xi_out_enable_interface_vector;
-
-  // DATA
-  wire [   DATA_SIZE-1:0] size_s_in_interface_vector;
-  wire [   DATA_SIZE-1:0] size_l_in_interface_vector;
-
-  wire [   DATA_SIZE-1:0] u_in_interface_vector;
-
-  wire [   DATA_SIZE-1:0] h_in_interface_vector;
-
-  wire [   DATA_SIZE-1:0] xi_out_interface_vector;
-
-  //////////////////////////////////////////////////////////////////////////////
-  // READ HEADS
-  //////////////////////////////////////////////////////////////////////////////
-
-  // READING
-  // CONTROL
-  wire                    start_reading;
-  wire                    ready_reading;
-
-  wire                    m_in_j_enable_reading;
-  wire                    m_in_k_enable_reading;
-
-  wire                    m_out_j_enable_reading;
-  wire                    m_out_k_enable_reading;
-
-  wire                    r_out_enable_reading;
-
-  // DATA
-  wire [   DATA_SIZE-1:0] size_n_in_reading;
-  wire [   DATA_SIZE-1:0] size_w_in_reading;
-
-  wire [   DATA_SIZE-1:0] w_in_reading;
-  wire [   DATA_SIZE-1:0] m_in_reading;
-
-  wire [   DATA_SIZE-1:0] r_out_reading;
-
-  //////////////////////////////////////////////////////////////////////////////
-  // WRITE HEADS
-  //////////////////////////////////////////////////////////////////////////////
-
-  // WRITING
-  // CONTROL
-  wire                    start_writing;
-  wire                    ready_writing;
-
-  wire                    m_in_j_enable_writing;
-  wire                    m_in_k_enable_writing;
-
-  wire                    w_in_enable_writing;
-
-  wire                    a_in_enable_writing;
-
-  wire                    w_out_enable_writing;
-
-  wire                    a_out_enable_writing;
-
-  wire                    m_out_j_enable_writing;
-  wire                    m_out_k_enable_writing;
-
-  // DATA
-  wire [   DATA_SIZE-1:0] size_n_in_writing;
-  wire [   DATA_SIZE-1:0] size_w_in_writing;
-
-  wire [   DATA_SIZE-1:0] m_in_writing;
-  wire [   DATA_SIZE-1:0] a_in_writing;
-  wire [   DATA_SIZE-1:0] w_in_writing;
-
-  wire [   DATA_SIZE-1:0] m_out_writing;
-
-  // ERASING
-  // CONTROL
-  wire                    start_erasing;
-  wire                    ready_erasing;
-
-  wire                    m_in_j_enable_erasing;
-  wire                    m_in_k_enable_erasing;
-
-  wire                    e_in_enable_erasing;
-
-  wire                    e_out_enable_erasing;
-
-  wire                    m_out_j_enable_erasing;
-  wire                    m_out_k_enable_erasing;
-
-  // DATA
-  wire [   DATA_SIZE-1:0] size_n_in_erasing;
-  wire [   DATA_SIZE-1:0] size_w_in_erasing;
-
-  wire [   DATA_SIZE-1:0] m_in_erasing;
-  wire [   DATA_SIZE-1:0] e_in_erasing;
-  wire [   DATA_SIZE-1:0] w_in_erasing;
-
-  wire [   DATA_SIZE-1:0] m_out_erasing;
-
-  //////////////////////////////////////////////////////////////////////////////
-  // MEMORY
-  //////////////////////////////////////////////////////////////////////////////
-
-  // ADDRESSING
-  // CONTROL
-  wire                    start_addressing;
-  wire                    ready_addressing;
-
-  wire                    k_in_enable_addressing;
-  wire                    s_in_enable_addressing;
-
-  wire                    k_out_enable_addressing;
-  wire                    s_out_enable_addressing;
-
-  wire                    m_in_j_enable_addressing;
-  wire                    m_in_k_enable_addressing;
-
-  wire                    m_out_j_enable_addressing;
-  wire                    m_out_k_enable_addressing;
-
-  wire                    w_in_enable_addressing;
-  wire                    w_out_enable_addressing;
-
-  // DATA
-  wire [   DATA_SIZE-1:0] size_n_in_addressing;
-  wire [   DATA_SIZE-1:0] size_w_in_addressing;
-
-  wire [   DATA_SIZE-1:0] k_in_addressing;
-  wire [   DATA_SIZE-1:0] beta_in_addressing;
-  wire [   DATA_SIZE-1:0] g_in_addressing;
-  wire [   DATA_SIZE-1:0] s_in_addressing;
-  wire [   DATA_SIZE-1:0] gamma_in_addressing;
-
-  wire [   DATA_SIZE-1:0] m_in_addressing;
-  wire [   DATA_SIZE-1:0] w_in_addressing;
-
-  wire [   DATA_SIZE-1:0] w_out_addressing;
+  reg                                     data_p_in_enable_int;
+  reg                                     data_q_in_enable_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  // SIZE
+  // ARITHMETIC M: [RHO] = N + W + 3
+  assign SIZE_M_IN = SIZE_N_IN + SIZE_W_IN + (CONTROL_SIZE)'(3);
+
+  // ARITHMETIC S: [XI] = 2·W
+  assign SIZE_S_IN = SIZE_W_IN + SIZE_W_IN;
+
+  // W_IN [X,L]
+  always @(posedge CLK or negedge RST) begin : w_in_fsm
     if (RST == 1'b0) begin
-      // Data Outputs
-      Y_OUT <= ZERO_DATA;
-
-      // Control Outputs
-      READY <= 1'b0;
+      controller_w_in_fsm_int <= IDLE_STATE;
+      W_OUT_X_ENABLE <= 1'b0;
+      W_OUT_L_ENABLE <= 1'b0;
+      data_w_in_enable_int <= 1'b0;
+      index_x_w_in_loop <= ZERO_CONTROL;
+      index_l_w_in_loop <= ZERO_CONTROL;
     end else begin
-      case (top_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
-          // Control Outputs
-          READY <= 1'b0;
+      W_OUT_X_ENABLE <= 1'b0;
+      W_OUT_L_ENABLE <= 1'b0;
 
+      case (controller_w_in_fsm_int)
+        IDLE_STATE: begin
           if (START == 1'b1) begin
-            // FSM Control
-            top_ctrl_fsm_int <= CONTROLLER_STATE;
+            index_x_w_in_loop <= ZERO_CONTROL;
+            index_l_w_in_loop <= ZERO_CONTROL;
+            W_OUT_X_ENABLE <= 1'b1;
+            W_OUT_L_ENABLE <= 1'b1;
+            data_w_in_enable_int <= 1'b0;
+            controller_w_in_fsm_int <= INPUT_STATE;
           end
         end
 
-        CONTROLLER_STATE: begin  // STEP 1
-          case (controller_ctrl_fsm_int)
-            STARTER_CONTROLLER_STATE: begin  // STEP 0
-            end
-
-            CONTROLLER_BODY_STATE: begin  // STEP 1
-              // FNN Convolutional mode: h(t;l) = sigmoid(W(l;x)*x(t;x) + K(i;l;k)*r(t;i;k) + U(l;l)*h(t-1;l) + b(l))
-              // FNN Standard mode:      h(t;l) = sigmoid(W(l;x)·x(t;x) + K(i;l;k)·r(t;i;k) + U(l;l)·h(t-1;l) + b(l))
-            end
-
-            OUTPUT_VECTOR_STATE: begin  // STEP 2
-              // y(t;y) = K(i;y;k)·r(t;i;k) + U(y;l)·h(t;l)
-            end
-
-            INTERFACE_VECTOR_STATE: begin  // STEP 3
-              // xi(t;?) = U(t;?;l)·h(t;l)
-
-              // k(t;i;k) = Wk(t;l;k)·h(t;l)
-              // beta(t;i) = Wbeta(t;l)·h(t;l)
-              // g(t;i) = Wg(t;l)·h(t;l)
-              // s(t;j) = Wk(t;l;j)·h(t;l)
-              // gamma(t;i) = Wgamma(t;l)·h(t;l)
-            end
-            default: begin
-              // FSM Control
-              controller_ctrl_fsm_int <= STARTER_CONTROLLER_STATE;
-            end
-          endcase
-        end
-
-        READ_HEADS_STATE: begin  // STEP 2
-          // r(t;k) = summation(w(t;i;j)·M(t;j;k))[j in 1 to N]
-        end
-
-        WRITE_HEADS_STATE: begin  // STEP 3
-          case (write_heads_ctrl_fsm_int)
-            STARTER_WRITE_HEADS_STATE: begin  // STEP 0
-            end
-
-            WRITING_STATE: begin  // STEP 1
-              // M(t;j;k) = M(t;j;k) + w(t;i;j)·a(t;k)
-            end
-
-            ERASING_STATE: begin  // STEP 2
-              // M(t;j;k) = M(t;j;k)·(1 - w(t;i;j)·e(t;k))
-            end
-            default: begin
-              // FSM Control
-              write_heads_ctrl_fsm_int <= STARTER_WRITE_HEADS_STATE;
-            end
-          endcase
-        end
-
-        MEMORY_STATE: begin  // STEP 4
-
-          // wc(t;i;j) = C(M(t;j;k),k(t;i;k),beta(t;i))
-
-          // wg(t;i;j) = g(t;i)·wc(t;i;j) + (1 - g(t;i))·w(t-1;i;j)
-
-          // w(t;i;j) = wg(t;i;j)*s(t;i;k)
-
-          // w(t;i;j) = exponentiation(w(t;i;j),gamma(t;i)) / summation(exponentiation(w(t;i;j),gamma(t;i)))[j in 0 to N-1]
-
-          if (index_loop == SIZE_R_IN - ONE_CONTROL) begin
-            // FSM Control
-            top_ctrl_fsm_int <= STARTER_STATE;
+        INPUT_STATE: begin
+          if ((W_IN_X_ENABLE == 1'b1 || index_l_w_in_loop != ZERO_CONTROL) && (W_IN_L_ENABLE == 1'b1)) begin
+            matrix_w_in_int[matrix_index(index_l_w_in_loop, index_x_w_in_loop)] <= W_IN;
+            controller_w_in_fsm_int <= REQUEST_STATE;
           end
         end
-        default: begin
-          // FSM Control
-          top_ctrl_fsm_int <= STARTER_STATE;
+
+        REQUEST_STATE: begin
+          if (index_l_w_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_w_in_loop <= index_l_w_in_loop + ONE_CONTROL;
+            W_OUT_L_ENABLE <= 1'b1;
+            controller_w_in_fsm_int <= INPUT_STATE;
+          end else if (index_x_w_in_loop < SIZE_X_IN - ONE_CONTROL) begin
+            index_x_w_in_loop <= index_x_w_in_loop + ONE_CONTROL;
+            index_l_w_in_loop <= ZERO_CONTROL;
+            W_OUT_X_ENABLE <= 1'b1;
+            W_OUT_L_ENABLE <= 1'b1;
+            controller_w_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_w_in_enable_int <= 1'b1;
+            controller_w_in_fsm_int <= IDLE_STATE;
+          end
         end
+        default: controller_w_in_fsm_int <= IDLE_STATE;
       endcase
     end
   end
 
-  //////////////////////////////////////////////////////////////////////////////
-  // CONTROLLER
-  //////////////////////////////////////////////////////////////////////////////
-
-  // CONTROLLER
-  model_controller #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) model_controller_i (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_controller),
-    .READY(ready_controller),
-
-    .W_IN_L_ENABLE(w_in_l_enable_controller),
-    .W_IN_X_ENABLE(w_in_x_enable_controller),
-
-    .K_IN_I_ENABLE(k_in_i_enable_controller),
-    .K_IN_L_ENABLE(k_in_l_enable_controller),
-    .K_IN_K_ENABLE(k_in_k_enable_controller),
-
-    .U_IN_L_ENABLE(u_in_l_enable_controller),
-    .U_IN_P_ENABLE(u_in_p_enable_controller),
-
-    .B_IN_ENABLE(b_in_enable_controller),
-
-    .X_IN_ENABLE(x_in_enable_controller),
-
-    .X_OUT_ENABLE(x_out_enable_controller),
-
-    .R_IN_I_ENABLE(r_in_i_enable_controller),
-    .R_IN_K_ENABLE(r_in_k_enable_controller),
-
-    .R_OUT_I_ENABLE(r_out_i_enable_controller),
-    .R_OUT_K_ENABLE(r_out_k_enable_controller),
-
-    .H_IN_ENABLE(h_in_enable_controller),
-
-    .W_OUT_L_ENABLE(w_out_l_enable_controller),
-    .W_OUT_X_ENABLE(w_out_x_enable_controller),
-
-    .K_OUT_I_ENABLE(k_out_i_enable_controller),
-    .K_OUT_L_ENABLE(k_out_l_enable_controller),
-    .K_OUT_K_ENABLE(k_out_k_enable_controller),
-
-    .U_OUT_L_ENABLE(u_out_l_enable_controller),
-    .U_OUT_P_ENABLE(u_out_p_enable_controller),
-
-    .B_OUT_ENABLE(b_out_enable_controller),
-
-    .H_OUT_ENABLE(h_out_enable_controller),
-
-    // DATA
-    .SIZE_X_IN(size_x_in_controller),
-    .SIZE_W_IN(size_w_in_controller),
-    .SIZE_L_IN(size_l_in_controller),
-    .SIZE_R_IN(size_r_in_controller),
-
-    .W_IN(w_in_controller),
-    .K_IN(k_in_controller),
-    .U_IN(u_in_controller),
-    .B_IN(b_in_controller),
-
-    .X_IN(x_in_controller),
-    .R_IN(r_in_controller),
-    .H_IN(h_in_controller),
-
-    .W_OUT(w_out_controller),
-    .K_OUT(k_out_controller),
-    .U_OUT(u_out_controller),
-    .B_OUT(b_out_controller),
-
-    .H_OUT(h_out_controller)
-  );
-
-  // OUTPUT VECTOR
-  model_output_vector #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) output_vector_i (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_output_vector),
-    .READY(ready_output_vector),
-
-    .K_IN_I_ENABLE(k_in_i_enable_output_vector),
-    .K_IN_Y_ENABLE(k_in_y_enable_output_vector),
-    .K_IN_K_ENABLE(k_in_k_enable_output_vector),
-
-    .K_OUT_I_ENABLE(k_out_i_enable_output_vector),
-    .K_OUT_Y_ENABLE(k_out_y_enable_output_vector),
-    .K_OUT_K_ENABLE(k_out_k_enable_output_vector),
-
-    .R_IN_I_ENABLE(r_in_i_enable_output_vector),
-    .R_IN_K_ENABLE(r_in_k_enable_output_vector),
-
-    .R_OUT_I_ENABLE(r_out_i_enable_output_vector),
-    .R_OUT_K_ENABLE(r_out_k_enable_output_vector),
-
-    .U_IN_Y_ENABLE(u_in_y_enable_output_vector),
-    .U_IN_L_ENABLE(u_in_l_enable_output_vector),
-
-    .U_OUT_Y_ENABLE(u_out_y_enable_output_vector),
-    .U_OUT_L_ENABLE(u_out_l_enable_output_vector),
-
-    .H_IN_ENABLE(h_in_enable_output_vector),
-
-    .H_OUT_ENABLE(h_out_enable_output_vector),
-
-    .Y_OUT_ENABLE(y_out_enable_output_vector),
-
-    // DATA
-    .SIZE_Y_IN(size_y_in_output_vector),
-    .SIZE_L_IN(size_l_in_output_vector),
-    .SIZE_W_IN(size_w_in_output_vector),
-    .SIZE_R_IN(size_r_in_output_vector),
-
-    .K_IN(k_in_output_vector),
-    .R_IN(r_in_output_vector),
-
-    .U_IN(u_in_output_vector),
-    .H_IN(h_in_output_vector),
-
-    .Y_OUT(y_out_output_vector)
-  );
-
-  // INTERFACE VECTOR
-  model_interface_vector #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) interface_vector (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_interface_vector),
-    .READY(ready_interface_vector),
-
-    // Weight
-    .U_IN_S_ENABLE(u_in_s_enable_interface_vector),
-    .U_IN_L_ENABLE(u_in_l_enable_interface_vector),
-
-    .U_OUT_S_ENABLE(u_out_s_enable_interface_vector),
-    .U_OUT_L_ENABLE(u_out_l_enable_interface_vector),
-
-    // Hidden State
-    .H_IN_ENABLE(h_in_enable_interface_vector),
-
-    .H_OUT_ENABLE(h_out_enable_interface_vector),
-
-    // Interface
-    .XI_OUT_ENABLE(xi_out_enable_interface_vector),
-
-    // DATA
-    .SIZE_S_IN(size_s_in_interface_vector),
-    .SIZE_L_IN(size_l_in_interface_vector),
-
-    .U_IN(u_in_interface_vector),
-
-    .H_IN(h_in_interface_vector),
-
-    .XI_OUT(xi_out_interface_vector)
-  );
-
-  //////////////////////////////////////////////////////////////////////////////
-  // READ HEADS
-  //////////////////////////////////////////////////////////////////////////////
-
-  // READING
-  model_reading #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) reading (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_reading),
-    .READY(ready_reading),
-
-    .M_IN_J_ENABLE(m_in_j_enable_reading),
-    .M_IN_K_ENABLE(m_in_k_enable_reading),
-
-    .M_OUT_J_ENABLE(m_out_j_enable_reading),
-    .M_OUT_K_ENABLE(m_out_k_enable_reading),
-
-    .R_OUT_ENABLE(r_out_enable_reading),
-
-    // DATA
-    .SIZE_N_IN(size_n_in_reading),
-    .SIZE_W_IN(size_w_in_reading),
-
-    .W_IN(w_in_reading),
-    .M_IN(m_in_reading),
-
-    .R_OUT(r_out_reading)
-  );
-
-  //////////////////////////////////////////////////////////////////////////////
-  // WRITE HEADS
-  //////////////////////////////////////////////////////////////////////////////
-
-  // WRITING
-  model_writing #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) writing (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_writing),
-    .READY(ready_writing),
-
-    .M_IN_J_ENABLE(m_in_j_enable_writing),
-    .M_IN_K_ENABLE(m_in_k_enable_writing),
-
-    .W_IN_ENABLE(w_in_enable_writing),
-
-    .A_IN_ENABLE(a_in_enable_writing),
-
-    .W_OUT_ENABLE(w_out_enable_writing),
-
-    .A_OUT_ENABLE(a_out_enable_writing),
-
-    .M_OUT_J_ENABLE(m_out_j_enable_writing),
-    .M_OUT_K_ENABLE(m_out_k_enable_writing),
-
-    // DATA
-    .SIZE_N_IN(size_n_in_writing),
-    .SIZE_W_IN(size_w_in_writing),
-
-    .M_IN(m_in_writing),
-    .A_IN(a_in_writing),
-    .W_IN(w_in_writing),
-
-    .M_OUT(m_out_writing)
-  );
-
-  // ERASING
-  model_erasing #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) erasing (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_erasing),
-    .READY(ready_erasing),
-
-    .M_IN_J_ENABLE(m_in_j_enable_erasing),
-    .M_IN_K_ENABLE(m_in_k_enable_erasing),
-
-    .E_IN_ENABLE(e_in_enable_erasing),
-
-    .E_OUT_ENABLE(e_out_enable_erasing),
-
-    .M_OUT_J_ENABLE(m_out_j_enable_erasing),
-    .M_OUT_K_ENABLE(m_out_k_enable_erasing),
-
-    // DATA
-    .SIZE_N_IN(size_n_in_erasing),
-    .SIZE_W_IN(size_w_in_erasing),
-
-    .M_IN(m_in_erasing),
-    .E_IN(e_in_erasing),
-    .W_IN(w_in_erasing),
-
-    .M_OUT(m_out_erasing)
-  );
-
-  //////////////////////////////////////////////////////////////////////////////
-  // MEMORY
-  //////////////////////////////////////////////////////////////////////////////
-
-  // ADDRESSING
-  model_addressing #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) addressing (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_addressing),
-    .READY(ready_addressing),
-
-    .K_IN_ENABLE(k_in_enable_addressing),
-    .S_IN_ENABLE(s_in_enable_addressing),
-
-    .K_OUT_ENABLE(k_out_enable_addressing),
-    .S_OUT_ENABLE(s_out_enable_addressing),
-
-    .M_IN_J_ENABLE(m_in_j_enable_addressing),
-    .M_IN_K_ENABLE(m_in_k_enable_addressing),
-
-    .M_OUT_J_ENABLE(m_out_j_enable_addressing),
-    .M_OUT_K_ENABLE(m_out_k_enable_addressing),
-
-    .W_IN_ENABLE (w_in_enable_addressing),
-    .W_OUT_ENABLE(w_out_enable_addressing),
-
-    // DATA
-    .SIZE_N_IN(size_n_in_addressing),
-    .SIZE_W_IN(size_w_in_addressing),
-
-    .K_IN    (k_in_addressing),
-    .BETA_IN (beta_in_addressing),
-    .G_IN    (g_in_addressing),
-    .S_IN    (s_in_addressing),
-    .GAMMA_IN(gamma_in_addressing),
-
-    .M_IN(m_in_addressing),
-    .W_IN(w_in_addressing),
-
-    .W_OUT(w_out_addressing)
-  );
+  // K_IN [I,L,K]
+  always @(posedge CLK or negedge RST) begin : k_in_fsm
+    if (RST == 1'b0) begin
+      controller_k_in_fsm_int <= IDLE_STATE;
+      K_OUT_I_ENABLE <= 1'b0;
+      K_OUT_L_ENABLE <= 1'b0;
+      K_OUT_K_ENABLE <= 1'b0;
+      data_k_in_enable_int <= 1'b0;
+      index_i_k_in_loop <= ZERO_CONTROL;
+      index_l_k_in_loop <= ZERO_CONTROL;
+      index_k_k_in_loop <= ZERO_CONTROL;
+    end else begin
+      K_OUT_I_ENABLE <= 1'b0;
+      K_OUT_L_ENABLE <= 1'b0;
+      K_OUT_K_ENABLE <= 1'b0;
+
+      case (controller_k_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_i_k_in_loop <= ZERO_CONTROL;
+            index_l_k_in_loop <= ZERO_CONTROL;
+            index_k_k_in_loop <= ZERO_CONTROL;
+            K_OUT_I_ENABLE <= 1'b1;
+            K_OUT_L_ENABLE <= 1'b1;
+            K_OUT_K_ENABLE <= 1'b1;
+            data_k_in_enable_int <= 1'b0;
+            controller_k_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((K_IN_I_ENABLE == 1'b1 || index_l_k_in_loop != ZERO_CONTROL || index_k_k_in_loop != ZERO_CONTROL) && (K_IN_L_ENABLE == 1'b1 || index_k_k_in_loop != ZERO_CONTROL) && (K_IN_K_ENABLE == 1'b1)) begin
+            tensor_k_in_int[tensor_index(index_i_k_in_loop, index_l_k_in_loop, index_k_k_in_loop)] <= K_IN;
+            controller_k_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_k_k_in_loop < SIZE_W_IN - ONE_CONTROL) begin
+            index_k_k_in_loop <= index_k_k_in_loop + ONE_CONTROL;
+            K_OUT_K_ENABLE <= 1'b1;
+            controller_k_in_fsm_int <= INPUT_STATE;
+          end else if (index_l_k_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_k_in_loop <= index_l_k_in_loop + ONE_CONTROL;
+            index_k_k_in_loop <= ZERO_CONTROL;
+            K_OUT_L_ENABLE <= 1'b1;
+            K_OUT_K_ENABLE <= 1'b1;
+            controller_k_in_fsm_int <= INPUT_STATE;
+          end else if (index_i_k_in_loop < SIZE_R_IN - ONE_CONTROL) begin
+            index_i_k_in_loop <= index_i_k_in_loop + ONE_CONTROL;
+            index_l_k_in_loop <= ZERO_CONTROL;
+            index_k_k_in_loop <= ZERO_CONTROL;
+            K_OUT_I_ENABLE <= 1'b1;
+            K_OUT_L_ENABLE <= 1'b1;
+            K_OUT_K_ENABLE <= 1'b1;
+            controller_k_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_k_in_enable_int <= 1'b1;
+            controller_k_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_k_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // U_IN [L,P]
+  always @(posedge CLK or negedge RST) begin : u_in_fsm
+    if (RST == 1'b0) begin
+      controller_u_in_fsm_int <= IDLE_STATE;
+      U_OUT_L_ENABLE <= 1'b0;
+      U_OUT_P_ENABLE <= 1'b0;
+      data_u_in_enable_int <= 1'b0;
+      index_l_u_in_loop <= ZERO_CONTROL;
+      index_p_u_in_loop <= ZERO_CONTROL;
+    end else begin
+      U_OUT_L_ENABLE <= 1'b0;
+      U_OUT_P_ENABLE <= 1'b0;
+
+      case (controller_u_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_l_u_in_loop <= ZERO_CONTROL;
+            index_p_u_in_loop <= ZERO_CONTROL;
+            U_OUT_L_ENABLE <= 1'b1;
+            U_OUT_P_ENABLE <= 1'b1;
+            data_u_in_enable_int <= 1'b0;
+            controller_u_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((U_IN_L_ENABLE == 1'b1 || index_p_u_in_loop != ZERO_CONTROL) && (U_IN_P_ENABLE == 1'b1)) begin
+            matrix_u_in_int[matrix_index(index_l_u_in_loop, index_p_u_in_loop)] <= U_IN;
+            controller_u_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_p_u_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_p_u_in_loop <= index_p_u_in_loop + ONE_CONTROL;
+            U_OUT_P_ENABLE <= 1'b1;
+            controller_u_in_fsm_int <= INPUT_STATE;
+          end else if (index_l_u_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_u_in_loop <= index_l_u_in_loop + ONE_CONTROL;
+            index_p_u_in_loop <= ZERO_CONTROL;
+            U_OUT_L_ENABLE <= 1'b1;
+            U_OUT_P_ENABLE <= 1'b1;
+            controller_u_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_u_in_enable_int <= 1'b1;
+            controller_u_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_u_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // V_IN [L,S]
+  always @(posedge CLK or negedge RST) begin : v_in_fsm
+    if (RST == 1'b0) begin
+      controller_v_in_fsm_int <= IDLE_STATE;
+      V_OUT_L_ENABLE <= 1'b0;
+      V_OUT_S_ENABLE <= 1'b0;
+      data_v_in_enable_int <= 1'b0;
+      index_l_v_in_loop <= ZERO_CONTROL;
+      index_s_v_in_loop <= ZERO_CONTROL;
+    end else begin
+      V_OUT_L_ENABLE <= 1'b0;
+      V_OUT_S_ENABLE <= 1'b0;
+
+      case (controller_v_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_l_v_in_loop <= ZERO_CONTROL;
+            index_s_v_in_loop <= ZERO_CONTROL;
+            V_OUT_L_ENABLE <= 1'b1;
+            V_OUT_S_ENABLE <= 1'b1;
+            data_v_in_enable_int <= 1'b0;
+            controller_v_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((V_IN_L_ENABLE == 1'b1 || index_s_v_in_loop != ZERO_CONTROL) && (V_IN_S_ENABLE == 1'b1)) begin
+            matrix_v_in_int[ntm_v_index(index_l_v_in_loop, index_s_v_in_loop)] <= V_IN;
+            controller_v_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_s_v_in_loop < SIZE_S_IN - ONE_CONTROL) begin
+            index_s_v_in_loop <= index_s_v_in_loop + ONE_CONTROL;
+            V_OUT_S_ENABLE <= 1'b1;
+            controller_v_in_fsm_int <= INPUT_STATE;
+          end else if (index_l_v_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_v_in_loop <= index_l_v_in_loop + ONE_CONTROL;
+            index_s_v_in_loop <= ZERO_CONTROL;
+            V_OUT_L_ENABLE <= 1'b1;
+            V_OUT_S_ENABLE <= 1'b1;
+            controller_v_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_v_in_enable_int <= 1'b1;
+            controller_v_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_v_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // D_IN [I,L,M]
+  always @(posedge CLK or negedge RST) begin : d_in_fsm
+    if (RST == 1'b0) begin
+      controller_d_in_fsm_int <= IDLE_STATE;
+      D_OUT_I_ENABLE <= 1'b0;
+      D_OUT_L_ENABLE <= 1'b0;
+      D_OUT_M_ENABLE <= 1'b0;
+      data_d_in_enable_int <= 1'b0;
+      index_i_d_in_loop <= ZERO_CONTROL;
+      index_l_d_in_loop <= ZERO_CONTROL;
+      index_m_d_in_loop <= ZERO_CONTROL;
+    end else begin
+      D_OUT_I_ENABLE <= 1'b0;
+      D_OUT_L_ENABLE <= 1'b0;
+      D_OUT_M_ENABLE <= 1'b0;
+
+      case (controller_d_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_i_d_in_loop <= ZERO_CONTROL;
+            index_l_d_in_loop <= ZERO_CONTROL;
+            index_m_d_in_loop <= ZERO_CONTROL;
+            D_OUT_I_ENABLE <= 1'b1;
+            D_OUT_L_ENABLE <= 1'b1;
+            D_OUT_M_ENABLE <= 1'b1;
+            data_d_in_enable_int <= 1'b0;
+            controller_d_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((D_IN_I_ENABLE == 1'b1 || index_l_d_in_loop != ZERO_CONTROL || index_m_d_in_loop != ZERO_CONTROL) && (D_IN_L_ENABLE == 1'b1 || index_m_d_in_loop != ZERO_CONTROL) && (D_IN_M_ENABLE == 1'b1)) begin
+            tensor_d_in_int[ntm_d_index(index_i_d_in_loop, index_l_d_in_loop, index_m_d_in_loop)] <= D_IN;
+            controller_d_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_m_d_in_loop < SIZE_M_IN - ONE_CONTROL) begin
+            index_m_d_in_loop <= index_m_d_in_loop + ONE_CONTROL;
+            D_OUT_M_ENABLE <= 1'b1;
+            controller_d_in_fsm_int <= INPUT_STATE;
+          end else if (index_l_d_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_d_in_loop <= index_l_d_in_loop + ONE_CONTROL;
+            index_m_d_in_loop <= ZERO_CONTROL;
+            D_OUT_L_ENABLE <= 1'b1;
+            D_OUT_M_ENABLE <= 1'b1;
+            controller_d_in_fsm_int <= INPUT_STATE;
+          end else if (index_i_d_in_loop < SIZE_R_IN - ONE_CONTROL) begin
+            index_i_d_in_loop <= index_i_d_in_loop + ONE_CONTROL;
+            index_l_d_in_loop <= ZERO_CONTROL;
+            index_m_d_in_loop <= ZERO_CONTROL;
+            D_OUT_I_ENABLE <= 1'b1;
+            D_OUT_L_ENABLE <= 1'b1;
+            D_OUT_M_ENABLE <= 1'b1;
+            controller_d_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_d_in_enable_int <= 1'b1;
+            controller_d_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_d_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // B_IN [L]
+  always @(posedge CLK or negedge RST) begin : b_in_fsm
+    if (RST == 1'b0) begin
+      controller_b_in_fsm_int <= IDLE_STATE;
+      B_OUT_ENABLE <= 1'b0;
+      data_b_in_enable_int <= 1'b0;
+      index_l_b_in_loop <= ZERO_CONTROL;
+    end else begin
+      B_OUT_ENABLE <= 1'b0;
+
+      case (controller_b_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_l_b_in_loop <= ZERO_CONTROL;
+            B_OUT_ENABLE <= 1'b1;
+            data_b_in_enable_int <= 1'b0;
+            controller_b_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((B_IN_ENABLE == 1'b1)) begin
+            vector_b_in_int[index_l_b_in_loop] <= B_IN;
+            controller_b_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_l_b_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_b_in_loop <= index_l_b_in_loop + ONE_CONTROL;
+            B_OUT_ENABLE <= 1'b1;
+            controller_b_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_b_in_enable_int <= 1'b1;
+            controller_b_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_b_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // X_IN [X]
+  always @(posedge CLK or negedge RST) begin : x_in_fsm
+    if (RST == 1'b0) begin
+      controller_x_in_fsm_int <= IDLE_STATE;
+      X_OUT_ENABLE <= 1'b0;
+      data_x_in_enable_int <= 1'b0;
+      index_x_x_in_loop <= ZERO_CONTROL;
+    end else begin
+      X_OUT_ENABLE <= 1'b0;
+
+      case (controller_x_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_x_x_in_loop <= ZERO_CONTROL;
+            X_OUT_ENABLE <= 1'b1;
+            data_x_in_enable_int <= 1'b0;
+            controller_x_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((X_IN_ENABLE == 1'b1)) begin
+            vector_x_in_int[index_x_x_in_loop] <= X_IN;
+            controller_x_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_x_x_in_loop < SIZE_X_IN - ONE_CONTROL) begin
+            index_x_x_in_loop <= index_x_x_in_loop + ONE_CONTROL;
+            X_OUT_ENABLE <= 1'b1;
+            controller_x_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_x_in_enable_int <= 1'b1;
+            controller_x_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_x_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // P_IN [I,Y,K]
+  always @(posedge CLK or negedge RST) begin : p_in_fsm
+    if (RST == 1'b0) begin
+      controller_p_in_fsm_int <= IDLE_STATE;
+      P_OUT_I_ENABLE <= 1'b0;
+      P_OUT_Y_ENABLE <= 1'b0;
+      P_OUT_K_ENABLE <= 1'b0;
+      data_p_in_enable_int <= 1'b0;
+      index_i_p_in_loop <= ZERO_CONTROL;
+      index_y_p_in_loop <= ZERO_CONTROL;
+      index_k_p_in_loop <= ZERO_CONTROL;
+    end else begin
+      P_OUT_I_ENABLE <= 1'b0;
+      P_OUT_Y_ENABLE <= 1'b0;
+      P_OUT_K_ENABLE <= 1'b0;
+
+      case (controller_p_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_i_p_in_loop <= ZERO_CONTROL;
+            index_y_p_in_loop <= ZERO_CONTROL;
+            index_k_p_in_loop <= ZERO_CONTROL;
+            P_OUT_I_ENABLE <= 1'b1;
+            P_OUT_Y_ENABLE <= 1'b1;
+            P_OUT_K_ENABLE <= 1'b1;
+            data_p_in_enable_int <= 1'b0;
+            controller_p_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((P_IN_I_ENABLE == 1'b1 || index_y_p_in_loop != ZERO_CONTROL || index_k_p_in_loop != ZERO_CONTROL) && (P_IN_Y_ENABLE == 1'b1 || index_k_p_in_loop != ZERO_CONTROL) && (P_IN_K_ENABLE == 1'b1)) begin
+            tensor_p_in_int[tensor_index(index_i_p_in_loop, index_y_p_in_loop, index_k_p_in_loop)] <= P_IN;
+            controller_p_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_k_p_in_loop < SIZE_W_IN - ONE_CONTROL) begin
+            index_k_p_in_loop <= index_k_p_in_loop + ONE_CONTROL;
+            P_OUT_K_ENABLE <= 1'b1;
+            controller_p_in_fsm_int <= INPUT_STATE;
+          end else if (index_y_p_in_loop < SIZE_Y_IN - ONE_CONTROL) begin
+            index_y_p_in_loop <= index_y_p_in_loop + ONE_CONTROL;
+            index_k_p_in_loop <= ZERO_CONTROL;
+            P_OUT_Y_ENABLE <= 1'b1;
+            P_OUT_K_ENABLE <= 1'b1;
+            controller_p_in_fsm_int <= INPUT_STATE;
+          end else if (index_i_p_in_loop < SIZE_R_IN - ONE_CONTROL) begin
+            index_i_p_in_loop <= index_i_p_in_loop + ONE_CONTROL;
+            index_y_p_in_loop <= ZERO_CONTROL;
+            index_k_p_in_loop <= ZERO_CONTROL;
+            P_OUT_I_ENABLE <= 1'b1;
+            P_OUT_Y_ENABLE <= 1'b1;
+            P_OUT_K_ENABLE <= 1'b1;
+            controller_p_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_p_in_enable_int <= 1'b1;
+            controller_p_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_p_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  // Q_IN [Y,L]
+  always @(posedge CLK or negedge RST) begin : q_in_fsm
+    if (RST == 1'b0) begin
+      controller_q_in_fsm_int <= IDLE_STATE;
+      Q_OUT_Y_ENABLE <= 1'b0;
+      Q_OUT_L_ENABLE <= 1'b0;
+      data_q_in_enable_int <= 1'b0;
+      index_y_q_in_loop <= ZERO_CONTROL;
+      index_l_q_in_loop <= ZERO_CONTROL;
+    end else begin
+      Q_OUT_Y_ENABLE <= 1'b0;
+      Q_OUT_L_ENABLE <= 1'b0;
+
+      case (controller_q_in_fsm_int)
+        IDLE_STATE: begin
+          if (START == 1'b1) begin
+            index_y_q_in_loop <= ZERO_CONTROL;
+            index_l_q_in_loop <= ZERO_CONTROL;
+            Q_OUT_Y_ENABLE <= 1'b1;
+            Q_OUT_L_ENABLE <= 1'b1;
+            data_q_in_enable_int <= 1'b0;
+            controller_q_in_fsm_int <= INPUT_STATE;
+          end
+        end
+
+        INPUT_STATE: begin
+          if ((Q_IN_Y_ENABLE == 1'b1 || index_l_q_in_loop != ZERO_CONTROL) && (Q_IN_L_ENABLE == 1'b1)) begin
+            matrix_q_in_int[matrix_index(index_y_q_in_loop, index_l_q_in_loop)] <= Q_IN;
+            controller_q_in_fsm_int <= REQUEST_STATE;
+          end
+        end
+
+        REQUEST_STATE: begin
+          if (index_l_q_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_q_in_loop <= index_l_q_in_loop + ONE_CONTROL;
+            Q_OUT_L_ENABLE <= 1'b1;
+            controller_q_in_fsm_int <= INPUT_STATE;
+          end else if (index_y_q_in_loop < SIZE_Y_IN - ONE_CONTROL) begin
+            index_y_q_in_loop <= index_y_q_in_loop + ONE_CONTROL;
+            index_l_q_in_loop <= ZERO_CONTROL;
+            Q_OUT_Y_ENABLE <= 1'b1;
+            Q_OUT_L_ENABLE <= 1'b1;
+            controller_q_in_fsm_int <= INPUT_STATE;
+          end else begin
+            data_q_in_enable_int <= 1'b1;
+            controller_q_in_fsm_int <= IDLE_STATE;
+          end
+        end
+        default: controller_q_in_fsm_int <= IDLE_STATE;
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : y_out_fsm
+    if (RST == 1'b0) begin
+      controller_y_out_fsm_int <= STARTER_Y_OUT_STATE;
+      computing <= 1'b0;
+
+      // Data Outputs
+      Y_OUT              <= ZERO_DATA;
+
+      // Control Outputs
+      READY              <= 1'b0;
+
+      Y_OUT_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_y_y_out_loop <= ZERO_CONTROL;
+
+    end else begin
+
+      READY <= 1'b0;
+      Y_OUT_ENABLE <= 1'b0;
+
+      case (controller_y_out_fsm_int)
+        STARTER_Y_OUT_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            computing <= 1'b1;
+          end else if (computing == 1'b1 && data_w_in_enable_int == 1'b1 && data_k_in_enable_int == 1'b1 && data_u_in_enable_int == 1'b1 &&
+                 data_v_in_enable_int == 1'b1 && data_d_in_enable_int == 1'b1 && data_b_in_enable_int == 1'b1 &&
+                 data_x_in_enable_int == 1'b1 && data_p_in_enable_int == 1'b1 && data_q_in_enable_int == 1'b1) begin
+            computing <= 1'b0;
+            // Control Internal
+            vector_y_out_int <= function_model_top(
+              THREE_CONTROL, SIZE_X_IN, SIZE_Y_IN, SIZE_N_IN, SIZE_W_IN, SIZE_L_IN, SIZE_R_IN, matrix_w_in_int, tensor_k_in_int, matrix_u_in_int, matrix_v_in_int, tensor_d_in_int, vector_b_in_int, vector_x_in_int, tensor_p_in_int, matrix_q_in_int
+            );
+
+            // Control Internal
+            index_y_y_out_loop <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_y_out_fsm_int <= CLEAN_Y_OUT_Y_STATE;
+          end
+
+        end
+        CLEAN_Y_OUT_Y_STATE: begin  // STEP 1
+          // Control Outputs
+          Y_OUT_ENABLE             <= 1'b0;
+
+          // FSM Control
+          controller_y_out_fsm_int <= OUTPUT_Y_OUT_Y_STATE;
+
+        end
+        OUTPUT_Y_OUT_Y_STATE: begin  // STEP 2
+
+          if (index_y_y_out_loop == SIZE_Y_IN - ONE_CONTROL) begin
+            // Data Outputs
+            Y_OUT                    <= vector_y_out_int[index_y_y_out_loop];
+
+            // Control Outputs
+            READY                    <= 1'b1;
+
+            Y_OUT_ENABLE             <= 1'b1;
+
+            // Control Internal
+            index_y_y_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_y_out_fsm_int <= STARTER_Y_OUT_STATE;
+          end else if (index_y_y_out_loop < SIZE_Y_IN - ONE_CONTROL) begin
+            // Data Outputs
+            Y_OUT                    <= vector_y_out_int[index_y_y_out_loop];
+
+            // Control Outputs
+            Y_OUT_ENABLE             <= 1'b1;
+
+            // Control Internal
+            index_y_y_out_loop       <= index_y_y_out_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_y_out_fsm_int <= CLEAN_Y_OUT_Y_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_y_out_fsm_int <= STARTER_Y_OUT_STATE;
+        end
+      endcase
+    end
+  end
 
 endmodule

@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,6 +41,11 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../verification/classes/application/arithmetic/matrix/multiplier/accelerator_design.sv
-
-../../../../../../../../verification/classes/library/arithmetic/matrix/multiplier/accelerator_testbench.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.sv
+../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../verification/tasks/verilog/application/arithmetic/ntm_accelerator_arithmetic_design.sv
+../../../../../../../../verification/classes/library/ntm_accelerator_classes_pkg.sv
+../../../../../../../../verification/classes/application/arithmetic/ntm_accelerator_arithmetic_classes_design.sv
+../../../../../../../../rtl/verilog/code/arithmetic/integer/matrix/accelerator_matrix_integer_multiplier.sv
+../../../../../../../../verification/classes/library/arithmetic/ntm_accelerator_arithmetic_classes_testbench.sv

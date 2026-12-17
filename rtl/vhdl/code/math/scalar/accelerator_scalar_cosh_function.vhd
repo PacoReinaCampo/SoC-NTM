@@ -86,11 +86,11 @@ architecture accelerator_scalar_cosh_function_architecture of accelerator_scalar
   -- Constants
   ------------------------------------------------------------------------------
 
-  constant COEFFICIENT_ZERO  : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_float(1.0, float64'high, -float64'low));
-  constant COEFFICIENT_ONE   : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_float(2.0, float64'high, -float64'low));
-  constant COEFFICIENT_TWO   : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_float(24.0, float64'high, -float64'low));
-  constant COEFFICIENT_THREE : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_float(720.0, float64'high, -float64'low));
-  constant COEFFICIENT_FOUR  : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_float(40320.0, float64'high, -float64'low));
+  constant COEFFICIENT_ZERO  : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(1.0, float64'high, -float64'low));
+  constant COEFFICIENT_ONE   : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(2.0, float64'high, -float64'low));
+  constant COEFFICIENT_TWO   : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(24.0, float64'high, -float64'low));
+  constant COEFFICIENT_THREE : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(720.0, float64'high, -float64'low));
+  constant COEFFICIENT_FOUR  : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(40320.0, float64'high, -float64'low));
 
   constant COSH_COEFFICIENTS : vector_coefficients := (COEFFICIENT_FOUR, COEFFICIENT_THREE, COEFFICIENT_TWO, COEFFICIENT_ONE, COEFFICIENT_ZERO);
 

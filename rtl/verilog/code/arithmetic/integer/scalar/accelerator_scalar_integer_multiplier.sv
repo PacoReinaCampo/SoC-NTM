@@ -57,47 +57,33 @@ module accelerator_scalar_integer_multiplier #(
   output reg [DATA_SIZE-1:0] OVERFLOW_OUT
 );
 
+  import accelerator_arithmetic_verilog_pkg::*;
+
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [2:0] STARTER_STATE = 0;
-  parameter [2:0] SET_DATA_B_STATE = 1;
-  parameter [2:0] REDUCE_DATA_B_STATE = 2;
-  parameter [2:0] SET_PRODUCT_OUT_STATE = 3;
-  parameter [2:0] ENDER_STATE = 4;
+  typedef enum logic [0:0] {
+    STARTER_STATE,
+    ENDER_STATE
+  } multiplier_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg [        2:0] multiplier_ctrl_fsm_int;
+  multiplier_ctrl_fsm                   multiplier_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  reg [DATA_SIZE:0] u_int;
-  reg [DATA_SIZE:0] v_int;
+  reg                 [2*DATA_SIZE-1:0] multiplier_int;
 
-  reg [DATA_SIZE:0] multiplier_int;
+  // Control Internal
+  reg                 [  DATA_SIZE-1:0] index_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -106,19 +92,21 @@ module accelerator_scalar_integer_multiplier #(
   // DATA_OUT = DATA_A_IN · DATA_B_IN
 
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT       <= ZERO_DATA;
+      DATA_OUT       <= ZERO_SDATA;
+      OVERFLOW_OUT   <= ZERO_SDATA;
 
       // Control Outputs
       READY          <= 1'b0;
 
-      // Assignation
-      u_int          <= ZERO_DATA;
-      v_int          <= ZERO_DATA;
+      // Data Internal
+      multiplier_int <= '0;
 
-      multiplier_int <= ZERO_DATA;
+      // Control Internal
+      index_loop     <= ZERO_SDATA;
+
     end else begin
       case (multiplier_ctrl_fsm_int)
         STARTER_STATE: begin  // STEP 0
@@ -126,71 +114,57 @@ module accelerator_scalar_integer_multiplier #(
           READY <= 1'b0;
 
           if (START == 1'b1) begin
-            // Assignation
-            u_int <= {1'b0, DATA_A_IN};
-            v_int <= {1'b0, DATA_B_IN};
+            // Data Internal
+            multiplier_int          <= '0;
 
-            if (DATA_A_IN[0] == 1'b1) begin
-              multiplier_int <= {1'b0, DATA_B_IN};
+            // Control Internal
+            index_loop              <= ZERO_SDATA;
+
+            // FSM Control
+            multiplier_ctrl_fsm_int <= ENDER_STATE;
+          end
+
+        end
+        ENDER_STATE: begin  // STEP 1
+
+          if (DATA_B_IN[DATA_SIZE-1] == 1'b1) begin
+            if ($signed(index_loop) == $signed(DATA_B_IN)) begin
+              // Data Outputs
+              DATA_OUT                <= multiplier_int[DATA_SIZE-1:0];
+              OVERFLOW_OUT            <= multiplier_int[2*DATA_SIZE-1:DATA_SIZE];
+
+              // Control Outputs
+              READY                   <= 1'b1;
+
+              // FSM Control
+              multiplier_ctrl_fsm_int <= STARTER_STATE;
             end else begin
-              multiplier_int <= ZERO_DATA;
+              // Data Internal
+              multiplier_int <= $signed(multiplier_int) - ({$signed(ZERO_SDATA), $signed(DATA_A_IN)});
+
+              // Control Internal
+              index_loop     <= $signed(index_loop) - $signed(ONE_SDATA);
             end
+          end else if (DATA_B_IN[DATA_SIZE-1] == 1'b0) begin
+            if ($signed(index_loop) == $signed(DATA_B_IN)) begin
+              // Data Outputs
+              DATA_OUT                <= multiplier_int[DATA_SIZE-1:0];
+              OVERFLOW_OUT            <= multiplier_int[2*DATA_SIZE-1:DATA_SIZE];
 
-            // FSM Control
-            multiplier_ctrl_fsm_int <= SET_DATA_B_STATE;
-          end
-        end
-        SET_DATA_B_STATE: begin  // STEP 1
-          // Assignation
-          u_int <= u_int;
-          v_int <= v_int;
+              // Control Outputs
+              READY                   <= 1'b1;
 
-          // FSM Control
-          if (v_int < {1'b0, OVERFLOW_OUT}) begin
-            multiplier_ctrl_fsm_int <= SET_PRODUCT_OUT_STATE;
-          end else begin
-            multiplier_ctrl_fsm_int <= REDUCE_DATA_B_STATE;
-          end
-        end
-        REDUCE_DATA_B_STATE: begin  // STEP 2
-          if (v_int < {1'b0, OVERFLOW_OUT}) begin
-            // FSM Control
-            multiplier_ctrl_fsm_int <= SET_PRODUCT_OUT_STATE;
-          end else begin
-            // Assignation
-            v_int <= (v_int - {1'b0, OVERFLOW_OUT});
-          end
-        end
-        SET_PRODUCT_OUT_STATE: begin  // STEP 3
-          // Assignation
-          if (u_int[0] == 1'b1) begin
-            if ((multiplier_int + v_int) < {1'b0, OVERFLOW_OUT}) begin
-              multiplier_int <= (multiplier_int + v_int);
+              // FSM Control
+              multiplier_ctrl_fsm_int <= STARTER_STATE;
             end else begin
-              multiplier_int <= (multiplier_int + v_int - {1'b0, OVERFLOW_OUT});
-            end
-          end else begin
-            if (multiplier_int >= {1'b0, OVERFLOW_OUT}) begin
-              multiplier_int <= (multiplier_int - OVERFLOW_OUT);
+              // Data Internal
+              multiplier_int <= $signed(multiplier_int) + ({$signed(ZERO_SDATA), $signed(DATA_A_IN)});
+
+              // Control Internal
+              index_loop     <= $signed(index_loop) + $signed(ONE_SDATA);
             end
           end
-          // FSM Control
-          multiplier_ctrl_fsm_int <= ENDER_STATE;
-        end
-        ENDER_STATE: begin  // STEP 4
-          if (u_int == {1'b0, ONE_CONTROL}) begin
-            // Data Outputs
-            DATA_OUT                <= multiplier_int[DATA_SIZE-1:0];
 
-            // Control Outputs
-            READY                   <= 1'b1;
-
-            // FSM Control
-            multiplier_ctrl_fsm_int <= STARTER_STATE;
-          end else begin
-            // FSM Control
-            multiplier_ctrl_fsm_int <= SET_DATA_B_STATE;
-          end
         end
         default: begin
           // FSM Control

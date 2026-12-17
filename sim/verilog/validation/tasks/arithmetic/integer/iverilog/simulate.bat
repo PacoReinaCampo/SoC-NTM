@@ -13,7 +13,6 @@
 ::              Neural Turing Machine for MPSoC                                  ::
 ::                                                                               ::
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 ::                                                                               ::
 :: Copyright (c) 2020-2021 by the author(s)                                      ::
@@ -43,9 +42,13 @@
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 @echo off
-call ../../../../../../../settings64_iverilog.bat
-
-iverilog -g2012 -o system.vvp -c system.s -s accelerator_testbench
-
-vvp system.vvp
-pause
+setlocal
+cd /d "%~dp0"
+call "..\..\..\..\..\..\..\settings64_iverilog.bat"
+set "top=ntm_model_arithmetic_tasks_testbench"
+iverilog -g2012 -s %top% -DNTM_DUMP -o system.vvp -c system.s || exit /b 1
+vvp system.vvp > system.log || exit /b 1
+type system.log
+findstr /c:"PASS " system.log >nul || exit /b 1
+findstr /c:"Fatal:" /c:"Failure:" /c:"ERROR:" /c:"FATAL_ERROR" /r /c:"UVM_ERROR *: *[1-9]" /c:"UVM_FATAL *: *[1-9]" system.log >nul && exit /b 1
+exit /b 0

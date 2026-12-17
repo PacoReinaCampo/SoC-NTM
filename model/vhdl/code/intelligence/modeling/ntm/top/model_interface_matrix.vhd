@@ -171,7 +171,7 @@ begin
   size_a_i_in_tensor_matrix_product <= SIZE_R_IN;
   size_a_j_in_tensor_matrix_product <= SIZE_M_IN;
   size_a_k_in_tensor_matrix_product <= SIZE_L_IN;
-  size_b_i_in_tensor_matrix_product <= SIZE_I_IN;
+  size_b_i_in_tensor_matrix_product <= SIZE_R_IN;
   size_b_j_in_tensor_matrix_product <= SIZE_L_IN;
   data_a_in_tensor_matrix_product   <= U_IN;
   data_b_in_tensor_matrix_product   <= H_IN;
@@ -195,7 +195,7 @@ begin
 
       DATA_A_IN_I_ENABLE => data_a_in_i_enable_tensor_matrix_product,
       DATA_A_IN_J_ENABLE => data_a_in_j_enable_tensor_matrix_product,
-      DATA_A_IN_J_ENABLE => data_a_in_k_enable_tensor_matrix_product,
+      DATA_A_IN_K_ENABLE => data_a_in_k_enable_tensor_matrix_product,
       DATA_B_IN_I_ENABLE => data_b_in_i_enable_tensor_matrix_product,
       DATA_B_IN_J_ENABLE => data_b_in_j_enable_tensor_matrix_product,
 

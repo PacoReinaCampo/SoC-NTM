@@ -34,32 +34,54 @@ code
 │       ├── accelerator_vector_softmax.vhd
 │       └── accelerator_vector_summation.vhd
 ├── architecture
+│   ├── mpsoc
+│   │   ├── common
+│   │   │   └── accelerator_mpsoc.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── accelerator_mpsoc_ahb4.vhd
+│   │       ├── apb4
+│   │       │   └── accelerator_mpsoc_apb4.vhd
+│   │       ├── axi4
+│   │       │   └── accelerator_mpsoc_axi4.vhd
+│   │       ├── bb
+│   │       │   └── accelerator_mpsoc_bb.vhd
+│   │       ├── tl
+│   │       │   └── accelerator_mpsoc_tl.vhd
+│   │       └── wb
+│   │           └── accelerator_mpsoc_wb.vhd
 │   ├── pu
-│   │   ├── ahb3
-│   │   │   └── accelerator_pu_ahb3.vhd
-│   │   ├── apb4
-│   │   │   └── accelerator_pu_apb4.vhd
-│   │   ├── axi4
-│   │   │   └── accelerator_pu_axi4.vhd
-│   │   ├── bb
-│   │   │   └── accelerator_pu_bb.vhd
-│   │   ├── tl
-│   │   │   └── accelerator_pu_tl.vhd
-│   │   └── wb
-│   │       └── accelerator_pu_wb.vhd
+│   │   ├── common
+│   │   │   └── accelerator_pu.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── accelerator_pu_ahb4.vhd
+│   │       ├── apb4
+│   │       │   └── accelerator_pu_apb4.vhd
+│   │       ├── axi4
+│   │       │   └── accelerator_pu_axi4.vhd
+│   │       ├── bb
+│   │       │   └── accelerator_pu_bb.vhd
+│   │       ├── tl
+│   │       │   └── accelerator_pu_tl.vhd
+│   │       └── wb
+│   │           └── accelerator_pu_wb.vhd
 │   └── soc
-│       ├── ahb3
-│       │   └── accelerator_soc_ahb3.vhd
-│       ├── apb4
-│       │   └── accelerator_soc_apb4.vhd
-│       ├── axi4
-│       │   └── accelerator_soc_axi4.vhd
-│       ├── bb
-│       │   └── accelerator_soc_bb.vhd
-│       ├── tl
-│       │   └── accelerator_soc_tl.vhd
-│       └── wb
-│           └── accelerator_soc_wb.vhd
+│       ├── common
+│       │   └── accelerator_soc.vhd
+│       └── interface
+│           ├── ahb4
+│           │   └── accelerator_soc_ahb4.vhd
+│           ├── apb4
+│           │   └── accelerator_soc_apb4.vhd
+│           ├── axi4
+│           │   └── accelerator_soc_axi4.vhd
+│           ├── bb
+│           │   └── accelerator_soc_bb.vhd
+│           ├── tl
+│           │   └── accelerator_soc_tl.vhd
+│           └── wb
+│               └── accelerator_soc_wb.vhd
 ├── arithmetic
 │   ├── definition
 │   │   ├── matrix
@@ -231,4 +253,4 @@ code
     ├── accelerator_pnn_controller_vhdl_pkg.vhd
     └── accelerator_state_vhdl_pkg.vhd
 
-63 directories, 168 files
+76 directories, 177 files

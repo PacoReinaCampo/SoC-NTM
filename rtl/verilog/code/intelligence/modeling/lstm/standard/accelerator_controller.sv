@@ -49,659 +49,2051 @@ module accelerator_controller #(
   input      START,
   output reg READY,
 
-  input W_IN_L_ENABLE,  // for l in 0 to L-1
-  input W_IN_X_ENABLE,  // for x in 0 to X-1
+  input W_IN_L_ENABLE,
+  input W_IN_X_ENABLE,
 
-  input K_IN_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  input K_IN_L_ENABLE,  // for l in 0 to L-1
-  input K_IN_K_ENABLE,  // for k in 0 to W-1
+  output reg W_OUT_L_ENABLE,
+  output reg W_OUT_X_ENABLE,
 
-  input U_IN_L_ENABLE,  // for l in 0 to L-1
-  input U_IN_P_ENABLE,  // for p in 0 to L-1
+  input K_IN_I_ENABLE,
+  input K_IN_L_ENABLE,
+  input K_IN_K_ENABLE,
 
-  input B_IN_ENABLE,  // for l in 0 to L-1
+  output reg K_OUT_I_ENABLE,
+  output reg K_OUT_L_ENABLE,
+  output reg K_OUT_K_ENABLE,
 
-  input X_IN_ENABLE,  // for x in 0 to X-1
+  input D_IN_I_ENABLE,
+  input D_IN_L_ENABLE,
+  input D_IN_M_ENABLE,
 
-  output reg X_OUT_ENABLE,  // for x in 0 to X-1
+  output reg D_OUT_I_ENABLE,
+  output reg D_OUT_L_ENABLE,
+  output reg D_OUT_M_ENABLE,
 
-  input R_IN_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  input R_IN_K_ENABLE,  // for k in 0 to W-1
+  input U_IN_L_ENABLE,
+  input U_IN_P_ENABLE,
 
-  output reg R_OUT_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  output reg R_OUT_K_ENABLE,  // for k in 0 to W-1
+  output reg U_OUT_L_ENABLE,
+  output reg U_OUT_P_ENABLE,
 
-  input H_IN_ENABLE,  // for l in 0 to L-1
+  input V_IN_L_ENABLE,
+  input V_IN_S_ENABLE,
 
-  output reg W_OUT_L_ENABLE,  // for l in 0 to L-1
-  output reg W_OUT_X_ENABLE,  // for x in 0 to X-1
+  output reg V_OUT_L_ENABLE,
+  output reg V_OUT_S_ENABLE,
 
-  output reg K_OUT_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  output reg K_OUT_L_ENABLE,  // for l in 0 to L-1
-  output reg K_OUT_K_ENABLE,  // for k in 0 to W-1
+  input B_IN_ENABLE,
 
-  output reg U_OUT_L_ENABLE,  // for l in 0 to L-1
-  output reg U_OUT_P_ENABLE,  // for p in 0 to L-1
+  output reg B_OUT_ENABLE,
 
-  output reg B_OUT_ENABLE,  // for l in 0 to L-1
+  input X_IN_ENABLE,
 
-  output reg H_OUT_ENABLE,  // for l in 0 to L-1
+  output reg X_OUT_ENABLE,
+
+  input R_IN_I_ENABLE,
+  input R_IN_K_ENABLE,
+
+  output reg R_OUT_I_ENABLE,
+  output reg R_OUT_K_ENABLE,
+
+  input RHO_IN_I_ENABLE,
+  input RHO_IN_M_ENABLE,
+
+  output reg RHO_OUT_I_ENABLE,
+  output reg RHO_OUT_M_ENABLE,
+
+  input XI_IN_ENABLE,
+
+  output reg XI_OUT_ENABLE,
+
+  input H_IN_ENABLE,
+
+  output wire H_OUT_ENABLE,
 
   // DATA
-  input [DATA_SIZE-1:0] SIZE_X_IN,
-  input [DATA_SIZE-1:0] SIZE_W_IN,
-  input [DATA_SIZE-1:0] SIZE_L_IN,
-  input [DATA_SIZE-1:0] SIZE_R_IN,
+  input [CONTROL_SIZE-1:0] SIZE_X_IN,
+  input [CONTROL_SIZE-1:0] SIZE_W_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
+  input [CONTROL_SIZE-1:0] SIZE_R_IN,
+  input [CONTROL_SIZE-1:0] SIZE_S_IN,
+  input [CONTROL_SIZE-1:0] SIZE_M_IN,
 
   input [DATA_SIZE-1:0] W_IN,
+  input [DATA_SIZE-1:0] D_IN,
   input [DATA_SIZE-1:0] K_IN,
   input [DATA_SIZE-1:0] U_IN,
+  input [DATA_SIZE-1:0] V_IN,
   input [DATA_SIZE-1:0] B_IN,
 
   input [DATA_SIZE-1:0] X_IN,
   input [DATA_SIZE-1:0] R_IN,
+  input [DATA_SIZE-1:0] RHO_IN,
+  input [DATA_SIZE-1:0] XI_IN,
   input [DATA_SIZE-1:0] H_IN,
-
-  output reg [DATA_SIZE-1:0] W_OUT,
-  output reg [DATA_SIZE-1:0] K_OUT,
-  output reg [DATA_SIZE-1:0] U_OUT,
-  output reg [DATA_SIZE-1:0] B_OUT,
 
   output reg [DATA_SIZE-1:0] H_OUT
 );
+
+  import accelerator_arithmetic_verilog_pkg::*;
+  import accelerator_math_verilog_pkg::*;
+  import accelerator_lstm_controller_verilog_pkg::*;
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Functionality
+  //////////////////////////////////////////////////////////////////////////////
+
+  // Inputs:
+  // W_IN [L,X],   X_IN   [X]
+  // K_IN [R,L,W], R_IN   [R,W]
+  // D_IN [R,L,M], RHO_IN [R,M]
+  // V_IN [L,S],   XI_IN  [S]
+  // U_IN [L,L],   H_IN   [L]
+  // B_IN [L]
+
+  // Outputs:
+  // H_OUT [L]
+
+  // States:
+  // INPUT_R_STATE, CLEAN_IN_R_STATE
+  // INPUT_L_STATE, CLEAN_IN_L_STATE
+  // INPUT_M_STATE, CLEAN_IN_M_STATE
+  // INPUT_P_STATE, CLEAN_IN_P_STATE
+  // INPUT_S_STATE, CLEAN_IN_S_STATE
+  // INPUT_W_STATE, CLEAN_IN_W_STATE
+  // INPUT_X_STATE, CLEAN_IN_X_STATE
+
+  // OUTPUT_L_STATE, CLEAN_OUT_L_STATE
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter [2:0] STARTER_STATE = 0;
-  parameter [2:0] VECTOR_ACTIVATION_STATE = 1;
-  parameter [2:0] VECTOR_FORGET_STATE = 2;
-  parameter [2:0] VECTOR_INPUT_STATE = 3;
-  parameter [2:0] VECTOR_STATE_STATE = 4;
-  parameter [2:0] VECTOR_OUTPUT_GATE = 5;
-  parameter [2:0] VECTOR_HIDDEN_GATE = 6;
+  // Finite State Machine
+  typedef enum logic [2:0] {
+    STARTER_W_IN_STATE,
+    INPUT_W_IN_L_STATE,
+    INPUT_W_IN_X_STATE,
+    CLEAN_W_IN_L_STATE,
+    CLEAN_W_IN_X_STATE
+  } controller_w_in_fsm;
+
+  typedef enum logic [2:0] {
+    STARTER_K_IN_STATE,
+    INPUT_K_IN_I_STATE,
+    INPUT_K_IN_L_STATE,
+    INPUT_K_IN_K_STATE,
+    CLEAN_K_IN_I_STATE,
+    CLEAN_K_IN_L_STATE,
+    CLEAN_K_IN_K_STATE
+  } controller_k_in_fsm;
+
+  typedef enum logic [2:0] {
+    STARTER_U_IN_STATE,
+    INPUT_U_IN_L_STATE,
+    INPUT_U_IN_P_STATE,
+    CLEAN_U_IN_L_STATE,
+    CLEAN_U_IN_P_STATE
+  } controller_u_in_fsm;
+
+  typedef enum logic [2:0] {
+    STARTER_V_IN_STATE,
+    INPUT_V_IN_L_STATE,
+    INPUT_V_IN_S_STATE,
+    CLEAN_V_IN_L_STATE,
+    CLEAN_V_IN_S_STATE
+  } controller_v_in_fsm;
+
+  typedef enum logic [2:0] {
+    STARTER_D_IN_STATE,
+    INPUT_D_IN_I_STATE,
+    INPUT_D_IN_L_STATE,
+    INPUT_D_IN_M_STATE,
+    CLEAN_D_IN_I_STATE,
+    CLEAN_D_IN_L_STATE,
+    CLEAN_D_IN_M_STATE
+  } controller_d_in_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_B_IN_STATE,
+    INPUT_B_IN_L_STATE,
+    CLEAN_B_IN_L_STATE
+  } controller_b_in_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_X_IN_STATE,
+    INPUT_X_IN_X_STATE,
+    CLEAN_X_IN_X_STATE
+  } controller_x_in_fsm;
+
+  typedef enum logic [2:0] {
+    STARTER_R_IN_STATE,
+    INPUT_R_IN_I_STATE,
+    INPUT_R_IN_K_STATE,
+    CLEAN_R_IN_I_STATE,
+    CLEAN_R_IN_K_STATE
+  } controller_r_in_fsm;
+
+  typedef enum logic [2:0] {
+    STARTER_RHO_IN_STATE,
+    INPUT_RHO_IN_I_STATE,
+    INPUT_RHO_IN_M_STATE,
+    CLEAN_RHO_IN_I_STATE,
+    CLEAN_RHO_IN_M_STATE
+  } controller_rho_in_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_XI_IN_STATE,
+    INPUT_XI_IN_S_STATE,
+    CLEAN_XI_IN_S_STATE
+  } controller_xi_in_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_H_IN_STATE,
+    CLEAN_H_IN_L_STATE,
+    INPUT_H_IN_L_STATE
+  } controller_h_in_fsm;
+
+  typedef enum logic [1:0] {
+    STARTER_H_OUT_STATE,
+    CLEAN_H_OUT_L_STATE,
+    OUTPUT_H_OUT_L_STATE
+  } controller_h_out_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
   //////////////////////////////////////////////////////////////////////////////
-
-  parameter ZERO_CONTROL = 0;
-  parameter ONE_CONTROL = 1;
-  parameter TWO_CONTROL = 2;
-  parameter THREE_CONTROL = 3;
-
-  parameter ZERO_DATA = 0;
-  parameter ONE_DATA = 1;
-  parameter TWO_DATA = 2;
-  parameter THREE_DATA = 3;
-
-  parameter FULL = 1;
-  parameter EMPTY = 0;
-
-  parameter EULER = 0;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  [          2:0] controller_ctrl_fsm_int;
+  controller_w_in_fsm                      controller_w_in_fsm_int = STARTER_W_IN_STATE;
+  controller_k_in_fsm                      controller_k_in_fsm_int = STARTER_K_IN_STATE;
+  controller_u_in_fsm                      controller_u_in_fsm_int = STARTER_U_IN_STATE;
+  controller_v_in_fsm                      controller_v_in_fsm_int = STARTER_V_IN_STATE;
+  controller_d_in_fsm                      controller_d_in_fsm_int = STARTER_D_IN_STATE;
+  controller_b_in_fsm                      controller_b_in_fsm_int = STARTER_B_IN_STATE;
+
+  controller_x_in_fsm                      controller_x_in_fsm_int = STARTER_X_IN_STATE;
+  controller_r_in_fsm                      controller_r_in_fsm_int = STARTER_R_IN_STATE;
+  controller_xi_in_fsm                     controller_xi_in_fsm_int = STARTER_XI_IN_STATE;
+  controller_rho_in_fsm                    controller_rho_in_fsm_int = STARTER_RHO_IN_STATE;
+  controller_h_in_fsm                      controller_h_in_fsm_int = STARTER_H_IN_STATE;
+
+  controller_h_out_fsm                     controller_h_out_fsm_int = STARTER_H_OUT_STATE;
+
+  // Buffer
+  matrix_buffer                            matrix_w_in_int;
+  tensor_buffer                            tensor_k_in_int;
+  matrix_buffer                            matrix_u_in_int;
+  matrix_buffer                            matrix_v_in_int;
+  tensor_buffer                            tensor_d_in_int;
+  vector_buffer                            vector_b_in_int;
+
+  vector_buffer                            vector_x_in_int;
+  matrix_buffer                            matrix_r_in_int;
+  vector_buffer                            vector_xi_in_int;
+  matrix_buffer                            matrix_rho_in_int;
+  vector_buffer                            vector_h_in_int;
+
+  vector_buffer                            vector_h_out_int;
+
+  // Control Internal
+  reg                   [CONTROL_SIZE-1:0] index_l_w_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_x_w_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_i_k_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_l_k_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_k_k_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_l_u_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_p_u_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_l_v_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_s_v_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_i_d_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_l_d_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_m_d_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_l_b_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_x_x_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_i_r_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_k_r_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_i_rho_in_loop;
+  reg                   [CONTROL_SIZE-1:0] index_m_rho_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_s_xi_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_l_h_in_loop;
+
+  reg                   [CONTROL_SIZE-1:0] index_l_h_out_loop;
+
+  reg                                      data_w_in_enable_int;
+  reg                                      data_k_in_enable_int;
+  reg                                      data_u_in_enable_int;
+  reg                                      data_v_in_enable_int;
+  reg                                      data_d_in_enable_int;
+  reg                                      data_b_in_enable_int;
+
+  reg                                      data_x_in_enable_int;
+  reg                                      data_r_in_enable_int;
+  reg                                      data_xi_in_enable_int;
+  reg                                      data_rho_in_enable_int;
+  reg                                      data_h_in_enable_int;
 
   // ACTIVATION GATE VECTOR
   // CONTROL
-  wire                 start_activation_gate_vector;
-  wire                 ready_activation_gate_vector;
+  reg                                      start_activation_gate_vector;
+  wire                                     ready_activation_gate_vector;
 
-  wire                 w_in_l_enable_activation_gate_vector;
-  wire                 w_in_x_enable_activation_gate_vector;
+  reg                                      w_in_l_enable_activation_gate_vector;
+  reg                                      w_in_x_enable_activation_gate_vector;
 
-  wire                 w_out_l_enable_activation_gate_vector;
-  wire                 w_out_x_enable_activation_gate_vector;
+  wire                                     w_out_l_enable_activation_gate_vector;
+  wire                                     w_out_x_enable_activation_gate_vector;
 
-  wire                 x_in_enable_activation_gate_vector;
+  reg                                      k_in_i_enable_activation_gate_vector;
+  reg                                      k_in_l_enable_activation_gate_vector;
+  reg                                      k_in_k_enable_activation_gate_vector;
 
-  wire                 x_out_enable_activation_gate_vector;
+  wire                                     k_out_i_enable_activation_gate_vector;
+  wire                                     k_out_l_enable_activation_gate_vector;
+  wire                                     k_out_k_enable_activation_gate_vector;
 
-  wire                 k_in_i_enable_activation_gate_vector;
-  wire                 k_in_l_enable_activation_gate_vector;
-  wire                 k_in_k_enable_activation_gate_vector;
+  reg                                      d_in_i_enable_activation_gate_vector;
+  reg                                      d_in_l_enable_activation_gate_vector;
+  reg                                      d_in_m_enable_activation_gate_vector;
 
-  wire                 k_out_i_enable_activation_gate_vector;
-  wire                 k_out_l_enable_activation_gate_vector;
-  wire                 k_out_k_enable_activation_gate_vector;
+  wire                                     d_out_i_enable_activation_gate_vector;
+  wire                                     d_out_l_enable_activation_gate_vector;
+  wire                                     d_out_m_enable_activation_gate_vector;
 
-  wire                 r_in_i_enable_activation_gate_vector;
-  wire                 r_in_k_enable_activation_gate_vector;
+  reg                                      u_in_l_enable_activation_gate_vector;
+  reg                                      u_in_p_enable_activation_gate_vector;
 
-  wire                 r_out_i_enable_activation_gate_vector;
-  wire                 r_out_k_enable_activation_gate_vector;
+  wire                                     u_out_l_enable_activation_gate_vector;
+  wire                                     u_out_p_enable_activation_gate_vector;
 
-  wire                 u_in_l_enable_activation_gate_vector;
-  wire                 u_in_p_enable_activation_gate_vector;
+  reg                                      v_in_l_enable_activation_gate_vector;
+  reg                                      v_in_s_enable_activation_gate_vector;
 
-  wire                 u_out_l_enable_activation_gate_vector;
-  wire                 u_out_p_enable_activation_gate_vector;
+  wire                                     v_out_l_enable_activation_gate_vector;
+  wire                                     v_out_s_enable_activation_gate_vector;
 
-  wire                 h_in_enable_activation_gate_vector;
+  reg                                      b_in_enable_activation_gate_vector;
 
-  wire                 h_out_enable_activation_gate_vector;
+  wire                                     b_out_enable_activation_gate_vector;
 
-  wire                 b_in_enable_activation_gate_vector;
+  reg                                      x_in_enable_activation_gate_vector;
 
-  wire                 b_out_enable_activation_gate_vector;
+  wire                                     x_out_enable_activation_gate_vector;
 
-  wire                 a_out_enable_activation_gate_vector;
+  reg                                      r_in_i_enable_activation_gate_vector;
+  reg                                      r_in_k_enable_activation_gate_vector;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_x_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] size_w_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] size_l_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] size_r_in_activation_gate_vector;
+  wire                                     r_out_i_enable_activation_gate_vector;
+  wire                                     r_out_k_enable_activation_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] x_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] k_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] r_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] u_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] h_in_activation_gate_vector;
-  wire [DATA_SIZE-1:0] b_in_activation_gate_vector;
+  reg                                      rho_in_i_enable_activation_gate_vector;
+  reg                                      rho_in_m_enable_activation_gate_vector;
 
-  wire [DATA_SIZE-1:0] a_out_activation_gate_vector;
+  wire                                     rho_out_i_enable_activation_gate_vector;
+  wire                                     rho_out_m_enable_activation_gate_vector;
 
-  // ACTIVATION TRAINER
-  // CONTROL
-  wire                 start_activation_trainer;
-  wire                 ready_activation_trainer;
+  reg                                      xi_in_enable_activation_gate_vector;
 
-  wire                 x_in_enable_activation_trainer;
+  wire                                     xi_out_enable_activation_gate_vector;
 
-  wire                 x_out_enable_activation_trainer;
+  reg                                      h_in_enable_activation_gate_vector;
 
-  wire                 r_in_i_enable_activation_trainer;
-  wire                 r_in_k_enable_activation_trainer;
+  wire                                     h_out_enable_activation_gate_vector;
 
-  wire                 r_out_i_enable_activation_trainer;
-  wire                 r_out_k_enable_activation_trainer;
-
-  wire                 h_in_enable_activation_trainer;
-
-  wire                 h_out_enable_activation_trainer;
-
-  wire                 a_in_enable_activation_trainer;
-  wire                 i_in_enable_activation_trainer;
-  wire                 s_in_enable_activation_trainer;
-
-  wire                 a_out_enable_activation_trainer;
-  wire                 i_out_enable_activation_trainer;
-  wire                 s_out_enable_activation_trainer;
-
-  wire                 w_out_l_enable_activation_trainer;
-  wire                 w_out_x_enable_activation_trainer;
-
-  wire                 k_out_i_enable_activation_trainer;
-  wire                 k_out_l_enable_activation_trainer;
-  wire                 k_out_k_enable_activation_trainer;
-
-  wire                 u_out_l_enable_activation_trainer;
-  wire                 u_out_p_enable_activation_trainer;
-
-  wire                 b_out_enable_activation_trainer;
+  wire                                     a_out_enable_activation_gate_vector;
 
   // DATA
-  wire [DATA_SIZE-1:0] size_x_in_activation_trainer;
-  wire [DATA_SIZE-1:0] size_w_in_activation_trainer;
-  wire [DATA_SIZE-1:0] size_l_in_activation_trainer;
-  wire [DATA_SIZE-1:0] size_r_in_activation_trainer;
+  reg                   [CONTROL_SIZE-1:0] size_x_in_activation_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_w_in_activation_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_l_in_activation_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_r_in_activation_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_s_in_activation_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_m_in_activation_gate_vector;
 
-  wire [DATA_SIZE-1:0] x_in_activation_trainer;
-  wire [DATA_SIZE-1:0] r_in_activation_trainer;
-  wire [DATA_SIZE-1:0] h_in_activation_trainer;
+  reg                   [   DATA_SIZE-1:0] w_in_activation_gate_vector;
+  reg                   [   DATA_SIZE-1:0] x_in_activation_gate_vector;
 
-  wire [DATA_SIZE-1:0] a_in_activation_trainer;
-  wire [DATA_SIZE-1:0] i_in_activation_trainer;
-  wire [DATA_SIZE-1:0] s_in_activation_trainer;
+  reg                   [   DATA_SIZE-1:0] k_in_activation_gate_vector;
+  reg                   [   DATA_SIZE-1:0] r_in_activation_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_out_activation_trainer;
-  wire [DATA_SIZE-1:0] k_out_activation_trainer;
-  wire [DATA_SIZE-1:0] u_out_activation_trainer;
-  wire [DATA_SIZE-1:0] b_out_activation_trainer;
+  reg                   [   DATA_SIZE-1:0] u_in_activation_gate_vector;
+  reg                   [   DATA_SIZE-1:0] h_in_activation_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] d_in_activation_gate_vector;
+  reg                   [   DATA_SIZE-1:0] rho_in_activation_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] v_in_activation_gate_vector;
+  reg                   [   DATA_SIZE-1:0] xi_in_activation_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] b_in_activation_gate_vector;
+
+  wire                  [   DATA_SIZE-1:0] a_out_activation_gate_vector;
 
   // INTPUT GATE VECTOR
   // CONTROL
-  wire                 start_input_gate_vector;
-  wire                 ready_input_gate_vector;
+  reg                                      start_input_gate_vector;
+  wire                                     ready_input_gate_vector;
 
-  wire                 w_in_l_enable_input_gate_vector;
-  wire                 w_in_x_enable_input_gate_vector;
+  reg                                      w_in_l_enable_input_gate_vector;
+  reg                                      w_in_x_enable_input_gate_vector;
 
-  wire                 w_out_l_enable_input_gate_vector;
-  wire                 w_out_x_enable_input_gate_vector;
+  wire                                     w_out_l_enable_input_gate_vector;
+  wire                                     w_out_x_enable_input_gate_vector;
 
-  wire                 x_in_enable_input_gate_vector;
+  reg                                      k_in_i_enable_input_gate_vector;
+  reg                                      k_in_l_enable_input_gate_vector;
+  reg                                      k_in_k_enable_input_gate_vector;
 
-  wire                 x_out_enable_input_gate_vector;
+  wire                                     k_out_i_enable_input_gate_vector;
+  wire                                     k_out_l_enable_input_gate_vector;
+  wire                                     k_out_k_enable_input_gate_vector;
 
-  wire                 k_in_i_enable_input_gate_vector;
-  wire                 k_in_l_enable_input_gate_vector;
-  wire                 k_in_k_enable_input_gate_vector;
+  reg                                      d_in_i_enable_input_gate_vector;
+  reg                                      d_in_l_enable_input_gate_vector;
+  reg                                      d_in_m_enable_input_gate_vector;
 
-  wire                 k_out_i_enable_input_gate_vector;
-  wire                 k_out_l_enable_input_gate_vector;
-  wire                 k_out_k_enable_input_gate_vector;
+  wire                                     d_out_i_enable_input_gate_vector;
+  wire                                     d_out_l_enable_input_gate_vector;
+  wire                                     d_out_m_enable_input_gate_vector;
 
-  wire                 r_in_i_enable_input_gate_vector;
-  wire                 r_in_k_enable_input_gate_vector;
+  reg                                      u_in_l_enable_input_gate_vector;
+  reg                                      u_in_p_enable_input_gate_vector;
 
-  wire                 r_out_i_enable_input_gate_vector;
-  wire                 r_out_k_enable_input_gate_vector;
+  wire                                     u_out_l_enable_input_gate_vector;
+  wire                                     u_out_p_enable_input_gate_vector;
 
-  wire                 u_in_l_enable_input_gate_vector;
-  wire                 u_in_p_enable_input_gate_vector;
+  reg                                      v_in_l_enable_input_gate_vector;
+  reg                                      v_in_s_enable_input_gate_vector;
 
-  wire                 u_out_l_enable_input_gate_vector;
-  wire                 u_out_p_enable_input_gate_vector;
+  wire                                     v_out_l_enable_input_gate_vector;
+  wire                                     v_out_s_enable_input_gate_vector;
 
-  wire                 h_in_enable_input_gate_vector;
+  reg                                      b_in_enable_input_gate_vector;
 
-  wire                 h_out_enable_input_gate_vector;
+  wire                                     b_out_enable_input_gate_vector;
 
-  wire                 b_in_enable_input_gate_vector;
+  reg                                      x_in_enable_input_gate_vector;
 
-  wire                 b_out_enable_input_gate_vector;
+  wire                                     x_out_enable_input_gate_vector;
 
-  wire                 i_out_enable_input_gate_vector;
+  reg                                      r_in_i_enable_input_gate_vector;
+  reg                                      r_in_k_enable_input_gate_vector;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_x_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] size_w_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] size_l_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] size_r_in_input_gate_vector;
+  wire                                     r_out_i_enable_input_gate_vector;
+  wire                                     r_out_k_enable_input_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] x_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] k_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] r_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] u_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] h_in_input_gate_vector;
-  wire [DATA_SIZE-1:0] b_in_input_gate_vector;
+  reg                                      rho_in_i_enable_input_gate_vector;
+  reg                                      rho_in_m_enable_input_gate_vector;
 
-  wire [DATA_SIZE-1:0] i_out_input_gate_vector;
+  wire                                     rho_out_i_enable_input_gate_vector;
+  wire                                     rho_out_m_enable_input_gate_vector;
 
-  // INPUT TRAINER
-  // CONTROL
-  wire                 start_input_trainer;
-  wire                 ready_input_trainer;
+  reg                                      xi_in_enable_input_gate_vector;
 
-  wire                 x_in_enable_input_trainer;
+  wire                                     xi_out_enable_input_gate_vector;
 
-  wire                 x_out_enable_input_trainer;
+  reg                                      h_in_enable_input_gate_vector;
 
-  wire                 r_in_i_enable_input_trainer;
-  wire                 r_in_k_enable_input_trainer;
+  wire                                     h_out_enable_input_gate_vector;
 
-  wire                 r_out_i_enable_input_trainer;
-  wire                 r_out_k_enable_input_trainer;
-
-  wire                 h_in_enable_input_trainer;
-
-  wire                 h_out_enable_input_trainer;
-
-  wire                 a_in_enable_input_trainer;
-  wire                 i_in_enable_input_trainer;
-  wire                 s_in_enable_input_trainer;
-
-  wire                 a_out_enable_input_trainer;
-  wire                 i_out_enable_input_trainer;
-  wire                 s_out_enable_input_trainer;
-
-  wire                 w_out_l_enable_input_trainer;
-  wire                 w_out_x_enable_input_trainer;
-
-  wire                 k_out_i_enable_input_trainer;
-  wire                 k_out_l_enable_input_trainer;
-  wire                 k_out_k_enable_input_trainer;
-
-  wire                 u_out_l_enable_input_trainer;
-  wire                 u_out_p_enable_input_trainer;
-
-  wire                 b_out_enable_input_trainer;
+  wire                                     i_out_enable_input_gate_vector;
 
   // DATA
-  wire [DATA_SIZE-1:0] size_x_in_input_trainer;
-  wire [DATA_SIZE-1:0] size_w_in_input_trainer;
-  wire [DATA_SIZE-1:0] size_l_in_input_trainer;
-  wire [DATA_SIZE-1:0] size_r_in_input_trainer;
+  reg                   [CONTROL_SIZE-1:0] size_x_in_input_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_w_in_input_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_l_in_input_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_r_in_input_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_s_in_input_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_m_in_input_gate_vector;
 
-  wire [DATA_SIZE-1:0] x_in_input_trainer;
-  wire [DATA_SIZE-1:0] r_in_input_trainer;
-  wire [DATA_SIZE-1:0] h_in_input_trainer;
+  reg                   [   DATA_SIZE-1:0] w_in_input_gate_vector;
+  reg                   [   DATA_SIZE-1:0] x_in_input_gate_vector;
 
-  wire [DATA_SIZE-1:0] a_in_input_trainer;
-  wire [DATA_SIZE-1:0] i_in_input_trainer;
-  wire [DATA_SIZE-1:0] s_in_input_trainer;
+  reg                   [   DATA_SIZE-1:0] k_in_input_gate_vector;
+  reg                   [   DATA_SIZE-1:0] r_in_input_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_out_input_trainer;
-  wire [DATA_SIZE-1:0] k_out_input_trainer;
-  wire [DATA_SIZE-1:0] u_out_input_trainer;
-  wire [DATA_SIZE-1:0] b_out_input_trainer;
+  reg                   [   DATA_SIZE-1:0] u_in_input_gate_vector;
+  reg                   [   DATA_SIZE-1:0] h_in_input_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] d_in_input_gate_vector;
+  reg                   [   DATA_SIZE-1:0] rho_in_input_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] v_in_input_gate_vector;
+  reg                   [   DATA_SIZE-1:0] xi_in_input_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] b_in_input_gate_vector;
+
+  wire                  [   DATA_SIZE-1:0] i_out_input_gate_vector;
 
   // OUTPUT GATE VECTOR
   // CONTROL
-  wire                 start_output_gate_vector;
-  wire                 ready_output_gate_vector;
+  reg                                      start_output_gate_vector;
+  wire                                     ready_output_gate_vector;
 
-  wire                 w_in_l_enable_output_gate_vector;
-  wire                 w_in_x_enable_output_gate_vector;
+  reg                                      w_in_l_enable_output_gate_vector;
+  reg                                      w_in_x_enable_output_gate_vector;
 
-  wire                 w_out_l_enable_output_gate_vector;
-  wire                 w_out_x_enable_output_gate_vector;
+  wire                                     w_out_l_enable_output_gate_vector;
+  wire                                     w_out_x_enable_output_gate_vector;
 
-  wire                 x_in_enable_output_gate_vector;
+  reg                                      k_in_i_enable_output_gate_vector;
+  reg                                      k_in_l_enable_output_gate_vector;
+  reg                                      k_in_k_enable_output_gate_vector;
 
-  wire                 x_out_enable_output_gate_vector;
+  wire                                     k_out_i_enable_output_gate_vector;
+  wire                                     k_out_l_enable_output_gate_vector;
+  wire                                     k_out_k_enable_output_gate_vector;
 
-  wire                 k_in_i_enable_output_gate_vector;
-  wire                 k_in_l_enable_output_gate_vector;
-  wire                 k_in_k_enable_output_gate_vector;
+  reg                                      d_in_i_enable_output_gate_vector;
+  reg                                      d_in_l_enable_output_gate_vector;
+  reg                                      d_in_m_enable_output_gate_vector;
 
-  wire                 k_out_i_enable_output_gate_vector;
-  wire                 k_out_l_enable_output_gate_vector;
-  wire                 k_out_k_enable_output_gate_vector;
+  wire                                     d_out_i_enable_output_gate_vector;
+  wire                                     d_out_l_enable_output_gate_vector;
+  wire                                     d_out_m_enable_output_gate_vector;
 
-  wire                 r_in_i_enable_output_gate_vector;
-  wire                 r_in_k_enable_output_gate_vector;
+  reg                                      u_in_l_enable_output_gate_vector;
+  reg                                      u_in_p_enable_output_gate_vector;
 
-  wire                 r_out_i_enable_output_gate_vector;
-  wire                 r_out_k_enable_output_gate_vector;
+  wire                                     u_out_l_enable_output_gate_vector;
+  wire                                     u_out_p_enable_output_gate_vector;
 
-  wire                 u_in_enable_output_gate_vector;
+  reg                                      v_in_l_enable_output_gate_vector;
+  reg                                      v_in_s_enable_output_gate_vector;
 
-  wire                 u_out_enable_output_gate_vector;
+  wire                                     v_out_l_enable_output_gate_vector;
+  wire                                     v_out_s_enable_output_gate_vector;
 
-  wire                 h_in_enable_output_gate_vector;
+  reg                                      b_in_enable_output_gate_vector;
 
-  wire                 h_out_enable_output_gate_vector;
+  wire                                     b_out_enable_output_gate_vector;
 
-  wire                 b_in_enable_output_gate_vector;
+  reg                                      x_in_enable_output_gate_vector;
 
-  wire                 b_out_enable_output_gate_vector;
+  wire                                     x_out_enable_output_gate_vector;
 
-  wire                 o_out_enable_output_gate_vector;
+  reg                                      r_in_i_enable_output_gate_vector;
+  reg                                      r_in_k_enable_output_gate_vector;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_x_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] size_w_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] size_l_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] size_r_in_output_gate_vector;
+  wire                                     r_out_i_enable_output_gate_vector;
+  wire                                     r_out_k_enable_output_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] x_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] k_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] r_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] u_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] h_in_output_gate_vector;
-  wire [DATA_SIZE-1:0] b_in_output_gate_vector;
+  reg                                      rho_in_i_enable_output_gate_vector;
+  reg                                      rho_in_m_enable_output_gate_vector;
 
-  wire [DATA_SIZE-1:0] o_out_output_gate_vector;
+  wire                                     rho_out_i_enable_output_gate_vector;
+  wire                                     rho_out_m_enable_output_gate_vector;
 
-  // OUTPUT TRAINER
-  // CONTROL
-  wire                 start_output_trainer;
-  wire                 ready_output_trainer;
+  reg                                      xi_in_enable_output_gate_vector;
 
-  wire                 x_in_enable_output_trainer;
+  wire                                     xi_out_enable_output_gate_vector;
 
-  wire                 x_out_enable_output_trainer;
+  reg                                      h_in_enable_output_gate_vector;
 
-  wire                 r_in_i_enable_output_trainer;
-  wire                 r_in_k_enable_output_trainer;
+  wire                                     h_out_enable_output_gate_vector;
 
-  wire                 r_out_i_enable_output_trainer;
-  wire                 r_out_k_enable_output_trainer;
-
-  wire                 h_in_enable_output_trainer;
-
-  wire                 h_out_enable_output_trainer;
-
-  wire                 a_in_enable_output_trainer;
-  wire                 o_in_enable_output_trainer;
-
-  wire                 a_out_enable_output_trainer;
-  wire                 o_out_enable_output_trainer;
-
-  wire                 w_out_l_enable_output_trainer;
-  wire                 w_out_x_enable_output_trainer;
-
-  wire                 k_out_i_enable_output_trainer;
-  wire                 k_out_l_enable_output_trainer;
-  wire                 k_out_k_enable_output_trainer;
-
-  wire                 u_out_l_enable_output_trainer;
-  wire                 u_out_p_enable_output_trainer;
-
-  wire                 b_out_enable_output_trainer;
+  wire                                     o_out_enable_output_gate_vector;
 
   // DATA
-  wire [DATA_SIZE-1:0] size_x_in_output_trainer;
-  wire [DATA_SIZE-1:0] size_w_in_output_trainer;
-  wire [DATA_SIZE-1:0] size_l_in_output_trainer;
-  wire [DATA_SIZE-1:0] size_r_in_output_trainer;
+  reg                   [CONTROL_SIZE-1:0] size_x_in_output_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_w_in_output_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_l_in_output_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_r_in_output_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_s_in_output_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_m_in_output_gate_vector;
 
-  wire [DATA_SIZE-1:0] x_in_output_trainer;
-  wire [DATA_SIZE-1:0] r_in_output_trainer;
-  wire [DATA_SIZE-1:0] h_in_output_trainer;
+  reg                   [   DATA_SIZE-1:0] w_in_output_gate_vector;
+  reg                   [   DATA_SIZE-1:0] x_in_output_gate_vector;
 
-  wire [DATA_SIZE-1:0] a_in_output_trainer;
-  wire [DATA_SIZE-1:0] o_in_output_trainer;
+  reg                   [   DATA_SIZE-1:0] k_in_output_gate_vector;
+  reg                   [   DATA_SIZE-1:0] r_in_output_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_out_output_trainer;
-  wire [DATA_SIZE-1:0] k_out_output_trainer;
-  wire [DATA_SIZE-1:0] u_out_output_trainer;
-  wire [DATA_SIZE-1:0] b_out_output_trainer;
+  reg                   [   DATA_SIZE-1:0] u_in_output_gate_vector;
+  reg                   [   DATA_SIZE-1:0] h_in_output_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] d_in_output_gate_vector;
+  reg                   [   DATA_SIZE-1:0] rho_in_output_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] v_in_output_gate_vector;
+  reg                   [   DATA_SIZE-1:0] xi_in_output_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] b_in_output_gate_vector;
+
+  wire                  [   DATA_SIZE-1:0] o_out_output_gate_vector;
 
   // FORGET GATE VECTOR
   // CONTROL
-  wire                 start_forget_gate_vector;
-  wire                 ready_forget_gate_vector;
+  reg                                      start_forget_gate_vector;
+  wire                                     ready_forget_gate_vector;
 
-  wire                 w_in_l_enable_forget_gate_vector;
-  wire                 w_in_x_enable_forget_gate_vector;
+  reg                                      w_in_l_enable_forget_gate_vector;
+  reg                                      w_in_x_enable_forget_gate_vector;
 
-  wire                 w_out_l_enable_forget_gate_vector;
-  wire                 w_out_x_enable_forget_gate_vector;
+  wire                                     w_out_l_enable_forget_gate_vector;
+  wire                                     w_out_x_enable_forget_gate_vector;
 
-  wire                 x_in_enable_forget_gate_vector;
+  reg                                      k_in_i_enable_forget_gate_vector;
+  reg                                      k_in_l_enable_forget_gate_vector;
+  reg                                      k_in_k_enable_forget_gate_vector;
 
-  wire                 x_out_enable_forget_gate_vector;
+  wire                                     k_out_i_enable_forget_gate_vector;
+  wire                                     k_out_l_enable_forget_gate_vector;
+  wire                                     k_out_k_enable_forget_gate_vector;
 
-  wire                 k_in_i_enable_forget_gate_vector;
-  wire                 k_in_l_enable_forget_gate_vector;
-  wire                 k_in_k_enable_forget_gate_vector;
+  reg                                      d_in_i_enable_forget_gate_vector;
+  reg                                      d_in_l_enable_forget_gate_vector;
+  reg                                      d_in_m_enable_forget_gate_vector;
 
-  wire                 k_out_i_enable_forget_gate_vector;
-  wire                 k_out_l_enable_forget_gate_vector;
-  wire                 k_out_k_enable_forget_gate_vector;
+  wire                                     d_out_i_enable_forget_gate_vector;
+  wire                                     d_out_l_enable_forget_gate_vector;
+  wire                                     d_out_m_enable_forget_gate_vector;
 
-  wire                 r_in_i_enable_forget_gate_vector;
-  wire                 r_in_k_enable_forget_gate_vector;
+  reg                                      u_in_l_enable_forget_gate_vector;
+  reg                                      u_in_p_enable_forget_gate_vector;
 
-  wire                 r_out_i_enable_forget_gate_vector;
-  wire                 r_out_k_enable_forget_gate_vector;
+  wire                                     u_out_l_enable_forget_gate_vector;
+  wire                                     u_out_p_enable_forget_gate_vector;
 
-  wire                 u_in_enable_forget_gate_vector;
-  wire                 h_in_enable_forget_gate_vector;
-  wire                 b_in_enable_forget_gate_vector;
+  reg                                      v_in_l_enable_forget_gate_vector;
+  reg                                      v_in_s_enable_forget_gate_vector;
 
-  wire                 u_out_enable_forget_gate_vector;
-  wire                 h_out_enable_forget_gate_vector;
-  wire                 b_out_enable_forget_gate_vector;
+  wire                                     v_out_l_enable_forget_gate_vector;
+  wire                                     v_out_s_enable_forget_gate_vector;
 
-  wire                 f_out_enable_forget_gate_vector;
+  reg                                      b_in_enable_forget_gate_vector;
 
-  // DATA
-  wire [DATA_SIZE-1:0] size_x_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] size_w_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] size_l_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] size_r_in_forget_gate_vector;
+  wire                                     b_out_enable_forget_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] x_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] k_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] r_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] u_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] h_in_forget_gate_vector;
-  wire [DATA_SIZE-1:0] b_in_forget_gate_vector;
+  reg                                      x_in_enable_forget_gate_vector;
 
-  wire [DATA_SIZE-1:0] f_out_forget_gate_vector;
+  wire                                     x_out_enable_forget_gate_vector;
 
-  // FORGET TRAINER
-  // CONTROL
-  wire                 start_forget_trainer;
-  wire                 ready_forget_trainer;
+  reg                                      r_in_i_enable_forget_gate_vector;
+  reg                                      r_in_k_enable_forget_gate_vector;
 
-  wire                 x_in_enable_forget_trainer;
+  wire                                     r_out_i_enable_forget_gate_vector;
+  wire                                     r_out_k_enable_forget_gate_vector;
 
-  wire                 x_out_enable_forget_trainer;
+  reg                                      rho_in_i_enable_forget_gate_vector;
+  reg                                      rho_in_m_enable_forget_gate_vector;
 
-  wire                 r_in_i_enable_forget_trainer;
-  wire                 r_in_k_enable_forget_trainer;
+  wire                                     rho_out_i_enable_forget_gate_vector;
+  wire                                     rho_out_m_enable_forget_gate_vector;
 
-  wire                 r_out_i_enable_forget_trainer;
-  wire                 r_out_k_enable_forget_trainer;
+  reg                                      xi_in_enable_forget_gate_vector;
 
-  wire                 h_in_enable_forget_trainer;
+  wire                                     xi_out_enable_forget_gate_vector;
 
-  wire                 h_out_enable_forget_trainer;
+  reg                                      h_in_enable_forget_gate_vector;
 
-  wire                 f_in_enable_forget_trainer;
-  wire                 s_in_enable_forget_trainer;
+  wire                                     h_out_enable_forget_gate_vector;
 
-  wire                 f_out_enable_forget_trainer;
-  wire                 s_out_enable_forget_trainer;
-
-  wire                 w_out_l_enable_forget_trainer;
-  wire                 w_out_x_enable_forget_trainer;
-
-  wire                 k_out_i_enable_forget_trainer;
-  wire                 k_out_l_enable_forget_trainer;
-  wire                 k_out_k_enable_forget_trainer;
-
-  wire                 u_out_l_enable_forget_trainer;
-  wire                 u_out_p_enable_forget_trainer;
-
-  wire                 b_out_enable_forget_trainer;
+  wire                                     f_out_enable_forget_gate_vector;
 
   // DATA
-  wire [DATA_SIZE-1:0] size_x_in_forget_trainer;
-  wire [DATA_SIZE-1:0] size_w_in_forget_trainer;
-  wire [DATA_SIZE-1:0] size_l_in_forget_trainer;
-  wire [DATA_SIZE-1:0] size_r_in_forget_trainer;
+  reg                   [CONTROL_SIZE-1:0] size_x_in_forget_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_w_in_forget_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_l_in_forget_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_r_in_forget_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_s_in_forget_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_m_in_forget_gate_vector;
 
-  wire [DATA_SIZE-1:0] x_in_forget_trainer;
-  wire [DATA_SIZE-1:0] r_in_forget_trainer;
-  wire [DATA_SIZE-1:0] h_in_forget_trainer;
+  reg                   [   DATA_SIZE-1:0] w_in_forget_gate_vector;
+  reg                   [   DATA_SIZE-1:0] x_in_forget_gate_vector;
 
-  wire [DATA_SIZE-1:0] f_in_forget_trainer;
-  wire [DATA_SIZE-1:0] s_in_forget_trainer;
+  reg                   [   DATA_SIZE-1:0] k_in_forget_gate_vector;
+  reg                   [   DATA_SIZE-1:0] r_in_forget_gate_vector;
 
-  wire [DATA_SIZE-1:0] w_out_forget_trainer;
-  wire [DATA_SIZE-1:0] k_out_forget_trainer;
-  wire [DATA_SIZE-1:0] u_out_forget_trainer;
-  wire [DATA_SIZE-1:0] b_out_forget_trainer;
+  reg                   [   DATA_SIZE-1:0] u_in_forget_gate_vector;
+  reg                   [   DATA_SIZE-1:0] h_in_forget_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] d_in_forget_gate_vector;
+  reg                   [   DATA_SIZE-1:0] rho_in_forget_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] v_in_forget_gate_vector;
+  reg                   [   DATA_SIZE-1:0] xi_in_forget_gate_vector;
+
+  reg                   [   DATA_SIZE-1:0] b_in_forget_gate_vector;
+
+  wire                  [   DATA_SIZE-1:0] f_out_forget_gate_vector;
 
   // STATE GATE VECTOR
   // CONTROL
-  wire                 start_state_gate_vector;
-  wire                 ready_state_gate_vector;
+  reg                                      start_state_gate_vector;
+  wire                                     ready_state_gate_vector;
 
-  wire                 i_in_enable_state_gate_vector;
-  wire                 f_in_enable_state_gate_vector;
-  wire                 a_in_enable_state_gate_vector;
+  reg                                      i_in_enable_state_gate_vector;
+  reg                                      f_in_enable_state_gate_vector;
+  reg                                      a_in_enable_state_gate_vector;
 
-  wire                 i_out_enable_state_gate_vector;
-  wire                 f_out_enable_state_gate_vector;
-  wire                 a_out_enable_state_gate_vector;
+  wire                                     i_out_enable_state_gate_vector;
+  wire                                     f_out_enable_state_gate_vector;
+  wire                                     a_out_enable_state_gate_vector;
 
-  wire                 s_in_enable_state_gate_vector;
+  reg                                      s_in_enable_state_gate_vector;
 
-  wire                 s_out_enable_state_gate_vector;
+  wire                                     s_out_enable_state_gate_vector;
 
   // DATA
-  wire [DATA_SIZE-1:0] size_l_in_state_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_l_in_state_gate_vector;
 
-  wire [DATA_SIZE-1:0] s_in_state_gate_vector;
-  wire [DATA_SIZE-1:0] i_in_state_gate_vector;
-  wire [DATA_SIZE-1:0] f_in_state_gate_vector;
-  wire [DATA_SIZE-1:0] a_in_state_gate_vector;
+  reg                   [   DATA_SIZE-1:0] s_in_state_gate_vector;
+  reg                   [   DATA_SIZE-1:0] i_in_state_gate_vector;
+  reg                   [   DATA_SIZE-1:0] f_in_state_gate_vector;
+  reg                   [   DATA_SIZE-1:0] a_in_state_gate_vector;
 
-  wire [DATA_SIZE-1:0] s_out_state_gate_vector;
+  wire                  [   DATA_SIZE-1:0] s_out_state_gate_vector;
 
   // HIDDEN GATE VECTOR
   // CONTROL
-  wire                 start_hidden_gate_vector;
-  wire                 ready_hidden_gate_vector;
+  reg                                      start_hidden_gate_vector;
+  wire                                     ready_hidden_gate_vector;
 
-  wire                 s_in_enable_hidden_gate_vector;
-  wire                 o_in_enable_hidden_gate_vector;
+  reg                                      s_in_enable_hidden_gate_vector;
+  reg                                      o_in_enable_hidden_gate_vector;
 
-  wire                 s_out_enable_hidden_gate_vector;
-  wire                 o_out_enable_hidden_gate_vector;
+  wire                                     s_out_enable_hidden_gate_vector;
+  wire                                     o_out_enable_hidden_gate_vector;
 
-  wire                 h_out_enable_hidden_gate_vector;
+  wire                                     h_out_enable_hidden_gate_vector;
 
   // DATA
-  wire [DATA_SIZE-1:0] size_l_in_hidden_gate_vector;
+  reg                   [CONTROL_SIZE-1:0] size_l_in_hidden_gate_vector;
 
-  wire [DATA_SIZE-1:0] s_in_hidden_gate_vector;
-  wire [DATA_SIZE-1:0] o_in_hidden_gate_vector;
+  reg                   [   DATA_SIZE-1:0] s_in_hidden_gate_vector;
+  reg                   [   DATA_SIZE-1:0] o_in_hidden_gate_vector;
 
-  wire [DATA_SIZE-1:0] h_out_hidden_gate_vector;
+  wire                  [   DATA_SIZE-1:0] h_out_hidden_gate_vector;
+
+  // Resolve independent process drivers as in std_logic.
+  reg                                      h_out_enable_h_in_driver;
+  reg                                      h_out_enable_h_out_driver;
+  assign H_OUT_ENABLE = h_out_enable_h_in_driver;
+  assign H_OUT_ENABLE = h_out_enable_h_out_driver;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
-    if ((RST == 1'b0)) begin
-      // Data Outputs
-      H_OUT <= ZERO_DATA;
-
+  always @(posedge CLK or negedge RST) begin : w_in_fsm
+    if (RST == 1'b0) begin
       // Control Outputs
-      READY <= 1'b0;
+      W_OUT_X_ENABLE       <= 1'b0;
+      W_OUT_L_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_x_w_in_loop    <= ZERO_CONTROL;
+      index_l_w_in_loop    <= ZERO_CONTROL;
+
+      data_w_in_enable_int <= 1'b0;
+
     end else begin
-      case (controller_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
-          // Control Outputs
-          READY <= 1'b0;
-
+      case (controller_w_in_fsm_int)
+        STARTER_W_IN_STATE: begin  // STEP 0
           if (START == 1'b1) begin
+            // Control Outputs
+            W_OUT_X_ENABLE          <= 1'b1;
+            W_OUT_L_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_x_w_in_loop       <= ZERO_CONTROL;
+            index_l_w_in_loop       <= ZERO_CONTROL;
+
+            data_w_in_enable_int    <= 1'b0;
+
             // FSM Control
-            controller_ctrl_fsm_int <= VECTOR_ACTIVATION_STATE;
+            controller_w_in_fsm_int <= INPUT_W_IN_X_STATE;
+          end else begin
+            // Control Outputs
+            W_OUT_X_ENABLE <= 1'b0;
+            W_OUT_L_ENABLE <= 1'b0;
           end
-        end
 
-        VECTOR_ACTIVATION_STATE: begin  // STEP 1
         end
+        INPUT_W_IN_X_STATE: begin  // STEP 1
 
-        VECTOR_FORGET_STATE: begin  // STEP 2
+          if ((W_IN_X_ENABLE == 1'b1) && (W_IN_L_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_w_in_int[matrix_index(index_x_w_in_loop, index_l_w_in_loop)] <= W_IN;
+
+            // FSM Control
+            controller_w_in_fsm_int                                             <= CLEAN_W_IN_L_STATE;
+          end
+
+          // Control Outputs
+          W_OUT_X_ENABLE <= 1'b0;
+          W_OUT_L_ENABLE <= 1'b0;
+
         end
+        INPUT_W_IN_L_STATE: begin  // STEP 2
 
-        VECTOR_INPUT_STATE: begin  // STEP 3
+          if (W_IN_L_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_w_in_int[matrix_index(index_x_w_in_loop, index_l_w_in_loop)] <= W_IN;
+
+            // FSM Control
+            if (index_l_w_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+              controller_w_in_fsm_int <= CLEAN_W_IN_X_STATE;
+            end else begin
+              controller_w_in_fsm_int <= CLEAN_W_IN_L_STATE;
+            end
+          end
+
+          // Control Outputs
+          W_OUT_L_ENABLE <= 1'b0;
+
         end
+        CLEAN_W_IN_X_STATE: begin  // STEP 3
 
-        VECTOR_STATE_STATE: begin  // STEP 4
+          if ((index_x_w_in_loop == SIZE_X_IN - ONE_CONTROL) && (index_l_w_in_loop == SIZE_L_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            W_OUT_X_ENABLE          <= 1'b1;
+            W_OUT_L_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_x_w_in_loop       <= ZERO_CONTROL;
+            index_l_w_in_loop       <= ZERO_CONTROL;
+
+            data_w_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_w_in_fsm_int <= STARTER_W_IN_STATE;
+          end else if ((index_x_w_in_loop < SIZE_X_IN - ONE_CONTROL) && (index_l_w_in_loop == SIZE_L_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            W_OUT_X_ENABLE          <= 1'b1;
+            W_OUT_L_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_x_w_in_loop       <= index_x_w_in_loop + ONE_CONTROL;
+            index_l_w_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_w_in_fsm_int <= INPUT_W_IN_X_STATE;
+          end
+
         end
+        CLEAN_W_IN_L_STATE: begin  // STEP 4
 
-        VECTOR_OUTPUT_GATE: begin  // STEP 5
-        end
+          if (index_l_w_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            W_OUT_L_ENABLE          <= 1'b1;
 
-        VECTOR_HIDDEN_GATE: begin  // STEP 6
+            // Control Internal
+            index_l_w_in_loop       <= index_l_w_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_w_in_fsm_int <= INPUT_W_IN_L_STATE;
+          end
+
         end
         default: begin
           // FSM Control
-          controller_ctrl_fsm_int <= STARTER_STATE;
+          controller_w_in_fsm_int <= STARTER_W_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : k_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      K_OUT_I_ENABLE       <= 1'b0;
+      K_OUT_L_ENABLE       <= 1'b0;
+      K_OUT_K_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_i_k_in_loop    <= ZERO_CONTROL;
+      index_l_k_in_loop    <= ZERO_CONTROL;
+      index_k_k_in_loop    <= ZERO_CONTROL;
+
+      data_k_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_k_in_fsm_int)
+        STARTER_K_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            K_OUT_I_ENABLE          <= 1'b1;
+            K_OUT_L_ENABLE          <= 1'b1;
+            K_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_k_in_loop       <= ZERO_CONTROL;
+            index_l_k_in_loop       <= ZERO_CONTROL;
+            index_k_k_in_loop       <= ZERO_CONTROL;
+
+            data_k_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_k_in_fsm_int <= INPUT_K_IN_L_STATE;
+          end else begin
+            // Control Outputs
+            K_OUT_I_ENABLE <= 1'b0;
+            K_OUT_L_ENABLE <= 1'b0;
+            K_OUT_K_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_K_IN_I_STATE: begin  // STEP 1
+
+          if ((K_IN_I_ENABLE == 1'b1) && (K_IN_L_ENABLE == 1'b1) && (K_IN_K_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_k_in_int[tensor_index(index_i_k_in_loop, index_l_k_in_loop, index_k_k_in_loop)] <= K_IN;
+
+            // FSM Control
+            controller_k_in_fsm_int                                                                <= CLEAN_K_IN_I_STATE;
+          end
+
+          // Control Outputs
+          K_OUT_I_ENABLE <= 1'b0;
+          K_OUT_L_ENABLE <= 1'b0;
+          K_OUT_K_ENABLE <= 1'b0;
+
+        end
+        INPUT_K_IN_L_STATE: begin  // STEP 2
+
+          if ((K_IN_L_ENABLE == 1'b1) && (K_IN_K_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_k_in_int[tensor_index(index_i_k_in_loop, index_l_k_in_loop, index_k_k_in_loop)] <= K_IN;
+
+            // FSM Control
+            if (index_k_k_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+              controller_k_in_fsm_int <= CLEAN_K_IN_I_STATE;
+            end else begin
+              controller_k_in_fsm_int <= CLEAN_K_IN_L_STATE;
+            end
+          end
+
+          // Control Outputs
+          K_OUT_L_ENABLE <= 1'b0;
+          K_OUT_K_ENABLE <= 1'b0;
+
+        end
+        INPUT_K_IN_K_STATE: begin  // STEP 3
+
+          if (K_IN_K_ENABLE == 1'b1) begin
+            // Data Inputs
+            tensor_k_in_int[tensor_index(index_i_k_in_loop, index_l_k_in_loop, index_k_k_in_loop)] <= K_IN;
+
+            // FSM Control
+            if ((index_l_k_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_k_k_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+              controller_k_in_fsm_int <= CLEAN_K_IN_I_STATE;
+            end else if (index_k_k_in_loop == SIZE_W_IN - ONE_CONTROL) begin
+              controller_k_in_fsm_int <= CLEAN_K_IN_L_STATE;
+            end else begin
+              controller_k_in_fsm_int <= CLEAN_K_IN_K_STATE;
+            end
+          end
+
+          // Control Outputs
+          K_OUT_K_ENABLE <= 1'b0;
+
+        end
+        CLEAN_K_IN_I_STATE: begin  // STEP 3
+
+          if ((index_i_k_in_loop == SIZE_R_IN - ONE_CONTROL) && (index_l_k_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_k_k_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            K_OUT_I_ENABLE          <= 1'b1;
+            K_OUT_L_ENABLE          <= 1'b1;
+            K_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_k_in_loop       <= ZERO_CONTROL;
+            index_l_k_in_loop       <= ZERO_CONTROL;
+            index_k_k_in_loop       <= ZERO_CONTROL;
+
+            data_k_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_k_in_fsm_int <= STARTER_K_IN_STATE;
+          end else if ((index_i_k_in_loop < SIZE_R_IN - ONE_CONTROL) && (index_l_k_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_k_k_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            K_OUT_I_ENABLE          <= 1'b1;
+            K_OUT_L_ENABLE          <= 1'b1;
+            K_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_k_in_loop       <= index_i_k_in_loop + ONE_CONTROL;
+            index_l_k_in_loop       <= ZERO_CONTROL;
+            index_k_k_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_k_in_fsm_int <= INPUT_K_IN_I_STATE;
+          end
+
+        end
+        CLEAN_K_IN_L_STATE: begin  // STEP 3
+
+          if ((index_l_k_in_loop < SIZE_L_IN - ONE_CONTROL) && (index_k_k_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            K_OUT_L_ENABLE          <= 1'b1;
+            K_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_k_in_loop       <= index_l_k_in_loop + ONE_CONTROL;
+            index_k_k_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_k_in_fsm_int <= INPUT_K_IN_L_STATE;
+          end
+
+        end
+        CLEAN_K_IN_K_STATE: begin  // STEP 4
+
+          if (index_k_k_in_loop < SIZE_W_IN - ONE_CONTROL) begin
+            // Control Outputs
+            K_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_k_k_in_loop       <= index_k_k_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_k_in_fsm_int <= INPUT_K_IN_K_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_k_in_fsm_int <= STARTER_K_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : u_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      U_OUT_L_ENABLE       <= 1'b0;
+      U_OUT_P_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_l_u_in_loop    <= ZERO_CONTROL;
+      index_p_u_in_loop    <= ZERO_CONTROL;
+
+      data_u_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_u_in_fsm_int)
+        STARTER_U_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            U_OUT_L_ENABLE          <= 1'b1;
+            U_OUT_P_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_u_in_loop       <= ZERO_CONTROL;
+            index_p_u_in_loop       <= ZERO_CONTROL;
+
+            data_u_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_u_in_fsm_int <= INPUT_U_IN_L_STATE;
+          end else begin
+            // Control Outputs
+            U_OUT_L_ENABLE <= 1'b0;
+            U_OUT_P_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_U_IN_L_STATE: begin  // STEP 1
+
+          if ((U_IN_L_ENABLE == 1'b1) && (U_IN_P_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_u_in_int[matrix_index(index_l_u_in_loop, index_p_u_in_loop)] <= U_IN;
+
+            // FSM Control
+            controller_u_in_fsm_int                                             <= CLEAN_U_IN_P_STATE;
+          end
+
+          // Control Outputs
+          U_OUT_L_ENABLE <= 1'b0;
+          U_OUT_P_ENABLE <= 1'b0;
+
+        end
+        INPUT_U_IN_P_STATE: begin  // STEP 2
+
+          if (U_IN_P_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_u_in_int[matrix_index(index_l_u_in_loop, index_p_u_in_loop)] <= U_IN;
+
+            // FSM Control
+            if (index_p_u_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+              controller_u_in_fsm_int <= CLEAN_U_IN_L_STATE;
+            end else begin
+              controller_u_in_fsm_int <= CLEAN_U_IN_P_STATE;
+            end
+          end
+
+          // Control Outputs
+          U_OUT_P_ENABLE <= 1'b0;
+
+        end
+        CLEAN_U_IN_L_STATE: begin  // STEP 3
+
+          if ((index_l_u_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_p_u_in_loop == SIZE_L_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            U_OUT_L_ENABLE          <= 1'b1;
+            U_OUT_P_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_u_in_loop       <= ZERO_CONTROL;
+            index_p_u_in_loop       <= ZERO_CONTROL;
+
+            data_u_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_u_in_fsm_int <= STARTER_U_IN_STATE;
+          end else if ((index_l_u_in_loop < SIZE_L_IN - ONE_CONTROL) && (index_p_u_in_loop == SIZE_L_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            U_OUT_L_ENABLE          <= 1'b1;
+            U_OUT_P_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_u_in_loop       <= index_l_u_in_loop + ONE_CONTROL;
+            index_p_u_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_u_in_fsm_int <= INPUT_U_IN_L_STATE;
+          end
+
+        end
+        CLEAN_U_IN_P_STATE: begin  // STEP 4
+
+          if (index_p_u_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            U_OUT_P_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_p_u_in_loop       <= index_p_u_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_u_in_fsm_int <= INPUT_U_IN_P_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_u_in_fsm_int <= STARTER_U_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : v_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      V_OUT_L_ENABLE       <= 1'b0;
+      V_OUT_S_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_l_v_in_loop    <= ZERO_CONTROL;
+      index_s_v_in_loop    <= ZERO_CONTROL;
+
+      data_v_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_v_in_fsm_int)
+        STARTER_V_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            V_OUT_L_ENABLE          <= 1'b1;
+            V_OUT_S_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_v_in_loop       <= ZERO_CONTROL;
+            index_s_v_in_loop       <= ZERO_CONTROL;
+
+            data_v_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_v_in_fsm_int <= INPUT_V_IN_L_STATE;
+          end else begin
+            // Control Outputs
+            V_OUT_L_ENABLE <= 1'b0;
+            V_OUT_S_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_V_IN_L_STATE: begin  // STEP 1
+
+          if ((V_IN_L_ENABLE == 1'b1) && (V_IN_S_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_v_in_int[matrix_index(index_l_v_in_loop, index_s_v_in_loop)] <= V_IN;
+
+            // FSM Control
+            controller_v_in_fsm_int                                             <= CLEAN_V_IN_S_STATE;
+          end
+
+          // Control Outputs
+          V_OUT_L_ENABLE <= 1'b0;
+          V_OUT_S_ENABLE <= 1'b0;
+
+        end
+        INPUT_V_IN_S_STATE: begin  // STEP 2
+
+          if (V_IN_S_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_v_in_int[matrix_index(index_l_v_in_loop, index_s_v_in_loop)] <= V_IN;
+
+            // FSM Control
+            if (index_s_v_in_loop == SIZE_S_IN - ONE_CONTROL) begin
+              controller_v_in_fsm_int <= CLEAN_V_IN_L_STATE;
+            end else begin
+              controller_v_in_fsm_int <= CLEAN_V_IN_S_STATE;
+            end
+          end
+
+          // Control Outputs
+          V_OUT_S_ENABLE <= 1'b0;
+
+        end
+        CLEAN_V_IN_L_STATE: begin  // STEP 3
+
+          if ((index_l_v_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_s_v_in_loop == SIZE_S_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            V_OUT_L_ENABLE          <= 1'b1;
+            V_OUT_S_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_v_in_loop       <= ZERO_CONTROL;
+            index_s_v_in_loop       <= ZERO_CONTROL;
+
+            data_v_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_v_in_fsm_int <= STARTER_V_IN_STATE;
+          end else if ((index_l_v_in_loop < SIZE_L_IN - ONE_CONTROL) && (index_s_v_in_loop == SIZE_S_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            V_OUT_L_ENABLE          <= 1'b1;
+            V_OUT_S_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_v_in_loop       <= index_l_v_in_loop + ONE_CONTROL;
+            index_s_v_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_v_in_fsm_int <= INPUT_V_IN_L_STATE;
+          end
+
+        end
+        CLEAN_V_IN_S_STATE: begin  // STEP 4
+
+          if (index_s_v_in_loop < SIZE_S_IN - ONE_CONTROL) begin
+            // Control Outputs
+            V_OUT_S_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_s_v_in_loop       <= index_s_v_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_v_in_fsm_int <= INPUT_V_IN_S_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_v_in_fsm_int <= STARTER_V_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : d_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      D_OUT_I_ENABLE       <= 1'b0;
+      D_OUT_L_ENABLE       <= 1'b0;
+      D_OUT_M_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_i_d_in_loop    <= ZERO_CONTROL;
+      index_l_d_in_loop    <= ZERO_CONTROL;
+      index_m_d_in_loop    <= ZERO_CONTROL;
+
+      data_d_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_d_in_fsm_int)
+        STARTER_D_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            D_OUT_I_ENABLE          <= 1'b1;
+            D_OUT_L_ENABLE          <= 1'b1;
+            D_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_d_in_loop       <= ZERO_CONTROL;
+            index_l_d_in_loop       <= ZERO_CONTROL;
+            index_m_d_in_loop       <= ZERO_CONTROL;
+
+            data_d_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_d_in_fsm_int <= INPUT_D_IN_L_STATE;
+          end else begin
+            // Control Outputs
+            D_OUT_I_ENABLE <= 1'b0;
+            D_OUT_L_ENABLE <= 1'b0;
+            D_OUT_M_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_D_IN_I_STATE: begin  // STEP 1
+
+          if ((D_IN_I_ENABLE == 1'b1) && (D_IN_L_ENABLE == 1'b1) && (D_IN_M_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_d_in_int[tensor_index(index_i_d_in_loop, index_l_d_in_loop, index_m_d_in_loop)] <= D_IN;
+
+            // FSM Control
+            controller_d_in_fsm_int                                                                <= CLEAN_D_IN_I_STATE;
+          end
+
+          // Control Outputs
+          D_OUT_I_ENABLE <= 1'b0;
+          D_OUT_L_ENABLE <= 1'b0;
+          D_OUT_M_ENABLE <= 1'b0;
+
+        end
+        INPUT_D_IN_L_STATE: begin  // STEP 2
+
+          if ((D_IN_L_ENABLE == 1'b1) && (D_IN_M_ENABLE == 1'b1)) begin
+            // Data Inputs
+            tensor_d_in_int[tensor_index(index_i_d_in_loop, index_l_d_in_loop, index_m_d_in_loop)] <= D_IN;
+
+            // FSM Control
+            if (index_m_d_in_loop == SIZE_M_IN - ONE_CONTROL) begin
+              controller_d_in_fsm_int <= CLEAN_D_IN_I_STATE;
+            end else begin
+              controller_d_in_fsm_int <= CLEAN_D_IN_L_STATE;
+            end
+          end
+
+          // Control Outputs
+          D_OUT_L_ENABLE <= 1'b0;
+          D_OUT_M_ENABLE <= 1'b0;
+
+        end
+        INPUT_D_IN_M_STATE: begin  // STEP 3
+
+          if (D_IN_M_ENABLE == 1'b1) begin
+            // Data Inputs
+            tensor_d_in_int[tensor_index(index_i_d_in_loop, index_l_d_in_loop, index_m_d_in_loop)] <= D_IN;
+
+            // FSM Control
+            if ((index_l_d_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_m_d_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+              controller_d_in_fsm_int <= CLEAN_D_IN_I_STATE;
+            end else if (index_m_d_in_loop == SIZE_W_IN - ONE_CONTROL) begin
+              controller_d_in_fsm_int <= CLEAN_D_IN_L_STATE;
+            end else begin
+              controller_d_in_fsm_int <= CLEAN_D_IN_M_STATE;
+            end
+          end
+
+          // Control Outputs
+          D_OUT_M_ENABLE <= 1'b0;
+
+        end
+        CLEAN_D_IN_I_STATE: begin  // STEP 3
+
+          if ((index_i_d_in_loop == SIZE_R_IN - ONE_CONTROL) && (index_l_d_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_m_d_in_loop == SIZE_M_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            D_OUT_I_ENABLE          <= 1'b1;
+            D_OUT_L_ENABLE          <= 1'b1;
+            D_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_d_in_loop       <= ZERO_CONTROL;
+            index_l_d_in_loop       <= ZERO_CONTROL;
+            index_m_d_in_loop       <= ZERO_CONTROL;
+
+            data_d_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_d_in_fsm_int <= STARTER_D_IN_STATE;
+          end else if ((index_i_d_in_loop < SIZE_R_IN - ONE_CONTROL) && (index_l_d_in_loop == SIZE_L_IN - ONE_CONTROL) && (index_m_d_in_loop == SIZE_M_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            D_OUT_I_ENABLE          <= 1'b1;
+            D_OUT_L_ENABLE          <= 1'b1;
+            D_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_d_in_loop       <= index_i_d_in_loop + ONE_CONTROL;
+            index_l_d_in_loop       <= ZERO_CONTROL;
+            index_m_d_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_d_in_fsm_int <= INPUT_D_IN_I_STATE;
+          end
+
+        end
+        CLEAN_D_IN_L_STATE: begin  // STEP 3
+
+          if ((index_l_d_in_loop < SIZE_L_IN - ONE_CONTROL) && (index_m_d_in_loop == SIZE_M_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            D_OUT_L_ENABLE          <= 1'b1;
+            D_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_l_d_in_loop       <= index_l_d_in_loop + ONE_CONTROL;
+            index_m_d_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_d_in_fsm_int <= INPUT_D_IN_L_STATE;
+          end
+
+        end
+        CLEAN_D_IN_M_STATE: begin  // STEP 4
+
+          if (index_m_d_in_loop < SIZE_M_IN - ONE_CONTROL) begin
+            // Control Outputs
+            D_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_m_d_in_loop       <= index_m_d_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_d_in_fsm_int <= INPUT_D_IN_M_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_d_in_fsm_int <= STARTER_D_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : b_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      B_OUT_ENABLE         <= 1'b0;
+
+      // Control Internal
+      index_l_b_in_loop    <= ZERO_CONTROL;
+
+      data_b_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_b_in_fsm_int)
+        STARTER_B_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            B_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_l_b_in_loop       <= ZERO_CONTROL;
+
+            data_b_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_b_in_fsm_int <= INPUT_B_IN_L_STATE;
+          end else begin
+            // Control Outputs
+            B_OUT_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_B_IN_L_STATE: begin  // STEP 1
+
+          if (B_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_b_in_int[index_l_b_in_loop] <= B_IN;
+
+            // FSM Control
+            controller_b_in_fsm_int            <= CLEAN_B_IN_L_STATE;
+          end
+
+          // Control Outputs
+          B_OUT_ENABLE <= 1'b0;
+
+        end
+        CLEAN_B_IN_L_STATE: begin  // STEP 2
+
+          if (index_l_b_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            B_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_l_b_in_loop       <= ZERO_CONTROL;
+
+            data_b_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_b_in_fsm_int <= STARTER_B_IN_STATE;
+          end else if (index_l_b_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            B_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_l_b_in_loop       <= index_l_b_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_b_in_fsm_int <= INPUT_B_IN_L_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_b_in_fsm_int <= STARTER_B_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : x_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      X_OUT_ENABLE         <= 1'b0;
+
+      // Control Internal
+      index_x_x_in_loop    <= ZERO_CONTROL;
+
+      data_x_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_x_in_fsm_int)
+        STARTER_X_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            X_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_x_x_in_loop       <= ZERO_CONTROL;
+
+            data_x_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_x_in_fsm_int <= INPUT_X_IN_X_STATE;
+          end else begin
+            // Control Outputs
+            X_OUT_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_X_IN_X_STATE: begin  // STEP 1
+
+          if (X_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_x_in_int[index_x_x_in_loop] <= X_IN;
+
+            // FSM Control
+            controller_x_in_fsm_int            <= CLEAN_X_IN_X_STATE;
+          end
+
+          // Control Outputs
+          X_OUT_ENABLE <= 1'b0;
+
+        end
+        CLEAN_X_IN_X_STATE: begin  // STEP 2
+
+          if (index_x_x_in_loop == SIZE_X_IN - ONE_CONTROL) begin
+            // Control Outputs
+            X_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_x_x_in_loop       <= ZERO_CONTROL;
+
+            data_x_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_x_in_fsm_int <= STARTER_X_IN_STATE;
+          end else if (index_x_x_in_loop < SIZE_X_IN - ONE_CONTROL) begin
+            // Control Outputs
+            X_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_x_x_in_loop       <= index_x_x_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_x_in_fsm_int <= INPUT_X_IN_X_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_x_in_fsm_int <= STARTER_X_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : r_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      R_OUT_I_ENABLE       <= 1'b0;
+      R_OUT_K_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_i_r_in_loop    <= ZERO_CONTROL;
+      index_k_r_in_loop    <= ZERO_CONTROL;
+
+      data_r_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_r_in_fsm_int)
+        STARTER_R_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            R_OUT_I_ENABLE          <= 1'b1;
+            R_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_r_in_loop       <= ZERO_CONTROL;
+            index_k_r_in_loop       <= ZERO_CONTROL;
+
+            data_r_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_r_in_fsm_int <= INPUT_R_IN_I_STATE;
+          end else begin
+            // Control Outputs
+            R_OUT_I_ENABLE <= 1'b0;
+            R_OUT_K_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_R_IN_I_STATE: begin  // STEP 1
+
+          if ((R_IN_I_ENABLE == 1'b1) && (R_IN_K_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_r_in_int[matrix_index(index_i_r_in_loop, index_k_r_in_loop)] <= R_IN;
+
+            // FSM Control
+            controller_r_in_fsm_int                                             <= CLEAN_R_IN_K_STATE;
+          end
+
+          // Control Outputs
+          R_OUT_I_ENABLE <= 1'b0;
+          R_OUT_K_ENABLE <= 1'b0;
+
+        end
+        INPUT_R_IN_K_STATE: begin  // STEP 2
+
+          if (R_IN_K_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_r_in_int[matrix_index(index_i_r_in_loop, index_k_r_in_loop)] <= R_IN;
+
+            // FSM Control
+            if (index_k_r_in_loop == SIZE_W_IN - ONE_CONTROL) begin
+              controller_r_in_fsm_int <= CLEAN_R_IN_I_STATE;
+            end else begin
+              controller_r_in_fsm_int <= CLEAN_R_IN_K_STATE;
+            end
+          end
+
+          // Control Outputs
+          R_OUT_K_ENABLE <= 1'b0;
+
+        end
+        CLEAN_R_IN_I_STATE: begin  // STEP 3
+
+          if ((index_i_r_in_loop == SIZE_R_IN - ONE_CONTROL) && (index_k_r_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            R_OUT_I_ENABLE          <= 1'b1;
+            R_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_r_in_loop       <= ZERO_CONTROL;
+            index_k_r_in_loop       <= ZERO_CONTROL;
+
+            data_r_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_r_in_fsm_int <= STARTER_R_IN_STATE;
+          end else if ((index_i_r_in_loop < SIZE_R_IN - ONE_CONTROL) && (index_k_r_in_loop == SIZE_W_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            R_OUT_I_ENABLE          <= 1'b1;
+            R_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_r_in_loop       <= index_i_r_in_loop + ONE_CONTROL;
+            index_k_r_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_r_in_fsm_int <= INPUT_R_IN_I_STATE;
+          end
+
+        end
+        CLEAN_R_IN_K_STATE: begin  // STEP 4
+
+          if (index_k_r_in_loop < SIZE_W_IN - ONE_CONTROL) begin
+            // Control Outputs
+            R_OUT_K_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_k_r_in_loop       <= index_k_r_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_r_in_fsm_int <= INPUT_R_IN_K_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_r_in_fsm_int <= STARTER_R_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : rho_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      RHO_OUT_I_ENABLE       <= 1'b0;
+      RHO_OUT_M_ENABLE       <= 1'b0;
+
+      // Control Internal
+      index_i_rho_in_loop    <= ZERO_CONTROL;
+      index_m_rho_in_loop    <= ZERO_CONTROL;
+
+      data_rho_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_rho_in_fsm_int)
+        STARTER_RHO_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            RHO_OUT_I_ENABLE          <= 1'b1;
+            RHO_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_rho_in_loop       <= ZERO_CONTROL;
+            index_m_rho_in_loop       <= ZERO_CONTROL;
+
+            data_rho_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_rho_in_fsm_int <= INPUT_RHO_IN_I_STATE;
+          end else begin
+            // Control Outputs
+            RHO_OUT_I_ENABLE <= 1'b0;
+            RHO_OUT_M_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_RHO_IN_I_STATE: begin  // STEP 1
+
+          if ((RHO_IN_I_ENABLE == 1'b1) && (RHO_IN_M_ENABLE == 1'b1)) begin
+            // Data Inputs
+            matrix_rho_in_int[matrix_index(index_i_rho_in_loop, index_m_rho_in_loop)] <= RHO_IN;
+
+            // FSM Control
+            controller_rho_in_fsm_int                                                 <= CLEAN_RHO_IN_M_STATE;
+          end
+
+          // Control Outputs
+          RHO_OUT_I_ENABLE <= 1'b0;
+          RHO_OUT_M_ENABLE <= 1'b0;
+
+        end
+        INPUT_RHO_IN_M_STATE: begin  // STEP 2
+
+          if (RHO_IN_M_ENABLE == 1'b1) begin
+            // Data Inputs
+            matrix_rho_in_int[matrix_index(index_i_rho_in_loop, index_m_rho_in_loop)] <= RHO_IN;
+
+            // FSM Control
+            if (index_m_rho_in_loop == SIZE_M_IN - ONE_CONTROL) begin
+              controller_rho_in_fsm_int <= CLEAN_RHO_IN_I_STATE;
+            end else begin
+              controller_rho_in_fsm_int <= CLEAN_RHO_IN_M_STATE;
+            end
+          end
+
+          // Control Outputs
+          RHO_OUT_M_ENABLE <= 1'b0;
+
+        end
+        CLEAN_RHO_IN_I_STATE: begin  // STEP 3
+
+          if ((index_i_rho_in_loop == SIZE_R_IN - ONE_CONTROL) && (index_m_rho_in_loop == SIZE_M_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            RHO_OUT_I_ENABLE          <= 1'b1;
+            RHO_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_rho_in_loop       <= ZERO_CONTROL;
+            index_m_rho_in_loop       <= ZERO_CONTROL;
+
+            data_rho_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_rho_in_fsm_int <= STARTER_RHO_IN_STATE;
+          end else if ((index_i_rho_in_loop < SIZE_R_IN - ONE_CONTROL) && (index_m_rho_in_loop == SIZE_M_IN - ONE_CONTROL)) begin
+            // Control Outputs
+            RHO_OUT_I_ENABLE          <= 1'b1;
+            RHO_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_i_rho_in_loop       <= index_i_rho_in_loop + ONE_CONTROL;
+            index_m_rho_in_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_rho_in_fsm_int <= INPUT_RHO_IN_I_STATE;
+          end
+
+        end
+        CLEAN_RHO_IN_M_STATE: begin  // STEP 4
+
+          if (index_m_rho_in_loop < SIZE_M_IN - ONE_CONTROL) begin
+            // Control Outputs
+            RHO_OUT_M_ENABLE          <= 1'b1;
+
+            // Control Internal
+            index_m_rho_in_loop       <= index_m_rho_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_rho_in_fsm_int <= INPUT_RHO_IN_M_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_rho_in_fsm_int <= STARTER_RHO_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : xi_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      XI_OUT_ENABLE         <= 1'b0;
+
+      // Control Internal
+      index_s_xi_in_loop    <= ZERO_CONTROL;
+
+      data_xi_in_enable_int <= 1'b0;
+
+    end else begin
+      case (controller_xi_in_fsm_int)
+        STARTER_XI_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            XI_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_s_xi_in_loop       <= ZERO_CONTROL;
+
+            data_xi_in_enable_int    <= 1'b0;
+
+            // FSM Control
+            controller_xi_in_fsm_int <= INPUT_XI_IN_S_STATE;
+          end else begin
+            // Control Outputs
+            XI_OUT_ENABLE <= 1'b0;
+          end
+
+        end
+        INPUT_XI_IN_S_STATE: begin  // STEP 1
+
+          if (XI_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_xi_in_int[index_s_xi_in_loop] <= XI_IN;
+
+            // FSM Control
+            controller_xi_in_fsm_int             <= CLEAN_XI_IN_S_STATE;
+          end
+
+          // Control Outputs
+          XI_OUT_ENABLE <= 1'b0;
+
+        end
+        CLEAN_XI_IN_S_STATE: begin  // STEP 2
+
+          if (index_s_xi_in_loop == SIZE_S_IN - ONE_CONTROL) begin
+            // Control Outputs
+            XI_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_s_xi_in_loop       <= ZERO_CONTROL;
+
+            data_xi_in_enable_int    <= 1'b1;
+
+            // FSM Control
+            controller_xi_in_fsm_int <= STARTER_XI_IN_STATE;
+          end else if (index_s_xi_in_loop < SIZE_S_IN - ONE_CONTROL) begin
+            // Control Outputs
+            XI_OUT_ENABLE            <= 1'b1;
+
+            // Control Internal
+            index_s_xi_in_loop       <= index_s_xi_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_xi_in_fsm_int <= INPUT_XI_IN_S_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_xi_in_fsm_int <= STARTER_XI_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : h_in_fsm
+    if (RST == 1'b0) begin
+      // Control Outputs
+      h_out_enable_h_in_driver <= 1'b0;
+
+      // Control Internal
+      index_l_h_in_loop        <= ZERO_CONTROL;
+
+      data_h_in_enable_int     <= 1'b0;
+
+    end else begin
+      case (controller_h_in_fsm_int)
+        STARTER_H_IN_STATE: begin  // STEP 0
+          if (START == 1'b1) begin
+            // Control Outputs
+            h_out_enable_h_in_driver <= 1'b1;
+
+            // Control Internal
+            index_l_h_in_loop        <= ZERO_CONTROL;
+
+            data_h_in_enable_int     <= 1'b0;
+
+            // FSM Control
+            controller_h_in_fsm_int  <= INPUT_H_IN_L_STATE;
+          end else begin
+            // Control Outputs
+            h_out_enable_h_in_driver <= 1'b0;
+          end
+
+        end
+        INPUT_H_IN_L_STATE: begin  // STEP 1
+
+          if (H_IN_ENABLE == 1'b1) begin
+            // Data Inputs
+            vector_h_in_int[index_l_h_in_loop] <= H_IN;
+
+            // FSM Control
+            controller_h_in_fsm_int            <= CLEAN_H_IN_L_STATE;
+          end
+
+          // Control Outputs
+          h_out_enable_h_in_driver <= 1'b0;
+
+        end
+        CLEAN_H_IN_L_STATE: begin  // STEP 2
+
+          if (index_l_h_in_loop == SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            h_out_enable_h_in_driver <= 1'b1;
+
+            // Control Internal
+            index_l_h_in_loop        <= ZERO_CONTROL;
+
+            data_h_in_enable_int     <= 1'b1;
+
+            // FSM Control
+            controller_h_in_fsm_int  <= STARTER_H_IN_STATE;
+          end else if (index_l_h_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Control Outputs
+            h_out_enable_h_in_driver <= 1'b1;
+
+            // Control Internal
+            index_l_h_in_loop        <= index_l_h_in_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_h_in_fsm_int  <= INPUT_H_IN_L_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_h_in_fsm_int <= STARTER_H_IN_STATE;
+        end
+      endcase
+    end
+  end
+
+  always @(posedge CLK or negedge RST) begin : h_out_fsm
+    if (RST == 1'b0) begin
+      // Data Outputs
+      H_OUT                     <= ZERO_DATA;
+
+      // Control Outputs
+      READY                     <= 1'b0;
+
+      h_out_enable_h_out_driver <= 1'b0;
+
+      // Control Internal
+      index_l_h_out_loop        <= ZERO_CONTROL;
+
+    end else begin
+      case (controller_h_out_fsm_int)
+        STARTER_H_OUT_STATE: begin  // STEP 0
+          if (data_w_in_enable_int == 1'b1 && data_k_in_enable_int == 1'b1 && data_u_in_enable_int == 1'b1 && data_d_in_enable_int == 1'b1 && data_b_in_enable_int == 1'b1 && data_x_in_enable_int == 1'b1 && data_xi_in_enable_int == 1'b1 && data_rho_in_enable_int == 1'b1 && data_h_in_enable_int == 1'b1) begin
+            // Data Internal
+
+            // Control Internal
+            index_l_h_out_loop       <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_h_out_fsm_int <= CLEAN_H_OUT_L_STATE;
+          end
+
+        end
+        CLEAN_H_OUT_L_STATE: begin  // STEP 1
+          // Control Outputs
+          h_out_enable_h_out_driver <= 1'b0;
+
+          // FSM Control
+          controller_h_out_fsm_int  <= OUTPUT_H_OUT_L_STATE;
+
+        end
+        OUTPUT_H_OUT_L_STATE: begin  // STEP 2
+
+          if (index_l_h_out_loop == SIZE_L_IN - ONE_CONTROL) begin
+            // Data Outputs
+            H_OUT                     <= vector_h_out_int[index_l_h_out_loop];
+
+            // Control Outputs
+            READY                     <= 1'b1;
+
+            h_out_enable_h_out_driver <= 1'b1;
+
+            // Control Internal
+            index_l_h_out_loop        <= ZERO_CONTROL;
+
+            // FSM Control
+            controller_h_out_fsm_int  <= STARTER_H_OUT_STATE;
+          end else if (index_l_h_out_loop < SIZE_L_IN - ONE_CONTROL) begin
+            // Data Outputs
+            H_OUT                     <= vector_h_out_int[index_l_h_out_loop];
+
+            // Control Outputs
+            h_out_enable_h_out_driver <= 1'b1;
+
+            // Control Internal
+            index_l_h_out_loop        <= index_l_h_out_loop + ONE_CONTROL;
+
+            // FSM Control
+            controller_h_out_fsm_int  <= CLEAN_H_OUT_L_STATE;
+          end
+
+        end
+        default: begin
+          // FSM Control
+          controller_h_out_fsm_int <= STARTER_H_OUT_STATE;
         end
       endcase
     end
@@ -726,10 +2118,6 @@ module accelerator_controller #(
     .W_OUT_L_ENABLE(w_out_l_enable_activation_gate_vector),
     .W_OUT_X_ENABLE(w_out_x_enable_activation_gate_vector),
 
-    .X_IN_ENABLE(x_in_enable_activation_gate_vector),
-
-    .X_OUT_ENABLE(x_out_enable_activation_gate_vector),
-
     .K_IN_I_ENABLE(k_in_i_enable_activation_gate_vector),
     .K_IN_L_ENABLE(k_in_l_enable_activation_gate_vector),
     .K_IN_K_ENABLE(k_in_k_enable_activation_gate_vector),
@@ -738,11 +2126,13 @@ module accelerator_controller #(
     .K_OUT_L_ENABLE(k_out_l_enable_activation_gate_vector),
     .K_OUT_K_ENABLE(k_out_k_enable_activation_gate_vector),
 
-    .R_IN_I_ENABLE(r_in_i_enable_activation_gate_vector),
-    .R_IN_K_ENABLE(r_in_k_enable_activation_gate_vector),
+    .D_IN_I_ENABLE(d_in_i_enable_activation_gate_vector),
+    .D_IN_L_ENABLE(d_in_l_enable_activation_gate_vector),
+    .D_IN_M_ENABLE(d_in_m_enable_activation_gate_vector),
 
-    .R_OUT_I_ENABLE(r_out_i_enable_activation_gate_vector),
-    .R_OUT_K_ENABLE(r_out_k_enable_activation_gate_vector),
+    .D_OUT_I_ENABLE(d_out_i_enable_activation_gate_vector),
+    .D_OUT_L_ENABLE(d_out_l_enable_activation_gate_vector),
+    .D_OUT_M_ENABLE(d_out_m_enable_activation_gate_vector),
 
     .U_IN_L_ENABLE(u_in_l_enable_activation_gate_vector),
     .U_IN_P_ENABLE(u_in_p_enable_activation_gate_vector),
@@ -750,13 +2140,39 @@ module accelerator_controller #(
     .U_OUT_L_ENABLE(u_out_l_enable_activation_gate_vector),
     .U_OUT_P_ENABLE(u_out_p_enable_activation_gate_vector),
 
-    .H_IN_ENABLE(h_in_enable_activation_gate_vector),
+    .V_IN_L_ENABLE(v_in_l_enable_activation_gate_vector),
+    .V_IN_S_ENABLE(v_in_s_enable_activation_gate_vector),
 
-    .H_OUT_ENABLE(h_out_enable_activation_gate_vector),
+    .V_OUT_L_ENABLE(v_out_l_enable_activation_gate_vector),
+    .V_OUT_S_ENABLE(v_out_s_enable_activation_gate_vector),
 
     .B_IN_ENABLE(b_in_enable_activation_gate_vector),
 
     .B_OUT_ENABLE(b_out_enable_activation_gate_vector),
+
+    .X_IN_ENABLE(x_in_enable_activation_gate_vector),
+
+    .X_OUT_ENABLE(x_out_enable_activation_gate_vector),
+
+    .R_IN_I_ENABLE(r_in_i_enable_activation_gate_vector),
+    .R_IN_K_ENABLE(r_in_k_enable_activation_gate_vector),
+
+    .R_OUT_I_ENABLE(r_out_i_enable_activation_gate_vector),
+    .R_OUT_K_ENABLE(r_out_k_enable_activation_gate_vector),
+
+    .RHO_IN_I_ENABLE(rho_in_i_enable_activation_gate_vector),
+    .RHO_IN_M_ENABLE(rho_in_m_enable_activation_gate_vector),
+
+    .RHO_OUT_I_ENABLE(rho_out_i_enable_activation_gate_vector),
+    .RHO_OUT_M_ENABLE(rho_out_m_enable_activation_gate_vector),
+
+    .XI_IN_ENABLE(xi_in_enable_activation_gate_vector),
+
+    .XI_OUT_ENABLE(xi_out_enable_activation_gate_vector),
+
+    .H_IN_ENABLE(h_in_enable_activation_gate_vector),
+
+    .H_OUT_ENABLE(h_out_enable_activation_gate_vector),
 
     .A_OUT_ENABLE(a_out_enable_activation_gate_vector),
 
@@ -765,83 +2181,27 @@ module accelerator_controller #(
     .SIZE_W_IN(size_w_in_activation_gate_vector),
     .SIZE_L_IN(size_l_in_activation_gate_vector),
     .SIZE_R_IN(size_r_in_activation_gate_vector),
+    .SIZE_S_IN(size_s_in_activation_gate_vector),
+    .SIZE_M_IN(size_m_in_activation_gate_vector),
 
     .W_IN(w_in_activation_gate_vector),
     .X_IN(x_in_activation_gate_vector),
+
     .K_IN(k_in_activation_gate_vector),
     .R_IN(r_in_activation_gate_vector),
+
+    .D_IN  (d_in_activation_gate_vector),
+    .RHO_IN(rho_in_activation_gate_vector),
+
     .U_IN(u_in_activation_gate_vector),
     .H_IN(h_in_activation_gate_vector),
+
+    .V_IN (v_in_activation_gate_vector),
+    .XI_IN(xi_in_activation_gate_vector),
+
     .B_IN(b_in_activation_gate_vector),
 
     .A_OUT(a_out_activation_gate_vector)
-  );
-
-  // ACTIVATION TRAINER
-  accelerator_activation_trainer #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) activation_trainer (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_activation_trainer),
-    .READY(ready_activation_trainer),
-
-    .X_IN_ENABLE(x_in_enable_activation_trainer),
-
-    .X_OUT_ENABLE(x_out_enable_activation_trainer),
-
-    .R_IN_I_ENABLE(r_in_i_enable_activation_trainer),
-    .R_IN_K_ENABLE(r_in_k_enable_activation_trainer),
-
-    .R_OUT_I_ENABLE(r_out_i_enable_activation_trainer),
-    .R_OUT_K_ENABLE(r_out_k_enable_activation_trainer),
-
-    .H_IN_ENABLE(h_in_enable_activation_trainer),
-
-    .H_OUT_ENABLE(h_out_enable_activation_trainer),
-
-    .A_IN_ENABLE(a_in_enable_activation_trainer),
-    .I_IN_ENABLE(i_in_enable_activation_trainer),
-    .S_IN_ENABLE(s_in_enable_activation_trainer),
-
-    .A_OUT_ENABLE(a_out_enable_activation_trainer),
-    .I_OUT_ENABLE(i_out_enable_activation_trainer),
-    .S_OUT_ENABLE(s_out_enable_activation_trainer),
-
-    .W_OUT_L_ENABLE(w_out_l_enable_activation_trainer),
-    .W_OUT_X_ENABLE(w_out_x_enable_activation_trainer),
-
-    .K_OUT_I_ENABLE(k_out_i_enable_activation_trainer),
-    .K_OUT_L_ENABLE(k_out_l_enable_activation_trainer),
-    .K_OUT_K_ENABLE(k_out_k_enable_activation_trainer),
-
-    .U_OUT_L_ENABLE(u_out_l_enable_activation_trainer),
-    .U_OUT_P_ENABLE(u_out_p_enable_activation_trainer),
-
-    .B_OUT_ENABLE(b_out_enable_activation_trainer),
-
-    // DATA
-    .SIZE_X_IN(size_x_in_activation_trainer),
-    .SIZE_W_IN(size_w_in_activation_trainer),
-    .SIZE_L_IN(size_l_in_activation_trainer),
-    .SIZE_R_IN(size_r_in_activation_trainer),
-
-    .X_IN(x_in_activation_trainer),
-    .R_IN(r_in_activation_trainer),
-    .H_IN(h_in_activation_trainer),
-
-    .A_IN(a_in_activation_trainer),
-    .I_IN(i_in_activation_trainer),
-    .S_IN(s_in_activation_trainer),
-
-    .W_OUT(w_out_activation_trainer),
-    .K_OUT(k_out_activation_trainer),
-    .U_OUT(u_out_activation_trainer),
-    .B_OUT(b_out_activation_trainer)
   );
 
   // INTPUT GATE VECTOR
@@ -863,10 +2223,6 @@ module accelerator_controller #(
     .W_OUT_L_ENABLE(w_out_l_enable_input_gate_vector),
     .W_OUT_X_ENABLE(w_out_x_enable_input_gate_vector),
 
-    .X_IN_ENABLE(x_in_enable_input_gate_vector),
-
-    .X_OUT_ENABLE(x_out_enable_input_gate_vector),
-
     .K_IN_I_ENABLE(k_in_i_enable_input_gate_vector),
     .K_IN_L_ENABLE(k_in_l_enable_input_gate_vector),
     .K_IN_K_ENABLE(k_in_k_enable_input_gate_vector),
@@ -875,11 +2231,13 @@ module accelerator_controller #(
     .K_OUT_L_ENABLE(k_out_l_enable_input_gate_vector),
     .K_OUT_K_ENABLE(k_out_k_enable_input_gate_vector),
 
-    .R_IN_I_ENABLE(r_in_i_enable_input_gate_vector),
-    .R_IN_K_ENABLE(r_in_k_enable_input_gate_vector),
+    .D_IN_I_ENABLE(d_in_i_enable_input_gate_vector),
+    .D_IN_L_ENABLE(d_in_l_enable_input_gate_vector),
+    .D_IN_M_ENABLE(d_in_m_enable_input_gate_vector),
 
-    .R_OUT_I_ENABLE(r_out_i_enable_input_gate_vector),
-    .R_OUT_K_ENABLE(r_out_k_enable_input_gate_vector),
+    .D_OUT_I_ENABLE(d_out_i_enable_input_gate_vector),
+    .D_OUT_L_ENABLE(d_out_l_enable_input_gate_vector),
+    .D_OUT_M_ENABLE(d_out_m_enable_input_gate_vector),
 
     .U_IN_L_ENABLE(u_in_l_enable_input_gate_vector),
     .U_IN_P_ENABLE(u_in_p_enable_input_gate_vector),
@@ -887,13 +2245,39 @@ module accelerator_controller #(
     .U_OUT_L_ENABLE(u_out_l_enable_input_gate_vector),
     .U_OUT_P_ENABLE(u_out_p_enable_input_gate_vector),
 
-    .H_IN_ENABLE(h_in_enable_input_gate_vector),
+    .V_IN_L_ENABLE(v_in_l_enable_input_gate_vector),
+    .V_IN_S_ENABLE(v_in_s_enable_input_gate_vector),
 
-    .H_OUT_ENABLE(h_out_enable_input_gate_vector),
+    .V_OUT_L_ENABLE(v_out_l_enable_input_gate_vector),
+    .V_OUT_S_ENABLE(v_out_s_enable_input_gate_vector),
 
     .B_IN_ENABLE(b_in_enable_input_gate_vector),
 
     .B_OUT_ENABLE(b_out_enable_input_gate_vector),
+
+    .X_IN_ENABLE(x_in_enable_input_gate_vector),
+
+    .X_OUT_ENABLE(x_out_enable_input_gate_vector),
+
+    .R_IN_I_ENABLE(r_in_i_enable_input_gate_vector),
+    .R_IN_K_ENABLE(r_in_k_enable_input_gate_vector),
+
+    .R_OUT_I_ENABLE(r_out_i_enable_input_gate_vector),
+    .R_OUT_K_ENABLE(r_out_k_enable_input_gate_vector),
+
+    .RHO_IN_I_ENABLE(rho_in_i_enable_input_gate_vector),
+    .RHO_IN_M_ENABLE(rho_in_m_enable_input_gate_vector),
+
+    .RHO_OUT_I_ENABLE(rho_out_i_enable_input_gate_vector),
+    .RHO_OUT_M_ENABLE(rho_out_m_enable_input_gate_vector),
+
+    .XI_IN_ENABLE(xi_in_enable_input_gate_vector),
+
+    .XI_OUT_ENABLE(xi_out_enable_input_gate_vector),
+
+    .H_IN_ENABLE(h_in_enable_input_gate_vector),
+
+    .H_OUT_ENABLE(h_out_enable_input_gate_vector),
 
     .I_OUT_ENABLE(i_out_enable_input_gate_vector),
 
@@ -902,83 +2286,27 @@ module accelerator_controller #(
     .SIZE_W_IN(size_w_in_input_gate_vector),
     .SIZE_L_IN(size_l_in_input_gate_vector),
     .SIZE_R_IN(size_r_in_input_gate_vector),
+    .SIZE_S_IN(size_s_in_input_gate_vector),
+    .SIZE_M_IN(size_m_in_input_gate_vector),
 
     .W_IN(w_in_input_gate_vector),
     .X_IN(x_in_input_gate_vector),
+
     .K_IN(k_in_input_gate_vector),
     .R_IN(r_in_input_gate_vector),
+
+    .D_IN  (d_in_input_gate_vector),
+    .RHO_IN(rho_in_input_gate_vector),
+
     .U_IN(u_in_input_gate_vector),
     .H_IN(h_in_input_gate_vector),
+
+    .V_IN (v_in_input_gate_vector),
+    .XI_IN(xi_in_input_gate_vector),
+
     .B_IN(b_in_input_gate_vector),
 
     .I_OUT(i_out_input_gate_vector)
-  );
-
-  // INPUT TRAINER
-  accelerator_input_trainer #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) input_trainer (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_input_trainer),
-    .READY(ready_input_trainer),
-
-    .X_IN_ENABLE(x_in_enable_input_trainer),
-
-    .X_OUT_ENABLE(x_out_enable_input_trainer),
-
-    .R_IN_I_ENABLE(r_in_i_enable_input_trainer),
-    .R_IN_K_ENABLE(r_in_k_enable_input_trainer),
-
-    .R_OUT_I_ENABLE(r_out_i_enable_input_trainer),
-    .R_OUT_K_ENABLE(r_out_k_enable_input_trainer),
-
-    .H_IN_ENABLE(h_in_enable_input_trainer),
-
-    .H_OUT_ENABLE(h_out_enable_input_trainer),
-
-    .A_IN_ENABLE(a_in_enable_input_trainer),
-    .I_IN_ENABLE(i_in_enable_input_trainer),
-    .S_IN_ENABLE(s_in_enable_input_trainer),
-
-    .A_OUT_ENABLE(a_out_enable_input_trainer),
-    .I_OUT_ENABLE(i_out_enable_input_trainer),
-    .S_OUT_ENABLE(s_out_enable_input_trainer),
-
-    .W_OUT_L_ENABLE(w_out_l_enable_input_trainer),
-    .W_OUT_X_ENABLE(w_out_x_enable_input_trainer),
-
-    .K_OUT_I_ENABLE(k_out_i_enable_input_trainer),
-    .K_OUT_L_ENABLE(k_out_l_enable_input_trainer),
-    .K_OUT_K_ENABLE(k_out_k_enable_input_trainer),
-
-    .U_OUT_L_ENABLE(u_out_l_enable_input_trainer),
-    .U_OUT_P_ENABLE(u_out_p_enable_input_trainer),
-
-    .B_OUT_ENABLE(b_out_enable_input_trainer),
-
-    // DATA
-    .SIZE_X_IN(size_x_in_input_trainer),
-    .SIZE_W_IN(size_w_in_input_trainer),
-    .SIZE_L_IN(size_l_in_input_trainer),
-    .SIZE_R_IN(size_r_in_input_trainer),
-
-    .X_IN(x_in_input_trainer),
-    .R_IN(r_in_input_trainer),
-    .H_IN(h_in_input_trainer),
-
-    .A_IN(a_in_input_trainer),
-    .I_IN(i_in_input_trainer),
-    .S_IN(s_in_input_trainer),
-
-    .W_OUT(w_out_input_trainer),
-    .K_OUT(k_out_input_trainer),
-    .U_OUT(u_out_input_trainer),
-    .B_OUT(b_out_input_trainer)
   );
 
   // OUTPUT GATE VECTOR
@@ -1000,10 +2328,6 @@ module accelerator_controller #(
     .W_OUT_L_ENABLE(w_out_l_enable_output_gate_vector),
     .W_OUT_X_ENABLE(w_out_x_enable_output_gate_vector),
 
-    .X_IN_ENABLE(x_in_enable_output_gate_vector),
-
-    .X_OUT_ENABLE(x_out_enable_output_gate_vector),
-
     .K_IN_I_ENABLE(k_in_i_enable_output_gate_vector),
     .K_IN_L_ENABLE(k_in_l_enable_output_gate_vector),
     .K_IN_K_ENABLE(k_in_k_enable_output_gate_vector),
@@ -1012,22 +2336,53 @@ module accelerator_controller #(
     .K_OUT_L_ENABLE(k_out_l_enable_output_gate_vector),
     .K_OUT_K_ENABLE(k_out_k_enable_output_gate_vector),
 
+    .D_IN_I_ENABLE(d_in_i_enable_output_gate_vector),
+    .D_IN_L_ENABLE(d_in_l_enable_output_gate_vector),
+    .D_IN_M_ENABLE(d_in_m_enable_output_gate_vector),
+
+    .D_OUT_I_ENABLE(d_out_i_enable_output_gate_vector),
+    .D_OUT_L_ENABLE(d_out_l_enable_output_gate_vector),
+    .D_OUT_M_ENABLE(d_out_m_enable_output_gate_vector),
+
+    .U_IN_L_ENABLE(u_in_l_enable_output_gate_vector),
+    .U_IN_P_ENABLE(u_in_p_enable_output_gate_vector),
+
+    .U_OUT_L_ENABLE(u_out_l_enable_output_gate_vector),
+    .U_OUT_P_ENABLE(u_out_p_enable_output_gate_vector),
+
+    .V_IN_L_ENABLE(v_in_l_enable_output_gate_vector),
+    .V_IN_S_ENABLE(v_in_s_enable_output_gate_vector),
+
+    .V_OUT_L_ENABLE(v_out_l_enable_output_gate_vector),
+    .V_OUT_S_ENABLE(v_out_s_enable_output_gate_vector),
+
+    .B_IN_ENABLE(b_in_enable_output_gate_vector),
+
+    .B_OUT_ENABLE(b_out_enable_output_gate_vector),
+
+    .X_IN_ENABLE(x_in_enable_output_gate_vector),
+
+    .X_OUT_ENABLE(x_out_enable_output_gate_vector),
+
     .R_IN_I_ENABLE(r_in_i_enable_output_gate_vector),
     .R_IN_K_ENABLE(r_in_k_enable_output_gate_vector),
 
     .R_OUT_I_ENABLE(r_out_i_enable_output_gate_vector),
     .R_OUT_K_ENABLE(r_out_k_enable_output_gate_vector),
 
-    .U_IN_L_ENABLE(u_in_l_enable_output_gate_vector),
-    .U_IN_P_ENABLE(u_in_p_enable_output_gate_vector),
+    .RHO_IN_I_ENABLE(rho_in_i_enable_output_gate_vector),
+    .RHO_IN_M_ENABLE(rho_in_m_enable_output_gate_vector),
+
+    .RHO_OUT_I_ENABLE(rho_out_i_enable_output_gate_vector),
+    .RHO_OUT_M_ENABLE(rho_out_m_enable_output_gate_vector),
+
+    .XI_IN_ENABLE(xi_in_enable_output_gate_vector),
+
+    .XI_OUT_ENABLE(xi_out_enable_output_gate_vector),
 
     .H_IN_ENABLE(h_in_enable_output_gate_vector),
 
     .H_OUT_ENABLE(h_out_enable_output_gate_vector),
-
-    .B_IN_ENABLE(b_in_enable_output_gate_vector),
-
-    .B_OUT_ENABLE(b_out_enable_output_gate_vector),
 
     .O_OUT_ENABLE(o_out_enable_output_gate_vector),
 
@@ -1036,80 +2391,27 @@ module accelerator_controller #(
     .SIZE_W_IN(size_w_in_output_gate_vector),
     .SIZE_L_IN(size_l_in_output_gate_vector),
     .SIZE_R_IN(size_r_in_output_gate_vector),
+    .SIZE_S_IN(size_s_in_output_gate_vector),
+    .SIZE_M_IN(size_m_in_output_gate_vector),
 
     .W_IN(w_in_output_gate_vector),
     .X_IN(x_in_output_gate_vector),
+
     .K_IN(k_in_output_gate_vector),
     .R_IN(r_in_output_gate_vector),
+
+    .D_IN  (d_in_output_gate_vector),
+    .RHO_IN(rho_in_output_gate_vector),
+
     .U_IN(u_in_output_gate_vector),
     .H_IN(h_in_output_gate_vector),
+
+    .V_IN (v_in_output_gate_vector),
+    .XI_IN(xi_in_output_gate_vector),
+
     .B_IN(b_in_output_gate_vector),
 
     .O_OUT(o_out_output_gate_vector)
-  );
-
-  // OUTPUT TRAINER
-  accelerator_output_trainer #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) output_trainer (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_output_trainer),
-    .READY(ready_output_trainer),
-
-    .X_IN_ENABLE(x_in_enable_output_trainer),
-
-    .X_OUT_ENABLE(x_out_enable_output_trainer),
-
-    .R_IN_I_ENABLE(r_in_i_enable_output_trainer),
-    .R_IN_K_ENABLE(u_in_p_enable_output_trainer),
-
-    .R_OUT_I_ENABLE(r_out_i_enable_output_trainer),
-    .R_OUT_K_ENABLE(u_out_p_enable_output_trainer),
-
-    .H_IN_ENABLE(h_in_enable_output_trainer),
-
-    .H_OUT_ENABLE(h_out_enable_output_trainer),
-
-    .A_IN_ENABLE(a_in_enable_output_trainer),
-    .O_IN_ENABLE(o_in_enable_output_trainer),
-
-    .A_OUT_ENABLE(a_out_enable_output_trainer),
-    .O_OUT_ENABLE(o_out_enable_output_trainer),
-
-    .W_OUT_L_ENABLE(w_out_l_enable_output_trainer),
-    .W_OUT_X_ENABLE(w_out_x_enable_output_trainer),
-
-    .K_OUT_I_ENABLE(k_out_i_enable_output_trainer),
-    .K_OUT_L_ENABLE(k_out_l_enable_output_trainer),
-    .K_OUT_K_ENABLE(k_out_k_enable_output_trainer),
-
-    .U_OUT_L_ENABLE(u_out_l_enable_output_trainer),
-    .U_OUT_P_ENABLE(u_out_p_enable_output_trainer),
-
-    .B_OUT_ENABLE(b_out_enable_output_trainer),
-
-    // DATA
-    .SIZE_X_IN(size_x_in_output_trainer),
-    .SIZE_W_IN(size_w_in_output_trainer),
-    .SIZE_L_IN(size_l_in_output_trainer),
-    .SIZE_R_IN(size_r_in_output_trainer),
-
-    .X_IN(x_in_output_trainer),
-    .R_IN(r_in_output_trainer),
-    .H_IN(h_in_output_trainer),
-
-    .A_IN(a_in_output_trainer),
-    .O_IN(o_in_output_trainer),
-
-    .W_OUT(w_out_output_trainer),
-    .K_OUT(k_out_output_trainer),
-    .U_OUT(u_out_output_trainer),
-    .B_OUT(b_out_output_trainer)
   );
 
   // FORGET GATE VECTOR
@@ -1131,10 +2433,6 @@ module accelerator_controller #(
     .W_OUT_L_ENABLE(w_out_l_enable_forget_gate_vector),
     .W_OUT_X_ENABLE(w_out_x_enable_forget_gate_vector),
 
-    .X_IN_ENABLE(x_in_enable_forget_gate_vector),
-
-    .X_OUT_ENABLE(x_out_enable_forget_gate_vector),
-
     .K_IN_I_ENABLE(k_in_i_enable_forget_gate_vector),
     .K_IN_L_ENABLE(k_in_l_enable_forget_gate_vector),
     .K_IN_K_ENABLE(k_in_k_enable_forget_gate_vector),
@@ -1143,11 +2441,13 @@ module accelerator_controller #(
     .K_OUT_L_ENABLE(k_out_l_enable_forget_gate_vector),
     .K_OUT_K_ENABLE(k_out_k_enable_forget_gate_vector),
 
-    .R_IN_I_ENABLE(r_in_i_enable_forget_gate_vector),
-    .R_IN_K_ENABLE(r_in_k_enable_forget_gate_vector),
+    .D_IN_I_ENABLE(d_in_i_enable_forget_gate_vector),
+    .D_IN_L_ENABLE(d_in_l_enable_forget_gate_vector),
+    .D_IN_M_ENABLE(d_in_m_enable_forget_gate_vector),
 
-    .R_OUT_I_ENABLE(r_out_i_enable_forget_gate_vector),
-    .R_OUT_K_ENABLE(r_out_k_enable_forget_gate_vector),
+    .D_OUT_I_ENABLE(d_out_i_enable_forget_gate_vector),
+    .D_OUT_L_ENABLE(d_out_l_enable_forget_gate_vector),
+    .D_OUT_M_ENABLE(d_out_m_enable_forget_gate_vector),
 
     .U_IN_L_ENABLE(u_in_l_enable_forget_gate_vector),
     .U_IN_P_ENABLE(u_in_p_enable_forget_gate_vector),
@@ -1155,13 +2455,39 @@ module accelerator_controller #(
     .U_OUT_L_ENABLE(u_out_l_enable_forget_gate_vector),
     .U_OUT_P_ENABLE(u_out_p_enable_forget_gate_vector),
 
-    .H_IN_ENABLE(h_in_enable_forget_gate_vector),
+    .V_IN_L_ENABLE(v_in_l_enable_forget_gate_vector),
+    .V_IN_S_ENABLE(v_in_s_enable_forget_gate_vector),
 
-    .H_OUT_ENABLE(h_out_enable_forget_gate_vector),
+    .V_OUT_L_ENABLE(v_out_l_enable_forget_gate_vector),
+    .V_OUT_S_ENABLE(v_out_s_enable_forget_gate_vector),
 
     .B_IN_ENABLE(b_in_enable_forget_gate_vector),
 
     .B_OUT_ENABLE(b_out_enable_forget_gate_vector),
+
+    .X_IN_ENABLE(x_in_enable_forget_gate_vector),
+
+    .X_OUT_ENABLE(x_out_enable_forget_gate_vector),
+
+    .R_IN_I_ENABLE(r_in_i_enable_forget_gate_vector),
+    .R_IN_K_ENABLE(r_in_k_enable_forget_gate_vector),
+
+    .R_OUT_I_ENABLE(r_out_i_enable_forget_gate_vector),
+    .R_OUT_K_ENABLE(r_out_k_enable_forget_gate_vector),
+
+    .RHO_IN_I_ENABLE(rho_in_i_enable_forget_gate_vector),
+    .RHO_IN_M_ENABLE(rho_in_m_enable_forget_gate_vector),
+
+    .RHO_OUT_I_ENABLE(rho_out_i_enable_forget_gate_vector),
+    .RHO_OUT_M_ENABLE(rho_out_m_enable_forget_gate_vector),
+
+    .XI_IN_ENABLE(xi_in_enable_forget_gate_vector),
+
+    .XI_OUT_ENABLE(xi_out_enable_forget_gate_vector),
+
+    .H_IN_ENABLE(h_in_enable_forget_gate_vector),
+
+    .H_OUT_ENABLE(h_out_enable_forget_gate_vector),
 
     .F_OUT_ENABLE(f_out_enable_forget_gate_vector),
 
@@ -1170,80 +2496,27 @@ module accelerator_controller #(
     .SIZE_W_IN(size_w_in_forget_gate_vector),
     .SIZE_L_IN(size_l_in_forget_gate_vector),
     .SIZE_R_IN(size_r_in_forget_gate_vector),
+    .SIZE_S_IN(size_s_in_forget_gate_vector),
+    .SIZE_M_IN(size_m_in_forget_gate_vector),
 
     .W_IN(w_in_forget_gate_vector),
     .X_IN(x_in_forget_gate_vector),
+
     .K_IN(k_in_forget_gate_vector),
     .R_IN(r_in_forget_gate_vector),
+
+    .D_IN  (d_in_forget_gate_vector),
+    .RHO_IN(rho_in_forget_gate_vector),
+
     .U_IN(u_in_forget_gate_vector),
     .H_IN(h_in_forget_gate_vector),
+
+    .V_IN (v_in_forget_gate_vector),
+    .XI_IN(xi_in_forget_gate_vector),
+
     .B_IN(b_in_forget_gate_vector),
 
     .F_OUT(f_out_forget_gate_vector)
-  );
-
-  // FORGET TRAINER
-  accelerator_forget_trainer #(
-    .DATA_SIZE   (DATA_SIZE),
-    .CONTROL_SIZE(CONTROL_SIZE)
-  ) forget_trainer (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_forget_trainer),
-    .READY(ready_forget_trainer),
-
-    .X_IN_ENABLE(x_in_enable_forget_trainer),
-
-    .X_OUT_ENABLE(x_out_enable_forget_trainer),
-
-    .R_IN_I_ENABLE(r_in_i_enable_forget_trainer),
-    .R_IN_K_ENABLE(r_in_k_enable_forget_trainer),
-
-    .R_OUT_I_ENABLE(r_out_i_enable_forget_trainer),
-    .R_OUT_K_ENABLE(r_out_k_enable_forget_trainer),
-
-    .H_IN_ENABLE(h_in_enable_forget_trainer),
-
-    .H_OUT_ENABLE(h_out_enable_forget_trainer),
-
-    .F_IN_ENABLE(f_in_enable_forget_trainer),
-    .S_IN_ENABLE(s_in_enable_forget_trainer),
-
-    .F_OUT_ENABLE(f_out_enable_forget_trainer),
-    .S_OUT_ENABLE(s_out_enable_forget_trainer),
-
-    .W_OUT_L_ENABLE(w_out_l_enable_forget_trainer),
-    .W_OUT_X_ENABLE(w_out_x_enable_forget_trainer),
-
-    .K_OUT_I_ENABLE(k_out_i_enable_forget_trainer),
-    .K_OUT_L_ENABLE(k_out_l_enable_forget_trainer),
-    .K_OUT_K_ENABLE(k_out_k_enable_forget_trainer),
-
-    .U_OUT_L_ENABLE(u_out_l_enable_forget_trainer),
-    .U_OUT_P_ENABLE(u_out_p_enable_forget_trainer),
-
-    .B_OUT_ENABLE(b_out_enable_forget_trainer),
-
-    // DATA
-    .SIZE_X_IN(size_x_in_forget_trainer),
-    .SIZE_W_IN(size_w_in_forget_trainer),
-    .SIZE_L_IN(size_l_in_forget_trainer),
-    .SIZE_R_IN(size_r_in_forget_trainer),
-
-    .X_IN(x_in_forget_trainer),
-    .R_IN(r_in_forget_trainer),
-    .H_IN(h_in_forget_trainer),
-
-    .F_IN(f_in_forget_trainer),
-    .S_IN(s_in_forget_trainer),
-
-    .W_OUT(w_out_forget_trainer),
-    .K_OUT(k_out_forget_trainer),
-    .U_OUT(u_out_forget_trainer),
-    .B_OUT(b_out_forget_trainer)
   );
 
   // STATE GATE VECTOR

@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,6 +41,11 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../validation/classes/application/arithmetic/scalar/multiplier/accelerator_design.sv
-
-../../../../../../../../validation/classes/library/arithmetic/scalar/multiplier/accelerator_testbench.sv
+../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+../../../../../../../../model/verilog/code/arithmetic/integer/scalar/model_scalar_integer_adder.sv
+../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+../../../../../../../../validation/tasks/verilog/application/arithmetic/ntm_model_arithmetic_design.sv
+../../../../../../../../validation/classes/library/ntm_model_classes_pkg.sv
+../../../../../../../../validation/classes/application/arithmetic/ntm_model_arithmetic_classes_design.sv
+../../../../../../../../model/verilog/code/arithmetic/integer/scalar/model_scalar_integer_multiplier.sv
+../../../../../../../../validation/classes/library/arithmetic/ntm_model_arithmetic_classes_testbench.sv

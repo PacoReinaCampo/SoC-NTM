@@ -34,32 +34,54 @@ code
 │       ├── model_vector_softmax.sv
 │       └── model_vector_summation.sv
 ├── architecture
+│   ├── mpsoc
+│   │   ├── common
+│   │   │   └── model_mpsoc.sv
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── model_mpsoc_ahb4.sv
+│   │       ├── apb4
+│   │       │   └── model_mpsoc_apb4.sv
+│   │       ├── axi4
+│   │       │   └── model_mpsoc_axi4.sv
+│   │       ├── bb
+│   │       │   └── model_mpsoc_bb.sv
+│   │       ├── tl
+│   │       │   └── model_mpsoc_tl.sv
+│   │       └── wb
+│   │           └── model_mpsoc_wb.sv
 │   ├── pu
-│   │   ├── ahb3
-│   │   │   └── model_pu_ahb3.sv
-│   │   ├── apb4
-│   │   │   └── model_pu_apb4.sv
-│   │   ├── axi4
-│   │   │   └── model_pu_axi4.sv
-│   │   ├── bb
-│   │   │   └── model_pu_bb.sv
-│   │   ├── tl
-│   │   │   └── model_pu_tl.sv
-│   │   └── wb
-│   │       └── model_pu_wb.sv
+│   │   ├── common
+│   │   │   └── model_pu.sv
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── model_pu_ahb4.sv
+│   │       ├── apb4
+│   │       │   └── model_pu_apb4.sv
+│   │       ├── axi4
+│   │       │   └── model_pu_axi4.sv
+│   │       ├── bb
+│   │       │   └── model_pu_bb.sv
+│   │       ├── tl
+│   │       │   └── model_pu_tl.sv
+│   │       └── wb
+│   │           └── model_pu_wb.sv
 │   └── soc
-│       ├── ahb3
-│       │   └── model_soc_ahb3.sv
-│       ├── apb4
-│       │   └── model_soc_apb4.sv
-│       ├── axi4
-│       │   └── model_soc_axi4.sv
-│       ├── bb
-│       │   └── model_soc_bb.sv
-│       ├── tl
-│       │   └── model_soc_tl.sv
-│       └── wb
-│           └── model_soc_wb.sv
+│       ├── common
+│       │   └── model_soc.sv
+│       └── interface
+│           ├── ahb4
+│           │   └── model_soc_ahb4.sv
+│           ├── apb4
+│           │   └── model_soc_apb4.sv
+│           ├── axi4
+│           │   └── model_soc_axi4.sv
+│           ├── bb
+│           │   └── model_soc_bb.sv
+│           ├── tl
+│           │   └── model_soc_tl.sv
+│           └── wb
+│               └── model_soc_wb.sv
 ├── arithmetic
 │   ├── fixed
 │   │   ├── matrix
@@ -210,4 +232,4 @@ code
     ├── model_pnn_controller_verilog_pkg.sv
     └── model_state_verilog_pkg.sv
 
-58 directories, 152 files
+71 directories, 161 files

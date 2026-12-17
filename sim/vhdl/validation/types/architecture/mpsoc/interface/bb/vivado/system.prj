@@ -1,0 +1,17 @@
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_math_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_fnn_controller_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/pkg/model_ntm_core_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/architecture/pu/common/model_pu.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/architecture/mpsoc/common/model_mpsoc.vhd
+vhdl2008 work ../../../../../../../../../model/vhdl/code/architecture/mpsoc/interface/bb/model_mpsoc_bb.vhd
+vhdl2008 work ../../../../../../../../../validation/procedures/vhdl/library/ntm_model_vectors.vhd
+vhdl2008 work ../../../../../../../../../validation/procedures/vhdl/application/architecture/pu/common/ntm_model_registers.vhd
+vhdl2008 work ../../../../../../../../../validation/procedures/vhdl/application/architecture/mpsoc/common/ntm_model_mpsoc_steps.vhd
+vhdl2008 work ../../../../../../../../../validation/procedures/vhdl/application/architecture/mpsoc/interface/bb/ntm_model_mpsoc_bb_design.vhd
+vhdl2008 work ../../../../../../../../../validation/types/application/architecture/mpsoc/common/ntm_model_mpsoc_types_monitor.vhd
+vhdl2008 work ../../../../../../../../../validation/types/application/architecture/mpsoc/interface/bb/ntm_model_mpsoc_bb_types_design.vhd
+vhdl2008 work ../../../../../../../../../validation/types/library/architecture/mpsoc/common/ntm_model_mpsoc_types_clock.vhd
+vhdl2008 work ../../../../../../../../../validation/types/library/architecture/mpsoc/interface/bb/ntm_model_mpsoc_bb_types_testbench.vhd

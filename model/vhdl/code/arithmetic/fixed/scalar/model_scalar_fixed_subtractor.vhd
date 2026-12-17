@@ -47,7 +47,7 @@ use ieee.fixed_pkg.all;
 
 use work.model_arithmetic_vhdl_pkg.all;
 
-entity model_scalar_fixed_adder is
+entity model_scalar_fixed_subtractor is
   generic (
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
@@ -70,9 +70,9 @@ entity model_scalar_fixed_adder is
     DATA_OUT     : out std_logic_vector(DATA_SIZE-1 downto 0);
     OVERFLOW_OUT : out std_logic
     );
-end model_scalar_fixed_adder;
+end model_scalar_fixed_subtractor;
 
-architecture model_scalar_fixed_adder_architecture of model_scalar_fixed_adder is
+architecture model_scalar_fixed_subtractor_architecture of model_scalar_fixed_subtractor is
 
   ------------------------------------------------------------------------------
   -- Types
@@ -155,4 +155,4 @@ begin
     end if;
   end process;
 
-end model_scalar_fixed_adder_architecture;
+end model_scalar_fixed_subtractor_architecture;

@@ -1,0 +1,9 @@
+../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_adder.vhd
+../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_divider.vhd
+../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.vhd
+../../../../../../../rtl/vhdl/code/math/scalar/accelerator_scalar_cosh_function.vhd
+../../../../../../../verification/tasks/vhdl/library/ntm_accelerator_vectors.vhd
+../../../../../../../verification/tasks/vhdl/application/math/ntm_accelerator_math_design.vhd
+../../../../../../../verification/tasks/vhdl/library/math/ntm_accelerator_math_tasks_testbench.vhd

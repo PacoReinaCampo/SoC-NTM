@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,10 +41,12 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 work ../../../../../../../../verification/osvvm/application/algebra/vector/accelerator_vector_convolution/accelerator_design.vhd
-vhdl2008 work ../../../../../../../../verification/osvvm/application/algebra/vector/accelerator_vector_convolution/accelerator_design_pkg.vhd
-
-vhdl2008 work ../../../../../../../../verification/osvvm/library/algebra/vector/accelerator_vector_convolution/accelerator_model.vhd
-vhdl2008 work ../../../../../../../../verification/osvvm/library/algebra/vector/accelerator_vector_convolution/accelerator_model_pkg.vhd
-
-vhdl2008 work ../../../../../../../../verification/osvvm/library/algebra/vector/accelerator_vector_convolution/accelerator_testbench.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/algebra/matrix/accelerator_matrix_transpose.vhd
+vhdl2008 work ../../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+vhdl2008 work ../../../../../../../../verification/procedures/vhdl/application/algebra/ntm_accelerator_algebra_design.vhd
+vhdl2008 work ../../../../../../../../verification/osvvm/library/ntm_accelerator_coverage_pkg.vhd
+vhdl2008 work ../../../../../../../../verification/osvvm/application/algebra/ntm_accelerator_algebra_osvvm_design.vhd
+vhdl2008 work ../../../../../../../../rtl/vhdl/code/algebra/vector/accelerator_vector_convolution.vhd
+vhdl2008 work ../../../../../../../../verification/osvvm/library/algebra/ntm_accelerator_algebra_osvvm_testbench.vhd

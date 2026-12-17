@@ -102,7 +102,7 @@ package accelerator_math_vhdl_pkg is
       DATA_OUT_ENABLE : out std_logic;
 
       -- DATA
-      LENGTH_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
+      LENGTH_IN : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
       DATA_A_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
       DATA_B_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
       DATA_OUT  : out std_logic_vector(DATA_SIZE-1 downto 0)
@@ -129,7 +129,7 @@ package accelerator_math_vhdl_pkg is
       DATA_OUT_ENABLE : out std_logic;
 
       -- DATA
-      LENGTH_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
+      LENGTH_IN : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
       DATA_A_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
       DATA_B_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
       DATA_OUT  : out std_logic_vector(DATA_SIZE-1 downto 0)

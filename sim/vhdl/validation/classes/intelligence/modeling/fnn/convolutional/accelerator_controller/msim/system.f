@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,6 +41,16 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../../validation/classes/application/intelligence/modeling/fnn/convolutional/accelerator_controller/accelerator_design.sv
-
-../../../../../../../../../validation/classes/library/intelligence/modeling/fnn/convolutional/accelerator_controller/accelerator_testbench.sv
+../../../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_fnn_controller_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_lstm_controller_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_ntm_core_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/algebra/matrix/model_matrix_vector_product.sv
+../../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_interface_vector.sv
+../../../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+../../../../../../../../../../validation/tasks/verilog/application/intelligence/ntm_model_intelligence_design.sv
+../../../../../../../../../../validation/classes/library/ntm_model_classes_pkg.sv
+../../../../../../../../../../validation/classes/application/intelligence/ntm_model_intelligence_classes_design.sv
+../../../../../../../../../../model/verilog/code/intelligence/modeling/fnn/convolutional/model_controller.sv
+../../../../../../../../../../validation/classes/library/intelligence/ntm_model_intelligence_classes_testbench.sv

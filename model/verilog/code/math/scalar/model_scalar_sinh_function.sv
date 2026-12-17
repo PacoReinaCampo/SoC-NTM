@@ -37,9 +37,6 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import model_arithmetic_verilog_pkg::*;
-import model_math_verilog_pkg::*;
-
 module model_scalar_sinh_function #(
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
@@ -53,18 +50,21 @@ module model_scalar_sinh_function #(
   output reg READY,
 
   // DATA
-  input [DATA_SIZE-1:0] DATA_IN,
-
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  input      [DATA_SIZE-1:0] DATA_IN,
+  output reg [DATA_SIZE-1:0] DATA_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter STARTER_STATE = 1'b0;
-  parameter ENDER_STATE = 1'b1;
+  typedef enum logic [0:0] {
+    STARTER_STATE,
+    ENDER_STATE
+  } sinh_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -75,58 +75,46 @@ module model_scalar_sinh_function #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  sinh_ctrl_fsm_int;
-
-  // Data Internal
-  real data_int;
+  sinh_ctrl_fsm sinh_ctrl_fsm_int = STARTER_STATE;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  // DATA_OUT = sinh(DATA_IN)
+
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT         <= ZERO_DATA;
-
-      OVERFLOW_OUT     <= 1'b0;
+      DATA_OUT <= ZERO_DATA;
 
       // Control Outputs
-      READY            <= 1'b0;
-
-      // Data Internal
-      data_int         <= 0.0;
-
-      // FSM Control
-      sinh_ctrl_fsm_int <= STARTER_STATE;
+      READY    <= 1'b0;
 
     end else begin
+
       case (sinh_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STARTER_STATE: begin
           // Control Outputs
           READY <= 1'b0;
 
           if (START == 1'b1) begin
-            // Data Internal
-            data_int         <= $bitstoreal(DATA_IN);
-
             // FSM Control
             sinh_ctrl_fsm_int <= ENDER_STATE;
           end
+
         end
-        ENDER_STATE: begin  // STEP 1
+        ENDER_STATE: begin
 
           // Data Outputs
-          DATA_OUT         <= $realtobits($sinh(data_int));
-
-          OVERFLOW_OUT     <= 1'b0;
+          DATA_OUT          <= function_scalar_sinh(DATA_IN);
 
           // Control Outputs
-          READY            <= 1'b1;
+          READY             <= 1'b1;
 
           // FSM Control
           sinh_ctrl_fsm_int <= STARTER_STATE;
+
         end
         default: begin
           // FSM Control

@@ -46,34 +46,39 @@ module accelerator_interface_vector #(
   input RST,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  input       START,
+  output wire READY,
 
   // Weight
-  input U_IN_S_ENABLE,  // for s in 0 to S-1
-  input U_IN_L_ENABLE,  // for l in 0 to L-1
+  input U_IN_S_ENABLE,
+  input U_IN_L_ENABLE,
 
-  output reg U_OUT_S_ENABLE,  // for s in 0 to S-1
-  output reg U_OUT_L_ENABLE,  // for l in 0 to L-1
+  output wire U_OUT_S_ENABLE,
+  output wire U_OUT_L_ENABLE,
 
   // Hidden State
-  input H_IN_ENABLE,  // for l in 0 to L-1
+  input H_IN_ENABLE,
 
-  input H_OUT_ENABLE,  // for l in 0 to L-1
+  output wire H_OUT_ENABLE,
 
   // Interface
-  input XI_OUT_ENABLE,  // for l in 0 to L-1
+  output wire XI_OUT_ENABLE,
 
   // DATA
-  input [DATA_SIZE-1:0] SIZE_S_IN,
-  input [DATA_SIZE-1:0] SIZE_L_IN,
+  input [CONTROL_SIZE-1:0] SIZE_S_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
 
   input [DATA_SIZE-1:0] U_IN,
 
   input [DATA_SIZE-1:0] H_IN,
 
-  output [DATA_SIZE-1:0] XI_OUT
+  output wire [DATA_SIZE-1:0] XI_OUT
 );
+
+  import accelerator_arithmetic_verilog_pkg::*;
+  import accelerator_math_verilog_pkg::*;
+  import accelerator_lstm_controller_verilog_pkg::*;
+  import accelerator_core_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
@@ -87,64 +92,90 @@ module accelerator_interface_vector #(
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
-  // Finite State Machine
-  reg  [          2:0] controller_ctrl_fsm_int;
-
-  // MATRIX PRODUCT
+  // MATRIX VECTOR PRODUCT
   // CONTROL
-  wire                 start_matrix_product;
-  wire                 ready_matrix_product;
-  wire                 data_a_in_i_enable_matrix_product;
-  wire                 data_a_in_j_enable_matrix_product;
-  wire                 data_b_in_i_enable_matrix_product;
-  wire                 data_b_in_j_enable_matrix_product;
-  wire                 data_out_i_enable_matrix_product;
-  wire                 data_out_j_enable_matrix_product;
+  wire                    start_matrix_vector_product;
+  wire                    ready_matrix_vector_product;
+
+  wire                    data_a_in_i_enable_matrix_vector_product;
+  wire                    data_a_in_j_enable_matrix_vector_product;
+  wire                    data_b_in_enable_matrix_vector_product;
+
+  wire                    data_i_enable_matrix_vector_product;
+  wire                    data_j_enable_matrix_vector_product;
+
+  wire                    data_out_enable_matrix_vector_product;
 
   // DATA
-  reg  [DATA_SIZE-1:0] size_a_i_in_matrix_product;
-  reg  [DATA_SIZE-1:0] size_a_j_in_matrix_product;
-  reg  [DATA_SIZE-1:0] size_b_i_in_matrix_product;
-  reg  [DATA_SIZE-1:0] size_b_j_in_matrix_product;
-  reg  [DATA_SIZE-1:0] data_a_in_matrix_product;
-  reg  [DATA_SIZE-1:0] data_b_in_matrix_product;
-  wire [DATA_SIZE-1:0] data_out_matrix_product;
+  wire [CONTROL_SIZE-1:0] size_a_i_in_matrix_vector_product;
+  wire [CONTROL_SIZE-1:0] size_a_j_in_matrix_vector_product;
+  wire [CONTROL_SIZE-1:0] size_b_in_matrix_vector_product;
+  wire [   DATA_SIZE-1:0] data_a_in_matrix_vector_product;
+  wire [   DATA_SIZE-1:0] data_b_in_matrix_vector_product;
+  wire [   DATA_SIZE-1:0] data_out_matrix_vector_product;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // xi(t;?) = U(t;?;l)·h(t;l)
+  // xi(t;s) = U(s;l)·h(t;l)
 
+  // ASSIGNATIONS
   // CONTROL
+  assign start_matrix_vector_product              = START;
 
-  // MATRIX PRODUCT
-  accelerator_matrix_product #(
+  assign READY                                    = ready_matrix_vector_product;
+
+  assign data_a_in_i_enable_matrix_vector_product = U_IN_S_ENABLE;
+  assign data_a_in_j_enable_matrix_vector_product = U_IN_L_ENABLE;
+
+  assign data_b_in_enable_matrix_vector_product   = H_IN_ENABLE;
+
+  assign U_OUT_S_ENABLE                           = data_i_enable_matrix_vector_product;
+  assign U_OUT_L_ENABLE                           = data_j_enable_matrix_vector_product;
+
+  assign H_OUT_ENABLE                             = data_i_enable_matrix_vector_product;
+
+  assign XI_OUT_ENABLE                            = data_out_enable_matrix_vector_product;
+
+  // DATA
+  assign size_a_i_in_matrix_vector_product        = SIZE_S_IN;
+  assign size_a_j_in_matrix_vector_product        = SIZE_L_IN;
+  assign size_b_in_matrix_vector_product          = SIZE_L_IN;
+  assign data_a_in_matrix_vector_product          = U_IN;
+  assign data_b_in_matrix_vector_product          = H_IN;
+
+  assign XI_OUT                                   = data_out_matrix_vector_product;
+
+  // MATRIX VECTOR PRODUCT
+  accelerator_matrix_vector_product #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
-  ) matrix_product (
+  ) matrix_vector_product (
     // GLOBAL
     .CLK(CLK),
     .RST(RST),
 
     // CONTROL
-    .START             (start_matrix_product),
-    .READY             (ready_matrix_product),
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_product),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_product),
-    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_product),
-    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_product),
-    .DATA_OUT_I_ENABLE (data_out_i_enable_matrix_product),
-    .DATA_OUT_J_ENABLE (data_out_j_enable_matrix_product),
+    .START(start_matrix_vector_product),
+    .READY(ready_matrix_vector_product),
+
+    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_vector_product),
+    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_vector_product),
+    .DATA_B_IN_ENABLE  (data_b_in_enable_matrix_vector_product),
+
+    .DATA_I_ENABLE(data_i_enable_matrix_vector_product),
+    .DATA_J_ENABLE(data_j_enable_matrix_vector_product),
+
+    .DATA_OUT_ENABLE(data_out_enable_matrix_vector_product),
 
     // DATA
-    .SIZE_A_I_IN(size_a_i_in_matrix_product),
-    .SIZE_A_J_IN(size_a_j_in_matrix_product),
-    .SIZE_B_I_IN(size_b_i_in_matrix_product),
-    .SIZE_B_J_IN(size_b_j_in_matrix_product),
-    .DATA_A_IN  (data_a_in_matrix_product),
-    .DATA_B_IN  (data_b_in_matrix_product),
-    .DATA_OUT   (data_out_matrix_product)
+    .SIZE_A_I_IN(size_a_i_in_matrix_vector_product),
+    .SIZE_A_J_IN(size_a_j_in_matrix_vector_product),
+    .SIZE_B_IN  (size_b_in_matrix_vector_product),
+    .DATA_A_IN  (data_a_in_matrix_vector_product),
+    .DATA_B_IN  (data_b_in_matrix_vector_product),
+    .DATA_OUT   (data_out_matrix_vector_product)
   );
 
 endmodule

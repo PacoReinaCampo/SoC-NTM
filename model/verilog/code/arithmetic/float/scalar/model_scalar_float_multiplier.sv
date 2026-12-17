@@ -37,8 +37,6 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import model_arithmetic_verilog_pkg::*;
-
 module model_scalar_float_multiplier #(
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
@@ -52,19 +50,23 @@ module model_scalar_float_multiplier #(
   output reg READY,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
+  input [DATA_SIZE-1:0] DATA_A_IN,
+  input [DATA_SIZE-1:0] DATA_B_IN,
 
   output reg [DATA_SIZE-1:0] DATA_OUT,
   output reg                 OVERFLOW_OUT
 );
 
+  import model_arithmetic_verilog_pkg::*;
+
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter STARTER_STATE = 1'b0;
-  parameter ENDER_STATE = 1'b1;
+  typedef enum logic [0:0] {
+    STARTER_STATE,
+    ENDER_STATE
+  } multiplier_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -75,50 +77,44 @@ module model_scalar_float_multiplier #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  multiplier_ctrl_fsm_int;
+  multiplier_ctrl_fsm multiplier_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  real data_a_int;
-  real data_b_int;
+  real                data_a_int;
+  real                data_b_int;
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Body
-  //////////////////////////////////////////////////////////////////////////////
-
-  // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT                <= ZERO_DATA;
+      DATA_OUT     <= ZERO_DATA;
 
-      OVERFLOW_OUT            <= 1'b0;
+      OVERFLOW_OUT <= 1'b0;
 
       // Control Outputs
-      READY                   <= 1'b0;
+      READY        <= 1'b0;
 
       // Data Internal
-      data_a_int              <= 0.0;
-      data_b_int              <= 0.0;
-
-      // FSM Control
-      multiplier_ctrl_fsm_int <= STARTER_STATE;
+      data_a_int   <= ZERO_REAL;
+      data_b_int   <= ZERO_REAL;
 
     end else begin
+
       case (multiplier_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STARTER_STATE: begin
           // Control Outputs
           READY <= 1'b0;
 
           if (START == 1'b1) begin
             // Data Internal
-            data_a_int              <= $bitstoreal(DATA_A_IN);
-            data_b_int              <= $bitstoreal(DATA_B_IN);
+            data_a_int              <= float_to_real(DATA_A_IN);
+            data_b_int              <= float_to_real(DATA_B_IN);
 
             // FSM Control
             multiplier_ctrl_fsm_int <= ENDER_STATE;
           end
+
         end
-        ENDER_STATE: begin  // STEP 1
+        ENDER_STATE: begin
 
           // Data Outputs
           DATA_OUT                <= $realtobits(data_a_int * data_b_int);
@@ -130,6 +126,7 @@ module model_scalar_float_multiplier #(
 
           // FSM Control
           multiplier_ctrl_fsm_int <= STARTER_STATE;
+
         end
         default: begin
           // FSM Control

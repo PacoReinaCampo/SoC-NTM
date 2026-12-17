@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,6 +41,12 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-sv work ../../../../../../../../validation/uvm/application/algebra/matrix/accelerator_matrix_inverse/accelerator_design.sv
-
-sv work ../../../../../../../../validation/uvm/library/algebra/matrix/accelerator_matrix_inverse/accelerator_uvm_testbench.sv
+sv work ../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+sv work ../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+sv work ../../../../../../../../model/verilog/code/algebra/matrix/model_matrix_transpose.sv
+sv work ../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+sv work ../../../../../../../../validation/tasks/verilog/application/algebra/ntm_model_algebra_design.sv
+sv work ../../../../../../../../validation/uvm/library/ntm_model_uvm_pkg.sv
+sv work ../../../../../../../../validation/uvm/application/algebra/ntm_model_algebra_uvm_design.sv
+sv work ../../../../../../../../model/verilog/code/algebra/matrix/model_matrix_inverse.sv
+sv work ../../../../../../../../validation/uvm/library/algebra/ntm_model_algebra_uvm_testbench.sv

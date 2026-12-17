@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,10 +41,17 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 work ../../../../../../../../../verification/osvvm/application/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer/accelerator_design.vhd
-vhdl2008 work ../../../../../../../../../verification/osvvm/application/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer/accelerator_design_pkg.vhd
-
-vhdl2008 work ../../../../../../../../../verification/osvvm/library/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer/accelerator_model.vhd
-vhdl2008 work ../../../../../../../../../verification/osvvm/library/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer/accelerator_model_pkg.vhd
-
-vhdl2008 work ../../../../../../../../../verification/osvvm/library/intelligence/training/lstm/activation/accelerator_lstm_activation_k_trainer/accelerator_testbench.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_lstm_controller_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_core_vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/algebra/matrix/accelerator_matrix_vector_product.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_adder.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/intelligence/modeling/ntm/top/accelerator_interface_vector.vhd
+vhdl2008 work ../../../../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+vhdl2008 work ../../../../../../../../../../verification/procedures/vhdl/application/intelligence/ntm_accelerator_intelligence_design.vhd
+vhdl2008 work ../../../../../../../../../../verification/osvvm/library/ntm_accelerator_coverage_pkg.vhd
+vhdl2008 work ../../../../../../../../../../verification/osvvm/application/intelligence/ntm_accelerator_intelligence_osvvm_design.vhd
+vhdl2008 work ../../../../../../../../../../rtl/vhdl/code/intelligence/training/lstm/accelerator_activation_trainer.vhd
+vhdl2008 work ../../../../../../../../../../verification/osvvm/library/intelligence/ntm_accelerator_intelligence_osvvm_testbench.vhd

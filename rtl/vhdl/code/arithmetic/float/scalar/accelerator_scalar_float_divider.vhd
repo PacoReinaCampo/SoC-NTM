@@ -132,7 +132,7 @@ begin
         when ENDER_STATE =>
 
           -- Data Outputs
-          DATA_OUT <= std_logic_vector(to_float(data_a_int/data_b_int, float64'high, -float64'low));
+          DATA_OUT <= to_slv(to_float(data_a_int/data_b_int, float64'high, -float64'low));
 
           OVERFLOW_OUT <= '0';
 

@@ -44,7 +44,7 @@ use ieee.numeric_std.all;
 
 use work.accelerator_arithmetic_vhdl_pkg.all;
 
-entity accelerator_matrix_integer_adder is
+entity accelerator_matrix_integer_subtractor is
   generic (
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
@@ -79,7 +79,7 @@ entity accelerator_matrix_integer_adder is
     );
 end entity;
 
-architecture accelerator_matrix_integer_adder_architecture of accelerator_matrix_integer_adder is
+architecture accelerator_matrix_integer_subtractor_architecture of accelerator_matrix_integer_subtractor is
 
   ------------------------------------------------------------------------------
   -- Types

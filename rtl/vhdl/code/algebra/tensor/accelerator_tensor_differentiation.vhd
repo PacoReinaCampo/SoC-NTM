@@ -170,6 +170,9 @@ begin
   ctrl_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
+      -- FSM Control
+      differentiation_ctrl_fsm_int <= STARTER_STATE;
+
       -- Data Outputs
       DATA_OUT <= ZERO_DATA;
 
@@ -232,43 +235,10 @@ begin
             DATA_K_ENABLE <= '0';
           end if;
 
-        when INPUT_I_STATE =>           -- STEP 1
+        when INPUT_I_STATE | INPUT_J_STATE | INPUT_K_STATE =>
 
-          if ((DATA_IN_I_ENABLE = '1') and (DATA_IN_J_ENABLE = '1') and (DATA_IN_K_ENABLE = '1')) then
-            -- Data Inputs
-            tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= DATA_IN;
-
-            -- FSM Control
-            differentiation_ctrl_fsm_int <= ENDER_K_STATE;
-          end if;
-
-          -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
-
-        when INPUT_J_STATE =>           -- STEP 2
-
-          if ((DATA_IN_J_ENABLE = '1') and (DATA_IN_K_ENABLE = '1')) then
-            -- Data Inputs
-            tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= DATA_IN;
-
-            -- FSM Control
-            if (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
-              differentiation_ctrl_fsm_int <= ENDER_J_STATE;
-            else
-              differentiation_ctrl_fsm_int <= ENDER_K_STATE;
-            end if;
-          end if;
-
-          -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
-
-        when INPUT_K_STATE =>           -- STEP 3
-
-          if (DATA_IN_K_ENABLE = '1') then
+          if (((differentiation_ctrl_fsm_int = INPUT_J_STATE) or (differentiation_ctrl_fsm_int = INPUT_K_STATE) or (DATA_IN_I_ENABLE = '1')) and
+              ((differentiation_ctrl_fsm_int = INPUT_K_STATE) or (DATA_IN_J_ENABLE = '1')) and (DATA_IN_K_ENABLE = '1')) then
             -- Data Inputs
             tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= DATA_IN;
 
@@ -352,93 +322,20 @@ begin
             differentiation_ctrl_fsm_int <= INPUT_K_STATE;
           end if;
 
-        when CLEAN_I_STATE =>           -- STEP 7
+        when CLEAN_I_STATE | CLEAN_J_STATE | CLEAN_K_STATE =>
 
           -- Data Inputs
           data_a_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
-          if (unsigned(index_i_loop) = unsigned(ZERO_CONTROL)) then
+          -- Use the current sample at the boundary of the selected axis.
+          if ((CONTROL = "01") and (index_i_loop /= ZERO_CONTROL)) then
+            data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+          elsif ((CONTROL = "10") and (index_j_loop /= ZERO_CONTROL)) then
+            data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_k_loop)));
+          elsif ((CONTROL = "11") and (index_k_loop /= ZERO_CONTROL)) then
+            data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)-unsigned(ONE_CONTROL)));
+          else
             data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-          else
-            if (CONTROL = "01") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            elsif (CONTROL = "10") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_k_loop)));
-            elsif (CONTROL = "11") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)-unsigned(ONE_CONTROL)));
-            end if;
-          end if;
-
-          -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
-
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_K_ENABLE <= '0';
-
-          -- Control Internal
-          start_scalar_float_adder <= '1';
-
-          operation_scalar_float_adder <= '1';
-
-          -- FSM Control
-          differentiation_ctrl_fsm_int <= SCALAR_ADDER_K_STATE;
-
-        when CLEAN_J_STATE =>           -- STEP 8
-
-          -- Data Inputs
-          data_a_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-
-          if (unsigned(index_i_loop) = unsigned(ZERO_CONTROL)) then
-            data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-          else
-            if (CONTROL = "01") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            elsif (CONTROL = "10") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_k_loop)));
-            elsif (CONTROL = "11") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)-unsigned(ONE_CONTROL)));
-            end if;
-          end if;
-
-          -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
-
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_K_ENABLE <= '0';
-
-          -- Control Internal
-          start_scalar_float_adder <= '1';
-
-          operation_scalar_float_adder <= '1';
-
-          -- FSM Control
-          if (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
-            differentiation_ctrl_fsm_int <= SCALAR_ADDER_J_STATE;
-          else
-            differentiation_ctrl_fsm_int <= SCALAR_ADDER_K_STATE;
-          end if;
-
-        when CLEAN_K_STATE =>           -- STEP 9
-
-          -- Data Inputs
-          data_a_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-
-          if (unsigned(index_i_loop) = unsigned(ZERO_CONTROL)) then
-            data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-          else
-            if (CONTROL = "01") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            elsif (CONTROL = "10") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)-unsigned(ONE_CONTROL)), to_integer(unsigned(index_k_loop)));
-            elsif (CONTROL = "11") then
-              data_b_in_scalar_float_adder <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)-unsigned(ONE_CONTROL)));
-            end if;
           end if;
 
           -- Control Outputs
@@ -469,7 +366,7 @@ begin
           if (ready_scalar_float_divider = '1') then
             if ((unsigned(index_i_loop) = unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
               -- Data Outputs
-              DATA_OUT <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+              DATA_OUT <= data_out_scalar_float_divider;
 
               -- Control Outputs
               READY <= '1';
@@ -487,7 +384,7 @@ begin
               differentiation_ctrl_fsm_int <= STARTER_STATE;
             elsif ((unsigned(index_i_loop) < unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
               -- Data Outputs
-              DATA_OUT <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+              DATA_OUT <= data_out_scalar_float_divider;
 
               -- Control Outputs
               DATA_OUT_I_ENABLE <= '1';
@@ -584,7 +481,7 @@ begin
           if (ready_scalar_float_divider = '1') then
             if ((unsigned(index_j_loop) < unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
               -- Data Outputs
-              DATA_OUT <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+              DATA_OUT <= data_out_scalar_float_divider;
 
               -- Control Outputs
               DATA_OUT_J_ENABLE <= '1';
@@ -607,7 +504,7 @@ begin
           if (ready_scalar_float_divider = '1') then
             if (unsigned(index_k_loop) < unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
               -- Data Outputs
-              DATA_OUT <= tensor_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+              DATA_OUT <= data_out_scalar_float_divider;
 
               -- Control Outputs
               DATA_OUT_K_ENABLE <= '1';

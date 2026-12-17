@@ -1,16 +1,7 @@
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_multiplier.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_divider.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/vector/model_vector_integer_adder.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/vector/model_vector_integer_multiplier.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/vector/model_vector_integer_divider.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/matrix/model_matrix_integer_adder.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/matrix/model_matrix_integer_multiplier.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/matrix/model_matrix_integer_divider.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/tensor/model_tensor_integer_adder.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/tensor/model_tensor_integer_multiplier.vhd
-ghdl -a --std=08 ../../../../../../../model/vhdl/code/arithmetic/integer/tensor/model_tensor_integer_divider.vhd
-ghdl -a --std=08 ../../../../../../../validation/tasks/vhdl/library/arithmetic/integer/model_integer_pkg.vhd
-ghdl -a --std=08 ../../../../../../../validation/tasks/vhdl/library/arithmetic/integer/model_integer_stimulus.vhd
-ghdl -a --std=08 ../../../../../../../validation/tasks/vhdl/library/arithmetic/integer/model_integer_testbench.vhd
+set -eu
+GHDL=${GHDL:-ghdl}
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../model/vhdl/code/pkg/model_arithmetic_vhdl_pkg.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../model/vhdl/code/arithmetic/integer/scalar/model_scalar_integer_adder.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../validation/procedures/vhdl/library/ntm_model_vectors.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../validation/procedures/vhdl/application/arithmetic/ntm_model_arithmetic_design.vhd
+"$GHDL" -a --std=08 -frelaxed ../../../../../../../validation/procedures/vhdl/library/arithmetic/ntm_model_arithmetic_procedures_testbench.vhd

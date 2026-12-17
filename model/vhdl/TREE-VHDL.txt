@@ -34,32 +34,54 @@ code
 │       ├── model_vector_softmax.vhd
 │       └── model_vector_summation.vhd
 ├── architecture
+│   ├── mpsoc
+│   │   ├── common
+│   │   │   └── model_mpsoc.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── model_mpsoc_ahb4.vhd
+│   │       ├── apb4
+│   │       │   └── model_mpsoc_apb4.vhd
+│   │       ├── axi4
+│   │       │   └── model_mpsoc_axi4.vhd
+│   │       ├── bb
+│   │       │   └── model_mpsoc_bb.vhd
+│   │       ├── tl
+│   │       │   └── model_mpsoc_tl.vhd
+│   │       └── wb
+│   │           └── model_mpsoc_wb.vhd
 │   ├── pu
-│   │   ├── ahb3
-│   │   │   └── accelerator_pu_ahb3.vhd
-│   │   ├── apb4
-│   │   │   └── accelerator_pu_apb4.vhd
-│   │   ├── axi4
-│   │   │   └── accelerator_pu_axi4.vhd
-│   │   ├── bb
-│   │   │   └── accelerator_pu_bb.vhd
-│   │   ├── tl
-│   │   │   └── accelerator_pu_tl.vhd
-│   │   └── wb
-│   │       └── accelerator_pu_wb.vhd
+│   │   ├── common
+│   │   │   └── model_pu.vhd
+│   │   └── interface
+│   │       ├── ahb4
+│   │       │   └── model_pu_ahb4.vhd
+│   │       ├── apb4
+│   │       │   └── model_pu_apb4.vhd
+│   │       ├── axi4
+│   │       │   └── model_pu_axi4.vhd
+│   │       ├── bb
+│   │       │   └── model_pu_bb.vhd
+│   │       ├── tl
+│   │       │   └── model_pu_tl.vhd
+│   │       └── wb
+│   │           └── model_pu_wb.vhd
 │   └── soc
-│       ├── ahb3
-│       │   └── accelerator_soc_ahb3.vhd
-│       ├── apb4
-│       │   └── accelerator_soc_apb4.vhd
-│       ├── axi4
-│       │   └── accelerator_soc_axi4.vhd
-│       ├── bb
-│       │   └── accelerator_soc_bb.vhd
-│       ├── tl
-│       │   └── accelerator_soc_tl.vhd
-│       └── wb
-│           └── accelerator_soc_wb.vhd
+│       ├── common
+│       │   └── model_soc.vhd
+│       └── interface
+│           ├── ahb4
+│           │   └── model_soc_ahb4.vhd
+│           ├── apb4
+│           │   └── model_soc_apb4.vhd
+│           ├── axi4
+│           │   └── model_soc_axi4.vhd
+│           ├── bb
+│           │   └── model_soc_bb.vhd
+│           ├── tl
+│           │   └── model_soc_tl.vhd
+│           └── wb
+│               └── model_soc_wb.vhd
 ├── arithmetic
 │   ├── fixed
 │   │   ├── matrix
@@ -210,4 +232,4 @@ code
     ├── model_pnn_controller_vhdl_pkg.vhd
     └── model_state_vhdl_pkg.vhd
 
-58 directories, 152 files
+71 directories, 161 files

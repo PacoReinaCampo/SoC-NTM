@@ -37,8 +37,6 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import model_arithmetic_verilog_pkg::*;
-
 module model_scalar_integer_multiplier #(
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
@@ -52,19 +50,23 @@ module model_scalar_integer_multiplier #(
   output reg READY,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_A_IN,
-  input      [DATA_SIZE-1:0] DATA_B_IN,
+  input [DATA_SIZE-1:0] DATA_A_IN,
+  input [DATA_SIZE-1:0] DATA_B_IN,
 
   output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  output reg [DATA_SIZE-1:0] OVERFLOW_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
-  parameter STARTER_STATE = 1'b0;
-  parameter ENDER_STATE = 1'b1;
+  typedef enum logic [0:0] {
+    STARTER_STATE,
+    ENDER_STATE
+  } multiplier_ctrl_fsm;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -75,61 +77,58 @@ module model_scalar_integer_multiplier #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  reg  multiplier_ctrl_fsm_int;
+  multiplier_ctrl_fsm                   multiplier_ctrl_fsm_int = STARTER_STATE;
 
   // Data Internal
-  integer data_a_int;
-  integer data_b_int;
+  reg                 [2*DATA_SIZE-1:0] multiplier_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
+  // DATA_OUT = DATA_A_IN · DATA_B_IN
+
   // CONTROL
-  always @(posedge CLK or posedge RST) begin
+  always @(posedge CLK or negedge RST) begin : ctrl_fsm
     if (RST == 1'b0) begin
       // Data Outputs
-      DATA_OUT                <= ZERO_DATA;
-
-      OVERFLOW_OUT            <= 1'b0;
+      DATA_OUT       <= ZERO_SDATA;
+      OVERFLOW_OUT   <= ZERO_SDATA;
 
       // Control Outputs
-      READY                   <= 1'b0;
+      READY          <= 1'b0;
 
-      // Data Internal
-      data_a_int              <= 0;
-      data_b_int              <= 0;
-
-      // FSM Control
-      multiplier_ctrl_fsm_int <= STARTER_STATE;
+      // Assignations
+      multiplier_int <= '0;
 
     end else begin
+
       case (multiplier_ctrl_fsm_int)
         STARTER_STATE: begin  // STEP 0
           // Control Outputs
           READY <= 1'b0;
 
           if (START == 1'b1) begin
-            // Data Internal
-            data_a_int              <= DATA_A_IN;
-            data_b_int              <= DATA_B_IN;
+            // Assignations
+            multiplier_int          <= $signed(DATA_A_IN) * $signed(DATA_B_IN);
 
             // FSM Control
             multiplier_ctrl_fsm_int <= ENDER_STATE;
           end
+
         end
         ENDER_STATE: begin  // STEP 1
 
           // Data Outputs
-          DATA_OUT                <= data_a_int * data_b_int;
-
-          OVERFLOW_OUT            <= 1'b0;
+          DATA_OUT                <= multiplier_int[DATA_SIZE-1:0];
+          OVERFLOW_OUT            <= multiplier_int[2*DATA_SIZE-1:DATA_SIZE];
 
           // Control Outputs
           READY                   <= 1'b1;
 
           // FSM Control
           multiplier_ctrl_fsm_int <= STARTER_STATE;
+
         end
         default: begin
           // FSM Control

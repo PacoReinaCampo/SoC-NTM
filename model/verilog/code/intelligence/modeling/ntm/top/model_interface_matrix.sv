@@ -46,34 +46,44 @@ module model_interface_matrix #(
   input RST,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  input       START,
+  output wire READY,
 
   // Weight
-  input U_IN_S_ENABLE,  // for s in 0 to S-1
-  input U_IN_L_ENABLE,  // for l in 0 to L-1
+  input U_IN_I_ENABLE,
+  input U_IN_M_ENABLE,
+  input U_IN_L_ENABLE,
 
-  output reg U_OUT_S_ENABLE,  // for s in 0 to S-1
-  output reg U_OUT_L_ENABLE,  // for l in 0 to L-1
+  output wire U_OUT_I_ENABLE,
+  output wire U_OUT_M_ENABLE,
+  output wire U_OUT_L_ENABLE,
 
   // Hidden State
-  input H_IN_ENABLE,  // for l in 0 to L-1
+  input H_IN_I_ENABLE,
+  input H_IN_L_ENABLE,
 
-  input H_OUT_ENABLE,  // for l in 0 to L-1
+  output wire H_OUT_I_ENABLE,
+  output wire H_OUT_L_ENABLE,
 
   // Interface
-  input XI_OUT_ENABLE,  // for l in 0 to L-1
+  output wire RHO_OUT_I_ENABLE,
+  output wire RHO_OUT_M_ENABLE,
 
   // DATA
-  input [DATA_SIZE-1:0] SIZE_S_IN,
-  input [DATA_SIZE-1:0] SIZE_L_IN,
+  input [CONTROL_SIZE-1:0] SIZE_M_IN,
+  input [CONTROL_SIZE-1:0] SIZE_R_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
 
   input [DATA_SIZE-1:0] U_IN,
 
   input [DATA_SIZE-1:0] H_IN,
 
-  output [DATA_SIZE-1:0] XI_OUT
+  output wire [DATA_SIZE-1:0] RHO_OUT
 );
+
+  import model_arithmetic_verilog_pkg::*;
+  import model_math_verilog_pkg::*;
+  import model_ntm_core_verilog_pkg::*;
 
   //////////////////////////////////////////////////////////////////////////////
   // Types
@@ -87,64 +97,109 @@ module model_interface_matrix #(
   // Signals
   //////////////////////////////////////////////////////////////////////////////
 
-  // Finite State Machine
-  reg  [          2:0] controller_ctrl_fsm_int;
-
   // MATRIX PRODUCT
   // CONTROL
-  wire                 start_matrix_product;
-  wire                 ready_matrix_product;
-  wire                 data_a_in_i_enable_matrix_product;
-  wire                 data_a_in_j_enable_matrix_product;
-  wire                 data_b_in_i_enable_matrix_product;
-  wire                 data_b_in_j_enable_matrix_product;
-  wire                 data_out_i_enable_matrix_product;
-  wire                 data_out_j_enable_matrix_product;
+  wire                    start_tensor_matrix_product;
+  wire                    ready_tensor_matrix_product;
+
+  wire                    data_a_in_i_enable_tensor_matrix_product;
+  wire                    data_a_in_j_enable_tensor_matrix_product;
+  wire                    data_a_in_k_enable_tensor_matrix_product;
+  wire                    data_b_in_i_enable_tensor_matrix_product;
+  wire                    data_b_in_j_enable_tensor_matrix_product;
+
+  wire                    data_i_enable_tensor_matrix_product;
+  wire                    data_j_enable_tensor_matrix_product;
+  wire                    data_k_enable_tensor_matrix_product;
+
+  wire                    data_out_i_enable_tensor_matrix_product;
+  wire                    data_out_j_enable_tensor_matrix_product;
 
   // DATA
-  reg  [DATA_SIZE-1:0] size_a_i_in_matrix_product;
-  reg  [DATA_SIZE-1:0] size_a_j_in_matrix_product;
-  reg  [DATA_SIZE-1:0] size_b_i_in_matrix_product;
-  reg  [DATA_SIZE-1:0] size_b_j_in_matrix_product;
-  reg  [DATA_SIZE-1:0] data_a_in_matrix_product;
-  reg  [DATA_SIZE-1:0] data_b_in_matrix_product;
-  wire [DATA_SIZE-1:0] data_out_matrix_product;
+  wire [CONTROL_SIZE-1:0] size_a_i_in_tensor_matrix_product;
+  wire [CONTROL_SIZE-1:0] size_a_j_in_tensor_matrix_product;
+  wire [CONTROL_SIZE-1:0] size_a_k_in_tensor_matrix_product;
+  wire [CONTROL_SIZE-1:0] size_b_i_in_tensor_matrix_product;
+  wire [CONTROL_SIZE-1:0] size_b_j_in_tensor_matrix_product;
+  wire [   DATA_SIZE-1:0] data_a_in_tensor_matrix_product;
+  wire [   DATA_SIZE-1:0] data_b_in_tensor_matrix_product;
+  wire [   DATA_SIZE-1:0] data_out_tensor_matrix_product;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  // xi(t;?) = U(t;?;l)·h(t;l)
+  // rho(t;i;m) = U(i;m;l)·h(t;i;l)
 
+  // ASSIGNATIONS
   // CONTROL
+  assign start_tensor_matrix_product              = START;
 
-  // MATRIX PRODUCT
-  model_matrix_product #(
+  assign READY                                    = ready_tensor_matrix_product;
+
+  assign data_a_in_i_enable_tensor_matrix_product = U_IN_I_ENABLE;
+  assign data_a_in_j_enable_tensor_matrix_product = U_IN_M_ENABLE;
+  assign data_a_in_k_enable_tensor_matrix_product = U_IN_L_ENABLE;
+
+  assign data_b_in_i_enable_tensor_matrix_product = H_IN_I_ENABLE;
+  assign data_b_in_j_enable_tensor_matrix_product = H_IN_L_ENABLE;
+
+  assign U_OUT_I_ENABLE                           = data_i_enable_tensor_matrix_product;
+  assign U_OUT_M_ENABLE                           = data_j_enable_tensor_matrix_product;
+  assign U_OUT_L_ENABLE                           = data_k_enable_tensor_matrix_product;
+
+  assign H_OUT_I_ENABLE                           = data_i_enable_tensor_matrix_product;
+  assign H_OUT_L_ENABLE                           = data_j_enable_tensor_matrix_product;
+
+  assign RHO_OUT_I_ENABLE                         = data_out_i_enable_tensor_matrix_product;
+  assign RHO_OUT_M_ENABLE                         = data_out_j_enable_tensor_matrix_product;
+
+  // DATA
+  assign size_a_i_in_tensor_matrix_product        = SIZE_R_IN;
+  assign size_a_j_in_tensor_matrix_product        = SIZE_M_IN;
+  assign size_a_k_in_tensor_matrix_product        = SIZE_L_IN;
+  assign size_b_i_in_tensor_matrix_product        = SIZE_R_IN;
+  assign size_b_j_in_tensor_matrix_product        = SIZE_L_IN;
+  assign data_a_in_tensor_matrix_product          = U_IN;
+  assign data_b_in_tensor_matrix_product          = H_IN;
+
+  assign RHO_OUT                                  = data_out_tensor_matrix_product;
+
+  // TENSOR MATRIX PRODUCT
+  model_tensor_matrix_product #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
-  ) matrix_product (
+  ) tensor_matrix_product (
     // GLOBAL
     .CLK(CLK),
     .RST(RST),
 
     // CONTROL
-    .START             (start_matrix_product),
-    .READY             (ready_matrix_product),
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_product),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_product),
-    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_product),
-    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_product),
-    .DATA_OUT_I_ENABLE (data_out_i_enable_matrix_product),
-    .DATA_OUT_J_ENABLE (data_out_j_enable_matrix_product),
+    .START(start_tensor_matrix_product),
+    .READY(ready_tensor_matrix_product),
+
+    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_tensor_matrix_product),
+    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_tensor_matrix_product),
+    .DATA_A_IN_K_ENABLE(data_a_in_k_enable_tensor_matrix_product),
+    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_tensor_matrix_product),
+    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_tensor_matrix_product),
+
+    .DATA_I_ENABLE(data_i_enable_tensor_matrix_product),
+    .DATA_J_ENABLE(data_j_enable_tensor_matrix_product),
+    .DATA_K_ENABLE(data_k_enable_tensor_matrix_product),
+
+    .DATA_OUT_I_ENABLE(data_out_i_enable_tensor_matrix_product),
+    .DATA_OUT_J_ENABLE(data_out_j_enable_tensor_matrix_product),
 
     // DATA
-    .SIZE_A_I_IN(size_a_i_in_matrix_product),
-    .SIZE_A_J_IN(size_a_j_in_matrix_product),
-    .SIZE_B_I_IN(size_b_i_in_matrix_product),
-    .SIZE_B_J_IN(size_b_j_in_matrix_product),
-    .DATA_A_IN  (data_a_in_matrix_product),
-    .DATA_B_IN  (data_b_in_matrix_product),
-    .DATA_OUT   (data_out_matrix_product)
+    .SIZE_A_I_IN(size_a_i_in_tensor_matrix_product),
+    .SIZE_A_J_IN(size_a_j_in_tensor_matrix_product),
+    .SIZE_A_K_IN(size_a_k_in_tensor_matrix_product),
+    .SIZE_B_I_IN(size_b_i_in_tensor_matrix_product),
+    .SIZE_B_J_IN(size_b_j_in_tensor_matrix_product),
+    .DATA_A_IN  (data_a_in_tensor_matrix_product),
+    .DATA_B_IN  (data_b_in_tensor_matrix_product),
+    .DATA_OUT   (data_out_tensor_matrix_product)
   );
 
 endmodule

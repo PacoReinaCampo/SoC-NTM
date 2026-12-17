@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,10 +41,17 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../../verification/osvvm/application/intelligence/modeling/lstm/standard/accelerator_controller/accelerator_design.vhd
-../../../../../../../../../verification/osvvm/application/intelligence/modeling/lstm/standard/accelerator_controller/accelerator_design_pkg.vhd
-
-../../../../../../../../../verification/osvvm/library/intelligence/modeling/lstm/standard/accelerator_controller/accelerator_model.vhd
-../../../../../../../../../verification/osvvm/library/intelligence/modeling/lstm/standard/accelerator_controller/accelerator_model_pkg.vhd
-
-../../../../../../../../../verification/osvvm/library/intelligence/modeling/lstm/standard/accelerator_controller/accelerator_testbench.vhd
+../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd
+../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd
+../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_lstm_controller_vhdl_pkg.vhd
+../../../../../../../../../../rtl/vhdl/code/pkg/accelerator_core_vhdl_pkg.vhd
+../../../../../../../../../../rtl/vhdl/code/algebra/matrix/accelerator_matrix_vector_product.vhd
+../../../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_adder.vhd
+../../../../../../../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.vhd
+../../../../../../../../../../rtl/vhdl/code/intelligence/modeling/ntm/top/accelerator_interface_vector.vhd
+../../../../../../../../../../verification/procedures/vhdl/library/ntm_accelerator_vectors.vhd
+../../../../../../../../../../verification/procedures/vhdl/application/intelligence/ntm_accelerator_intelligence_design.vhd
+../../../../../../../../../../verification/osvvm/library/ntm_accelerator_coverage_pkg.vhd
+../../../../../../../../../../verification/osvvm/application/intelligence/ntm_accelerator_intelligence_osvvm_design.vhd
+../../../../../../../../../../rtl/vhdl/code/intelligence/modeling/lstm/standard/accelerator_controller.vhd
+../../../../../../../../../../verification/osvvm/library/intelligence/ntm_accelerator_intelligence_osvvm_testbench.vhd

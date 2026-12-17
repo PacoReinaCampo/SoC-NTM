@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,6 +41,12 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../verification/classes/application/algebra/vector/accelerator_vector_module/accelerator_design.sv
-
-../../../../../../../../verification/classes/library/algebra/vector/accelerator_vector_module/accelerator_testbench.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
+../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_transpose.sv
+../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
+../../../../../../../../verification/tasks/verilog/application/algebra/ntm_accelerator_algebra_design.sv
+../../../../../../../../verification/classes/library/ntm_accelerator_classes_pkg.sv
+../../../../../../../../verification/classes/application/algebra/ntm_accelerator_algebra_classes_design.sv
+../../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_module.sv
+../../../../../../../../verification/classes/library/algebra/ntm_accelerator_algebra_classes_testbench.sv

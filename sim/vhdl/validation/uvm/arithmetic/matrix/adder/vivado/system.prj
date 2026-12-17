@@ -13,7 +13,6 @@
 //              Multi-Processor System on Chip                                   //
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////
 //                                                                               //
 // Copyright (c) 2015-2016 by the author(s)                                      //
@@ -42,6 +41,11 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-sv work ../../../../../../../../validation/uvm/application/arithmetic/matrix/adder/accelerator_design.sv
-
-sv work ../../../../../../../../validation/uvm/library/arithmetic/matrix/adder/accelerator_uvm_testbench.sv
+sv work ../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+sv work ../../../../../../../../model/verilog/code/arithmetic/integer/scalar/model_scalar_integer_adder.sv
+sv work ../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+sv work ../../../../../../../../validation/tasks/verilog/application/arithmetic/ntm_model_arithmetic_design.sv
+sv work ../../../../../../../../validation/uvm/library/ntm_model_uvm_pkg.sv
+sv work ../../../../../../../../validation/uvm/application/arithmetic/ntm_model_arithmetic_uvm_design.sv
+sv work ../../../../../../../../model/verilog/code/arithmetic/integer/matrix/model_matrix_integer_adder.sv
+sv work ../../../../../../../../validation/uvm/library/arithmetic/ntm_model_arithmetic_uvm_testbench.sv

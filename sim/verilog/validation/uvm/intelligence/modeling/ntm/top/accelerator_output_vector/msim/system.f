@@ -13,7 +13,6 @@
 ##              Multi-Processor System on Chip                                   ##
 ##                                                                               ##
 ###################################################################################
-
 ###################################################################################
 ##                                                                               ##
 ## Copyright (c) 2015-2016 by the author(s)                                      ##
@@ -42,8 +41,17 @@
 ##                                                                               ##
 ###################################################################################
 
-+incdir+../../../../../../../../../validation/uvm/src
-
-../../../../../../../../../validation/uvm/application/intelligence/modeling/ntm/top/accelerator_output_vector/accelerator_design.sv
-
-../../../../../../../../../validation/uvm/library/intelligence/modeling/ntm/top/accelerator_output_vector/accelerator_uvm_testbench.sv
++incdir+../../../../../../../../../../validation/uvm/src
+../../../../../../../../../../model/verilog/code/pkg/model_arithmetic_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_math_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_fnn_controller_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_lstm_controller_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/pkg/model_ntm_core_verilog_pkg.sv
+../../../../../../../../../../model/verilog/code/algebra/matrix/model_matrix_vector_product.sv
+../../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_interface_vector.sv
+../../../../../../../../../../validation/tasks/verilog/library/ntm_model_vectors.sv
+../../../../../../../../../../validation/tasks/verilog/application/intelligence/ntm_model_intelligence_design.sv
+../../../../../../../../../../validation/uvm/library/ntm_model_uvm_pkg.sv
+../../../../../../../../../../validation/uvm/application/intelligence/ntm_model_intelligence_uvm_design.sv
+../../../../../../../../../../model/verilog/code/intelligence/modeling/ntm/top/model_output_vector.sv
+../../../../../../../../../../validation/uvm/library/intelligence/ntm_model_intelligence_uvm_testbench.sv
