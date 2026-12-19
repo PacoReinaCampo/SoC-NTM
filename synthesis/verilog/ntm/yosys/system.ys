@@ -43,100 +43,106 @@
 ###################################################################################
 
 # read design
-verilog_defaults -add -I ../../../../rtl/verilog/pkg
+verilog_defaults -add -I ../../../../../../../rtl/verilog/code/pkg
 
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/scalar/accelerator_scalar_integer_adder.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/scalar/accelerator_scalar_integer_multiplier.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/scalar/accelerator_scalar_integer_divider.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_divider.sv
 
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/vector/accelerator_vector_integer_adder.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/vector/accelerator_vector_integer_multiplier.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/vector/accelerator_vector_integer_divider.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/vector/accelerator_vector_float_adder.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/vector/accelerator_vector_float_multiplier.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/vector/accelerator_vector_float_divider.sv
 
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/matrix/accelerator_matrix_integer_adder.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/matrix/accelerator_matrix_integer_multiplier.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/integer/matrix/accelerator_matrix_integer_divider.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/matrix/accelerator_matrix_float_adder.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/matrix/accelerator_matrix_float_multiplier.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/arithmetic/float/matrix/accelerator_matrix_float_divider.sv
 
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/scalar/accelerator_scalar_adder.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/scalar/accelerator_scalar_multiplier.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/scalar/accelerator_scalar_divider.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/vector/accelerator_dot_product.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_convolution.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_cosine_similarity.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_multiplication.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_summation.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/vector/accelerator_vector_module.sv
 
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/vector/accelerator_vector_adder.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/vector/accelerator_vector_multiplier.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/vector/accelerator_vector_divider.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_convolution.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_inverse.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_multiplication.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_product.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_summation.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_transpose.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_convolution.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv
 
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/matrix/accelerator_matrix_adder.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/matrix/accelerator_matrix_multiplier.sv
-read_verilog -sv ../../../../rtl/verilog/arithmetic/float/matrix/accelerator_matrix_divider.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_convolution.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_inverse.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_convolution.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_product.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_product.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_transpose.sv
 
-read_verilog -sv ../../../../rtl/verilog/algebra/accelerator_matrix_product.sv
-read_verilog -sv ../../../../rtl/verilog/algebra/accelerator_tensor_transpose.sv
-read_verilog -sv ../../../../rtl/verilog/algebra/accelerator_matrix_transpose.sv
-read_verilog -sv ../../../../rtl/verilog/algebra/accelerator_scalar_product.sv
-read_verilog -sv ../../../../rtl/verilog/algebra/accelerator_tensor_product.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_differentiation.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_integration.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_softmax.sv
 
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_exponentiator.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_convolution_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_cosh_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_cosine_similarity_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_differentiation_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_logistic_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_multiplication_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_oneplus_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_sinh_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_softmax_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_summation_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/scalar/accelerator_scalar_tanh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_differentiation.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_integration.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_softmax.sv
 
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_exponentiator.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_convolution_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_cosh_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_cosine_similarity_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_differentiation_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_logistic_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_multiplication_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_oneplus_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_sinh_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_softmax_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_summation_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/vector/accelerator_vector_tanh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/tensor/accelerator_tensor_differentiation.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/tensor/accelerator_tensor_integration.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/tensor/accelerator_tensor_softmax.sv
 
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_exponentiator.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_convolution_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_cosh_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_cosine_similarity_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_differentiation_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_logistic_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_multiplication_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_oneplus_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_sinh_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_softmax_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_summation_function.sv
-read_verilog -sv ../../../../rtl/verilog/math/matrix/accelerator_matrix_tanh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_logistic_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_oneplus_function.sv
 
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_controller.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_activation_gate_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_activation_trainer.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_forget_gate_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_forget_trainer.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_hidden_gate_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_input_gate_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_input_trainer.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_output_gate_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_output_trainer.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/lstm/convolutional/accelerator_state_gate_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_logistic_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_oneplus_function.sv
 
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/read_heads/accelerator_reading.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_logistic_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_oneplus_function.sv
 
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/write_heads/accelerator_writing.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_cosh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_exponentiator_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_logarithm_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_sinh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/scalar/accelerator_scalar_tanh_function.sv
 
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/memory/accelerator_addressing.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/memory/accelerator_content_based_addressing.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_cosh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_exponentiator_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_logarithm_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_sinh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/vector/accelerator_vector_tanh_function.sv
 
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/top/accelerator_interface_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/top/accelerator_output_vector.sv
-read_verilog -sv ../../../../rtl/verilog/intelligence/modeling/ntm/top/accelerator_top.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_cosh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_exponentiator_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_logarithm_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_sinh_function.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/math/matrix/accelerator_matrix_tanh_function.sv
+
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/training/lstm/accelerator_activation_trainer.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/training/lstm/accelerator_forget_trainer.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/training/lstm/accelerator_input_trainer.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/training/lstm/accelerator_output_trainer.sv
+
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_controller.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_activation_gate_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_forget_gate_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_hidden_gate_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_input_gate_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_output_gate_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/convolutional/accelerator_state_gate_vector.sv
+
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/read_heads/accelerator_reading.sv
+
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_writing.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv
+
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_addressing.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_content_based_addressing.sv
+
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv
+read_verilog -sv ../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_top.sv
 
 read_verilog -sv accelerator_top_synthesis.sv
 
