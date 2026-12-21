@@ -59,86 +59,110 @@ module accelerator_scalar_float_adder #(
   output reg                 OVERFLOW_OUT
 );
 
-  import accelerator_arithmetic_verilog_pkg::*;
+  // Binary64 add/subtract. Keep three low bits for guard, round and sticky.
+  // Align in bounded steps to avoid a long combinational barrel shifter.
+  typedef enum logic [2:0] {IDLE, ORDER_MAG, ALIGN_EXP, COMBINE, NORMALIZE, PACK, WRITE_RESULT, FINISH} state_t;
+  state_t state;
+  reg [63:0] a, b;
+  reg [56:0] large_sig, small_sig, magnitude;
+  reg [11:0] exponent, distance_q;
+  reg negative, subtract;
+  wire [10:0] ea = a[62:52] == 0 ? 11'd1 : a[62:52];
+  wire [10:0] eb = b[62:52] == 0 ? 11'd1 : b[62:52];
+  wire [56:0] ma = {1'b0, |a[62:52], a[51:0], 3'b000};
+  wire [56:0] mb = {1'b0, |b[62:52], b[51:0], 3'b000};
+  wire [10:0] field = magnitude[55] ? exponent[10:0] : 11'd0;
+  wire round_up = magnitude[2] && (magnitude[3] || |magnitude[1:0]);
+  reg [62:0] result_q;
+  wire [62:0] rounded = {field, magnitude[54:3]} + {62'b0, round_up};
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Types
-  //////////////////////////////////////////////////////////////////////////////
-
-  typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } adder_ctrl_fsm;
-
-  //////////////////////////////////////////////////////////////////////////////
-  // Constants
-  //////////////////////////////////////////////////////////////////////////////
-
-  //////////////////////////////////////////////////////////////////////////////
-  // Signals
-  //////////////////////////////////////////////////////////////////////////////
-
-  // Finite State Machine
-  adder_ctrl_fsm adder_ctrl_fsm_int = STARTER_STATE;
-
-  // Data Internal
-  real           data_a_int;
-  real           data_b_int;
-
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
-      // Data Outputs
-      DATA_OUT     <= ZERO_DATA;
-
-      OVERFLOW_OUT <= 1'b0;
-
-      // Control Outputs
-      READY        <= 1'b0;
-
-      // Data Internal
-      data_a_int   <= ZERO_REAL;
-      data_b_int   <= ZERO_REAL;
-
+  always @(posedge CLK or negedge RST) begin
+    if (!RST) begin
+      state <= IDLE;
+      READY <= 0;
+      DATA_OUT <= 0;
+      OVERFLOW_OUT <= 0;
     end else begin
-      case (adder_ctrl_fsm_int)
-        STARTER_STATE: begin
-          // Control Outputs
-          READY <= 1'b0;
-
-          if (START == 1'b1) begin
-            // Data Internal
-            data_a_int         <= float_to_real(DATA_A_IN);
-            data_b_int         <= float_to_real(DATA_B_IN);
-
-            // FSM Control
-            adder_ctrl_fsm_int <= ENDER_STATE;
-          end
-
+      READY <= 0;
+      case (state)
+        IDLE: if (START) begin
+          a <= DATA_A_IN;
+          b <= {DATA_B_IN[63] ^ OPERATION, DATA_B_IN[62:0]};
+          OVERFLOW_OUT <= 0;
+          state <= ORDER_MAG;
         end
-        ENDER_STATE: begin
-
-          // Data Outputs
-          if (OPERATION == 1'b1) begin
-            DATA_OUT <= $realtobits(data_a_int - data_b_int);
+        ORDER_MAG: begin
+          subtract <= a[63] ^ b[63];
+          if (&a[62:52] || &b[62:52]) begin
+            if ((&a[62:52] && |a[51:0]) || (&b[62:52] && |b[51:0]) ||
+                (&a[62:52] && &b[62:52] && a[63] != b[63]))
+              DATA_OUT <= 64'h7ff8000000000000;
+            else DATA_OUT <= &a[62:52] ? a : b;
+            state <= FINISH;
           end else begin
-            DATA_OUT <= $realtobits(data_a_int + data_b_int);
+            if (a[62:0] >= b[62:0]) begin
+              large_sig <= ma;
+              small_sig <= mb;
+              negative <= a[63];
+              exponent <= {1'b0, ea};
+              distance_q <= ea - eb;
+            end else begin
+              large_sig <= mb;
+              small_sig <= ma;
+              negative <= b[63];
+              exponent <= {1'b0, eb};
+              distance_q <= eb - ea;
+            end
+            state <= ALIGN_EXP;
           end
-
-          OVERFLOW_OUT       <= 1'b0;
-
-          // Control Outputs
-          READY              <= 1'b1;
-
-          // FSM Control
-          adder_ctrl_fsm_int <= STARTER_STATE;
-
         end
-        default: begin
-          // FSM Control
-          adder_ctrl_fsm_int <= STARTER_STATE;
+        ALIGN_EXP: begin
+          if (distance_q == 0 || small_sig == 0) state <= COMBINE;
+          else if (distance_q >= 56) begin
+            small_sig <= 1;
+            state <= COMBINE;
+          end else if (distance_q >= 8) begin
+            small_sig <= {8'b0, small_sig[56:9], |small_sig[8:0]};
+            distance_q <= distance_q - 8;
+          end else begin
+            small_sig <= {1'b0, small_sig[56:2], |small_sig[1:0]};
+            distance_q <= distance_q - 1;
+          end
         end
+        COMBINE: begin
+          magnitude <= subtract ? large_sig - small_sig : large_sig + small_sig;
+          state <= NORMALIZE;
+        end
+        NORMALIZE: begin
+          if (magnitude == 0) begin
+            DATA_OUT <= {negative && !subtract, 63'b0};
+            state <= FINISH;
+          end else if (magnitude[56]) begin
+            magnitude <= {1'b0, magnitude[56:2], |magnitude[1:0]};
+            exponent <= exponent + 1;
+            state <= PACK;
+          end else if (!magnitude[55] && exponent > 1) begin
+            magnitude <= magnitude << 1;
+            exponent <= exponent - 1;
+          end else state <= PACK;
+        end
+        PACK: begin
+          result_q <= rounded;
+          state <= WRITE_RESULT;
+        end
+        WRITE_RESULT: begin
+          if (exponent >= 2047 || &result_q[62:52]) begin
+            DATA_OUT <= {negative, 11'h7ff, 52'b0};
+            OVERFLOW_OUT <= 1;
+          end else DATA_OUT <= {negative, result_q};
+          state <= FINISH;
+        end
+        FINISH: begin
+          READY <= 1;
+          state <= IDLE;
+        end
+        default: state <= IDLE;
       endcase
     end
   end
-
 endmodule

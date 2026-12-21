@@ -39,6 +39,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use ieee.float_pkg.all;
 
 use work.model_arithmetic_vhdl_pkg.all;
 use work.model_math_vhdl_pkg.all;
@@ -308,7 +309,9 @@ package model_ntm_core_vhdl_pkg is
   component model_top is
     generic (
       DATA_SIZE    : integer := 64;
-      CONTROL_SIZE : integer := 4
+      CONTROL_SIZE : integer := 4;
+      SIZE_T : integer range 2 to 65535 := 3;
+      USE_LSTM : boolean := false
       );
     port (
       -- GLOBAL
@@ -671,7 +674,7 @@ package model_ntm_core_vhdl_pkg is
   ------------------------------------------------------------------------------
 
   function function_model_top (
-    SIZE_T_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+    SIZE_T_IN : in std_logic_vector;
     SIZE_X_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
     SIZE_Y_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
     SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
@@ -689,7 +692,8 @@ package model_ntm_core_vhdl_pkg is
     vector_x_input : vector_buffer;
 
     tensor_p_input : tensor_buffer;
-    matrix_q_input : matrix_buffer
+    matrix_q_input : matrix_buffer;
+    USE_LSTM : boolean := false
     ) return vector_buffer;
 
 end model_ntm_core_vhdl_pkg;
@@ -855,47 +859,27 @@ package body model_ntm_core_vhdl_pkg is
     matrix_m_input    : matrix_buffer
     ) return vector_buffer is
 
-    variable vector_j_operation_int : vector_buffer;
-    variable vector_k_operation_int : vector_buffer;
-
-    variable vector_beta_int : vector_buffer;
-
-    variable vector_c_output : vector_buffer;
-
+    variable row_data, similarity, scores, vector_c_output : vector_buffer := (others => ZERO_DATA);
+    variable peak, total : std_logic_vector(DATA_SIZE-1 downto 0) := ZERO_DATA;
   begin
-
-    -- C(M[j,·],k,beta)[j] = softmax(cosine_similarity(k,M[j,·])·beta)[j]
-
+    -- Stable softmax over all slots of this head, not a running prefix.
     for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-      vector_beta_int(j) := scalar_beta_input;
-
       for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
-        vector_k_operation_int(k) := matrix_m_input(j, k);
+        row_data(k) := matrix_m_input(j, k);
       end loop;
-
-      vector_k_operation_int := function_vector_cosine_similarity (
-        LENGTH_IN => SIZE_W_IN,
-
-        vector_a_input => vector_k_input,
-        vector_b_input => vector_k_operation_int
-        );
-
-      vector_j_operation_int(j) := vector_k_operation_int(to_integer(unsigned(SIZE_W_IN))-1);
+      similarity := function_vector_cosine_similarity(SIZE_W_IN, vector_k_input, row_data);
+      scores(j) := function_scalar_float_multiplier(scalar_beta_input, similarity(to_integer(unsigned(SIZE_W_IN))-1));
+      if j = 0 or to_float(scores(j), 11, 52) > to_float(peak, 11, 52) then
+        peak := scores(j);
+      end if;
     end loop;
-
-    vector_j_operation_int := function_vector_float_multiplier (
-      SIZE_IN => SIZE_N_IN,
-
-      vector_a_input => vector_j_operation_int,
-      vector_b_input => vector_beta_int
-      );
-
-    vector_c_output := function_vector_softmax (
-      SIZE_IN => SIZE_N_IN,
-
-      vector_input => vector_j_operation_int
-      );
-
+    for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
+      scores(j) := function_scalar_exponentiator(function_scalar_float_adder('1', scores(j), peak));
+      total := function_scalar_float_adder('0', total, scores(j));
+    end loop;
+    for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
+      vector_c_output(j) := function_scalar_float_divider(scores(j), total);
+    end loop;
     return vector_c_output;
   end function function_model_vector_content_based_addressing;
 
@@ -909,55 +893,18 @@ package body model_ntm_core_vhdl_pkg is
     matrix_m_input    : matrix_buffer
     ) return matrix_buffer is
 
-    variable vector_k_input : vector_buffer;
-
-    variable matrix_j_operation_int : matrix_buffer;
-    variable vector_k_operation_int : vector_buffer;
-
-    variable matrix_beta_int : matrix_buffer;
-
-    variable matrix_c_output : matrix_buffer;
-
+    variable key, weights : vector_buffer := (others => ZERO_DATA);
+    variable matrix_c_output : matrix_buffer := (others => (others => ZERO_DATA));
   begin
-
-    -- C(M[j,·],k,beta)[j] = softmax(cosine_similarity(k,M[j,·])·beta)[j]
-
     for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
+      for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
+        key(k) := matrix_k_input(i, k);
+      end loop;
+      weights := function_model_vector_content_based_addressing(SIZE_N_IN, SIZE_W_IN, key, vector_beta_input(i), matrix_m_input);
       for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        matrix_beta_int(i, j) := vector_beta_input(i);
-
-        for k in 0 to to_integer(unsigned(SIZE_W_IN))-1 loop
-          vector_k_operation_int(k) := matrix_m_input(j, k);
-
-          vector_k_input(k) := matrix_k_input(i, k);
-        end loop;
-
-        vector_k_operation_int := function_vector_cosine_similarity (
-          LENGTH_IN => SIZE_W_IN,
-
-          vector_a_input => vector_k_input,
-          vector_b_input => vector_k_operation_int
-          );
-
-        matrix_j_operation_int(i, j) := vector_k_operation_int(to_integer(unsigned(SIZE_W_IN))-1);
+        matrix_c_output(i, j) := weights(j);
       end loop;
     end loop;
-
-    matrix_j_operation_int := function_matrix_float_multiplier (
-      SIZE_I_IN => SIZE_R_IN,
-      SIZE_J_IN => SIZE_N_IN,
-
-      matrix_a_input => matrix_j_operation_int,
-      matrix_b_input => matrix_beta_int
-      );
-
-    matrix_c_output := function_matrix_softmax (
-      SIZE_I_IN => SIZE_R_IN,
-      SIZE_J_IN => SIZE_N_IN,
-
-      matrix_input => matrix_j_operation_int
-      );
-
     return matrix_c_output;
   end function function_model_matrix_content_based_addressing;
 
@@ -1033,16 +980,26 @@ package body model_ntm_core_vhdl_pkg is
     for i in 0 to to_integer(unsigned(SIZE_R_IN))-1 loop
       total := ZERO_DATA;
       for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
-        if vector_gamma_input(i) = ZERO_DATA then
+        if unsigned(vector_gamma_input(i)(62 downto 0)) = 0 then
           matrix_w_output(i, j) := ONE_DATA;
+        elsif vector_gamma_input(i) = ONE_DATA then
+          null;
+        elsif vector_gamma_input(i) = TWO_DATA then
+          matrix_w_output(i, j) := function_scalar_float_multiplier(matrix_w_output(i, j), matrix_w_output(i, j));
+        elsif matrix_w_output(i, j)(63) = '1' or unsigned(matrix_w_output(i, j)(62 downto 0)) = 0 then
+          matrix_w_output(i, j) := ZERO_DATA;
         else
           matrix_w_output(i, j) := function_scalar_power(matrix_w_output(i, j), vector_gamma_input(i));
         end if;
         total := function_scalar_float_adder('0', total, matrix_w_output(i, j));
       end loop;
-      if total /= ZERO_DATA then
+      if unsigned(total(62 downto 0)) /= 0 then
         for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
           matrix_w_output(i, j) := function_scalar_float_divider(matrix_w_output(i, j), total);
+        end loop;
+      else
+        for j in 0 to to_integer(unsigned(SIZE_N_IN))-1 loop
+          matrix_w_output(i, j) := ZERO_DATA;
         end loop;
       end if;
     end loop;
@@ -1155,7 +1112,7 @@ package body model_ntm_core_vhdl_pkg is
   ------------------------------------------------------------------------------
 
   function function_model_top (
-    SIZE_T_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+    SIZE_T_IN : in std_logic_vector;
     SIZE_X_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
     SIZE_Y_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
     SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
@@ -1173,14 +1130,16 @@ package body model_ntm_core_vhdl_pkg is
     vector_x_input : vector_buffer;
 
     tensor_p_input : tensor_buffer;
-    matrix_q_input : matrix_buffer
+    matrix_q_input : matrix_buffer;
+    USE_LSTM : boolean := false
     ) return vector_buffer is
     type xi_buffer is array (MAX_S-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
     type rho_buffer is array (CONTROL_SIZE-1 downto 0, MAX_M-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
 
     variable matrix_m_int, matrix_w_int : matrix_buffer := (others => (others => ZERO_DATA));
     variable matrix_r_int, matrix_k_int, matrix_s_int : matrix_buffer := (others => (others => ZERO_DATA));
-    variable vector_h_int : vector_buffer := (others => ZERO_DATA);
+    variable gate : std_logic_vector(DATA_SIZE-1 downto 0);
+    variable cell_state, vector_h_int : vector_buffer := (others => ZERO_DATA);
     variable vector_a_int, vector_e_int, vector_next_int : vector_buffer;
     variable vector_beta_int, vector_g_int, vector_gamma_int : vector_buffer;
     variable vector_xi_int : xi_buffer;
@@ -1236,7 +1195,7 @@ package body model_ntm_core_vhdl_pkg is
                                                    matrix_s_int, vector_gamma_int, matrix_m_int, matrix_w_int);
       end if;
 
-      -- FNN standard controller. All rows use the same previous hidden vector.
+      -- FNN or shared-gate LSTM. All rows use the same previous hidden vector.
       for l in 0 to to_integer(unsigned(SIZE_L_IN))-1 loop
         total := vector_b_input(l);
         for x in 0 to to_integer(unsigned(SIZE_X_IN))-1 loop
@@ -1256,7 +1215,15 @@ package body model_ntm_core_vhdl_pkg is
         for p in 0 to to_integer(unsigned(SIZE_L_IN))-1 loop
           total := function_scalar_float_adder('0', total, function_scalar_float_multiplier(matrix_u_input(l, p), vector_h_int(p)));
         end loop;
-        vector_next_int(l) := function_scalar_logistic(total);
+        gate := function_scalar_logistic(total);
+        if USE_LSTM then
+          -- The RTL shares the input, forget and output gate parameters.
+          cell_state(l) := function_scalar_float_adder('0', function_scalar_float_multiplier(gate, cell_state(l)),
+            function_scalar_float_multiplier(gate, function_scalar_tanh(total)));
+          vector_next_int(l) := function_scalar_float_multiplier(gate, function_scalar_tanh(cell_state(l)));
+        else
+          vector_next_int(l) := gate;
+        end if;
       end loop;
       vector_h_int := vector_next_int;
     end loop;

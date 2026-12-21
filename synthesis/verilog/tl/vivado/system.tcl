@@ -43,7 +43,19 @@
 ###################################################################################
 
 set sources [list \
-  ../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv \
+  ../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv \
+  ../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv \
+  ../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv \
+  ../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_product.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_matrix.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_controller.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_writing.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/read_heads/accelerator_reading.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_addressing.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv \
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_top.sv \
   ../../../../rtl/verilog/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.sv \
   ../../../../rtl/verilog/code/architecture/pu/common/accelerator_pu.sv \
   ../../../../rtl/verilog/code/architecture/pu/interface/tl/accelerator_pu_tl.sv]
@@ -51,17 +63,30 @@ set sources [list \
 read_verilog -sv $sources
 read_xdc system.xdc
 
-# The NTM floating-point model uses real-valued signals. Synthesize the bus, registers and integer ALU.
-synth_design -part xc7z020clg484-1 -mode out_of_context -top accelerator_pu_tl -generic ENABLE_ACCELERATOR_TOP=0
+synth_design -part xc7z020clg484-1 -mode out_of_context -top accelerator_pu_tl -generic ENABLE_ACCELERATOR_TOP=1
 
 opt_design
 place_design
-route_design
+phys_opt_design -directive Explore
+route_design -directive Explore
 
 report_utilization -file utilization.rpt
 report_timing_summary -file timing.rpt
+report_clock_utilization -file clocks.rpt
+report_route_status -file route.rpt
 
 write_edif -force system.edif
 write_checkpoint -force system.dcp
+
+# A completed route can still violate setup or hold.
+foreach delay_type {max min} {
+  set worst_path [get_timing_paths -delay_type $delay_type -max_paths 1]
+  if {[llength $worst_path]} {
+    puts "Worst $delay_type slack (ns) = [get_property SLACK $worst_path]"
+  }
+  if {![llength $worst_path] || [get_property SLACK $worst_path] < 0.0} {
+    error "Timing check failed ($delay_type). See timing.rpt."
+  }
+}
 
 close_project

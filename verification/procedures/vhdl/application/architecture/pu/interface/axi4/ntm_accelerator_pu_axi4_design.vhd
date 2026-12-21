@@ -98,7 +98,7 @@ architecture sim of ntm_accelerator_pu_axi4_design is
   signal rresp : std_logic_vector(1 downto 0);
   signal rlast : std_logic;
   signal rvalid : std_logic;
-  signal irq : std_logic;
+  signal irq, wait_irq, defer_status, issue : std_logic;
   type phase_t is (idle, send_aw, send_w, send_ar, stall_rsp, accept_rsp);
   signal phase : phase_t := idle;
   signal aw, ar, wd, accept_b, accept_r, second, last, data_first, two_beats : std_logic;
@@ -166,6 +166,21 @@ begin
       irq => irq
       );
 
+  -- Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  defer_status <= '1' when a(63 downto 61) = "111" and a(31 downto 0) = x"0000000C" and op = '0' else '0';
+  issue <= (start and not defer_status) or ((start or wait_irq) and defer_status and irq);
+
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if rst_n = '0' or irq = '1' then
+        wait_irq <= '0';
+      elsif start = '1' and defer_status = '1' then
+        wait_irq <= '1';
+      end if;
+    end if;
+  end process;
+
   transfer : process(clk)
   begin
     if rising_edge(clk) then
@@ -183,7 +198,7 @@ begin
         end if;
         case phase is
           when idle =>
-            if start = '1' then
+            if issue = '1' then
               second <= '0';
               result <= (others => '0');
               flag <= '0';

@@ -9,14 +9,14 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Synthesis Test Makefile                                          ##
 ##                                                                               ##
 ###################################################################################
 
 ###################################################################################
 ##                                                                               ##
-## Copyright (c) 2021-2022 by the author(s)                                      ##
+## Copyright (c) 2018-2019 by the author(s)                                      ##
 ##                                                                               ##
 ## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
 ## of this software and associated documentation files (the "Software"), to deal ##
@@ -42,10 +42,13 @@
 ##                                                                               ##
 ###################################################################################
 
+.PHONY: all synthesize clean
+
 all: synthesize
 
 synthesize:
-	vivado -nojournal -log system.log -mode batch -source system.tcl
+	. ../../../../settings64_vivado.sh && vivado -nojournal -log system.log -mode batch -source system.tcl
 
 clean:
-	rm -rf *.vcd .Xil usage_statistics_webtalk.* *.log *.bit *.edif
+	rm -f system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt clocks.rpt route.rpt usage_statistics_webtalk.*
+	rm -rf .Xil .hbs

@@ -45,5 +45,5 @@
 @echo off
 cd /d "%~dp0" || exit /b 1
 
-for %%f in (system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt usage_statistics_webtalk.*) do if exist "%%f" del /q "%%f"
+for %%f in (system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt clocks.rpt route.rpt usage_statistics_webtalk.*) do if exist "%%f" del /q "%%f"
 for %%d in (.hbs .Xil) do if exist "%%d" rmdir /s /q "%%d"

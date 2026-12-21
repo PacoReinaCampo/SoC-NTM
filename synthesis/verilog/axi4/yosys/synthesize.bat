@@ -47,7 +47,19 @@ cd /d "%~dp0" || exit /b 1
 call ..\..\..\..\settings64_yosys.bat
 
 sv2v ^
-  ../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv ^
+  ../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv ^
+  ../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv ^
+  ../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv ^
+  ../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_product.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_matrix.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_controller.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_writing.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/read_heads/accelerator_reading.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_addressing.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv ^
+  ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_top.sv ^
   ../../../../rtl/verilog/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.sv ^
   ../../../../rtl/verilog/code/architecture/pu/common/accelerator_pu.sv ^
   ../../../../rtl/verilog/code/architecture/pu/interface/axi4/accelerator_pu_axi4.sv > system.v

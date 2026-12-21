@@ -48,7 +48,9 @@
 // 30..74 W,K,U,V,D,B,X,P,Q samples, two words each. Push and request bits use this order.
 // The bus adapter checks alignment. Invalid addresses and writes to read-only words fail.
 module model_pu #(
-  parameter ENABLE_ACCELERATOR_TOP = 1'b1
+  parameter ENABLE_ACCELERATOR_TOP = 1'b1,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input wire clk, rst_n, access_en, wr,
   input wire [31:0] addr, wdata,
@@ -194,7 +196,7 @@ module model_pu #(
 
   generate
     if (ENABLE_ACCELERATOR_TOP) begin : ntm
-      model_top core (
+      model_top #(.SIZE_T(SIZE_T), .USE_LSTM(USE_LSTM)) core (
         .CLK(clk),
         .RST(ntm_rst_n),
         .START(start_ntm),

@@ -42,11 +42,6 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
-
-use work.accelerator_core_vhdl_pkg.all;
-
 entity accelerator_interface_matrix is
   generic (
     DATA_SIZE    : integer := 64;
@@ -136,6 +131,8 @@ architecture accelerator_interface_matrix_architecture of accelerator_interface_
   signal data_b_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
   signal data_out_tensor_matrix_product    : std_logic_vector(DATA_SIZE-1 downto 0);
 
+  signal hidden_active : std_logic;
+  signal hidden_col, hidden_head : unsigned(CONTROL_SIZE-1 downto 0);
 begin
 
   ------------------------------------------------------------------------------
@@ -161,8 +158,35 @@ begin
   U_OUT_M_ENABLE <= data_j_enable_tensor_matrix_product;
   U_OUT_L_ENABLE <= data_k_enable_tensor_matrix_product;
 
-  H_OUT_I_ENABLE <= data_i_enable_tensor_matrix_product;
-  H_OUT_L_ENABLE <= data_j_enable_tensor_matrix_product;
+  -- The hidden stream may stall independently of the projection weights.
+  process(CLK, RST)
+  begin
+    if RST = '0' then
+      hidden_active <= '0';
+      hidden_col <= (others => '0');
+      hidden_head <= (others => '0');
+    elsif rising_edge(CLK) then
+      if START = '1' then
+        hidden_active <= '1';
+        hidden_col <= (others => '0');
+        hidden_head <= (others => '0');
+      elsif hidden_active = '1' and H_IN_L_ENABLE = '1' and (hidden_col /= 0 or H_IN_I_ENABLE = '1') then
+        if hidden_col = unsigned(SIZE_L_IN) - 1 then
+          hidden_col <= (others => '0');
+          if hidden_head = unsigned(SIZE_R_IN) - 1 then
+            hidden_active <= '0';
+          else
+            hidden_head <= hidden_head + 1;
+          end if;
+        else
+          hidden_col <= hidden_col + 1;
+        end if;
+      end if;
+    end if;
+  end process;
+
+  H_OUT_I_ENABLE <= hidden_active when hidden_col = 0 else '0';
+  H_OUT_L_ENABLE <= hidden_active;
 
   RHO_OUT_I_ENABLE <= data_out_i_enable_tensor_matrix_product;
   RHO_OUT_M_ENABLE <= data_out_j_enable_tensor_matrix_product;
@@ -179,7 +203,7 @@ begin
   RHO_OUT <= data_out_tensor_matrix_product;
 
   -- TENSOR MATRIX PRODUCT
-  tensor_matrix_product : accelerator_tensor_matrix_product
+  tensor_matrix_product : entity work.accelerator_tensor_matrix_product
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE

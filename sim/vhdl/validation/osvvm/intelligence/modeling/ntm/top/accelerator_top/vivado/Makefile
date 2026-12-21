@@ -71,7 +71,13 @@ check:
 build: check
 	xvhdl --2008 -work osvvm $(addprefix $(OSVVM)/,$(OSVVM_FILES))
 	xvhdl -prj system.prj
-	xelab --timescale 1ns/1ps -s system work.model_matrix_vector_product work.$(TOP)
+	@if xvhdl --version 2>&1 | grep -q 'v2022[.]2'; then \
+	  echo "XSim 2022.2: using portable VHDL coverage checks"; \
+	  sed -e '/^use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_model_coverage_pkg/work.ntm_portable_coverage_pkg/' \
+	    ../../../../../../../../../../validation/osvvm/library/intelligence/ntm_model_intelligence_osvvm_testbench.vhd > xsim.dir/coverage.vhd && \
+	  xvhdl --2008 -work work xsim.dir/coverage.vhd; \
+	fi
+	xelab --timescale 1ns/1ps -s system work.$(TOP)
 
 simulate: build
 	xsim system -runall -log system.log

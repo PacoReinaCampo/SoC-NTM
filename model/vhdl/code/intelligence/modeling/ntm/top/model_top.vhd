@@ -49,7 +49,9 @@ use work.model_ntm_core_vhdl_pkg.all;
 entity model_top is
   generic (
     DATA_SIZE    : integer := 64;
-    CONTROL_SIZE : integer := 4
+    CONTROL_SIZE : integer := 4;
+    SIZE_T : integer range 2 to 65535 := 3;
+    USE_LSTM : boolean := false
     );
   port (
     -- GLOBAL
@@ -277,7 +279,7 @@ begin
   -- ARITHMETIC S: [XI] = 2·W
   SIZE_S_IN <= std_logic_vector(unsigned(SIZE_W_IN) + unsigned(SIZE_W_IN));
 
-  -- W_IN [X,L]
+  -- W_IN [L,X], X varies fastest
   w_in_fsm : process(CLK, RST)
   begin
     if (RST = '0') then
@@ -303,21 +305,21 @@ begin
           end if;
 
         when INPUT_STATE =>
-          if ((W_IN_X_ENABLE = '1' or index_l_w_in_loop /= ZERO_CONTROL) and (W_IN_L_ENABLE = '1')) then
+          if ((W_IN_L_ENABLE = '1' or index_x_w_in_loop /= ZERO_CONTROL) and (W_IN_X_ENABLE = '1')) then
             matrix_w_in_int(to_integer(unsigned(index_l_w_in_loop)), to_integer(unsigned(index_x_w_in_loop))) <= W_IN;
             controller_w_in_fsm_int <= REQUEST_STATE;
           end if;
 
         when REQUEST_STATE =>
-          if (unsigned(index_l_w_in_loop) < unsigned(SIZE_L_IN)-unsigned(ONE_CONTROL)) then
-            index_l_w_in_loop <= std_logic_vector(unsigned(index_l_w_in_loop) + unsigned(ONE_CONTROL));
-            W_OUT_L_ENABLE <= '1';
-            controller_w_in_fsm_int <= INPUT_STATE;
-          elsif (unsigned(index_x_w_in_loop) < unsigned(SIZE_X_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_x_w_in_loop) < unsigned(SIZE_X_IN)-unsigned(ONE_CONTROL)) then
             index_x_w_in_loop <= std_logic_vector(unsigned(index_x_w_in_loop) + unsigned(ONE_CONTROL));
-            index_l_w_in_loop <= ZERO_CONTROL;
             W_OUT_X_ENABLE <= '1';
+            controller_w_in_fsm_int <= INPUT_STATE;
+          elsif (unsigned(index_l_w_in_loop) < unsigned(SIZE_L_IN)-unsigned(ONE_CONTROL)) then
+            index_l_w_in_loop <= std_logic_vector(unsigned(index_l_w_in_loop) + unsigned(ONE_CONTROL));
+            index_x_w_in_loop <= ZERO_CONTROL;
             W_OUT_L_ENABLE <= '1';
+            W_OUT_X_ENABLE <= '1';
             controller_w_in_fsm_int <= INPUT_STATE;
           else
             data_w_in_enable_int <= '1';
@@ -776,7 +778,8 @@ begin
             computing <= '0';
             -- Control Internal
             vector_y_out_int <= function_model_top (
-              SIZE_T_IN => THREE_CONTROL,
+              SIZE_T_IN => std_logic_vector(to_unsigned(SIZE_T, 16)),
+              USE_LSTM => USE_LSTM,
               SIZE_X_IN => SIZE_X_IN,
               SIZE_Y_IN => SIZE_Y_IN,
               SIZE_N_IN => SIZE_N_IN,

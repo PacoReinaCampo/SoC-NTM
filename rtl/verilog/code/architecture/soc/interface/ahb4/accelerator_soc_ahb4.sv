@@ -41,7 +41,9 @@
 // AMBA AHB. One pipelined address stage, byte/halfword/word transfers and two-cycle ERROR.
 module accelerator_soc_ahb4 #(
   parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000
+  parameter [31:0] BASE_ADDR = 32'h00000000,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input  wire hclk,
   input  wire hresetn,
@@ -102,7 +104,9 @@ module accelerator_soc_ahb4 #(
   end
 
   accelerator_soc #(
-    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
+    .SIZE_T(SIZE_T),
+    .USE_LSTM(USE_LSTM)
   ) registers (
     .clk(hclk), .rst_n(rst_n), .access_en(access_en), .wr(wr),
     .addr(addr), .wdata(wdata), .strb(strb), .rdata(rdata), .error(error), .irq(irq)

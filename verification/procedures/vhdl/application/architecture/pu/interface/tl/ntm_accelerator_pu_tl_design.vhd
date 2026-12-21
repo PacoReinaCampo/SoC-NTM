@@ -94,7 +94,7 @@ architecture sim of ntm_accelerator_pu_tl_design is
   signal d_denied : std_logic;
   signal d_data : std_logic_vector(31 downto 0);
   signal d_corrupt : std_logic;
-  signal irq : std_logic;
+  signal irq, wait_irq, defer_status, issue : std_logic;
   signal phase : natural range 0 to 4 := 0;
   signal request_valid, accept : std_logic;
   signal opcode : std_logic_vector(2 downto 0);
@@ -134,6 +134,21 @@ begin
       d_ready => accept
       );
 
+  -- Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  defer_status <= '1' when a(63 downto 61) = "111" and a(31 downto 0) = x"0000000C" and op = '0' else '0';
+  issue <= (start and not defer_status) or ((start or wait_irq) and defer_status and irq);
+
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if rst_n = '0' or irq = '1' then
+        wait_irq <= '0';
+      elsif start = '1' and defer_status = '1' then
+        wait_irq <= '1';
+      end if;
+    end if;
+  end process;
+
   transfer : process(clk)
   begin
     if rising_edge(clk) then
@@ -148,7 +163,7 @@ begin
         elsif ready = '1' and op = '0' and a(31 downto 0) = x"0000000C" then
           assert irq = result(0) report "IRQ disagrees with DONE" severity failure;
         end if;
-        if start = '1' then
+        if issue = '1' then
           phase <= 1;
         elsif phase = 1 and a_ready = '1' then
           phase <= 2;

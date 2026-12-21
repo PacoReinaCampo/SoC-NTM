@@ -45,7 +45,8 @@ interface ntm_accelerator_if (input logic clk);
     start = 1;
     @(negedge clk);
     start = 0;
-    for (int cycle = 0; cycle < 1024 && ready === 0; cycle++)
+    // Bound the multi-step LSTM test, including content addressing and sharpening.
+    for (int cycle = 0; cycle < 131072 && ready === 0; cycle++)
       @(negedge clk);
     if ($isunknown(ready)) $fatal(1, "%m Unknown READY");
     if (ready !== 1) $fatal(1, "%m timeout for op=%b a=%h b=%h", op, a, b);

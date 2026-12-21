@@ -40,249 +40,231 @@
 
 library ieee;
 use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+use work.ntm_accelerator_vectors.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
-use work.accelerator_top_pkg.all;
+-- One head and one row, W=3. Check both memory readout and controller output.
+-- op=0: V[0]=a, P[0]=b, Y=a*b/2. op=1: B=b, Q=a, Y=a*sigmoid(b).
+package ntm_accelerator_intelligence_data is
+  constant tolerance : natural := 2048;  -- Binary64 ulps after repeated squaring.
+  constant vectors : vector_array_t := (
+    (('0', x"3FF0000000000000", x"3FF0000000000000"), (x"3FE0000000000000", '0')),
+    (('0', x"BFE0000000000000", x"4000000000000000"), (x"BFE0000000000000", '0')),
+    (('0', x"3FD0000000000000", x"BFF8000000000000"), (x"BFC8000000000000", '0')),
+    (('0', x"BFF0000000000000", x"BFD0000000000000"), (x"3FC0000000000000", '0')),
+    (('0', x"4000000000000000", x"0000000000000000"), (x"0000000000000000", '0')),
+    (('1', x"3FF0000000000000", x"3FF0000000000000"), (x"3FE764D4F5D5A2BD", '0')),
+    (('1', x"BFE0000000000000", x"4000000000000000"), (x"BFDC2F7D5A8A79C9", '0')),
+    (('1', x"3FD0000000000000", x"BFF8000000000000"), (x"3FA759B8355A1BB0", '0')),
+    (('1', x"BFF0000000000000", x"BFD0000000000000"), (x"BFDC054CDA8768FA", '0')),
+    (('1', x"4000000000000000", x"0000000000000000"), (x"3FF0000000000000", '0')),
+    -- a=0 selects four LSTM updates. N=2, W=1, V=D=P=Q=1, B=b, Y=R+H.
+    -- Gamma is the previous hidden value. Both shift entries are equal, so
+    -- causal convolution produces distinct slot weights after reset.
+    (('0', x"0000000000000000", x"3FE0000000000000"), (x"3FFB410E1A3558B2", '0')),
+    (('0', x"0000000000000000", x"3FD0000000000000"), (x"3FF8D656B31E5026", '0')),
+    -- op=1, a=0 selects W[2,3] with X=[1,0,0], Q=[0,1] or a two-slot read.
+    (('1', x"0000000000000000", x"0000000000000000"), (x"3FEC2F7D5A8A79C9", '0')),
+    (('1', x"0000000000000000", x"3FF0000000000000"), (x"3FD0000000000000", '0'))
+  );
+end package;
 
-entity accelerator_top_stimulus is
-  generic (
-    -- SYSTEM-SIZE
-    DATA_SIZE    : integer := 64;
-    CONTROL_SIZE : integer := 4;
+library ieee;
+use ieee.std_logic_1164.all;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+entity ntm_accelerator_intelligence_design is
   port (
-    -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
-
-    -- CONTROL
-    ACCELERATOR_TOP_START : out std_logic;
-    ACCELERATOR_TOP_READY : in  std_logic;
-
-    ACCELERATOR_TOP_W_IN_L_ENABLE : out std_logic;
-    ACCELERATOR_TOP_W_IN_X_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_W_OUT_L_ENABLE : in std_logic;
-    ACCELERATOR_TOP_W_OUT_X_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_K_IN_I_ENABLE : out std_logic;
-    ACCELERATOR_TOP_K_IN_L_ENABLE : out std_logic;
-    ACCELERATOR_TOP_K_IN_K_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_K_OUT_I_ENABLE : in std_logic;
-    ACCELERATOR_TOP_K_OUT_L_ENABLE : in std_logic;
-    ACCELERATOR_TOP_K_OUT_K_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_U_IN_L_ENABLE : out std_logic;
-    ACCELERATOR_TOP_U_IN_P_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_U_OUT_L_ENABLE : in std_logic;
-    ACCELERATOR_TOP_U_OUT_P_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_V_IN_L_ENABLE : out std_logic;
-    ACCELERATOR_TOP_V_IN_S_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_V_OUT_L_ENABLE : in std_logic;
-    ACCELERATOR_TOP_V_OUT_S_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_D_IN_I_ENABLE : out std_logic;
-    ACCELERATOR_TOP_D_IN_L_ENABLE : out std_logic;
-    ACCELERATOR_TOP_D_IN_M_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_D_OUT_I_ENABLE : in std_logic;
-    ACCELERATOR_TOP_D_OUT_L_ENABLE : in std_logic;
-    ACCELERATOR_TOP_D_OUT_M_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_B_IN_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_B_OUT_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_X_IN_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_X_OUT_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_P_IN_I_ENABLE : out std_logic;
-    ACCELERATOR_TOP_P_IN_Y_ENABLE : out std_logic;
-    ACCELERATOR_TOP_P_IN_K_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_P_OUT_I_ENABLE : in std_logic;
-    ACCELERATOR_TOP_P_OUT_Y_ENABLE : in std_logic;
-    ACCELERATOR_TOP_P_OUT_K_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_Q_IN_Y_ENABLE : out std_logic;
-    ACCELERATOR_TOP_Q_IN_L_ENABLE : out std_logic;
-
-    ACCELERATOR_TOP_Q_OUT_Y_ENABLE : in std_logic;
-    ACCELERATOR_TOP_Q_OUT_L_ENABLE : in std_logic;
-
-    ACCELERATOR_TOP_Y_OUT_ENABLE : in std_logic;
-
-    -- DATA
-    ACCELERATOR_TOP_SIZE_X_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TOP_SIZE_Y_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TOP_SIZE_N_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TOP_SIZE_W_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TOP_SIZE_L_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TOP_SIZE_R_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-
-    ACCELERATOR_TOP_W_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TOP_K_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TOP_U_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TOP_V_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TOP_D_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TOP_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-
-    ACCELERATOR_TOP_X_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-
-    ACCELERATOR_TOP_P_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TOP_Q_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-
-    ACCELERATOR_TOP_Y_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-    );
+    clk, rst_n, start, op : in std_logic;
+    a, b : in std_logic_vector(63 downto 0);
+    ready : out std_logic;
+    result : out std_logic_vector(63 downto 0);
+    flag : out std_logic
+  );
 end entity;
 
-architecture accelerator_top_stimulus_architecture of accelerator_top_stimulus is
-
-  ------------------------------------------------------------------------------
-  -- Types
-  ------------------------------------------------------------------------------
-
-  ------------------------------------------------------------------------------
-  -- Constants
-  ------------------------------------------------------------------------------
-
-  constant PERIOD : time := 10 ns;
-
-  constant WAITING : time := 50 ns;
-  constant WORKING : time := 1 ms;
-
-  ------------------------------------------------------------------------------
-  -- Signals
-  ------------------------------------------------------------------------------
-
-  -- GLOBAL
-  signal clk_int : std_logic;
-  signal rst_int : std_logic;
-
-  -- CONTROL
-  signal start_int : std_logic;
-
+architecture sim of ntm_accelerator_intelligence_design is
+  signal recurrent, lstm_valid, lstm_done : std_logic;
+  signal fnn_y, lstm_y : std_logic_vector(63 downto 0);
+  signal valid, complete, v_req, p_req, v_seen, p_seen : std_logic;
+  signal v_data, p_data, b_data, q_data : std_logic_vector(63 downto 0);
+  constant one : std_logic_vector(63 downto 0) := x"3FF0000000000000";
+  constant zero : std_logic_vector(63 downto 0) := (others => '0');
+  signal matrix_case, read_case : boolean;
+  signal w_req, row_req, x_req, q_req, x_seen, q_seen : std_logic;
+  signal w_index : natural range 0 to 6;
+  signal w_data, x_data : std_logic_vector(63 downto 0);
+  signal dim_x, dim_l, dim_n, dim_w : std_logic_vector(3 downto 0);
 begin
+  matrix_case <= op = '1' and a = zero and b = zero;
+  read_case <= op = '1' and a = zero and b = one;
+  dim_x <= x"3" when matrix_case else x"1";
+  dim_l <= x"2" when matrix_case else x"1";
+  dim_n <= x"2" when read_case else x"1";
+  dim_w <= x"1" when read_case else x"3";
+  -- W is streamed in row order as [0,1,0,2,0,0].
+  w_data <= one when matrix_case and w_index = 1 else
+            x"4000000000000000" when matrix_case and w_index = 3 else zero;
+  x_data <= one when matrix_case and x_seen = '0' else zero;
+  v_data <= one when read_case and v_seen = '0' else a when op = '0' and v_seen = '0' else zero;
+  p_data <= one when read_case and p_seen = '0' else b when op = '0' and p_seen = '0' else zero;
+  b_data <= b when op = '1' and a /= zero else zero;
+  q_data <= one when matrix_case and q_seen = '1' else a when op = '1' else zero;
+  recurrent <= '1' when op = '0' and a = x"0000000000000000" else '0';
+  ready <= lstm_done when recurrent = '1' else complete;
+  result <= lstm_y when recurrent = '1' else fnn_y;
+  flag <= '0';
 
-  ------------------------------------------------------------------------------
-  -- Body
-  ------------------------------------------------------------------------------
-
-  -- clk generation
-  clk_process : process
+  process(clk)
   begin
-    clk_int <= '1';
-    wait for PERIOD/2;
-
-    clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
-
-  -- rst generation
-  rst_process : process
-  begin
-    rst_int <= '0';
-    wait for WAITING;
-
-    rst_int <= '1';
-    wait for WORKING;
-  end process;
-
-  -- start generation
-  start_process : process
-  begin
-    start_int <= '0';
-    wait for WAITING;
-
-    start_int <= '1';
-    wait for PERIOD;
-
-    start_int <= '0';
-    wait for WORKING;
-  end process;
-
-  -- FUNCTIONALITY
-  ACCELERATOR_TOP_START <= start_int;
-
-  ------------------------------------------------------------------------------
-  -- STIMULUS
-  ------------------------------------------------------------------------------
-
-  main_test : process
-  begin
-
-    if (STIMULUS_ACCELERATOR_TOP_TEST) then
-
-      -------------------------------------------------------------------
-      MONITOR_TEST <= "STIMULUS_ACCELERATOR_TOP_TEST                   ";
-      -------------------------------------------------------------------
-
-      -------------------------------------------------------------------
-      MONITOR_CASE <= "STIMULUS_ACCELERATOR_TOP_CASE_0                 ";
-      -------------------------------------------------------------------
-
-      if (STIMULUS_ACCELERATOR_TOP_CASE_0) then
-        ACCELERATOR_TOP_SIZE_X_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_Y_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_N_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_W_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_L_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_R_IN <= ONE_CONTROL;
-
-        ACCELERATOR_TOP_W_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_K_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_U_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_V_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_D_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_B_IN <= ZERO_DATA;
-
-        ACCELERATOR_TOP_X_IN <= ZERO_DATA;
+    if rising_edge(clk) then
+      if rst_n = '0' or start = '1' then
+        w_index <= 0;
+        x_seen <= '0';
+        q_seen <= '0';
+        v_seen <= '0';
+        p_seen <= '0';
+      else
+        if w_req = '1' then
+          if matrix_case then
+            assert (row_req = '1' and (w_index = 0 or w_index = 3)) or (row_req = '0' and w_index /= 0 and w_index /= 3) report "W row boundary" severity failure;
+          end if;
+          w_index <= w_index + 1;
+        end if;
+        if x_req = '1' then x_seen <= '1'; end if;
+        if q_req = '1' then q_seen <= '1'; end if;
+        if complete = '1' and matrix_case then
+          assert w_index = 6 report "W sample count" severity failure;
+        end if;
+        if ready = '1' then report "NTM_Y " & to_hstring(result); end if;
+        if v_req = '1' then v_seen <= '1'; end if;
+        if p_req = '1' then p_seen <= '1'; end if;
+        assert complete = valid and lstm_done = lstm_valid report "Expected one valid Y at completion" severity failure;
       end if;
-
-      -------------------------------------------------------------------
-      MONITOR_CASE <= "STIMULUS_ACCELERATOR_TOP_CASE_1                 ";
-      -------------------------------------------------------------------
-
-      if (STIMULUS_ACCELERATOR_TOP_CASE_1) then
-        ACCELERATOR_TOP_SIZE_X_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_Y_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_N_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_W_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_L_IN <= ONE_CONTROL;
-        ACCELERATOR_TOP_SIZE_R_IN <= ONE_CONTROL;
-
-        ACCELERATOR_TOP_W_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_K_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_U_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_V_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_D_IN <= ZERO_DATA;
-        ACCELERATOR_TOP_B_IN <= ZERO_DATA;
-
-        ACCELERATOR_TOP_X_IN <= ZERO_DATA;
-      end if;
-
-      wait for WORKING;
-
     end if;
+  end process;
 
-    assert false
-      report "END OF TEST"
-      severity failure;
+  dut : entity work.accelerator_top port map (
+    CLK => clk,
+    RST => rst_n,
+    START => start and not recurrent,
+    READY => complete,
+    W_IN_L_ENABLE => '1',
+    W_OUT_L_ENABLE => row_req,
+    W_IN_X_ENABLE => '1',
+    W_OUT_X_ENABLE => w_req,
+    K_IN_I_ENABLE => '1',
+    K_OUT_I_ENABLE => open,
+    K_IN_L_ENABLE => '1',
+    K_OUT_L_ENABLE => open,
+    K_IN_K_ENABLE => '1',
+    K_OUT_K_ENABLE => open,
+    U_IN_L_ENABLE => '1',
+    U_OUT_L_ENABLE => open,
+    U_IN_P_ENABLE => '1',
+    U_OUT_P_ENABLE => open,
+    V_IN_L_ENABLE => '1',
+    V_OUT_L_ENABLE => open,
+    V_IN_S_ENABLE => '1',
+    V_OUT_S_ENABLE => v_req,
+    D_IN_I_ENABLE => '1',
+    D_OUT_I_ENABLE => open,
+    D_IN_L_ENABLE => '1',
+    D_OUT_L_ENABLE => open,
+    D_IN_M_ENABLE => '1',
+    D_OUT_M_ENABLE => open,
+    B_IN_ENABLE => '1',
+    B_OUT_ENABLE => open,
+    X_IN_ENABLE => '1',
+    X_OUT_ENABLE => x_req,
+    P_IN_I_ENABLE => '1',
+    P_OUT_I_ENABLE => open,
+    P_IN_Y_ENABLE => '1',
+    P_OUT_Y_ENABLE => open,
+    P_IN_K_ENABLE => '1',
+    P_OUT_K_ENABLE => p_req,
+    Q_IN_Y_ENABLE => '1',
+    Q_OUT_Y_ENABLE => open,
+    Q_IN_L_ENABLE => '1',
+    Q_OUT_L_ENABLE => q_req,
+    SIZE_X_IN => dim_x,
+    SIZE_Y_IN => x"1",
+    SIZE_N_IN => dim_n,
+    SIZE_W_IN => dim_w,
+    SIZE_L_IN => dim_l,
+    SIZE_R_IN => x"1",
+    W_IN => w_data,
+    K_IN => (others => '0'),
+    U_IN => (others => '0'),
+    V_IN => v_data,
+    D_IN => (others => '0'),
+    B_IN => b_data,
+    X_IN => x_data,
+    P_IN => p_data,
+    Q_IN => q_data,
+    Y_OUT_ENABLE => valid,
+    Y_OUT => fnn_y
+  );
 
-  end process main_test;
-
+  lstm_dut : entity work.accelerator_top
+    generic map (SIZE_T => 5, USE_LSTM => true)
+    port map (
+    CLK => clk,
+    RST => rst_n,
+    START => start and recurrent,
+    READY => lstm_done,
+    W_IN_L_ENABLE => '1',
+    W_OUT_L_ENABLE => open,
+    W_IN_X_ENABLE => '1',
+    W_OUT_X_ENABLE => open,
+    K_IN_I_ENABLE => '1',
+    K_OUT_I_ENABLE => open,
+    K_IN_L_ENABLE => '1',
+    K_OUT_L_ENABLE => open,
+    K_IN_K_ENABLE => '1',
+    K_OUT_K_ENABLE => open,
+    U_IN_L_ENABLE => '1',
+    U_OUT_L_ENABLE => open,
+    U_IN_P_ENABLE => '1',
+    U_OUT_P_ENABLE => open,
+    V_IN_L_ENABLE => '1',
+    V_OUT_L_ENABLE => open,
+    V_IN_S_ENABLE => '1',
+    V_OUT_S_ENABLE => open,
+    D_IN_I_ENABLE => '1',
+    D_OUT_I_ENABLE => open,
+    D_IN_L_ENABLE => '1',
+    D_OUT_L_ENABLE => open,
+    D_IN_M_ENABLE => '1',
+    D_OUT_M_ENABLE => open,
+    B_IN_ENABLE => '1',
+    B_OUT_ENABLE => open,
+    X_IN_ENABLE => '1',
+    X_OUT_ENABLE => open,
+    P_IN_I_ENABLE => '1',
+    P_OUT_I_ENABLE => open,
+    P_IN_Y_ENABLE => '1',
+    P_OUT_Y_ENABLE => open,
+    P_IN_K_ENABLE => '1',
+    P_OUT_K_ENABLE => open,
+    Q_IN_Y_ENABLE => '1',
+    Q_OUT_Y_ENABLE => open,
+    Q_IN_L_ENABLE => '1',
+    Q_OUT_L_ENABLE => open,
+    SIZE_X_IN => x"1",
+    SIZE_Y_IN => x"1",
+    SIZE_N_IN => x"2",
+    SIZE_W_IN => x"1",
+    SIZE_L_IN => x"1",
+    SIZE_R_IN => x"1",
+    W_IN => (others => '0'),
+    K_IN => (others => '0'),
+    U_IN => (others => '0'),
+    V_IN => x"3FF0000000000000",
+    D_IN => x"3FF0000000000000",
+    B_IN => b,
+    X_IN => (others => '0'),
+    P_IN => x"3FF0000000000000",
+    Q_IN => x"3FF0000000000000",
+    Y_OUT_ENABLE => lstm_valid,
+    Y_OUT => lstm_y
+  );
 end architecture;

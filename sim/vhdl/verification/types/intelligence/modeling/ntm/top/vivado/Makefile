@@ -23,7 +23,7 @@ check:
 
 build: check
 	xvhdl -prj system.prj
-	xelab --timescale 1ns/1ps -s system work.accelerator_matrix_vector_product work.accelerator_scalar_float_adder work.accelerator_scalar_float_multiplier work.$(TOP)
+	xelab --timescale 1ns/1ps -s system work.$(TOP)
 
 simulate: build
 	xsim system -runall -log system.log

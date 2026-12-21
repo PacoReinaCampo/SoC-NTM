@@ -66,7 +66,7 @@ check:
 
 build: check
 	xvhdl -prj system.prj
-	xelab --timescale 1ns/1ps -s system work.model_matrix_vector_product work.$(TOP)
+	xelab --timescale 1ns/1ps -s system work.$(TOP)
 
 simulate: build
 	xsim system -runall -log system.log

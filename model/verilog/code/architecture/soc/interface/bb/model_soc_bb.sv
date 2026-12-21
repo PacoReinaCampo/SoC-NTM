@@ -41,7 +41,9 @@
 // openMSP430 BackBone. PER_ADDR carries byte address bits 14:1.
 module model_soc_bb #(
   parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000
+  parameter [31:0] BASE_ADDR = 32'h00000000,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input  wire mclk,
   input  wire puc_rst,
@@ -66,7 +68,9 @@ module model_soc_bb #(
   assign per_dout = access_en && !wr && !error ? (offset[1] ? rdata[31:16] : rdata[15:0]) : 16'b0;
 
   model_soc #(
-    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
+    .SIZE_T(SIZE_T),
+    .USE_LSTM(USE_LSTM)
   ) registers (
     .clk(mclk), .rst_n(rst_n), .access_en(access_en), .wr(wr),
     .addr(addr), .wdata(wdata), .strb(strb), .rdata(rdata), .error(error), .irq(irq)

@@ -41,17 +41,21 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../../../rtl/verilog/code/pkg/accelerator_arithmetic_verilog_pkg.sv
-../../../../../../../../../../rtl/verilog/code/pkg/accelerator_math_verilog_pkg.sv
-../../../../../../../../../../rtl/verilog/code/pkg/accelerator_lstm_controller_verilog_pkg.sv
-../../../../../../../../../../rtl/verilog/code/pkg/accelerator_core_verilog_pkg.sv
-../../../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv
 ../../../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv
 ../../../../../../../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv
+../../../../../../../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv
+../../../../../../../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_product.sv
 ../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_matrix.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_controller.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_writing.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/read_heads/accelerator_reading.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_addressing.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv
+../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_top.sv
 ../../../../../../../../../../verification/tasks/verilog/library/ntm_accelerator_vectors.sv
-../../../../../../../../../../verification/tasks/verilog/application/intelligence/ntm_accelerator_intelligence_design.sv
+../../../../../../../../../../verification/tasks/verilog/library/intelligence/modeling/ntm/top/accelerator_top_stimulus.sv
 ../../../../../../../../../../verification/classes/library/ntm_accelerator_classes_pkg.sv
 ../../../../../../../../../../verification/classes/application/intelligence/ntm_accelerator_intelligence_classes_design.sv
-../../../../../../../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv
 ../../../../../../../../../../verification/classes/library/intelligence/ntm_accelerator_intelligence_classes_testbench.sv

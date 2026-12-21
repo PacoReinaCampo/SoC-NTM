@@ -48,7 +48,9 @@
 // 30..74 W,K,U,V,D,B,X,P,Q samples, two words each. Push and request bits use this order.
 // The bus adapter checks alignment. Invalid addresses and writes to read-only words fail.
 module accelerator_pu #(
-  parameter ENABLE_ACCELERATOR_TOP = 1'b1
+  parameter ENABLE_ACCELERATOR_TOP = 1'b1,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input wire clk, rst_n, access_en, wr,
   input wire [31:0] addr, wdata,
@@ -62,7 +64,7 @@ module accelerator_pu #(
   reg [63:0] samples [0:8];
   reg [63:0] y_sample;
   reg [15:0] value;
-  reg [8:0] pending, push;
+  reg [8:0] push;
   reg start_ntm, start_alu, subtract, busy, done, valid, abort_op, running_ntm;
   wire [63:0] sum, y_out;
   wire [8:0] req;
@@ -75,6 +77,16 @@ module accelerator_pu #(
   wire [3:0] slot = addr[6:3] - 4'd6;
   wire sample_sel = addr >= 32'h30 && addr < 32'h78;
   integer i;
+
+  // Validate at START so BackBone can update dimensions in two transfers.
+  reg valid_sizes;
+  wire [31:0] next_sizes = (sizes & ~mask) | data;
+  wire next_valid = (next_sizes[3:0] >= 1 && next_sizes[3:0] <= 4) &&
+                    (next_sizes[7:4] >= 1 && next_sizes[7:4] <= 4) &&
+                    (next_sizes[11:8] >= 1 && next_sizes[11:8] <= 4) &&
+                    (next_sizes[15:12] >= 1 && next_sizes[15:12] <= 4) &&
+                    (next_sizes[19:16] >= 1 && next_sizes[19:16] <= 4) &&
+                    (next_sizes[23:20] >= 1 && next_sizes[23:20] <= 4);
 
   assign irq = done;
   assign req[0] = enables[0] | enables[1];
@@ -93,12 +105,12 @@ module accelerator_pu #(
     case (addr)
       32'h00: rdata = lhs;
       32'h04: rdata = rhs;
-      32'h08: error = !wr || (data[0] && (busy || (data[2] && !ENABLE_ACCELERATOR_TOP)));
+      32'h08: error = !wr || (data[0] && (busy || (data[2] && (!ENABLE_ACCELERATOR_TOP || !valid_sizes))));
       32'h0c: begin rdata = {29'b0, valid, busy, done}; error = wr; end
       32'h10: begin rdata = {16'b0, value}; error = wr; end
       32'h14: begin rdata = sizes; error = wr && busy; end
       32'h18: error = !wr || !running_ntm || !busy;
-      32'h1c: begin rdata = {23'b0, pending}; error = wr; end
+      32'h1c: begin rdata = {23'b0, req}; error = wr; end
       32'h28: begin rdata = y_sample[31:0]; error = wr; end
       32'h2c: begin rdata = y_sample[63:32]; error = wr; end
       default: begin
@@ -113,10 +125,10 @@ module accelerator_pu #(
       lhs <= 0;
       rhs <= 0;
       sizes <= 32'h00222222;
+      valid_sizes <= 1;
       value <= 0;
       y_sample <= 0;
       for (i = 0; i < 9; i = i + 1) samples[i] <= 0;
-      pending <= 0;
       push <= 0;
       start_alu <= 0;
       start_ntm <= 0;
@@ -133,7 +145,6 @@ module accelerator_pu #(
       push <= 0;
 
       if (busy && running_ntm) begin
-        pending <= pending | req;
         if (y_valid) begin
           y_sample <= y_out;
           valid <= 1;
@@ -144,7 +155,6 @@ module accelerator_pu #(
         if (!running_ntm) value <= sum[15:0];
         busy <= 0;
         done <= 1;
-        pending <= 0;
       end
 
       if (access_en && wr && !error) begin
@@ -159,20 +169,20 @@ module accelerator_pu #(
             if (data[4]) begin
               abort_op <= 1;
               busy <= 0;
-              pending <= 0;
             end else if (data[0]) begin
               running_ntm <= data[2];
               start_ntm <= data[2];
               start_alu <= !data[2];
               subtract <= data[1];
               busy <= 1;
-              pending <= 0;
             end
           end
-          32'h14: sizes <= (sizes & ~mask) | data;
+          32'h14: begin
+            sizes <= next_sizes;
+            valid_sizes <= next_valid;
+          end
           32'h18: begin
-            push <= data[8:0];
-            pending <= (pending | req) & ~data[8:0];
+            push <= data[8:0] & req;
           end
           default: if (sample_sel) begin
             if (addr[2]) samples[slot][63:32] <= (samples[slot][63:32] & ~mask) | data;
@@ -190,7 +200,7 @@ module accelerator_pu #(
 
   generate
     if (ENABLE_ACCELERATOR_TOP) begin : ntm
-      accelerator_top core (
+      accelerator_top #(.SIZE_T(SIZE_T), .USE_LSTM(USE_LSTM)) core (
         .CLK(clk),
         .RST(ntm_rst_n),
         .START(start_ntm),

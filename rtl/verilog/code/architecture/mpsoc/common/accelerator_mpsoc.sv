@@ -41,7 +41,9 @@
 // IRQ remains asserted until all pending completions have been acknowledged.
 // Byte address bit 8 selects the bank (0x000 or 0x100). Keep upper bits for range checks.
 module accelerator_mpsoc #(
-  parameter ENABLE_ACCELERATOR_TOP = 1'b1
+  parameter ENABLE_ACCELERATOR_TOP = 1'b1,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input wire clk, rst_n, access_en, wr,
   input wire [31:0] addr, wdata,
@@ -60,7 +62,9 @@ module accelerator_mpsoc #(
   for (genvar i = 0; i < 2; i = i + 1) begin : lanes
     wire enable = access_en && (addr[8] == i);
     accelerator_pu #(
-      .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+      .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
+      .SIZE_T(SIZE_T),
+      .USE_LSTM(USE_LSTM)
     ) registers (
       .clk(clk), .rst_n(rst_n), .access_en(enable), .wr(wr),
       .addr(offset), .wdata(wdata), .strb(strb),

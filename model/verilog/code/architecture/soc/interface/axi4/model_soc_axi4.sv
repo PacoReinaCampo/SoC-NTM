@@ -41,7 +41,9 @@
 // AXI4. Independent AW/W buffers, 32-bit FIXED and INCR bursts. Other types return SLVERR.
 module model_soc_axi4 #(
   parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000
+  parameter [31:0] BASE_ADDR = 32'h00000000,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input  wire aclk,
   input  wire aresetn,
@@ -197,7 +199,9 @@ module model_soc_axi4 #(
   end
 
   model_soc #(
-    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
+    .SIZE_T(SIZE_T),
+    .USE_LSTM(USE_LSTM)
   ) registers (
     .clk(aclk), .rst_n(rst_n), .access_en(access_en), .wr(wr),
     .addr(addr), .wdata(reg_wdata), .strb(strb), .rdata(reg_rdata), .error(error), .irq(irq)

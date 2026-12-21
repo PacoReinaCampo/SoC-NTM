@@ -91,6 +91,15 @@ module ntm_accelerator_pu_tl_design (
   wire [31:0] d_data;
   wire d_corrupt;
   wire irq;
+  // Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  reg wait_irq;
+  wire defer_status = a[63:61] == 3'b111 && a[31:0] == 12 && !op;
+  wire issue = (start && !defer_status) || ((start || wait_irq) && defer_status && irq);
+
+  always @(posedge clk) begin
+    if (!rst_n || irq) wait_irq <= 0;
+    else if (start && defer_status) wait_irq <= 1;
+  end
   integer phase;
   logic [46:0] held;
   wire [46:0] response = {d_opcode, d_param, d_size, d_source, d_sink, d_denied, d_data, d_corrupt};
@@ -134,7 +143,7 @@ module ntm_accelerator_pu_tl_design (
         $fatal(1, "Unexpected aggregate IRQ");
       if (ready && !a[63] && !op && a[31:0] == 12 && irq !== result[0])
         $fatal(1, "IRQ disagrees with DONE");
-      if (start) phase <= 1;
+      if (issue) phase <= 1;
       else if (phase == 1 && a_ready) phase <= 2;
       else if (phase == 2 && d_valid) begin
         held <= response;

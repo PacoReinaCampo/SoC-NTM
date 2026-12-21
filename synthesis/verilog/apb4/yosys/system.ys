@@ -45,9 +45,6 @@
 # read design converted from SystemVerilog by sv2v
 read_verilog -defer system.v
 
-# The NTM floating-point model uses real-valued signals. Synthesize the bus, registers and integer ALU.
-chparam -set ENABLE_ACCELERATOR_TOP 0 accelerator_pu_apb4
-
 # elaborate design hierarchy
 hierarchy -check -top accelerator_pu_apb4
 

@@ -24,6 +24,13 @@ check:
 test: DUMP_FLAGS := --wave=system.ghw
 build: check
 	sh system.g
+	@version=$$($(GHDL) --version); \
+	if echo "$$version" | grep -q '^GHDL 1[.]0[.]0 ' && echo "$$version" | grep -q 'mcode code generator'; then \
+	  echo "GHDL 1.0 mcode: using portable VHDL coverage checks. Set GHDL=ghdl-llvm for native OSVVM."; \
+	  sed -e '/^use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_accelerator_coverage_pkg/work.ntm_portable_coverage_pkg/' \
+	    ../../../../../../../../../verification/osvvm/library/architecture/pu/interface/bb/ntm_accelerator_pu_bb_osvvm_testbench.vhd > system_coverage.vhd && \
+	  $(GHDL) -a --std=08 -frelaxed system_coverage.vhd; \
+	fi
 	$(GHDL) -e --std=08 -frelaxed $(TOP)
 
 simulate: build
@@ -32,4 +39,4 @@ simulate: build
 	@grep -q 'PASS ' system.log && ! grep -Eq 'Fatal:|Failure:|FATAL_ERROR|ERROR:|assertion failure|UVM_(FATAL|ERROR) +: +[1-9]' system.log
 
 clean:
-	rm -f work-obj08.cf osvvm-obj08.cf *.o system.log system.ghw $(TOP)
+	rm -f system_coverage.vhd work-obj08.cf osvvm-obj08.cf *.o system.log system.ghw $(TOP)

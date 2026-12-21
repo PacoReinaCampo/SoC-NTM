@@ -38,140 +38,97 @@
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 module accelerator_top_synthesis #(
-  // SYSTEM-SIZE
-  parameter DATA_SIZE    = 128,
-  parameter CONTROL_SIZE = 4,
-
-  parameter X = 64,
-  parameter Y = 64,
-  parameter N = 64,
-  parameter W = 64,
-  parameter L = 64,
-  parameter R = 64
+  parameter DATA_SIZE    = 64,
+  parameter CONTROL_SIZE = 4
 ) (
   // GLOBAL
   input CLK,
   input RST,
 
   // CONTROL
-  input  START,
-  output READY,
+  input      START,
+  output wire READY,
 
-  input W_IN_L_ENABLE,  // for l in 0 to L-1
-  input W_IN_X_ENABLE,  // for x in 0 to X-1
+  input W_IN_L_ENABLE,
+  input W_IN_X_ENABLE,
 
-  output W_OUT_L_ENABLE,  // for l in 0 to L-1
-  output W_OUT_X_ENABLE,  // for x in 0 to X-1
+  output wire W_OUT_L_ENABLE,
+  output wire W_OUT_X_ENABLE,
 
-  input K_IN_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  input K_IN_L_ENABLE,  // for l in 0 to L-1
-  input K_IN_K_ENABLE,  // for k in 0 to W-1
+  input K_IN_I_ENABLE,
+  input K_IN_L_ENABLE,
+  input K_IN_K_ENABLE,
 
-  output K_OUT_I_ENABLE,  // for i in 0 to R-1 (read heads flow)
-  output K_OUT_L_ENABLE,  // for l in 0 to L-1
-  output K_OUT_K_ENABLE,  // for k in 0 to W-1
+  output wire K_OUT_I_ENABLE,
+  output wire K_OUT_L_ENABLE,
+  output wire K_OUT_K_ENABLE,
 
-  input B_IN_ENABLE,  // for l in 0 to L-1
+  input U_IN_L_ENABLE,
+  input U_IN_P_ENABLE,
 
-  input B_OUT_ENABLE,  // for l in 0 to L-1
+  output wire U_OUT_L_ENABLE,
+  output wire U_OUT_P_ENABLE,
 
-  input  X_IN_ENABLE,  // for x in 0 to X-1
-  output Y_OUT_ENABLE  // for y in 0 to Y-1
-);
+  input V_IN_L_ENABLE,
+  input V_IN_S_ENABLE,
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Types
-  //////////////////////////////////////////////////////////////////////////////
+  output wire V_OUT_L_ENABLE,
+  output wire V_OUT_S_ENABLE,
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Constants
-  //////////////////////////////////////////////////////////////////////////////
+  input D_IN_I_ENABLE,
+  input D_IN_L_ENABLE,
+  input D_IN_M_ENABLE,
+
+  output wire D_OUT_I_ENABLE,
+  output wire D_OUT_L_ENABLE,
+  output wire D_OUT_M_ENABLE,
+
+  input B_IN_ENABLE,
+
+  output wire B_OUT_ENABLE,
+
+  input X_IN_ENABLE,
+
+  output wire X_OUT_ENABLE,
+
+  input P_IN_I_ENABLE,
+  input P_IN_Y_ENABLE,
+  input P_IN_K_ENABLE,
+
+  output wire P_OUT_I_ENABLE,
+  output wire P_OUT_Y_ENABLE,
+  output wire P_OUT_K_ENABLE,
+
+  input Q_IN_Y_ENABLE,
+  input Q_IN_L_ENABLE,
+
+  output wire Q_OUT_Y_ENABLE,
+  output wire Q_OUT_L_ENABLE,
+
+  output wire Y_OUT_ENABLE,
 
   // DATA
-  parameter size_x_in_top = 0;
-  parameter size_y_in_top = 0;
-  parameter size_n_in_top = 0;
-  parameter size_w_in_top = 0;
-  parameter size_l_in_top = 0;
-  parameter size_r_in_top = 0;
+  input [CONTROL_SIZE-1:0] SIZE_X_IN,
+  input [CONTROL_SIZE-1:0] SIZE_Y_IN,
+  input [CONTROL_SIZE-1:0] SIZE_N_IN,
+  input [CONTROL_SIZE-1:0] SIZE_W_IN,
+  input [CONTROL_SIZE-1:0] SIZE_L_IN,
+  input [CONTROL_SIZE-1:0] SIZE_R_IN,
 
-  parameter w_in_top = 0;
-  parameter k_in_top = 0;
-  parameter u_in_top = 0;
-  parameter b_in_top = 0;
-  parameter x_in_top = 0;
+  input [DATA_SIZE-1:0] W_IN,
+  input [DATA_SIZE-1:0] K_IN,
+  input [DATA_SIZE-1:0] U_IN,
+  input [DATA_SIZE-1:0] V_IN,
+  input [DATA_SIZE-1:0] D_IN,
+  input [DATA_SIZE-1:0] B_IN,
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Signals
-  //////////////////////////////////////////////////////////////////////////////
+  input [DATA_SIZE-1:0] X_IN,
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Body
-  //////////////////////////////////////////////////////////////////////////////
+  input [DATA_SIZE-1:0] P_IN,
+  input [DATA_SIZE-1:0] Q_IN,
 
-  // TOP
-  accelerator_top #(
-    .DATA_SIZE   (DATA_SIZE),
-    .DATA_CONTROL(DATA_CONTROL)
-  ) top (
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+  output wire [DATA_SIZE-1:0] Y_OUT
+);
 
-    // CONTROL
-    .START(START),
-    .READY(READY),
-
-    // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
-
-    // CONTROL
-    .START(start_top),
-    .READY(ready_top),
-
-    .W_IN_L_ENABLE(W_IN_L_ENABLE),
-    .W_IN_X_ENABLE(W_IN_X_ENABLE),
-
-    .W_OUT_L_ENABLE(W_OUT_L_ENABLE),
-    .W_OUT_X_ENABLE(W_OUT_X_ENABLE),
-
-    .K_IN_I_ENABLE(K_IN_I_ENABLE),
-    .K_IN_L_ENABLE(K_IN_L_ENABLE),
-    .K_IN_K_ENABLE(K_IN_K_ENABLE),
-
-    .K_OUT_I_ENABLE(K_OUT_I_ENABLE),
-    .K_OUT_L_ENABLE(K_OUT_L_ENABLE),
-    .K_OUT_K_ENABLE(K_OUT_K_ENABLE),
-
-    .U_IN_L_ENABLE(U_IN_L_ENABLE),
-    .U_IN_P_ENABLE(U_IN_P_ENABLE),
-
-    .U_OUT_L_ENABLE(U_OUT_L_ENABLE),
-    .U_OUT_P_ENABLE(U_OUT_P_ENABLE),
-
-    .B_IN_ENABLE(B_IN_ENABLE),
-
-    .B_OUT_ENABLE(B_OUT_ENABLE),
-
-    .X_IN_ENABLE (X_IN_ENABLE),
-    .Y_OUT_ENABLE(Y_OUT_ENABLE),
-
-    // DATA
-    .SIZE_X_IN(size_x_in_top),
-    .SIZE_Y_IN(size_y_in_top),
-    .SIZE_N_IN(size_n_in_top),
-    .SIZE_W_IN(size_w_in_top),
-    .SIZE_L_IN(size_l_in_top),
-    .SIZE_R_IN(size_r_in_top),
-
-    .W_IN(w_in_top),
-    .K_IN(k_in_top),
-    .U_IN(u_in_top),
-    .B_IN(b_in_top),
-
-    .X_IN (x_in_top),
-    .Y_OUT()
-  );
-
+  accelerator_top #(.DATA_SIZE(DATA_SIZE), .CONTROL_SIZE(CONTROL_SIZE)) core (.*);
 endmodule

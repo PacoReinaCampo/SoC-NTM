@@ -46,11 +46,9 @@
 ../../../../../../../../../../model/vhdl/code/pkg/model_fnn_controller_vhdl_pkg.vhd
 ../../../../../../../../../../model/vhdl/code/pkg/model_lstm_controller_vhdl_pkg.vhd
 ../../../../../../../../../../model/vhdl/code/pkg/model_ntm_core_vhdl_pkg.vhd
-../../../../../../../../../../model/vhdl/code/algebra/matrix/model_matrix_vector_product.vhd
-../../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_interface_vector.vhd
+../../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
 ../../../../../../../../../../validation/procedures/vhdl/library/ntm_model_vectors.vhd
-../../../../../../../../../../validation/procedures/vhdl/application/intelligence/ntm_model_intelligence_design.vhd
+../../../../../../../../../../validation/procedures/vhdl/library/intelligence/modeling/ntm/top/model_top_stimulus.vhd
 ../../../../../../../../../../validation/osvvm/library/ntm_model_coverage_pkg.vhd
 ../../../../../../../../../../validation/osvvm/application/intelligence/ntm_model_intelligence_osvvm_design.vhd
-../../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
 ../../../../../../../../../../validation/osvvm/library/intelligence/ntm_model_intelligence_osvvm_testbench.vhd

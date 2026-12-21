@@ -46,3 +46,9 @@
 # Clock Source
 # ----------------------------------------------------------------------------
 create_clock -period 10.000 [get_ports {pclk}]
+
+# Out-of-context interface budget, in ns. Override for the target board.
+set_input_delay -clock [get_clocks {pclk}] -max 2.000 [get_ports -filter {DIRECTION == IN && NAME != "pclk"}]
+set_input_delay -clock [get_clocks {pclk}] -min 1.000 [get_ports -filter {DIRECTION == IN && NAME != "pclk"}]
+set_output_delay -clock [get_clocks {pclk}] -max 2.000 [all_outputs]
+set_output_delay -clock [get_clocks {pclk}] -min 0.000 [all_outputs]

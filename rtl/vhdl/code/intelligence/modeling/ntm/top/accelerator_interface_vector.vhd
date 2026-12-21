@@ -42,12 +42,6 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
-
-use work.accelerator_lstm_controller_vhdl_pkg.all;
-use work.accelerator_core_vhdl_pkg.all;
-
 entity accelerator_interface_vector is
   generic (
     DATA_SIZE    : integer := 64;
@@ -125,6 +119,8 @@ architecture accelerator_interface_vector_architecture of accelerator_interface_
   signal data_b_in_matrix_vector_product   : std_logic_vector(DATA_SIZE-1 downto 0);
   signal data_out_matrix_vector_product    : std_logic_vector(DATA_SIZE-1 downto 0);
 
+  signal hidden_active : std_logic;
+  signal hidden_col : unsigned(CONTROL_SIZE-1 downto 0);
 begin
 
   ------------------------------------------------------------------------------
@@ -147,7 +143,28 @@ begin
   U_OUT_S_ENABLE <= data_i_enable_matrix_vector_product;
   U_OUT_L_ENABLE <= data_j_enable_matrix_vector_product;
 
-  H_OUT_ENABLE <= data_i_enable_matrix_vector_product;
+  -- The hidden stream may stall independently of the projection weights.
+  process(CLK, RST)
+  begin
+    if RST = '0' then
+      hidden_active <= '0';
+      hidden_col <= (others => '0');
+    elsif rising_edge(CLK) then
+      if START = '1' then
+        hidden_active <= '1';
+        hidden_col <= (others => '0');
+      elsif hidden_active = '1' and H_IN_ENABLE = '1' then
+        if hidden_col = unsigned(SIZE_L_IN) - 1 then
+          hidden_col <= (others => '0');
+          hidden_active <= '0';
+        else
+          hidden_col <= hidden_col + 1;
+        end if;
+      end if;
+    end if;
+  end process;
+
+  H_OUT_ENABLE <= hidden_active;
 
   XI_OUT_ENABLE <= data_out_enable_matrix_vector_product;
 
@@ -161,7 +178,7 @@ begin
   XI_OUT <= data_out_matrix_vector_product;
 
   -- MATRIX VECTOR PRODUCT
-  matrix_vector_product : accelerator_matrix_vector_product
+  matrix_vector_product : entity work.accelerator_matrix_vector_product
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE

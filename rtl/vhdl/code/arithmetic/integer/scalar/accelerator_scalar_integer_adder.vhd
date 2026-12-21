@@ -42,8 +42,6 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-
 entity accelerator_scalar_integer_adder is
   generic (
     DATA_SIZE    : integer := 64;
@@ -109,7 +107,7 @@ begin
       adder_ctrl_fsm_int <= STARTER_STATE;
 
       -- Data Outputs
-      DATA_OUT     <= ZERO_SDATA;
+      DATA_OUT     <= (others => '0');
       OVERFLOW_OUT <= '0';
 
       -- Control Outputs

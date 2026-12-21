@@ -56,7 +56,9 @@ use work.model_arithmetic_vhdl_pkg.model_scalar_integer_adder;
 
 entity model_pu is
   generic (
-    ENABLE_ACCELERATOR_TOP : boolean := true
+    ENABLE_ACCELERATOR_TOP : boolean := true;
+    SIZE_T : integer range 2 to 65535 := 3;
+    USE_LSTM : boolean := false
     );
   port (
     clk, rst_n, access_en, wr : in std_logic;
@@ -227,6 +229,7 @@ begin
 
   ntm : if ENABLE_ACCELERATOR_TOP generate
     core : entity work.model_top
+      generic map (SIZE_T => SIZE_T, USE_LSTM => USE_LSTM)
       port map (
         CLK => clk,
         RST => ntm_rst_n,

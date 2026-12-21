@@ -60,12 +60,13 @@ package body ntm_accelerator_vectors is
     start <= '1';
     wait until falling_edge(clk);
     start <= '0';
-    for cycle in 0 to 1024 loop
+    -- Bound the multi-step LSTM test, including content addressing and sharpening.
+    for cycle in 0 to 131072 loop
       assert not is_x(ready) report "Unknown READY" severity failure;
       if ready = '1' then
         return;
       end if;
-      exit when cycle = 1024;
+      exit when cycle = 131072;
       wait until falling_edge(clk);
     end loop;
     assert false report "Timeout for " & to_hstring(stimulus.a) & "/" & to_hstring(stimulus.b) severity failure;

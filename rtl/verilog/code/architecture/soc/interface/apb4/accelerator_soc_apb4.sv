@@ -41,7 +41,9 @@
 // AMBA APB4. Zero wait states. Writes commit only in the access phase.
 module accelerator_soc_apb4 #(
   parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000
+  parameter [31:0] BASE_ADDR = 32'h00000000,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input  wire pclk,
   input  wire presetn,
@@ -72,7 +74,9 @@ module accelerator_soc_apb4 #(
   assign prdata = psel && !pwrite && !error ? rdata : 0;
 
   accelerator_soc #(
-    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
+    .SIZE_T(SIZE_T),
+    .USE_LSTM(USE_LSTM)
   ) registers (
     .clk(pclk), .rst_n(rst_n), .access_en(access_en), .wr(wr),
     .addr(addr), .wdata(wdata), .strb(strb), .rdata(rdata), .error(error), .irq(irq)

@@ -84,6 +84,15 @@ module ntm_accelerator_pu_bb_design (
 );
   wire [15:0] per_dout;
   wire irq;
+  // Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  reg wait_irq;
+  wire defer_status = a[63:61] == 3'b111 && a[31:0] == 12 && !op;
+  wire issue = (start && !defer_status) || ((start || wait_irq) && defer_status && irq);
+
+  always @(posedge clk) begin
+    if (!rst_n || irq) wait_irq <= 0;
+    else if (start && defer_status) wait_irq <= 1;
+  end
   integer phase;
   wire [1:0] lanes = a[33:32] == 0 ? 2'b11 : a[33:32];
   wire active = phase == 1;
@@ -111,7 +120,7 @@ module ntm_accelerator_pu_bb_design (
       if (ready && !a[63] && !op && a[31:0] == 12 && irq !== result[0])
         $fatal(1, "IRQ disagrees with DONE");
       if ((!active || op) && per_dout !== 0) $fatal(1, "BB drove data outside a read");
-      if (start) phase <= 1;
+      if (issue) phase <= 1;
       else if (active) begin
         result <= op ? 0 : per_dout;
         flag <= 1'b0;

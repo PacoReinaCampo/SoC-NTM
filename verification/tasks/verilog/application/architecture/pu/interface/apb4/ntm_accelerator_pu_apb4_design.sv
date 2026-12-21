@@ -81,6 +81,15 @@ module ntm_accelerator_pu_apb4_design (
   wire pready;
   wire pslverr;
   wire irq;
+  // Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  reg wait_irq;
+  wire defer_status = a[63:61] == 3'b111 && a[31:0] == 12 && !op;
+  wire issue = (start && !defer_status) || ((start || wait_irq) && defer_status && irq);
+
+  always @(posedge clk) begin
+    if (!rst_n || irq) wait_irq <= 0;
+    else if (start && defer_status) wait_irq <= 1;
+  end
   integer phase;
   wire [3:0] lanes = a[35:32] == 0 ? 4'hf : a[35:32];
   wire sel = phase != 0;
@@ -114,7 +123,7 @@ module ntm_accelerator_pu_apb4_design (
       if (ready && !a[63] && !op && a[31:0] == 12 && irq !== result[0])
         $fatal(1, "IRQ disagrees with DONE");
       if (!enable && pslverr !== 0) $fatal(1, "PSLVERR outside access phase");
-      if (start) phase <= 1;
+      if (issue) phase <= 1;
       else if (phase == 1) phase <= 2;
       else if (enable && pready) begin
         result <= op ? 0 : prdata;

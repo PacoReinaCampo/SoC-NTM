@@ -81,6 +81,15 @@ module ntm_accelerator_pu_wb_design (
   wire ack_o;
   wire err_o;
   wire irq;
+  // Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  reg wait_irq;
+  wire defer_status = a[63:61] == 3'b111 && a[31:0] == 12 && !op;
+  wire issue = (start && !defer_status) || ((start || wait_irq) && defer_status && irq);
+
+  always @(posedge clk) begin
+    if (!rst_n || irq) wait_irq <= 0;
+    else if (start && defer_status) wait_irq <= 1;
+  end
   integer phase;
   wire [3:0] lanes = a[35:32] == 0 ? 4'hf : a[35:32];
   wire active = phase == 1;
@@ -113,7 +122,7 @@ module ntm_accelerator_pu_wb_design (
         $fatal(1, "IRQ disagrees with DONE");
       if ((ack_o && err_o) || (!active && (ack_o || err_o)))
         $fatal(1, "Invalid Wishbone termination");
-      if (start) phase <= 1;
+      if (issue) phase <= 1;
       else if (ack_o || err_o) begin
         result <= op ? 0 : dat_o;
         flag <= err_o;

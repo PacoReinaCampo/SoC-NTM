@@ -29,3 +29,33 @@ simulate: build
 
 clean:
 	rm -f work-obj08.cf osvvm-obj08.cf *.o system.log system.ghw $(TOP)
+
+# Compare the ordered binary64 outputs independently of clock latency.
+SIM_ROOT := $(abspath ../../../../../../../..)
+NTM_TOP := tasks/intelligence/modeling/ntm/top
+PARITY_DIRS := $(foreach flow,validation verification,$(SIM_ROOT)/vhdl/$(flow)/$(NTM_TOP)/ghdl $(SIM_ROOT)/verilog/$(flow)/$(NTM_TOP)/iverilog)
+define CHECK_PARITY
+import math, pathlib, re, struct, sys
+reference = None
+worst = 0.0
+for directory in sys.argv[1:]:
+    log = (pathlib.Path(directory) / "system.log").read_text()
+    words = re.findall(r"NTM_Y\s+(\S+)", log)
+    results = [struct.unpack(">d", bytes.fromhex(word))[0] for word in words]
+    if len(results) != 14:
+        sys.exit(f"{directory} returned {len(results)} samples, expected 14")
+    if reference is None:
+        reference = results
+    for index, (expected, actual) in enumerate(zip(reference, results)):
+        error = abs(expected - actual)
+        if not math.isfinite(error) or error > 1e-10:
+            sys.exit(f"{directory} vector {index} expected {expected}, got {actual}")
+        worst = max(worst, error)
+print(f"PASS NTM parity across four implementations, maximum absolute error {worst:.3g}")
+endef
+
+.PHONY: parity
+parity: export NTM_CHECK = $(CHECK_PARITY)
+parity:
+	@set -e; for dir in $(PARITY_DIRS); do $(MAKE) -C "$$dir" simulate; done
+	@python3 -c "$$NTM_CHECK" $(PARITY_DIRS)

@@ -3,8 +3,7 @@
 ../../../../../../../../../model/vhdl/code/pkg/model_fnn_controller_vhdl_pkg.vhd
 ../../../../../../../../../model/vhdl/code/pkg/model_lstm_controller_vhdl_pkg.vhd
 ../../../../../../../../../model/vhdl/code/pkg/model_ntm_core_vhdl_pkg.vhd
-../../../../../../../../../model/vhdl/code/algebra/matrix/model_matrix_vector_product.vhd
-../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_interface_vector.vhd
+../../../../../../../../../model/vhdl/code/intelligence/modeling/ntm/top/model_top.vhd
 ../../../../../../../../../validation/tasks/vhdl/library/ntm_model_vectors.vhd
-../../../../../../../../../validation/tasks/vhdl/application/intelligence/ntm_model_intelligence_design.vhd
+../../../../../../../../../validation/tasks/vhdl/library/intelligence/modeling/ntm/top/model_top_stimulus.vhd
 ../../../../../../../../../validation/tasks/vhdl/library/intelligence/ntm_model_intelligence_tasks_testbench.vhd

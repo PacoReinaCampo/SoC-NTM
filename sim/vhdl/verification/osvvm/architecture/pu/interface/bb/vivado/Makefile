@@ -28,7 +28,13 @@ check:
 build: check
 	xvhdl --2008 -work osvvm $(addprefix $(OSVVM)/,$(OSVVM_FILES))
 	xvhdl -prj system.prj
-	xelab --timescale 1ns/1ps -s system work.accelerator_scalar_float_adder work.accelerator_scalar_float_multiplier work.accelerator_matrix_vector_product work.accelerator_transpose_vector_product work.accelerator_tensor_matrix_product work.accelerator_vector_convolution work.accelerator_vector_cosine_similarity work.accelerator_vector_softmax work.accelerator_vector_summation work.accelerator_matrix_float_adder work.accelerator_scalar_float_divider work.accelerator_matrix_float_divider work.accelerator_matrix_float_multiplier work.accelerator_vector_float_adder work.accelerator_vector_float_multiplier work.accelerator_scalar_integer_adder work.accelerator_scalar_tanh_function work.accelerator_vector_tanh_function work.accelerator_activation_gate_vector work.accelerator_scalar_exponentiator_function work.accelerator_scalar_logistic_function work.accelerator_vector_logistic_function work.accelerator_input_gate_vector work.accelerator_output_gate_vector work.accelerator_forget_gate_vector work.accelerator_state_gate_vector work.accelerator_hidden_gate_vector work.accelerator_controller work.accelerator_vector_exponentiator_function work.accelerator_content_based_addressing work.accelerator_addressing work.accelerator_reading work.accelerator_interface_matrix work.accelerator_interface_vector work.accelerator_output_vector work.accelerator_erasing work.accelerator_writing work.accelerator_top work.$(TOP)
+	@if xvhdl --version 2>&1 | grep -q 'v2022[.]2'; then \
+	  echo "XSim 2022.2: using portable VHDL coverage checks"; \
+	  sed -e '/^use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_accelerator_coverage_pkg/work.ntm_portable_coverage_pkg/' \
+	    ../../../../../../../../../verification/osvvm/library/architecture/pu/interface/bb/ntm_accelerator_pu_bb_osvvm_testbench.vhd > xsim.dir/coverage.vhd && \
+	  xvhdl --2008 -work work xsim.dir/coverage.vhd; \
+	fi
+	xelab --timescale 1ns/1ps -s system work.$(TOP)
 
 simulate: build
 	xsim system -runall -log system.log

@@ -43,29 +43,50 @@
 ###################################################################################
 
 set sources [list \
-  ../../../../rtl/vhdl/code/pkg/accelerator_arithmetic_vhdl_pkg.vhd \
-  ../../../../rtl/vhdl/code/pkg/accelerator_math_vhdl_pkg.vhd \
-  ../../../../rtl/vhdl/code/pkg/accelerator_lstm_controller_vhdl_pkg.vhd \
-  ../../../../rtl/vhdl/code/pkg/accelerator_core_vhdl_pkg.vhd \
-  ../../../../rtl/vhdl/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.vhd \
+  ../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_adder.vhd \
+  ../../../../rtl/vhdl/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.vhd \
+  ../../../../rtl/vhdl/code/algebra/matrix/accelerator_matrix_vector_product.vhd \
+  ../../../../rtl/vhdl/code/algebra/tensor/accelerator_tensor_matrix_product.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/top/accelerator_interface_vector.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/top/accelerator_interface_matrix.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/lstm/standard/accelerator_controller.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/write_heads/accelerator_writing.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/read_heads/accelerator_reading.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/memory/accelerator_addressing.vhd \
+  ../../../../rtl/vhdl/code/intelligence/modeling/ntm/top/accelerator_output_vector.vhd \
   ../../../../rtl/vhdl/code/intelligence/modeling/ntm/top/accelerator_top.vhd \
+  ../../../../rtl/vhdl/code/arithmetic/integer/scalar/accelerator_scalar_integer_adder.vhd \
   ../../../../rtl/vhdl/code/architecture/pu/common/accelerator_pu.vhd \
   ../../../../rtl/vhdl/code/architecture/pu/interface/bb/accelerator_pu_bb.vhd]
 
 read_vhdl -vhdl2008 $sources
 read_xdc system.xdc
 
-# The NTM floating-point model uses real-valued signals. Synthesize the bus, registers and integer ALU.
-synth_design -part xc7z020clg484-1 -mode out_of_context -top accelerator_pu_bb -generic ENABLE_ACCELERATOR_TOP=false
+synth_design -part xc7z020clg484-1 -mode out_of_context -top accelerator_pu_bb -generic ENABLE_ACCELERATOR_TOP=true
 
 opt_design
 place_design
-route_design
+phys_opt_design -directive Explore
+route_design -directive Explore
 
 report_utilization -file utilization.rpt
 report_timing_summary -file timing.rpt
+report_clock_utilization -file clocks.rpt
+report_route_status -file route.rpt
 
 write_edif -force system.edif
 write_checkpoint -force system.dcp
+
+# A completed route can still violate setup or hold.
+foreach delay_type {max min} {
+  set worst_path [get_timing_paths -delay_type $delay_type -max_paths 1]
+  if {[llength $worst_path]} {
+    puts "Worst $delay_type slack (ns) = [get_property SLACK $worst_path]"
+  }
+  if {![llength $worst_path] || [get_property SLACK $worst_path] < 0.0} {
+    error "Timing check failed ($delay_type). See timing.rpt."
+  }
+}
 
 close_project

@@ -84,6 +84,15 @@ module ntm_accelerator_pu_ahb4_design (
   wire hreadyout;
   wire hresp;
   wire irq;
+  // Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  reg wait_irq;
+  wire defer_status = a[63:61] == 3'b111 && a[31:0] == 12 && !op;
+  wire issue = (start && !defer_status) || ((start || wait_irq) && defer_status && irq);
+
+  always @(posedge clk) begin
+    if (!rst_n || irq) wait_irq <= 0;
+    else if (start && defer_status) wait_irq <= 1;
+  end
   integer phase;
   wire [2:0] size = a[33:32] == 0 ? 3'd2 : a[33:32] == 1 ? 3'd0 :
                     a[33:32] == 2 ? 3'd1 : 3'd3;
@@ -119,7 +128,7 @@ module ntm_accelerator_pu_ahb4_design (
         $fatal(1, "Unexpected aggregate IRQ");
       if (ready && !a[63] && !op && a[31:0] == 12 && irq !== result[0])
         $fatal(1, "IRQ disagrees with DONE");
-      if (start) phase <= 1;
+      if (issue) phase <= 1;
       else if (phase == 1) phase <= 2;
       else if (phase == 2 && hresp && !hreadyout) phase <= 3;
       else if (phase == 3 || (phase == 2 && hreadyout)) begin

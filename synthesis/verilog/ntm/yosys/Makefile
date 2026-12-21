@@ -9,14 +9,14 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
+##              PU-NTM                                                           ##
+##              Synthesis Test Makefile                                          ##
 ##                                                                               ##
 ###################################################################################
 
 ###################################################################################
 ##                                                                               ##
-## Copyright (c) 2021-2022 by the author(s)                                      ##
+## Copyright (c) 2018-2019 by the author(s)                                      ##
 ##                                                                               ##
 ## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
 ## of this software and associated documentation files (the "Software"), to deal ##
@@ -42,10 +42,30 @@
 ##                                                                               ##
 ###################################################################################
 
+SV2V ?= sv2v
+YOSYS ?= yosys
+
+SOURCES = ../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_adder.sv \
+          ../../../../rtl/verilog/code/arithmetic/float/scalar/accelerator_scalar_float_multiplier.sv \
+          ../../../../rtl/verilog/code/algebra/matrix/accelerator_matrix_vector_product.sv \
+          ../../../../rtl/verilog/code/algebra/tensor/accelerator_tensor_matrix_product.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_vector.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_interface_matrix.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/lstm/standard/accelerator_controller.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_erasing.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/write_heads/accelerator_writing.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/read_heads/accelerator_reading.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/memory/accelerator_addressing.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_output_vector.sv \
+          ../../../../rtl/verilog/code/intelligence/modeling/ntm/top/accelerator_top.sv
+
+.PHONY: all synthesize clean
+
 all: synthesize
 
 synthesize:
-	yosys -s system.ys
+	$(SV2V) $(SOURCES) > system.v
+	$(YOSYS) -s system.ys
 
 clean:
-	rm -rf *.edif
+	rm -f system.v system.edif abc.history

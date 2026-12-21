@@ -50,5 +50,5 @@ synthesize:
 	. ../../../../settings64_vivado.sh && vivado -nojournal -log system.log -mode batch -source system.tcl
 
 clean:
-	rm -f system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt usage_statistics_webtalk.*
+	rm -f system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt clocks.rpt route.rpt usage_statistics_webtalk.*
 	rm -rf .Xil .hbs

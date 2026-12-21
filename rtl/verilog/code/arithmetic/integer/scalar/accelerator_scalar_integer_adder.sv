@@ -59,8 +59,6 @@ module accelerator_scalar_integer_adder #(
   output reg                 OVERFLOW_OUT
 );
 
-  import accelerator_arithmetic_verilog_pkg::*;
-
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
@@ -96,7 +94,7 @@ module accelerator_scalar_integer_adder #(
       adder_ctrl_fsm_int <= STARTER_STATE;
 
       // Data Outputs
-      DATA_OUT     <= ZERO_SDATA;
+      DATA_OUT     <= '0;
       OVERFLOW_OUT <= 1'b0;
 
       // Control Outputs

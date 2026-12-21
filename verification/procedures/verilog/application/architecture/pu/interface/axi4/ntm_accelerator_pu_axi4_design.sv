@@ -95,6 +95,15 @@ module ntm_accelerator_pu_axi4_design (
   wire rlast;
   wire rvalid;
   wire irq;
+  // Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  reg wait_irq;
+  wire defer_status = a[63:61] == 3'b111 && a[31:0] == 12 && !op;
+  wire issue = (start && !defer_status) || ((start || wait_irq) && defer_status && irq);
+
+  always @(posedge clk) begin
+    if (!rst_n || irq) wait_irq <= 0;
+    else if (start && defer_status) wait_irq <= 1;
+  end
   typedef enum {IDLE, SEND_AW, SEND_W, SEND_AR, STALL_RSP, ACCEPT_RSP} phase_t;
   phase_t phase;
   wire aw = phase == SEND_AW;
@@ -168,7 +177,7 @@ module ntm_accelerator_pu_axi4_design (
       if (ready && !a[63] && !op && a[31:0] == 12 && irq !== result[0])
         $fatal(1, "IRQ disagrees with DONE");
       case (phase)
-        IDLE: if (start) begin
+        IDLE: if (issue) begin
           second <= 0;
           result <= 0;
           flag <= 0;

@@ -87,7 +87,7 @@ end entity;
 
 architecture sim of ntm_accelerator_pu_bb_design is
   signal per_dout : std_logic_vector(15 downto 0);
-  signal irq : std_logic;
+  signal irq, wait_irq, defer_status, issue : std_logic;
   signal phase : natural range 0 to 4 := 0;
   signal active : std_logic;
   signal strobes : std_logic_vector(1 downto 0);
@@ -107,6 +107,21 @@ begin
       irq => irq
       );
 
+  -- Defer the marked STATUS transfer until completion. The driver enforces a timeout.
+  defer_status <= '1' when a(63 downto 61) = "111" and a(31 downto 0) = x"0000000C" and op = '0' else '0';
+  issue <= (start and not defer_status) or ((start or wait_irq) and defer_status and irq);
+
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if rst_n = '0' or irq = '1' then
+        wait_irq <= '0';
+      elsif start = '1' and defer_status = '1' then
+        wait_irq <= '1';
+      end if;
+    end if;
+  end process;
+
   transfer : process(clk)
   begin
     if rising_edge(clk) then
@@ -123,7 +138,7 @@ begin
         end if;
         assert (active = '1' and op = '0') or per_dout = x"0000"
           report "BB drove data outside a read" severity failure;
-        if start = '1' then
+        if issue = '1' then
           phase <= 1;
         elsif active = '1' then
           if op = '1' then

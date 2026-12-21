@@ -46,7 +46,9 @@ use ieee.numeric_std.all;
 entity model_pu_bb is
   generic (
     ENABLE_ACCELERATOR_TOP : boolean := true;
-    BASE_ADDR : std_logic_vector(31 downto 0) := x"00000000"
+    BASE_ADDR : std_logic_vector(31 downto 0) := x"00000000";
+    SIZE_T : integer range 2 to 65535 := 3;
+    USE_LSTM : boolean := false
     );
   port (
     mclk : in  std_logic;
@@ -79,7 +81,9 @@ begin
 
   registers : entity work.model_pu
     generic map (
-      ENABLE_ACCELERATOR_TOP => ENABLE_ACCELERATOR_TOP
+      ENABLE_ACCELERATOR_TOP => ENABLE_ACCELERATOR_TOP,
+      SIZE_T => SIZE_T,
+      USE_LSTM => USE_LSTM
       )
     port map (
       clk => mclk, rst_n => rst_n, access_en => access_en, wr => wr,

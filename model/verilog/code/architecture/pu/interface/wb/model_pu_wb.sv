@@ -41,7 +41,9 @@
 // Wishbone classic, byte addresses. ACK and ERR are mutually exclusive.
 module model_pu_wb #(
   parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000
+  parameter [31:0] BASE_ADDR = 32'h00000000,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   input  wire clk_i,
   input  wire rst_i,
@@ -71,7 +73,9 @@ module model_pu_wb #(
   assign dat_o = ack_o && !we_i ? rdata : 0;
 
   model_pu #(
-    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP)
+    .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
+    .SIZE_T(SIZE_T),
+    .USE_LSTM(USE_LSTM)
   ) registers (
     .clk(clk_i), .rst_n(rst_n), .access_en(access_en), .wr(wr),
     .addr(addr), .wdata(wdata), .strb(strb), .rdata(rdata), .error(error), .irq(irq)

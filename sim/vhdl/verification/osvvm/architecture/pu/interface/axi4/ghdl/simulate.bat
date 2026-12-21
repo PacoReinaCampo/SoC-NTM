@@ -12,6 +12,14 @@ for %%F in (OsvvmScriptSettingsPkg TextUtilPkg ResolutionPkg NamePkg OsvvmGlobal
 for /f "tokens=5" %%F in (system.g) do (
   if "%%~xF"==".vhd" "%GHDL%" -a --std=08 -frelaxed "%%F" || exit /b 1
 )
+"%GHDL%" --version 2>&1 | findstr /B /L /C:"GHDL 1.0.0 " >nul
+if errorlevel 1 goto elaborate
+"%GHDL%" --version 2>&1 | findstr /L /C:"mcode code generator" >nul
+if errorlevel 1 goto elaborate
+echo GHDL 1.0 mcode: using portable VHDL coverage checks
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; (Get-Content -Raw '../../../../../../../../../verification/osvvm/library/architecture/pu/interface/axi4/ntm_accelerator_pu_axi4_osvvm_testbench.vhd').Replace('use osvvm.CoveragePkg.all;', '').Replace('work.ntm_accelerator_coverage_pkg', 'work.ntm_portable_coverage_pkg') | Set-Content -Encoding ASCII system_coverage.vhd" || exit /b 1
+"%GHDL%" -a --std=08 -frelaxed system_coverage.vhd || exit /b 1
+:elaborate
 "%GHDL%" -e --std=08 -frelaxed %top% || exit /b 1
 "%GHDL%" -r --std=08 -frelaxed %top% --assert-level=error --ieee-asserts=disable-at-0 --wave=system.ghw > system.log || exit /b 1
 type system.log

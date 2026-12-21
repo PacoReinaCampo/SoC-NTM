@@ -75,11 +75,6 @@ module accelerator_interface_vector #(
   output wire [DATA_SIZE-1:0] XI_OUT
 );
 
-  import accelerator_arithmetic_verilog_pkg::*;
-  import accelerator_math_verilog_pkg::*;
-  import accelerator_lstm_controller_verilog_pkg::*;
-  import accelerator_core_verilog_pkg::*;
-
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
@@ -134,7 +129,26 @@ module accelerator_interface_vector #(
   assign U_OUT_S_ENABLE                           = data_i_enable_matrix_vector_product;
   assign U_OUT_L_ENABLE                           = data_j_enable_matrix_vector_product;
 
-  assign H_OUT_ENABLE                             = data_i_enable_matrix_vector_product;
+  // The hidden stream may stall independently of the projection weights.
+  reg hidden_active;
+  reg [CONTROL_SIZE-1:0] hidden_col;
+
+  always @(posedge CLK or negedge RST) begin
+    if (!RST) begin
+      hidden_active <= 0;
+      hidden_col <= 0;
+    end else if (START) begin
+      hidden_active <= 1;
+      hidden_col <= 0;
+    end else if (hidden_active && H_IN_ENABLE) begin
+      if (hidden_col == SIZE_L_IN - 1'b1) begin
+        hidden_col <= 0;
+        hidden_active <= 0;
+      end else hidden_col <= hidden_col + 1'b1;
+    end
+  end
+
+  assign H_OUT_ENABLE = hidden_active;
 
   assign XI_OUT_ENABLE                            = data_out_enable_matrix_vector_product;
 

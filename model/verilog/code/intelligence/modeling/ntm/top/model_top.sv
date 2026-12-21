@@ -39,7 +39,9 @@
 
 module model_top #(
   parameter DATA_SIZE    = 64,
-  parameter CONTROL_SIZE = 4
+  parameter CONTROL_SIZE = 4,
+  parameter integer SIZE_T = 3,
+  parameter USE_LSTM = 0
 ) (
   // GLOBAL
   input CLK,
@@ -265,7 +267,11 @@ module model_top #(
   // ARITHMETIC S: [XI] = 2·W
   assign SIZE_S_IN = SIZE_W_IN + SIZE_W_IN;
 
-  // W_IN [X,L]
+  // W_IN [L,X], X varies fastest
+  initial begin
+    if (SIZE_T < 2 || SIZE_T > 65535) $fatal(1, "SIZE_T must be in 2..65535");
+  end
+
   always @(posedge CLK or negedge RST) begin : w_in_fsm
     if (RST == 1'b0) begin
       controller_w_in_fsm_int <= IDLE_STATE;
@@ -291,22 +297,22 @@ module model_top #(
         end
 
         INPUT_STATE: begin
-          if ((W_IN_X_ENABLE == 1'b1 || index_l_w_in_loop != ZERO_CONTROL) && (W_IN_L_ENABLE == 1'b1)) begin
+          if ((W_IN_L_ENABLE == 1'b1 || index_x_w_in_loop != ZERO_CONTROL) && (W_IN_X_ENABLE == 1'b1)) begin
             matrix_w_in_int[matrix_index(index_l_w_in_loop, index_x_w_in_loop)] <= W_IN;
             controller_w_in_fsm_int <= REQUEST_STATE;
           end
         end
 
         REQUEST_STATE: begin
-          if (index_l_w_in_loop < SIZE_L_IN - ONE_CONTROL) begin
-            index_l_w_in_loop <= index_l_w_in_loop + ONE_CONTROL;
-            W_OUT_L_ENABLE <= 1'b1;
-            controller_w_in_fsm_int <= INPUT_STATE;
-          end else if (index_x_w_in_loop < SIZE_X_IN - ONE_CONTROL) begin
+          if (index_x_w_in_loop < SIZE_X_IN - ONE_CONTROL) begin
             index_x_w_in_loop <= index_x_w_in_loop + ONE_CONTROL;
-            index_l_w_in_loop <= ZERO_CONTROL;
             W_OUT_X_ENABLE <= 1'b1;
+            controller_w_in_fsm_int <= INPUT_STATE;
+          end else if (index_l_w_in_loop < SIZE_L_IN - ONE_CONTROL) begin
+            index_l_w_in_loop <= index_l_w_in_loop + ONE_CONTROL;
+            index_x_w_in_loop <= ZERO_CONTROL;
             W_OUT_L_ENABLE <= 1'b1;
+            W_OUT_X_ENABLE <= 1'b1;
             controller_w_in_fsm_int <= INPUT_STATE;
           end else begin
             data_w_in_enable_int <= 1'b1;
@@ -790,7 +796,7 @@ module model_top #(
             computing <= 1'b0;
             // Control Internal
             vector_y_out_int <= function_model_top(
-              THREE_CONTROL, SIZE_X_IN, SIZE_Y_IN, SIZE_N_IN, SIZE_W_IN, SIZE_L_IN, SIZE_R_IN, matrix_w_in_int, tensor_k_in_int, matrix_u_in_int, matrix_v_in_int, tensor_d_in_int, vector_b_in_int, vector_x_in_int, tensor_p_in_int, matrix_q_in_int
+              SIZE_T, SIZE_X_IN, SIZE_Y_IN, SIZE_N_IN, SIZE_W_IN, SIZE_L_IN, SIZE_R_IN, matrix_w_in_int, tensor_k_in_int, matrix_u_in_int, matrix_v_in_int, tensor_d_in_int, vector_b_in_int, vector_x_in_int, tensor_p_in_int, matrix_q_in_int, USE_LSTM
             );
 
             // Control Internal

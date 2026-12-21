@@ -81,10 +81,6 @@ module accelerator_interface_matrix #(
   output wire [DATA_SIZE-1:0] RHO_OUT
 );
 
-  import accelerator_arithmetic_verilog_pkg::*;
-  import accelerator_math_verilog_pkg::*;
-  import accelerator_core_verilog_pkg::*;
-
   //////////////////////////////////////////////////////////////////////////////
   // Types
   //////////////////////////////////////////////////////////////////////////////
@@ -148,8 +144,30 @@ module accelerator_interface_matrix #(
   assign U_OUT_M_ENABLE                           = data_j_enable_tensor_matrix_product;
   assign U_OUT_L_ENABLE                           = data_k_enable_tensor_matrix_product;
 
-  assign H_OUT_I_ENABLE                           = data_i_enable_tensor_matrix_product;
-  assign H_OUT_L_ENABLE                           = data_j_enable_tensor_matrix_product;
+  // The hidden stream may stall independently of the projection weights.
+  reg hidden_active;
+  reg [CONTROL_SIZE-1:0] hidden_col, hidden_head;
+
+  always @(posedge CLK or negedge RST) begin
+    if (!RST) begin
+      hidden_active <= 0;
+      hidden_col <= 0;
+      hidden_head <= 0;
+    end else if (START) begin
+      hidden_active <= 1;
+      hidden_col <= 0;
+      hidden_head <= 0;
+    end else if (hidden_active && H_IN_L_ENABLE && (hidden_col != 0 || H_IN_I_ENABLE)) begin
+      if (hidden_col == SIZE_L_IN - 1'b1) begin
+        hidden_col <= 0;
+        if (hidden_head == SIZE_R_IN - 1'b1) hidden_active <= 0;
+        else hidden_head <= hidden_head + 1'b1;
+      end else hidden_col <= hidden_col + 1'b1;
+    end
+  end
+
+  assign H_OUT_I_ENABLE = hidden_active && hidden_col == 0;
+  assign H_OUT_L_ENABLE = hidden_active;
 
   assign RHO_OUT_I_ENABLE                         = data_out_i_enable_tensor_matrix_product;
   assign RHO_OUT_M_ENABLE                         = data_out_j_enable_tensor_matrix_product;

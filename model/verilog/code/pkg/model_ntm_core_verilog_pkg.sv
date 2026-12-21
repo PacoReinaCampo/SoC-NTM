@@ -62,25 +62,16 @@ package model_ntm_core_verilog_pkg;
   //////////////////////////////////////////////////////////////////////////////
 
   function automatic matrix_buffer function_model_reading(input logic [CONTROL_SIZE-1:0] SIZE_R_IN, input logic [CONTROL_SIZE-1:0] SIZE_N_IN, input logic [CONTROL_SIZE-1:0] SIZE_W_IN, input matrix_buffer matrix_w_input, input matrix_buffer matrix_m_input);
-    vector_buffer vector_summation_int;
-    matrix_buffer matrix_operation_int;
     matrix_buffer matrix_r_output;
 
-    // r(t;i;k) = summation(w(t;i;j)·M(t;j;k))[j in 1 to N]
-
+    // Reduce over memory slots j for each head i and word component k.
+    matrix_r_output = '0;
     for (int i = 0; i < SIZE_R_IN; i++) begin
-      for (int j = 0; j < SIZE_N_IN; j++) begin
-        for (int k = 0; k < SIZE_W_IN; k++) begin
-          matrix_operation_int[matrix_index(j, k)] = matrix_w_input[matrix_index(i, j)];
-        end
-      end
-
-      matrix_operation_int = function_matrix_float_multiplier(SIZE_N_IN, SIZE_W_IN, matrix_operation_int, matrix_m_input);
-
-      vector_summation_int = function_vector_summation(SIZE_N_IN, SIZE_W_IN, matrix_operation_int);
-
       for (int k = 0; k < SIZE_W_IN; k++) begin
-        matrix_r_output[matrix_index(i, k)] = vector_summation_int[k];
+        for (int j = 0; j < SIZE_N_IN; j++) begin
+          matrix_r_output[matrix_index(i, k)] = function_scalar_float_adder(1'b0, matrix_r_output[matrix_index(i, k)],
+            function_scalar_float_multiplier(matrix_w_input[matrix_index(i, j)], matrix_m_input[matrix_index(j, k)]));
+        end
       end
     end
 
@@ -142,63 +133,47 @@ package model_ntm_core_verilog_pkg;
 
   function automatic vector_buffer function_model_vector_content_based_addressing(input logic [CONTROL_SIZE-1:0] SIZE_N_IN, input logic [CONTROL_SIZE-1:0] SIZE_W_IN, input vector_buffer vector_k_input, input logic [DATA_SIZE-1:0] scalar_beta_input,
                                                                                   input matrix_buffer matrix_m_input);
-    vector_buffer vector_j_operation_int;
-    vector_buffer vector_k_operation_int;
-    vector_buffer vector_beta_int;
-    vector_buffer vector_c_output;
+    vector_buffer row_data, similarity, scores, vector_c_output;
+    logic [DATA_SIZE-1:0] peak, total;
 
-    // C(M[j,·],k,beta)[j] = softmax(cosine_similarity(k,M[j,·])·beta)[j]
-
+    // Stable softmax over all slots of this head.
+    peak = ZERO_DATA;
+    total = ZERO_DATA;
+    vector_c_output = '0;
     for (int j = 0; j < SIZE_N_IN; j++) begin
-      vector_beta_int[j] = scalar_beta_input;
-
       for (int k = 0; k < SIZE_W_IN; k++) begin
-        vector_k_operation_int[k] = matrix_m_input[matrix_index(j, k)];
+        row_data[k] = matrix_m_input[matrix_index(j, k)];
       end
-
-      vector_k_operation_int    = function_vector_cosine_similarity(SIZE_W_IN, vector_k_input, vector_k_operation_int);
-
-      vector_j_operation_int[j] = vector_k_operation_int[SIZE_W_IN-1];
+      similarity = function_vector_cosine_similarity(SIZE_W_IN, vector_k_input, row_data);
+      scores[j] = function_scalar_float_multiplier(scalar_beta_input, similarity[SIZE_W_IN-1]);
+      if (j == 0 || float_to_real(scores[j]) > float_to_real(peak)) peak = scores[j];
     end
-
-    vector_j_operation_int = function_vector_float_multiplier(SIZE_N_IN, vector_j_operation_int, vector_beta_int);
-
-    vector_c_output        = function_vector_softmax(SIZE_N_IN, vector_j_operation_int);
-
+    for (int j = 0; j < SIZE_N_IN; j++) begin
+      scores[j] = function_scalar_exponentiator(function_scalar_float_adder(1'b1, scores[j], peak));
+      total = function_scalar_float_adder(1'b0, total, scores[j]);
+    end
+    for (int j = 0; j < SIZE_N_IN; j++) begin
+      vector_c_output[j] = function_scalar_float_divider(scores[j], total);
+    end
     return vector_c_output;
 
   endfunction
 
   function automatic matrix_buffer function_model_matrix_content_based_addressing(input logic [CONTROL_SIZE-1:0] SIZE_R_IN, input logic [CONTROL_SIZE-1:0] SIZE_N_IN, input logic [CONTROL_SIZE-1:0] SIZE_W_IN, input matrix_buffer matrix_k_input,
                                                                                   input vector_buffer vector_beta_input, input matrix_buffer matrix_m_input);
-    vector_buffer vector_k_input;
-    matrix_buffer matrix_j_operation_int;
-    vector_buffer vector_k_operation_int;
-    matrix_buffer matrix_beta_int;
+    vector_buffer key, weights;
     matrix_buffer matrix_c_output;
 
-    // C(M[j,·],k,beta)[j] = softmax(cosine_similarity(k,M[j,·])·beta)[j]
-
+    matrix_c_output = '0;
     for (int i = 0; i < SIZE_R_IN; i++) begin
+      for (int k = 0; k < SIZE_W_IN; k++) begin
+        key[k] = matrix_k_input[matrix_index(i, k)];
+      end
+      weights = function_model_vector_content_based_addressing(SIZE_N_IN, SIZE_W_IN, key, vector_beta_input[i], matrix_m_input);
       for (int j = 0; j < SIZE_N_IN; j++) begin
-        matrix_beta_int[matrix_index(i, j)] = vector_beta_input[i];
-
-        for (int k = 0; k < SIZE_W_IN; k++) begin
-          vector_k_operation_int[k] = matrix_m_input[matrix_index(j, k)];
-
-          vector_k_input[k]         = matrix_k_input[matrix_index(i, k)];
-        end
-
-        vector_k_operation_int                     = function_vector_cosine_similarity(SIZE_W_IN, vector_k_input, vector_k_operation_int);
-
-        matrix_j_operation_int[matrix_index(i, j)] = vector_k_operation_int[SIZE_W_IN-1];
+        matrix_c_output[matrix_index(i, j)] = weights[j];
       end
     end
-
-    matrix_j_operation_int = function_matrix_float_multiplier(SIZE_R_IN, SIZE_N_IN, matrix_j_operation_int, matrix_beta_int);
-
-    matrix_c_output        = function_matrix_softmax(SIZE_R_IN, SIZE_N_IN, matrix_j_operation_int);
-
     return matrix_c_output;
 
   endfunction
@@ -209,7 +184,7 @@ package model_ntm_core_verilog_pkg;
     matrix_buffer matrix_wc_output;
     vector_buffer vector_wg_output;
     matrix_buffer matrix_wg_output;
-    logic [DATA_SIZE-1:0] total;
+    logic [DATA_SIZE-1:0] total, base, gamma;
     vector_buffer vector_s_input;
     vector_buffer vector_w_output;
     matrix_buffer matrix_w_output;
@@ -244,17 +219,20 @@ package model_ntm_core_verilog_pkg;
     for (int i = 0; i < SIZE_R_IN; i++) begin
       total = ZERO_DATA;
       for (int j = 0; j < SIZE_N_IN; j++) begin
-        if (vector_gamma_input[i] == ZERO_DATA) begin
+        base = matrix_w_output[matrix_index(i, j)];
+        gamma = vector_gamma_input[i];
+        if (gamma[62:0] == 0) begin
           matrix_w_output[matrix_index(i, j)] = ONE_DATA;
-        end else begin
-          matrix_w_output[matrix_index(i, j)] = function_scalar_power(matrix_w_output[matrix_index(i, j)], vector_gamma_input[i]);
+        end else if (gamma == TWO_DATA) begin
+          matrix_w_output[matrix_index(i, j)] = function_scalar_float_multiplier(base, base);
+        end else if (gamma != ONE_DATA) begin
+          matrix_w_output[matrix_index(i, j)] = (base[63] || base == ZERO_DATA) ? ZERO_DATA : function_scalar_power(base, gamma);
         end
         total = function_scalar_float_adder(1'b0, total, matrix_w_output[matrix_index(i, j)]);
       end
-      if (total != ZERO_DATA) begin
-        for (int j = 0; j < SIZE_N_IN; j++) begin
-          matrix_w_output[matrix_index(i, j)] = function_scalar_float_divider(matrix_w_output[matrix_index(i, j)], total);
-        end
+      for (int j = 0; j < SIZE_N_IN; j++) begin
+        matrix_w_output[matrix_index(i, j)] = total[62:0] == 0 ? ZERO_DATA :
+          function_scalar_float_divider(matrix_w_output[matrix_index(i, j)], total);
       end
     end
 
@@ -309,11 +287,13 @@ package model_ntm_core_verilog_pkg;
     return vector_y_output;
   endfunction
 
-  function automatic vector_buffer function_model_top(input logic [CONTROL_SIZE-1:0] SIZE_T_IN, input logic [CONTROL_SIZE-1:0] SIZE_X_IN, input logic [CONTROL_SIZE-1:0] SIZE_Y_IN, input logic [CONTROL_SIZE-1:0] SIZE_N_IN,
+  function automatic vector_buffer function_model_top(input integer SIZE_T_IN, input logic [CONTROL_SIZE-1:0] SIZE_X_IN, input logic [CONTROL_SIZE-1:0] SIZE_Y_IN, input logic [CONTROL_SIZE-1:0] SIZE_N_IN,
                                                       input logic [CONTROL_SIZE-1:0] SIZE_W_IN, input logic [CONTROL_SIZE-1:0] SIZE_L_IN, input logic [CONTROL_SIZE-1:0] SIZE_R_IN, input matrix_buffer matrix_w_input, input tensor_buffer tensor_k_input,
                                                       input matrix_buffer matrix_u_input, input ntm_v_buffer matrix_v_input, input ntm_d_buffer tensor_d_input, input vector_buffer vector_b_input, input vector_buffer vector_x_input,
-                                                      input tensor_buffer tensor_p_input, input matrix_buffer matrix_q_input);
+                                                      input tensor_buffer tensor_p_input, input matrix_buffer matrix_q_input, input bit USE_LSTM = 0);
     matrix_buffer matrix_m_int, matrix_w_int, matrix_r_int, matrix_k_int, matrix_s_int;
+    vector_buffer cell_state;
+    logic [DATA_SIZE-1:0] gate;
     vector_buffer vector_h_int, vector_a_int, vector_e_int, vector_next_int;
     vector_buffer vector_beta_int, vector_g_int, vector_gamma_int;
     logic [MAX_S-1:0][DATA_SIZE-1:0] vector_xi_int;
@@ -325,6 +305,7 @@ package model_ntm_core_verilog_pkg;
     matrix_r_int = '0;
     matrix_w_int = '0;
     vector_h_int = '0;
+    cell_state = '0;
     SIZE_S_IN = SIZE_W_IN << 1;
     SIZE_M_IN = SIZE_N_IN + SIZE_W_IN + THREE_CONTROL;
 
@@ -373,7 +354,7 @@ package model_ntm_core_verilog_pkg;
                                                    matrix_s_int, vector_gamma_int, matrix_m_int, matrix_w_int);
       end
 
-      // FNN standard controller. All rows use the same previous hidden vector.
+      // FNN or shared-gate LSTM. All rows use the same previous hidden vector.
       for (int l = 0; l < SIZE_L_IN; l++) begin
         total = vector_b_input[l];
         for (int x = 0; x < SIZE_X_IN; x++) begin
@@ -393,7 +374,15 @@ package model_ntm_core_verilog_pkg;
         for (int p = 0; p < SIZE_L_IN; p++) begin
           total = function_scalar_float_adder(1'b0, total, function_scalar_float_multiplier(matrix_u_input[matrix_index(l, p)], vector_h_int[p]));
         end
-        vector_next_int[l] = function_scalar_logistic(total);
+        gate = function_scalar_logistic(total);
+        if (USE_LSTM) begin
+          // The RTL shares the input, forget and output gate parameters.
+          cell_state[l] = function_scalar_float_adder(1'b0, function_scalar_float_multiplier(gate, cell_state[l]),
+            function_scalar_float_multiplier(gate, function_scalar_tanh(total)));
+          vector_next_int[l] = function_scalar_float_multiplier(gate, function_scalar_tanh(cell_state[l]));
+        end else begin
+          vector_next_int[l] = gate;
+        end
       end
       vector_h_int = vector_next_int;
     end

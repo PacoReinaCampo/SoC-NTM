@@ -57,82 +57,114 @@ module accelerator_scalar_float_multiplier #(
   output reg                 OVERFLOW_OUT
 );
 
-  import accelerator_arithmetic_verilog_pkg::*;
+  // Binary64 multiply. Accumulate seven radix-256 partial products from
+  // least to most significant, retaining all 106 bits until rounding.
+  typedef enum logic [3:0] {IDLE, CLASSIFY, NORMALIZE, DIGIT, ACCUMULATE,
+                            SCALE, SUBNORMAL, PACK, WRITE_RESULT, FINISH} state_t;
+  state_t state;
+  reg [62:0] a, b;
+  reg negative;
+  reg signed [13:0] exponent;
+  reg [52:0] mantissa;
+  reg [55:0] digits;
+  reg [60:0] partial;
+  reg [108:0] product;
+  reg [2:0] count;
+  wire [61:0] high_sum = {1'b0, partial} + {9'b0, product[108:56]};
+  wire [10:0] field = product[104] ? exponent[10:0] : 11'd0;
+  wire round_up = product[51] && (product[52] || |product[50:0]);
+  reg [62:0] result_q;
+  wire [62:0] rounded = {field, product[103:52]} + {62'b0, round_up};
 
-  //////////////////////////////////////////////////////////////////////////////
-  // Types
-  //////////////////////////////////////////////////////////////////////////////
-
-  typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } multiplier_ctrl_fsm;
-
-  //////////////////////////////////////////////////////////////////////////////
-  // Constants
-  //////////////////////////////////////////////////////////////////////////////
-
-  //////////////////////////////////////////////////////////////////////////////
-  // Signals
-  //////////////////////////////////////////////////////////////////////////////
-
-  // Finite State Machine
-  multiplier_ctrl_fsm multiplier_ctrl_fsm_int = STARTER_STATE;
-
-  // Data Internal
-  real                data_a_int;
-  real                data_b_int;
-
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
-      // Data Outputs
-      DATA_OUT     <= ZERO_DATA;
-
-      OVERFLOW_OUT <= 1'b0;
-
-      // Control Outputs
-      READY        <= 1'b0;
-
-      // Data Internal
-      data_a_int   <= ZERO_REAL;
-      data_b_int   <= ZERO_REAL;
-
+  always @(posedge CLK or negedge RST) begin
+    if (!RST) begin
+      state <= IDLE;
+      READY <= 0;
+      DATA_OUT <= 0;
+      OVERFLOW_OUT <= 0;
     end else begin
-      case (multiplier_ctrl_fsm_int)
-        STARTER_STATE: begin
-          // Control Outputs
-          READY <= 1'b0;
-
-          if (START == 1'b1) begin
-            // Data Internal
-            data_a_int              <= float_to_real(DATA_A_IN);
-            data_b_int              <= float_to_real(DATA_B_IN);
-
-            // FSM Control
-            multiplier_ctrl_fsm_int <= ENDER_STATE;
+      READY <= 0;
+      case (state)
+        IDLE: if (START) begin
+          a <= DATA_A_IN[62:0];
+          b <= DATA_B_IN[62:0];
+          negative <= DATA_A_IN[63] ^ DATA_B_IN[63];
+          OVERFLOW_OUT <= 0;
+          state <= CLASSIFY;
+        end
+        CLASSIFY: begin
+          if ((&a[62:52] && (|a[51:0] || b == 0)) ||
+              (&b[62:52] && (|b[51:0] || a == 0))) begin
+            DATA_OUT <= 64'h7ff8000000000000;
+            state <= FINISH;
+          end else if (&a[62:52] || &b[62:52]) begin
+            DATA_OUT <= {negative, 11'h7ff, 52'b0};
+            state <= FINISH;
+          end else if (a == 0 || b == 0) begin
+            DATA_OUT <= {negative, 63'b0};
+            state <= FINISH;
+          end else begin
+            exponent <= (a[62:52] == 0 ? 14'd1 : {3'b0, a[62:52]}) +
+                        (b[62:52] == 0 ? 14'd1 : {3'b0, b[62:52]}) - 14'd1023;
+            mantissa <= {|a[62:52], a[51:0]};
+            digits <= {3'b0, |b[62:52], b[51:0]};
+            count <= 0;
+            product <= 0;
+            state <= NORMALIZE;
           end
-
         end
-        ENDER_STATE: begin
-
-          // Data Outputs
-          DATA_OUT                <= $realtobits(data_a_int * data_b_int);
-
-          OVERFLOW_OUT            <= 1'b0;
-
-          // Control Outputs
-          READY                   <= 1'b1;
-
-          // FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
-
+        NORMALIZE: begin
+          if (!mantissa[52]) begin
+            mantissa <= mantissa << 1;
+            exponent <= exponent - 1;
+          end else if (!digits[52]) begin
+            digits <= digits << 1;
+            exponent <= exponent - 1;
+          end else state <= DIGIT;
         end
-        default: begin
-          // FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
+        DIGIT: begin
+          partial <= mantissa * digits[7:0];
+          digits <= digits >> 8;
+          state <= ACCUMULATE;
         end
+        ACCUMULATE: begin
+          product <= {high_sum[60:0], product[55:8]};
+          count <= count + 1;
+          state <= count == 6 ? SCALE : DIGIT;
+        end
+        SCALE: begin
+          if (product[105]) begin
+            product <= {1'b0, product[108:2], |product[1:0]};
+            exponent <= exponent + 1;
+          end
+          state <= SUBNORMAL;
+        end
+        SUBNORMAL: begin
+          if (exponent < -52) begin
+            DATA_OUT <= {negative, 63'b0};
+            state <= FINISH;
+          end else if (exponent < 1) begin
+            product <= {1'b0, product[108:2], |product[1:0]};
+            exponent <= exponent + 1;
+          end else state <= PACK;
+        end
+        PACK: begin
+          result_q <= rounded;
+          state <= WRITE_RESULT;
+        end
+        WRITE_RESULT: begin
+          if (exponent >= 2047 || &result_q[62:52]) begin
+            DATA_OUT <= {negative, 11'h7ff, 52'b0};
+            OVERFLOW_OUT <= 1;
+          end else DATA_OUT <= {negative, result_q};
+          state <= FINISH;
+        end
+        FINISH: begin
+          READY <= 1;
+          state <= IDLE;
+        end
+        default: state <= IDLE;
       endcase
     end
   end
-
 endmodule

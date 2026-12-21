@@ -54,7 +54,9 @@ use ieee.numeric_std.all;
 
 entity accelerator_pu is
   generic (
-    ENABLE_ACCELERATOR_TOP : boolean := true
+    ENABLE_ACCELERATOR_TOP : boolean := true;
+    SIZE_T : integer range 2 to 65535 := 3;
+    USE_LSTM : boolean := false
     );
   port (
     clk, rst_n, access_en, wr : in std_logic;
@@ -73,12 +75,22 @@ architecture accelerator_pu_architecture of accelerator_pu is
   signal operand_a, operand_b, sum, y_sample, y_out : std_logic_vector(63 downto 0);
   signal value : std_logic_vector(15 downto 0);
   signal enables : std_logic_vector(18 downto 0);
-  signal pending, push, req : std_logic_vector(8 downto 0);
+  signal push, req : std_logic_vector(8 downto 0);
   signal start_alu, start_ntm, running_ntm, abort_op, subtract, busy, done, valid : std_logic;
   signal core_rst_n, ntm_rst_n, ready_ntm, ready_alu, y_valid : std_logic;
   signal slot : integer range 0 to 8;
-  signal sample_sel : boolean;
+  signal sample_sel, valid_sizes, next_valid : boolean;
+  signal next_sizes : word_t;
 begin
+  -- Validate at START so BackBone can update dimensions in two transfers.
+  next_sizes <= (sizes and not mask) or data;
+  next_valid <= (unsigned(next_sizes(3 downto 0)) >= 1 and unsigned(next_sizes(3 downto 0)) <= 4) and
+                 (unsigned(next_sizes(7 downto 4)) >= 1 and unsigned(next_sizes(7 downto 4)) <= 4) and
+                 (unsigned(next_sizes(11 downto 8)) >= 1 and unsigned(next_sizes(11 downto 8)) <= 4) and
+                 (unsigned(next_sizes(15 downto 12)) >= 1 and unsigned(next_sizes(15 downto 12)) <= 4) and
+                 (unsigned(next_sizes(19 downto 16)) >= 1 and unsigned(next_sizes(19 downto 16)) <= 4) and
+                 (unsigned(next_sizes(23 downto 20)) >= 1 and unsigned(next_sizes(23 downto 20)) <= 4);
+
   irq <= done;
   req(0) <= enables(0) or enables(1);
   req(1) <= enables(2) or enables(3) or enables(4);
@@ -96,9 +108,9 @@ begin
   end generate;
   data <= wdata and mask;
   sample_sel <= addr(31 downto 7) = (31 downto 7 => '0') and
-                addr(6 downto 3) >= "0110" and addr(6 downto 3) <= "1110";
+                unsigned(addr(6 downto 3)) >= 6 and unsigned(addr(6 downto 3)) <= 14;
   slot <= to_integer(unsigned(addr(6 downto 3))) - 6 when
-          addr(6 downto 3) >= "0110" and addr(6 downto 3) <= "1110" else 0;
+          unsigned(addr(6 downto 3)) >= 6 and unsigned(addr(6 downto 3)) <= 14 else 0;
 
   decode : process(all)
   begin
@@ -109,14 +121,14 @@ begin
       when x"00000004" => rdata <= rhs;
       when x"00000008" =>
         error <= not wr or (data(0) and busy);
-        if not ENABLE_ACCELERATOR_TOP and data(0) = '1' and data(2) = '1' then
+        if (not ENABLE_ACCELERATOR_TOP or not valid_sizes) and data(0) = '1' and data(2) = '1' then
           error <= '1';
         end if;
       when x"0000000C" => rdata(2 downto 0) <= valid & busy & done; error <= wr;
       when x"00000010" => rdata(15 downto 0) <= value; error <= wr;
       when x"00000014" => rdata <= sizes; error <= wr and busy;
       when x"00000018" => error <= not wr or not running_ntm or not busy;
-      when x"0000001C" => rdata(8 downto 0) <= pending; error <= wr;
+      when x"0000001C" => rdata(8 downto 0) <= req; error <= wr;
       when x"00000028" => rdata <= y_sample(31 downto 0); error <= wr;
       when x"0000002C" => rdata <= y_sample(63 downto 32); error <= wr;
       when others =>
@@ -138,10 +150,10 @@ begin
       lhs <= (others => '0');
       rhs <= (others => '0');
       sizes <= x"00222222";
+      valid_sizes <= true;
       value <= (others => '0');
       y_sample <= (others => '0');
       samples <= (others => (others => '0'));
-      pending <= (others => '0');
       push <= (others => '0');
       start_alu <= '0';
       start_ntm <= '0';
@@ -158,7 +170,6 @@ begin
       push <= (others => '0');
 
       if busy = '1' and running_ntm = '1' then
-        pending <= pending or req;
         if y_valid = '1' then
           y_sample <= y_out;
           valid <= '1';
@@ -171,7 +182,6 @@ begin
         end if;
         busy <= '0';
         done <= '1';
-        pending <= (others => '0');
       end if;
 
       if access_en = '1' and wr = '1' and error = '0' then
@@ -186,19 +196,18 @@ begin
             if data(4) = '1' then
               abort_op <= '1';
               busy <= '0';
-              pending <= (others => '0');
             elsif data(0) = '1' then
               running_ntm <= data(2);
               start_ntm <= data(2);
               start_alu <= not data(2);
               subtract <= data(1);
               busy <= '1';
-              pending <= (others => '0');
             end if;
-          when x"00000014" => sizes <= (sizes and not mask) or data;
+          when x"00000014" =>
+            sizes <= next_sizes;
+            valid_sizes <= next_valid;
           when x"00000018" =>
-            push <= data(8 downto 0);
-            pending <= (pending or req) and not data(8 downto 0);
+            push <= data(8 downto 0) and req;
           when others =>
             if sample_sel then
               if addr(2) = '1' then
@@ -220,6 +229,7 @@ begin
 
   ntm : if ENABLE_ACCELERATOR_TOP generate
     core : entity work.accelerator_top
+      generic map (SIZE_T => SIZE_T, USE_LSTM => USE_LSTM)
       port map (
         CLK => clk,
         RST => ntm_rst_n,
