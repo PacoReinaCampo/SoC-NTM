@@ -40,46 +40,62 @@
 
 // AMBA APB4. Zero wait states. Writes commit only in the access phase.
 module model_mpsoc_apb4 #(
-  parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000,
-  parameter integer SIZE_T = 3,
-  parameter USE_LSTM = 0
+  // Select the enabled datapath and its configuration.
+  parameter                ENABLE_ACCELERATOR_TOP = 1'b1,
+  parameter         [31:0] BASE_ADDR              = 32'h00000000,
+  parameter integer        SIZE_T                 = 3,
+  parameter                USE_LSTM               = 0
 ) (
-  input  wire pclk,
-  input  wire presetn,
-  input  wire psel,
-  input  wire penable,
+  // Clock, reset and transfer signals for the MPSoC APB4.
+  input  wire        pclk,
+  input  wire        presetn,
+  input  wire        psel,
+  input  wire        penable,
   input  wire [31:0] paddr,
-  input  wire pwrite,
-  input  wire [2:0] pprot,
+  input  wire        pwrite,
+  input  wire [ 2:0] pprot,
   input  wire [31:0] pwdata,
-  input  wire [3:0] pstrb,
+  input  wire [ 3:0] pstrb,
   output wire [31:0] prdata,
-  output wire pready,
-  output wire pslverr,
-  output wire irq
+  output wire        pready,
+  output wire        pslverr,
+  output wire        irq
 );
-  wire [31:0] addr, wdata, rdata;
-  wire [3:0] strb;
-  wire access_en, wr, error;
-  wire rst_n = presetn;
+  // Local register interface and transaction state.
+  wire [31:0] addr;
+  wire [31:0] wdata;
+  wire [31:0] rdata;
+  wire [ 3:0] strb;
+  wire        access_en;
+  wire        wr;
+  wire        error;
+  wire        rst_n = presetn;
 
-  assign addr = paddr - BASE_ADDR;
-  assign wdata = pwdata;
-  assign wr = pwrite;
-  assign strb = pstrb;
-  assign pready = rst_n;
+  assign addr      = paddr - BASE_ADDR;
+  assign wdata     = pwdata;
+  assign wr        = pwrite;
+  assign strb      = pstrb;
+  assign pready    = rst_n;
   assign access_en = psel && penable && pready;
-  assign pslverr = access_en && error;
-  assign prdata = psel && !pwrite && !error ? rdata : 0;
+  assign pslverr   = access_en && error;
+  assign prdata    = psel && !pwrite && !error ? rdata : 0;
 
+  // Connect the register transactions to the bus adapter.
   model_mpsoc #(
     .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
-    .SIZE_T(SIZE_T),
-    .USE_LSTM(USE_LSTM)
-  ) registers (
-    .clk(pclk), .rst_n(rst_n), .access_en(access_en), .wr(wr),
-    .addr(addr), .wdata(wdata), .strb(strb), .rdata(rdata), .error(error), .irq(irq)
+    .SIZE_T                (SIZE_T),
+    .USE_LSTM              (USE_LSTM)
+  ) u_registers (
+    .clk      (pclk),
+    .rst_n    (rst_n),
+    .access_en(access_en),
+    .wr       (wr),
+    .addr     (addr),
+    .wdata    (wdata),
+    .strb     (strb),
+    .rdata    (rdata),
+    .error    (error),
+    .irq      (irq)
   );
 
 endmodule

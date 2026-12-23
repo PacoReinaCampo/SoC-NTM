@@ -37,13 +37,14 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_linear_controller_vhdl_pkg.all;
+  use work.model_trainer_differentiation_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-use work.model_linear_controller_vhdl_pkg.all;
-use work.model_trainer_differentiation_pkg.all;
+-- Drive the model trainer differentiation tests and monitor the responses.
 
 entity model_trainer_differentiation_testbench is
   generic (
@@ -51,28 +52,34 @@ entity model_trainer_differentiation_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
     -- VECTOR-FUNCTIONALITY
     ENABLE_MODEL_TRAINER_VECTOR_DIFFERENTIATION_TEST : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_MODEL_TRAINER_VECTOR_DIFFERENTIATION_CASE_0 : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_MODEL_TRAINER_VECTOR_DIFFERENTIATION_CASE_1 : boolean := false;
 
     -- MATRIX-FUNCTIONALITY
     ENABLE_MODEL_TRAINER_MATRIX_DIFFERENTIATION_TEST : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_MODEL_TRAINER_MATRIX_DIFFERENTIATION_CASE_0 : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_MODEL_TRAINER_MATRIX_DIFFERENTIATION_CASE_1 : boolean := false
-    );
-end model_trainer_differentiation_testbench;
+  );
+end entity model_trainer_differentiation_testbench;
+
+-- Simulation logic for the trainer differentiation testbench.
 
 architecture model_trainer_differentiation_testbench_architecture of model_trainer_differentiation_testbench is
 
@@ -81,60 +88,77 @@ architecture model_trainer_differentiation_testbench_architecture of model_train
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the trainer differentiation testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   -- TRAINER VECTOR DIFFERENTIATION
   -- CONTROL
+  -- Request and completion handshake for the trainer vector differentiation.
   signal start_trainer_vector_differentiation : std_logic;
   signal ready_trainer_vector_differentiation : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_t_enable_trainer_vector_differentiation : std_logic;
   signal x_in_l_enable_trainer_vector_differentiation : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_t_enable_trainer_vector_differentiation : std_logic;
   signal x_out_l_enable_trainer_vector_differentiation : std_logic;
 
+  -- Transfer strobes for the Y output.
   signal y_out_t_enable_trainer_vector_differentiation : std_logic;
   signal y_out_l_enable_trainer_vector_differentiation : std_logic;
 
   -- DATA
-  signal size_t_in_trainer_vector_differentiation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_trainer_vector_differentiation : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer differentiation testbench.
+  signal size_t_in_trainer_vector_differentiation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_trainer_vector_differentiation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal length_in_trainer_vector_differentiation : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for length input trainer vector differentiation.
+  signal length_in_trainer_vector_differentiation : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal x_in_trainer_vector_differentiation : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for x input trainer vector differentiation.
+  signal x_in_trainer_vector_differentiation : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal y_out_trainer_vector_differentiation : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for y output trainer vector differentiation.
+  signal y_out_trainer_vector_differentiation : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TRAINER MATRIX DIFFERENTIATION
   -- CONTROL
+  -- Request and completion handshake for the trainer matrix differentiation.
   signal start_trainer_matrix_differentiation : std_logic;
   signal ready_trainer_matrix_differentiation : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_t_enable_trainer_matrix_differentiation : std_logic;
   signal x_in_i_enable_trainer_matrix_differentiation : std_logic;
   signal x_in_l_enable_trainer_matrix_differentiation : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_t_enable_trainer_matrix_differentiation : std_logic;
   signal x_out_i_enable_trainer_matrix_differentiation : std_logic;
   signal x_out_l_enable_trainer_matrix_differentiation : std_logic;
 
+  -- Transfer strobes for the Y output.
   signal y_out_t_enable_trainer_matrix_differentiation : std_logic;
   signal y_out_i_enable_trainer_matrix_differentiation : std_logic;
   signal y_out_l_enable_trainer_matrix_differentiation : std_logic;
 
   -- DATA
-  signal size_t_in_trainer_matrix_differentiation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_trainer_matrix_differentiation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_trainer_matrix_differentiation : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer differentiation testbench.
+  signal size_t_in_trainer_matrix_differentiation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_trainer_matrix_differentiation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_trainer_matrix_differentiation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal length_in_trainer_matrix_differentiation : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for length input trainer matrix differentiation.
+  signal length_in_trainer_matrix_differentiation : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal x_in_trainer_matrix_differentiation : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for x input trainer matrix differentiation.
+  signal x_in_trainer_matrix_differentiation : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal y_out_trainer_matrix_differentiation : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for y output trainer matrix differentiation.
+  signal y_out_trainer_matrix_differentiation : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -143,7 +167,8 @@ begin
   ------------------------------------------------------------------------------
 
   -- STIMULUS
-  model_trainer_differentiation_stimulus_i : model_trainer_differentiation_stimulus
+  -- Connect the model trainer differentiation stimulus to its local interface.
+  u_model_trainer_differentiation_stimulus : model_trainer_differentiation_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -155,11 +180,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- TRAINER VECTOR DIFFERENTIATION
       -- CONTROL
@@ -212,19 +237,22 @@ begin
       TRAINER_MATRIX_DIFFERENTIATION_X_IN => x_in_trainer_matrix_differentiation,
 
       TRAINER_MATRIX_DIFFERENTIATION_Y_OUT => y_out_trainer_matrix_differentiation
-      );
+    );
 
   -- TRAINER VECTOR DIFFERENTIATION
+
   model_trainer_vector_differentiation_test : if (ENABLE_MODEL_TRAINER_VECTOR_DIFFERENTIATION_TEST) generate
+
+    -- Connect the trainer vector differentiation to its local interface.
     trainer_vector_differentiation : model_trainer_vector_differentiation
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_trainer_vector_differentiation,
@@ -248,20 +276,24 @@ begin
         X_IN => x_in_trainer_vector_differentiation,
 
         Y_OUT => y_out_trainer_vector_differentiation
-        );
+      );
+
   end generate model_trainer_vector_differentiation_test;
 
   -- TRAINER MATRIX DIFFERENTIATION
+
   model_trainer_matrix_differentiation_test : if (ENABLE_MODEL_TRAINER_MATRIX_DIFFERENTIATION_TEST) generate
+
+    -- Connect the trainer matrix differentiation to its local interface.
     trainer_matrix_differentiation : model_trainer_matrix_differentiation
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_trainer_matrix_differentiation,
@@ -289,7 +321,8 @@ begin
         X_IN => x_in_trainer_matrix_differentiation,
 
         Y_OUT => y_out_trainer_matrix_differentiation
-        );
+      );
+
   end generate model_trainer_matrix_differentiation_test;
 
-end model_trainer_differentiation_testbench_architecture;
+end architecture model_trainer_differentiation_testbench_architecture;

@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Run the float test sequence and check its responses.
 module accelerator_float_testbench;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -51,6 +52,7 @@ module accelerator_float_testbench;
   parameter DATA_SIZE = 64;
   parameter CONTROL_SIZE = 4;
 
+  // Configured dimensions for the test data.
   parameter X = 64;
   parameter Y = 64;
   parameter N = 64;
@@ -63,10 +65,12 @@ module accelerator_float_testbench;
   parameter STIMULUS_ACCELERATOR_SCALAR_MULTIPLIER_TEST = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_DIVIDER_TEST = 0;
 
+  // Select the accelerator scalar adder case 0 and related cases.
   parameter STIMULUS_ACCELERATOR_SCALAR_ADDER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_MULTIPLIER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_DIVIDER_CASE_0 = 0;
 
+  // Select the accelerator scalar adder case 1 and related cases.
   parameter STIMULUS_ACCELERATOR_SCALAR_ADDER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_MULTIPLIER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_DIVIDER_CASE_1 = 0;
@@ -76,10 +80,12 @@ module accelerator_float_testbench;
   parameter STIMULUS_ACCELERATOR_VECTOR_MULTIPLIER_TEST = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_DIVIDER_TEST = 0;
 
+  // Select the accelerator vector adder case 0 and related cases.
   parameter STIMULUS_ACCELERATOR_VECTOR_ADDER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_MULTIPLIER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_DIVIDER_CASE_0 = 0;
 
+  // Select the accelerator vector adder case 1 and related cases.
   parameter STIMULUS_ACCELERATOR_VECTOR_ADDER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_MULTIPLIER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_DIVIDER_CASE_1 = 0;
@@ -89,10 +95,12 @@ module accelerator_float_testbench;
   parameter STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_TEST = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_DIVIDER_TEST = 0;
 
+  // Select the accelerator matrix adder case 0 and related cases.
   parameter STIMULUS_ACCELERATOR_MATRIX_ADDER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_DIVIDER_CASE_0 = 0;
 
+  // Select the accelerator matrix adder case 1 and related cases.
   parameter STIMULUS_ACCELERATOR_MATRIX_ADDER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_DIVIDER_CASE_1 = 0;
@@ -102,8 +110,9 @@ module accelerator_float_testbench;
   //////////////////////////////////////////////////////////////////////////////
 
   // GLOBAL
-  wire                 CLK;
-  wire                 RST;
+  // Clock and reset for the float testbench.
+  wire clk;
+  wire rst;
 
   //////////////////////////////////////////////////////////////////////////////
   // SCALAR
@@ -111,32 +120,39 @@ module accelerator_float_testbench;
 
   // SCALAR ADDER
   // CONTROL
-  wire                 start_scalar_float_adder;
-  wire                 ready_scalar_float_adder;
+  // Request and completion handshake for the scalar float adder.
+  wire start_scalar_float_adder;
+  wire ready_scalar_float_adder;
 
-  wire                 operation_scalar_float_adder;
+  // Operation selector for the scalar float adder.
+  wire operation_scalar_float_adder;
 
   // DATA
+  // Input operands for the scalar float adder.
   wire [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
   wire [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
   wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
 
   // SCALAR MULTIPLIER
   // CONTROL
-  wire                 start_scalar_float_multiplier;
-  wire                 ready_scalar_float_multiplier;
+  // Request and completion handshake for the scalar float multiplier.
+  wire start_scalar_float_multiplier;
+  wire ready_scalar_float_multiplier;
 
   // DATA
+  // Input operands for the scalar float multiplier.
   wire [DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
   wire [DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
   wire [DATA_SIZE-1:0] data_out_scalar_float_multiplier;
 
   // SCALAR DIVIDER
   // CONTROL
-  wire                 start_scalar_float_divider;
-  wire                 ready_scalar_float_divider;
+  // Request and completion handshake for the scalar float divider.
+  wire start_scalar_float_divider;
+  wire ready_scalar_float_divider;
 
   // DATA
+  // Input operands for the scalar float divider.
   wire [DATA_SIZE-1:0] data_a_in_scalar_float_divider;
   wire [DATA_SIZE-1:0] data_b_in_scalar_float_divider;
   wire [DATA_SIZE-1:0] data_out_scalar_float_divider;
@@ -147,16 +163,20 @@ module accelerator_float_testbench;
 
   // VECTOR ADDER
   // CONTROL
-  wire                 start_vector_float_adder;
-  wire                 ready_vector_float_adder;
+  // Request and completion handshake for the vector float adder.
+  wire start_vector_float_adder;
+  wire ready_vector_float_adder;
 
-  wire                 operation_vector_float_adder;
+  // Operation selector for the vector float adder.
+  wire operation_vector_float_adder;
 
-  wire                 data_a_in_enable_vector_float_adder;
-  wire                 data_b_in_enable_vector_float_adder;
-  wire                 data_out_enable_vector_float_adder;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_enable_vector_float_adder;
+  wire data_b_in_enable_vector_float_adder;
+  wire data_out_enable_vector_float_adder;
 
   // DATA
+  // Dimension limits for the float testbench.
   wire [DATA_SIZE-1:0] size_in_vector_float_adder;
   wire [DATA_SIZE-1:0] data_a_in_vector_float_adder;
   wire [DATA_SIZE-1:0] data_b_in_vector_float_adder;
@@ -164,14 +184,17 @@ module accelerator_float_testbench;
 
   // VECTOR MULTIPLIER
   // CONTROL
-  wire                 start_vector_float_multiplier;
-  wire                 ready_vector_float_multiplier;
+  // Request and completion handshake for the vector float multiplier.
+  wire start_vector_float_multiplier;
+  wire ready_vector_float_multiplier;
 
-  wire                 data_a_in_enable_vector_float_multiplier;
-  wire                 data_b_in_enable_vector_float_multiplier;
-  wire                 data_out_enable_vector_float_multiplier;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_enable_vector_float_multiplier;
+  wire data_b_in_enable_vector_float_multiplier;
+  wire data_out_enable_vector_float_multiplier;
 
   // DATA
+  // Dimension limits for the float testbench.
   wire [DATA_SIZE-1:0] size_in_vector_float_multiplier;
   wire [DATA_SIZE-1:0] data_a_in_vector_float_multiplier;
   wire [DATA_SIZE-1:0] data_b_in_vector_float_multiplier;
@@ -179,14 +202,17 @@ module accelerator_float_testbench;
 
   // VECTOR DIVIDER
   // CONTROL
-  wire                 start_vector_float_divider;
-  wire                 ready_vector_float_divider;
+  // Request and completion handshake for the vector float divider.
+  wire start_vector_float_divider;
+  wire ready_vector_float_divider;
 
-  wire                 data_a_in_enable_vector_float_divider;
-  wire                 data_b_in_enable_vector_float_divider;
-  wire                 data_out_enable_vector_float_divider;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_enable_vector_float_divider;
+  wire data_b_in_enable_vector_float_divider;
+  wire data_out_enable_vector_float_divider;
 
   // DATA
+  // Dimension limits for the float testbench.
   wire [DATA_SIZE-1:0] size_in_vector_float_divider;
   wire [DATA_SIZE-1:0] data_a_in_vector_float_divider;
   wire [DATA_SIZE-1:0] data_b_in_vector_float_divider;
@@ -198,19 +224,23 @@ module accelerator_float_testbench;
 
   // MATRIX ADDER
   // CONTROL
-  wire                 start_matrix_float_adder;
-  wire                 ready_matrix_float_adder;
+  // Request and completion handshake for the matrix float adder.
+  wire start_matrix_float_adder;
+  wire ready_matrix_float_adder;
 
-  wire                 operation_matrix_float_adder;
+  // Operation selector for the matrix float adder.
+  wire operation_matrix_float_adder;
 
-  wire                 data_a_in_i_enable_matrix_float_adder;
-  wire                 data_a_in_j_enable_matrix_float_adder;
-  wire                 data_b_in_i_enable_matrix_float_adder;
-  wire                 data_b_in_j_enable_matrix_float_adder;
-  wire                 data_out_i_enable_matrix_float_adder;
-  wire                 data_out_j_enable_matrix_float_adder;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_i_enable_matrix_float_adder;
+  wire data_a_in_j_enable_matrix_float_adder;
+  wire data_b_in_i_enable_matrix_float_adder;
+  wire data_b_in_j_enable_matrix_float_adder;
+  wire data_out_i_enable_matrix_float_adder;
+  wire data_out_j_enable_matrix_float_adder;
 
   // DATA
+  // Dimension limits for the float testbench.
   wire [DATA_SIZE-1:0] size_i_in_matrix_float_adder;
   wire [DATA_SIZE-1:0] size_j_in_matrix_float_adder;
   wire [DATA_SIZE-1:0] data_a_in_matrix_float_adder;
@@ -219,17 +249,20 @@ module accelerator_float_testbench;
 
   // MATRIX MULTIPLIER
   // CONTROL
-  wire                 start_matrix_float_multiplier;
-  wire                 ready_matrix_float_multiplier;
+  // Request and completion handshake for the matrix float multiplier.
+  wire start_matrix_float_multiplier;
+  wire ready_matrix_float_multiplier;
 
-  wire                 data_a_in_i_enable_matrix_float_multiplier;
-  wire                 data_a_in_j_enable_matrix_float_multiplier;
-  wire                 data_b_in_i_enable_matrix_float_multiplier;
-  wire                 data_b_in_j_enable_matrix_float_multiplier;
-  wire                 data_out_i_enable_matrix_float_multiplier;
-  wire                 data_out_j_enable_matrix_float_multiplier;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_i_enable_matrix_float_multiplier;
+  wire data_a_in_j_enable_matrix_float_multiplier;
+  wire data_b_in_i_enable_matrix_float_multiplier;
+  wire data_b_in_j_enable_matrix_float_multiplier;
+  wire data_out_i_enable_matrix_float_multiplier;
+  wire data_out_j_enable_matrix_float_multiplier;
 
   // DATA
+  // Dimension limits for the float testbench.
   wire [DATA_SIZE-1:0] size_i_in_matrix_float_multiplier;
   wire [DATA_SIZE-1:0] size_j_in_matrix_float_multiplier;
   wire [DATA_SIZE-1:0] data_a_in_matrix_float_multiplier;
@@ -238,17 +271,20 @@ module accelerator_float_testbench;
 
   // MATRIX DIVIDER
   // CONTROL
-  wire                 start_matrix_float_divider;
-  wire                 ready_matrix_float_divider;
+  // Request and completion handshake for the matrix float divider.
+  wire start_matrix_float_divider;
+  wire ready_matrix_float_divider;
 
-  wire                 data_a_in_i_enable_matrix_float_divider;
-  wire                 data_a_in_j_enable_matrix_float_divider;
-  wire                 data_b_in_i_enable_matrix_float_divider;
-  wire                 data_b_in_j_enable_matrix_float_divider;
-  wire                 data_out_i_enable_matrix_float_divider;
-  wire                 data_out_j_enable_matrix_float_divider;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_i_enable_matrix_float_divider;
+  wire data_a_in_j_enable_matrix_float_divider;
+  wire data_b_in_i_enable_matrix_float_divider;
+  wire data_b_in_j_enable_matrix_float_divider;
+  wire data_out_i_enable_matrix_float_divider;
+  wire data_out_j_enable_matrix_float_divider;
 
   // DATA
+  // Dimension limits for the float testbench.
   wire [DATA_SIZE-1:0] size_i_in_matrix_float_divider;
   wire [DATA_SIZE-1:0] size_j_in_matrix_float_divider;
   wire [DATA_SIZE-1:0] data_a_in_matrix_float_divider;
@@ -259,6 +295,7 @@ module accelerator_float_testbench;
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
+  // Connect the float stimulus to its local interface.
   accelerator_float_stimulus #(
     // SYSTEM-SIZE
     .DATA_SIZE   (DATA_SIZE),
@@ -303,10 +340,10 @@ module accelerator_float_testbench;
     .STIMULUS_ACCELERATOR_MATRIX_ADDER_CASE_1     (STIMULUS_ACCELERATOR_MATRIX_ADDER_CASE_1),
     .STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_CASE_1(STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_CASE_1),
     .STIMULUS_ACCELERATOR_MATRIX_DIVIDER_CASE_1   (STIMULUS_ACCELERATOR_MATRIX_DIVIDER_CASE_1)
-  ) float_stimulus (
+  ) u_float_stimulus (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     //////////////////////////////////////////////////////////////////////////////
     // STIMULUS SCALAR
@@ -314,35 +351,35 @@ module accelerator_float_testbench;
 
     // SCALAR ADDER
     // CONTROL
-    .SCALAR_ADDER_START(start_scalar_float_adder),
-    .SCALAR_ADDER_READY(ready_scalar_float_adder),
+    .scalar_adder_start(start_scalar_float_adder),
+    .scalar_adder_ready(ready_scalar_float_adder),
 
-    .SCALAR_ADDER_OPERATION(operation_scalar_float_adder),
+    .scalar_adder_operation(operation_scalar_float_adder),
 
     // DATA
-    .SCALAR_ADDER_DATA_A_IN(data_a_in_scalar_float_adder),
-    .SCALAR_ADDER_DATA_B_IN(data_b_in_scalar_float_adder),
-    .SCALAR_ADDER_DATA_OUT (data_out_scalar_float_adder),
+    .scalar_adder_data_a_in(data_a_in_scalar_float_adder),
+    .scalar_adder_data_b_in(data_b_in_scalar_float_adder),
+    .scalar_adder_data_out (data_out_scalar_float_adder),
 
     // SCALAR MULTIPLIER
     // CONTROL
-    .SCALAR_MULTIPLIER_START(start_scalar_float_multiplier),
-    .SCALAR_MULTIPLIER_READY(ready_scalar_float_multiplier),
+    .scalar_multiplier_start(start_scalar_float_multiplier),
+    .scalar_multiplier_ready(ready_scalar_float_multiplier),
 
     // DATA
-    .SCALAR_MULTIPLIER_DATA_A_IN(data_a_in_scalar_float_multiplier),
-    .SCALAR_MULTIPLIER_DATA_B_IN(data_b_in_scalar_float_multiplier),
-    .SCALAR_MULTIPLIER_DATA_OUT (data_out_scalar_float_multiplier),
+    .scalar_multiplier_data_a_in(data_a_in_scalar_float_multiplier),
+    .scalar_multiplier_data_b_in(data_b_in_scalar_float_multiplier),
+    .scalar_multiplier_data_out (data_out_scalar_float_multiplier),
 
     // SCALAR DIVIDER
     // CONTROL
-    .SCALAR_DIVIDER_START(start_scalar_float_divider),
-    .SCALAR_DIVIDER_READY(ready_scalar_float_divider),
+    .scalar_divider_start(start_scalar_float_divider),
+    .scalar_divider_ready(ready_scalar_float_divider),
 
     // DATA
-    .SCALAR_DIVIDER_DATA_A_IN(data_a_in_scalar_float_divider),
-    .SCALAR_DIVIDER_DATA_B_IN(data_b_in_scalar_float_divider),
-    .SCALAR_DIVIDER_DATA_OUT (data_out_scalar_float_divider),
+    .scalar_divider_data_a_in(data_a_in_scalar_float_divider),
+    .scalar_divider_data_b_in(data_b_in_scalar_float_divider),
+    .scalar_divider_data_out (data_out_scalar_float_divider),
 
     //////////////////////////////////////////////////////////////////////////////
     // STIMULUS VECTOR
@@ -350,50 +387,50 @@ module accelerator_float_testbench;
 
     // VECTOR ADDER
     // CONTROL
-    .VECTOR_ADDER_START(start_vector_float_adder),
-    .VECTOR_ADDER_READY(ready_vector_float_adder),
+    .vector_adder_start(start_vector_float_adder),
+    .vector_adder_ready(ready_vector_float_adder),
 
-    .VECTOR_ADDER_OPERATION(operation_vector_float_adder),
+    .vector_adder_operation(operation_vector_float_adder),
 
-    .VECTOR_ADDER_DATA_A_IN_ENABLE(data_a_in_enable_vector_float_adder),
-    .VECTOR_ADDER_DATA_B_IN_ENABLE(data_b_in_enable_vector_float_adder),
-    .VECTOR_ADDER_DATA_OUT_ENABLE (data_out_enable_vector_float_adder),
+    .vector_adder_data_a_in_enable(data_a_in_enable_vector_float_adder),
+    .vector_adder_data_b_in_enable(data_b_in_enable_vector_float_adder),
+    .vector_adder_data_out_enable (data_out_enable_vector_float_adder),
 
     // DATA
-    .VECTOR_ADDER_SIZE_IN  (size_in_vector_float_adder),
-    .VECTOR_ADDER_DATA_A_IN(data_a_in_vector_float_adder),
-    .VECTOR_ADDER_DATA_B_IN(data_b_in_vector_float_adder),
-    .VECTOR_ADDER_DATA_OUT (data_out_vector_float_adder),
+    .vector_adder_size_in  (size_in_vector_float_adder),
+    .vector_adder_data_a_in(data_a_in_vector_float_adder),
+    .vector_adder_data_b_in(data_b_in_vector_float_adder),
+    .vector_adder_data_out (data_out_vector_float_adder),
 
     // VECTOR MULTIPLIER
     // CONTROL
-    .VECTOR_MULTIPLIER_START(start_vector_float_multiplier),
-    .VECTOR_MULTIPLIER_READY(ready_vector_float_multiplier),
+    .vector_multiplier_start(start_vector_float_multiplier),
+    .vector_multiplier_ready(ready_vector_float_multiplier),
 
-    .VECTOR_MULTIPLIER_DATA_A_IN_ENABLE(data_a_in_enable_vector_float_multiplier),
-    .VECTOR_MULTIPLIER_DATA_B_IN_ENABLE(data_b_in_enable_vector_float_multiplier),
-    .VECTOR_MULTIPLIER_DATA_OUT_ENABLE (data_out_enable_vector_float_multiplier),
+    .vector_multiplier_data_a_in_enable(data_a_in_enable_vector_float_multiplier),
+    .vector_multiplier_data_b_in_enable(data_b_in_enable_vector_float_multiplier),
+    .vector_multiplier_data_out_enable (data_out_enable_vector_float_multiplier),
 
     // DATA
-    .VECTOR_MULTIPLIER_SIZE_IN  (size_in_vector_float_multiplier),
-    .VECTOR_MULTIPLIER_DATA_A_IN(data_a_in_vector_float_multiplier),
-    .VECTOR_MULTIPLIER_DATA_B_IN(data_b_in_vector_float_multiplier),
-    .VECTOR_MULTIPLIER_DATA_OUT (data_out_vector_float_multiplier),
+    .vector_multiplier_size_in  (size_in_vector_float_multiplier),
+    .vector_multiplier_data_a_in(data_a_in_vector_float_multiplier),
+    .vector_multiplier_data_b_in(data_b_in_vector_float_multiplier),
+    .vector_multiplier_data_out (data_out_vector_float_multiplier),
 
     // VECTOR DIVIDER
     // CONTROL
-    .VECTOR_DIVIDER_START(start_vector_float_divider),
-    .VECTOR_DIVIDER_READY(ready_vector_float_divider),
+    .vector_divider_start(start_vector_float_divider),
+    .vector_divider_ready(ready_vector_float_divider),
 
-    .VECTOR_DIVIDER_DATA_A_IN_ENABLE(data_a_in_enable_vector_float_divider),
-    .VECTOR_DIVIDER_DATA_B_IN_ENABLE(data_b_in_enable_vector_float_divider),
-    .VECTOR_DIVIDER_DATA_OUT_ENABLE (data_out_enable_vector_float_divider),
+    .vector_divider_data_a_in_enable(data_a_in_enable_vector_float_divider),
+    .vector_divider_data_b_in_enable(data_b_in_enable_vector_float_divider),
+    .vector_divider_data_out_enable (data_out_enable_vector_float_divider),
 
     // DATA
-    .VECTOR_DIVIDER_SIZE_IN  (size_in_vector_float_divider),
-    .VECTOR_DIVIDER_DATA_A_IN(data_a_in_vector_float_divider),
-    .VECTOR_DIVIDER_DATA_B_IN(data_b_in_vector_float_divider),
-    .VECTOR_DIVIDER_DATA_OUT (data_out_vector_float_divider),
+    .vector_divider_size_in  (size_in_vector_float_divider),
+    .vector_divider_data_a_in(data_a_in_vector_float_divider),
+    .vector_divider_data_b_in(data_b_in_vector_float_divider),
+    .vector_divider_data_out (data_out_vector_float_divider),
 
     //////////////////////////////////////////////////////////////////////////////
     // STIMULUS MATRIX
@@ -401,62 +438,62 @@ module accelerator_float_testbench;
 
     // MATRIX ADDER
     // CONTROL
-    .MATRIX_ADDER_START(start_matrix_float_adder),
-    .MATRIX_ADDER_READY(ready_matrix_float_adder),
+    .matrix_adder_start(start_matrix_float_adder),
+    .matrix_adder_ready(ready_matrix_float_adder),
 
-    .MATRIX_ADDER_OPERATION(operation_matrix_float_adder),
+    .matrix_adder_operation(operation_matrix_float_adder),
 
-    .MATRIX_ADDER_DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_float_adder),
-    .MATRIX_ADDER_DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_float_adder),
-    .MATRIX_ADDER_DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_float_adder),
-    .MATRIX_ADDER_DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_float_adder),
-    .MATRIX_ADDER_DATA_OUT_I_ENABLE (data_out_i_enable_matrix_float_adder),
-    .MATRIX_ADDER_DATA_OUT_J_ENABLE (data_out_j_enable_matrix_float_adder),
+    .matrix_adder_data_a_in_i_enable(data_a_in_i_enable_matrix_float_adder),
+    .matrix_adder_data_a_in_j_enable(data_a_in_j_enable_matrix_float_adder),
+    .matrix_adder_data_b_in_i_enable(data_b_in_i_enable_matrix_float_adder),
+    .matrix_adder_data_b_in_j_enable(data_b_in_j_enable_matrix_float_adder),
+    .matrix_adder_data_out_i_enable (data_out_i_enable_matrix_float_adder),
+    .matrix_adder_data_out_j_enable (data_out_j_enable_matrix_float_adder),
 
     // DATA
-    .MATRIX_ADDER_SIZE_I_IN(size_i_in_matrix_float_adder),
-    .MATRIX_ADDER_SIZE_J_IN(size_j_in_matrix_float_adder),
-    .MATRIX_ADDER_DATA_A_IN(data_a_in_matrix_float_adder),
-    .MATRIX_ADDER_DATA_B_IN(data_b_in_matrix_float_adder),
-    .MATRIX_ADDER_DATA_OUT (data_out_matrix_float_adder),
+    .matrix_adder_size_i_in(size_i_in_matrix_float_adder),
+    .matrix_adder_size_j_in(size_j_in_matrix_float_adder),
+    .matrix_adder_data_a_in(data_a_in_matrix_float_adder),
+    .matrix_adder_data_b_in(data_b_in_matrix_float_adder),
+    .matrix_adder_data_out (data_out_matrix_float_adder),
 
     // MATRIX MULTIPLIER
     // CONTROL
-    .MATRIX_MULTIPLIER_START(start_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_READY(ready_matrix_float_multiplier),
+    .matrix_multiplier_start(start_matrix_float_multiplier),
+    .matrix_multiplier_ready(ready_matrix_float_multiplier),
 
-    .MATRIX_MULTIPLIER_DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_OUT_I_ENABLE (data_out_i_enable_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_OUT_J_ENABLE (data_out_j_enable_matrix_float_multiplier),
+    .matrix_multiplier_data_a_in_i_enable(data_a_in_i_enable_matrix_float_multiplier),
+    .matrix_multiplier_data_a_in_j_enable(data_a_in_j_enable_matrix_float_multiplier),
+    .matrix_multiplier_data_b_in_i_enable(data_b_in_i_enable_matrix_float_multiplier),
+    .matrix_multiplier_data_b_in_j_enable(data_b_in_j_enable_matrix_float_multiplier),
+    .matrix_multiplier_data_out_i_enable (data_out_i_enable_matrix_float_multiplier),
+    .matrix_multiplier_data_out_j_enable (data_out_j_enable_matrix_float_multiplier),
 
     // DATA
-    .MATRIX_MULTIPLIER_SIZE_I_IN(size_i_in_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_SIZE_J_IN(size_j_in_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_A_IN(data_a_in_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_B_IN(data_b_in_matrix_float_multiplier),
-    .MATRIX_MULTIPLIER_DATA_OUT (data_out_matrix_float_multiplier),
+    .matrix_multiplier_size_i_in(size_i_in_matrix_float_multiplier),
+    .matrix_multiplier_size_j_in(size_j_in_matrix_float_multiplier),
+    .matrix_multiplier_data_a_in(data_a_in_matrix_float_multiplier),
+    .matrix_multiplier_data_b_in(data_b_in_matrix_float_multiplier),
+    .matrix_multiplier_data_out (data_out_matrix_float_multiplier),
 
     // MATRIX DIVIDER
     // CONTROL
-    .MATRIX_DIVIDER_START(start_matrix_float_divider),
-    .MATRIX_DIVIDER_READY(ready_matrix_float_divider),
+    .matrix_divider_start(start_matrix_float_divider),
+    .matrix_divider_ready(ready_matrix_float_divider),
 
-    .MATRIX_DIVIDER_DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_OUT_I_ENABLE (data_out_i_enable_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_OUT_J_ENABLE (data_out_j_enable_matrix_float_divider),
+    .matrix_divider_data_a_in_i_enable(data_a_in_i_enable_matrix_float_divider),
+    .matrix_divider_data_a_in_j_enable(data_a_in_j_enable_matrix_float_divider),
+    .matrix_divider_data_b_in_i_enable(data_b_in_i_enable_matrix_float_divider),
+    .matrix_divider_data_b_in_j_enable(data_b_in_j_enable_matrix_float_divider),
+    .matrix_divider_data_out_i_enable (data_out_i_enable_matrix_float_divider),
+    .matrix_divider_data_out_j_enable (data_out_j_enable_matrix_float_divider),
 
     // DATA
-    .MATRIX_DIVIDER_SIZE_I_IN(size_i_in_matrix_float_divider),
-    .MATRIX_DIVIDER_SIZE_J_IN(size_j_in_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_A_IN(data_a_in_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_B_IN(data_b_in_matrix_float_divider),
-    .MATRIX_DIVIDER_DATA_OUT (data_out_matrix_float_divider)
+    .matrix_divider_size_i_in(size_i_in_matrix_float_divider),
+    .matrix_divider_size_j_in(size_j_in_matrix_float_divider),
+    .matrix_divider_data_a_in(data_a_in_matrix_float_divider),
+    .matrix_divider_data_b_in(data_b_in_matrix_float_divider),
+    .matrix_divider_data_out (data_out_matrix_float_divider)
   );
 
   //////////////////////////////////////////////////////////////////////////////
@@ -469,19 +506,19 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+    .start(start_scalar_float_adder),
+    .ready(ready_scalar_float_adder),
 
-    .OPERATION(operation_scalar_float_adder),
+    .operation(operation_scalar_float_adder),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
-    .DATA_OUT (data_out_scalar_float_adder)
+    .data_a_in(data_a_in_scalar_float_adder),
+    .data_b_in(data_b_in_scalar_float_adder),
+    .data_out (data_out_scalar_float_adder)
   );
 
   // SCALAR MULTIPLIER
@@ -490,17 +527,17 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_multiplier (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_multiplier),
-    .READY(ready_scalar_float_adder),
+    .start(start_scalar_float_multiplier),
+    .ready(ready_scalar_float_adder),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_multiplier),
-    .DATA_B_IN(data_b_in_scalar_float_multiplier),
-    .DATA_OUT (data_out_scalar_float_multiplier)
+    .data_a_in(data_a_in_scalar_float_multiplier),
+    .data_b_in(data_b_in_scalar_float_multiplier),
+    .data_out (data_out_scalar_float_multiplier)
   );
 
   // SCALAR DIVIDER
@@ -509,17 +546,17 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_divider (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_divider),
-    .READY(ready_scalar_float_divider),
+    .start(start_scalar_float_divider),
+    .ready(ready_scalar_float_divider),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_divider),
-    .DATA_B_IN(data_b_in_scalar_float_divider),
-    .DATA_OUT (data_out_scalar_float_divider)
+    .data_a_in(data_a_in_scalar_float_divider),
+    .data_b_in(data_b_in_scalar_float_divider),
+    .data_out (data_out_scalar_float_divider)
   );
 
   //////////////////////////////////////////////////////////////////////////////
@@ -532,24 +569,24 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_float_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_float_adder),
-    .READY(ready_vector_float_adder),
+    .start(start_vector_float_adder),
+    .ready(ready_vector_float_adder),
 
-    .OPERATION(operation_vector_float_adder),
+    .operation(operation_vector_float_adder),
 
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_float_adder),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_float_adder),
-    .DATA_OUT_ENABLE (data_out_enable_vector_float_adder),
+    .data_a_in_enable(data_a_in_enable_vector_float_adder),
+    .data_b_in_enable(data_b_in_enable_vector_float_adder),
+    .data_out_enable (data_out_enable_vector_float_adder),
 
     // DATA
-    .SIZE_IN  (size_in_vector_float_adder),
-    .DATA_A_IN(data_a_in_vector_float_adder),
-    .DATA_B_IN(data_b_in_vector_float_adder),
-    .DATA_OUT (data_out_vector_float_adder)
+    .size_in  (size_in_vector_float_adder),
+    .data_a_in(data_a_in_vector_float_adder),
+    .data_b_in(data_b_in_vector_float_adder),
+    .data_out (data_out_vector_float_adder)
   );
 
   // VECTOR MULTIPLIER
@@ -558,22 +595,22 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_float_multiplier (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_float_multiplier),
-    .READY(ready_vector_float_multiplier),
+    .start(start_vector_float_multiplier),
+    .ready(ready_vector_float_multiplier),
 
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_float_multiplier),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_float_multiplier),
-    .DATA_OUT_ENABLE (data_out_enable_vector_float_multiplier),
+    .data_a_in_enable(data_a_in_enable_vector_float_multiplier),
+    .data_b_in_enable(data_b_in_enable_vector_float_multiplier),
+    .data_out_enable (data_out_enable_vector_float_multiplier),
 
     // DATA
-    .SIZE_IN  (size_in_vector_float_multiplier),
-    .DATA_A_IN(data_a_in_vector_float_multiplier),
-    .DATA_B_IN(data_b_in_vector_float_multiplier),
-    .DATA_OUT (data_out_vector_float_multiplier)
+    .size_in  (size_in_vector_float_multiplier),
+    .data_a_in(data_a_in_vector_float_multiplier),
+    .data_b_in(data_b_in_vector_float_multiplier),
+    .data_out (data_out_vector_float_multiplier)
   );
 
   // VECTOR DIVIDER
@@ -582,22 +619,22 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_float_divider (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_float_divider),
-    .READY(ready_vector_float_divider),
+    .start(start_vector_float_divider),
+    .ready(ready_vector_float_divider),
 
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_float_divider),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_float_divider),
-    .DATA_OUT_ENABLE (data_out_enable_vector_float_divider),
+    .data_a_in_enable(data_a_in_enable_vector_float_divider),
+    .data_b_in_enable(data_b_in_enable_vector_float_divider),
+    .data_out_enable (data_out_enable_vector_float_divider),
 
     // DATA
-    .SIZE_IN  (size_in_vector_float_divider),
-    .DATA_A_IN(data_a_in_vector_float_divider),
-    .DATA_B_IN(data_b_in_vector_float_divider),
-    .DATA_OUT (data_out_vector_float_divider)
+    .size_in  (size_in_vector_float_divider),
+    .data_a_in(data_a_in_vector_float_divider),
+    .data_b_in(data_b_in_vector_float_divider),
+    .data_out (data_out_vector_float_divider)
   );
 
   //////////////////////////////////////////////////////////////////////////////
@@ -610,28 +647,28 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) matrix_float_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_matrix_float_adder),
-    .READY(ready_matrix_float_adder),
+    .start(start_matrix_float_adder),
+    .ready(ready_matrix_float_adder),
 
-    .OPERATION(operation_matrix_float_adder),
+    .operation(operation_matrix_float_adder),
 
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_float_adder),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_float_adder),
-    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_float_adder),
-    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_float_adder),
-    .DATA_OUT_I_ENABLE (data_out_i_enable_matrix_float_adder),
-    .DATA_OUT_J_ENABLE (data_out_j_enable_matrix_float_adder),
+    .data_a_in_i_enable(data_a_in_i_enable_matrix_float_adder),
+    .data_a_in_j_enable(data_a_in_j_enable_matrix_float_adder),
+    .data_b_in_i_enable(data_b_in_i_enable_matrix_float_adder),
+    .data_b_in_j_enable(data_b_in_j_enable_matrix_float_adder),
+    .data_out_i_enable (data_out_i_enable_matrix_float_adder),
+    .data_out_j_enable (data_out_j_enable_matrix_float_adder),
 
     // DATA
-    .SIZE_I_IN(size_i_in_matrix_float_adder),
-    .SIZE_J_IN(size_j_in_matrix_float_adder),
-    .DATA_A_IN(data_a_in_matrix_float_adder),
-    .DATA_B_IN(data_b_in_matrix_float_adder),
-    .DATA_OUT (data_out_matrix_float_adder)
+    .size_i_in(size_i_in_matrix_float_adder),
+    .size_j_in(size_j_in_matrix_float_adder),
+    .data_a_in(data_a_in_matrix_float_adder),
+    .data_b_in(data_b_in_matrix_float_adder),
+    .data_out (data_out_matrix_float_adder)
   );
 
   // MATRIX MULTIPLIER
@@ -640,26 +677,26 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) matrix_float_multiplier (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_matrix_float_multiplier),
-    .READY(ready_matrix_float_multiplier),
+    .start(start_matrix_float_multiplier),
+    .ready(ready_matrix_float_multiplier),
 
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_float_multiplier),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_float_multiplier),
-    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_float_multiplier),
-    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_float_multiplier),
-    .DATA_OUT_I_ENABLE (data_out_i_enable_matrix_float_multiplier),
-    .DATA_OUT_J_ENABLE (data_out_j_enable_matrix_float_multiplier),
+    .data_a_in_i_enable(data_a_in_i_enable_matrix_float_multiplier),
+    .data_a_in_j_enable(data_a_in_j_enable_matrix_float_multiplier),
+    .data_b_in_i_enable(data_b_in_i_enable_matrix_float_multiplier),
+    .data_b_in_j_enable(data_b_in_j_enable_matrix_float_multiplier),
+    .data_out_i_enable (data_out_i_enable_matrix_float_multiplier),
+    .data_out_j_enable (data_out_j_enable_matrix_float_multiplier),
 
     // DATA
-    .SIZE_I_IN(size_i_in_matrix_float_multiplier),
-    .SIZE_J_IN(size_j_in_matrix_float_multiplier),
-    .DATA_A_IN(data_a_in_matrix_float_multiplier),
-    .DATA_B_IN(data_b_in_matrix_float_multiplier),
-    .DATA_OUT (data_out_matrix_float_multiplier)
+    .size_i_in(size_i_in_matrix_float_multiplier),
+    .size_j_in(size_j_in_matrix_float_multiplier),
+    .data_a_in(data_a_in_matrix_float_multiplier),
+    .data_b_in(data_b_in_matrix_float_multiplier),
+    .data_out (data_out_matrix_float_multiplier)
   );
 
   // MATRIX DIVIDER
@@ -668,26 +705,26 @@ module accelerator_float_testbench;
     .CONTROL_SIZE(CONTROL_SIZE)
   ) matrix_float_divider (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_matrix_float_divider),
-    .READY(ready_matrix_float_divider),
+    .start(start_matrix_float_divider),
+    .ready(ready_matrix_float_divider),
 
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_float_divider),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_float_divider),
-    .DATA_B_IN_I_ENABLE(data_b_in_i_enable_matrix_float_divider),
-    .DATA_B_IN_J_ENABLE(data_b_in_j_enable_matrix_float_divider),
-    .DATA_OUT_I_ENABLE (data_out_i_enable_matrix_float_divider),
-    .DATA_OUT_J_ENABLE (data_out_j_enable_matrix_float_divider),
+    .data_a_in_i_enable(data_a_in_i_enable_matrix_float_divider),
+    .data_a_in_j_enable(data_a_in_j_enable_matrix_float_divider),
+    .data_b_in_i_enable(data_b_in_i_enable_matrix_float_divider),
+    .data_b_in_j_enable(data_b_in_j_enable_matrix_float_divider),
+    .data_out_i_enable (data_out_i_enable_matrix_float_divider),
+    .data_out_j_enable (data_out_j_enable_matrix_float_divider),
 
     // DATA
-    .SIZE_I_IN(size_i_in_matrix_float_divider),
-    .SIZE_J_IN(size_j_in_matrix_float_divider),
-    .DATA_A_IN(data_a_in_matrix_float_divider),
-    .DATA_B_IN(data_b_in_matrix_float_divider),
-    .DATA_OUT (data_out_matrix_float_divider)
+    .size_i_in(size_i_in_matrix_float_divider),
+    .size_j_in(size_j_in_matrix_float_divider),
+    .data_a_in(data_a_in_matrix_float_divider),
+    .data_b_in(data_b_in_matrix_float_divider),
+    .data_out (data_out_matrix_float_divider)
   );
 
 endmodule

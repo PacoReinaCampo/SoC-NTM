@@ -6,17 +6,17 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR INTEGRATION TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/CLK
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/RST
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/START
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/SIZE_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/LENGTH_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/DATA_IN_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/DATA_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/DATA_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/READY
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/DATA_OUT_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/DATA_OUT
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/clk
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/rst
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/start
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/size_in
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/length_in
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/data_in_enable
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/data_in
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/data_enable
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/ready
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/data_out_enable
+add wave -noupdate /accelerator_calculus_testbench/vector_integration/data_out
 
 add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_integration_test/vector_integration/integration_ctrl_fsm_int
 

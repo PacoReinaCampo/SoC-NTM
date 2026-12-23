@@ -37,24 +37,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Group interface drivers and monitors in one verification component.
 class accelerator_agent;
+  // Components that drive and observe the interface.
   accelerator_driver    driver;
   accelerator_monitor   monitor;
   accelerator_generator generator;
 
-  mailbox              generator_to_driver;
-  virtual peripheral_design_if       vif;
+  // Mailbox for generated requests.
+  mailbox                      generator_to_driver;
+  virtual peripheral_design_if vif;
 
-  function new(virtual peripheral_design_if vif, mailbox monitor_to_scoreboard);
+  function new(input virtual peripheral_design_if vif,  // Interface for sampling bus transactions.
+               input mailbox monitor_to_scoreboard);
     generator_to_driver = new();
 
-    driver              = new(generator_to_driver, vif);
-    monitor             = new(monitor_to_scoreboard, vif);
-    generator           = new(generator_to_driver);
+    driver    = new(generator_to_driver, vif);
+    monitor   = new(monitor_to_scoreboard, vif);
+    generator = new(generator_to_driver);
   endfunction
 
+  // Execute the component activity for the test.
   task run();
-    fork
+    fork : blk_agent_workers
       driver.run();
       monitor.run();
       generator.run();

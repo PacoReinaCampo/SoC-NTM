@@ -39,186 +39,272 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-
-use std.textio.all;
-use ieee.std_logic_textio.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use std.textio.all;
+  use ieee.std_logic_textio.all;
 
 library osvvm;
-use osvvm.RandomBasePkg.all;
-use osvvm.RandomPkg.all;
+  use osvvm.RandomBasePkg.all;
+  use osvvm.RandomPkg.all;
+  use work.accelerator_model_pkg.all;
 
-use work.peripheral_types_model_pkg.all;
+-- Exercise random number distributions and report their sample counts.
 
 entity accelerator_testbench is
-end accelerator_testbench;
+end entity accelerator_testbench;
+
+-- Generate random samples and collect their frequency distribution.
 
 architecture test of accelerator_testbench is
-begin
-  RandomGenProc : process
-    variable RV : RandomPType;
 
-    variable DataInt      : integer;
-    variable DataSlv      : std_logic_vector(3 downto 0);
-    variable DataUnsigned : unsigned(3 downto 0);
-    variable DataSigned   : signed(4 downto 0);
+begin
+
+  -- Draw samples and count the occurrences of each result.
+  p_random_samples : process
+
+    -- Random generator for the sample distributions.
+    variable rv : RandomPType;
+
+    -- Integer sample and its bit representation.
+    variable data_int      : integer;
+    variable data_slv      : std_logic_vector(3 downto 0);
+    variable data_unsigned : unsigned(3 downto 0);
+    variable data_signed   : signed(4 downto 0);
 
     -- Statistics
-    variable TestNum  : integer                     := 0;
-    variable Results  : integer_array (-100 to 100) := (others => 0);
-    variable writebuf : line;
+    -- Test sequence number and histogram storage.
+    variable test_num  : integer                      := 0;
+    variable results   : integer_array_t(-100 to 100) := (others => 0);
+    variable write_buf : line;
 
   begin
 
-    RV.InitSeed(RV'instance_name);  -- Initialize Seed.  Typically done one time
+    rv.InitSeed(rv'instance_name); -- Initialize Seed.  Typically done one time
 
     write(OUTPUT, LF&LF& "Random Range Tests");
-    TestInit("RandInt(0, 7)  Range 0-7", Results, TestNum);  -- 1
-    for i in 1 to 8000 loop             -- Loop 1000x per value
-      DataInt := RV.RandInt(0, 7);
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    test_init("RandInt(0, 7)  Range 0-7", results, test_num); -- 1
 
-    TestInit("RandInt(1, 13, (3, 7, 11)  Range 1-13, Exclude 3,7,11", Results, TestNum);  -- 2
-    for i in 1 to 10000 loop            -- Loop 1000x per value
-      DataInt := RV.RandInt(1, 13, (3, 7, 11));
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    for i in 1 to 8000 loop -- Target 1000 samples per value
 
-    TestInit("RandSlv(0, 4, 4)  Range 0-4", Results, TestNum);  -- 3
-    for i in 1 to 5000 loop             -- Loop 1000x per value
-      DataSlv := RV.RandSlv(0, 4, 4);
-      AccumulateResults(to_integer(unsigned(DataSlv)), i, Results);
-    end loop;
-    PrintResults (Results);
+      data_int := rv.RandInt(0, 7);
+      accumulate_results(data_int, i, results);
 
-    TestInit("RandUnsigned(4, 9, (0 => 7), 4)  Range 4-9, Exclude 7", Results, TestNum);  -- 4
-    for i in 1 to 5000 loop             -- Loop 1000x per value
-      DataUnsigned := RV.RandUnsigned(4, 9, (0 => 7), 4);  -- only 1 exclude element
-      AccumulateResults(to_integer(DataUnsigned), i, Results);
     end loop;
-    PrintResults (Results);
 
-    TestInit("RandSigned(-4, 3, 5)", Results, TestNum);  -- 5
-    for i in 1 to 8000 loop             -- Loop 1000x per value
-      DataSigned := RV.RandSigned(-4, 3, 5);
-      AccumulateResults(to_integer(DataSigned), i, Results);
+    print_results (results);
+
+    test_init("RandInt(1, 13, (3, 7, 11)  Range 1-13, Exclude 3,7,11", results, test_num); -- 2
+
+    for i in 1 to 10000 loop -- Target 1000 samples per value
+
+      data_int := rv.RandInt(1, 13, (3, 7, 11));
+      accumulate_results(data_int, i, results);
+
     end loop;
-    PrintResults (Results);
+
+    print_results (results);
+
+    test_init("RandSlv(0, 4, 4)  Range 0-4", results, test_num); -- 3
+
+    for i in 1 to 5000 loop -- Target 1000 samples per value
+
+      data_slv := rv.RandSlv(0, 4, 4);
+      accumulate_results(to_integer(unsigned(data_slv)), i, results);
+
+    end loop;
+
+    print_results (results);
+
+    test_init("RandUnsigned(4, 9, (0 => 7), 4)  Range 4-9, Exclude 7", results, test_num); -- 4
+
+    for i in 1 to 5000 loop -- Target 1000 samples per value
+
+      data_unsigned := rv.RandUnsigned(4, 9, (0 => 7), 4); -- only 1 exclude element
+      accumulate_results(to_integer(data_unsigned), i, results);
+
+    end loop;
+
+    print_results (results);
+
+    test_init("RandSigned(-4, 3, 5)", results, test_num); -- 5
+
+    for i in 1 to 8000 loop -- Target 1000 samples per value
+
+      data_signed := rv.RandSigned(-4, 3, 5);
+      accumulate_results(to_integer(data_signed), i, results);
+
+    end loop;
+
+    print_results (results);
 
     write(OUTPUT, LF&LF& "Random Set Tests");
-    TestNum := 0;
-    TestInit("RandInt( (-50, -22, -14, -7, -2, 0, 3, 7, 9, 27, 49, 89, 99)).  Set: (-50, -22, -14, -7, -2, 0, 3, 7, 9, 27, 49, 89, 99)", Results, TestNum);  -- 1
-    for i in 1 to 13000 loop            -- Loop 1000x per value
-      DataInt := RV.RandInt((-50, -22, -14, -7, -2, 0, 3, 7, 9, 27, 49, 89, 99));
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    test_num := 0;
+    test_init("RandInt( (-50, -22, -14, -7, -2, 0, 3, 7, 9, 27, 49, 89, 99)).  Set: (-50, -22, -14, -7, -2, 0, 3, 7, 9, 27, 49, 89, 99)", results, test_num); -- 1
 
-    TestInit("RandInt( (-5, -1, 3, 7, 11), (-1, 7) )  Set (-5, -1, 3, 7, 11), Exclude (-1, 7)", Results, TestNum);  -- 2
-    for i in 1 to 3000 loop             -- Loop 1000x per value
-      DataInt := RV.RandInt((-5, -1, 3, 7, 11), (-1, 7));
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    for i in 1 to 13000 loop -- Target 1000 samples per value
 
-    TestInit("RandSlv( (1, 2, 3, 7, 11), 4)", Results, TestNum);  -- 3
-    for i in 1 to 5000 loop             -- Loop 1000x per value
-      DataSlv := RV.RandSlv((1, 2, 3, 7, 11), 4);
-      AccumulateResults(to_integer(unsigned(DataSlv)), i, Results);
-    end loop;
-    PrintResults (Results);
+      data_int := rv.RandInt((-50, -22, -14, -7, -2, 0, 3, 7, 9, 27, 49, 89, 99));
+      accumulate_results(data_int, i, results);
 
-    TestInit("RandUnsigned( (1, 2, 3, 11), (1 => 3), 4)", Results, TestNum);  -- 4
-    for i in 1 to 3000 loop             -- Loop 1000x per value
-      DataUnsigned := RV.RandUnsigned((1, 2, 3, 11), (1 => 3), 4);  -- 1 element middle
-      AccumulateResults(to_integer(DataUnsigned), i, Results);
     end loop;
-    PrintResults (Results);
 
-    TestInit("RandSigned( (-5, -1, 3, 7, 11), 5)", Results, TestNum);  -- 5
-    for i in 1 to 5000 loop             -- Loop 1000x per value
-      DataSigned := RV.RandSigned((-5, -1, 3, 7, 11), 5);
-      AccumulateResults(to_integer(DataSigned), i, Results);
+    print_results (results);
+
+    test_init("RandInt( (-5, -1, 3, 7, 11), (-1, 7) )  Set (-5, -1, 3, 7, 11), Exclude (-1, 7)", results, test_num); -- 2
+
+    for i in 1 to 3000 loop -- Target 1000 samples per value
+
+      data_int := rv.RandInt((-5, -1, 3, 7, 11), (-1, 7));
+      accumulate_results(data_int, i, results);
+
     end loop;
-    PrintResults (Results);
+
+    print_results (results);
+
+    test_init("RandSlv( (1, 2, 3, 7, 11), 4)", results, test_num); -- 3
+
+    for i in 1 to 5000 loop -- Target 1000 samples per value
+
+      data_slv := rv.RandSlv((1, 2, 3, 7, 11), 4);
+      accumulate_results(to_integer(unsigned(data_slv)), i, results);
+
+    end loop;
+
+    print_results (results);
+
+    test_init("RandUnsigned( (1, 2, 3, 11), (1 => 3), 4)", results, test_num); -- 4
+
+    for i in 1 to 3000 loop -- Target 1000 samples per value
+
+      data_unsigned := rv.RandUnsigned((1, 2, 3, 11), (1 => 3), 4); -- 1 element middle
+      accumulate_results(to_integer(data_unsigned), i, results);
+
+    end loop;
+
+    print_results (results);
+
+    test_init("RandSigned( (-5, -1, 3, 7, 11), 5)", results, test_num); -- 5
+
+    for i in 1 to 5000 loop -- Target 1000 samples per value
+
+      data_signed := rv.RandSigned((-5, -1, 3, 7, 11), 5);
+      accumulate_results(to_integer(data_signed), i, results);
+
+    end loop;
+
+    print_results (results);
 
     write(OUTPUT, LF&LF& "Weighted Distribution Tests");
-    TestNum := 0;
+    test_num := 0;
     -- There is also DistSlv, DistUnsigned, DistSigned
-    TestInit("RV.DistInt( (7, 2, 1) ) ", Results, TestNum);
-    for i in 1 to 10000 loop            -- Loop 1000x per distribute weight
-      DataInt := RV.DistInt((7, 2, 1));
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    test_init("RV.DistInt( (7, 2, 1) ) ", results, test_num);
 
-    TestInit("RV.DistInt( (0, 2, 0, 4, 0, 6, 0, 8, 0, 10), (3,9) );", Results, TestNum);
-    for i in 1 to 16000 loop            -- Loop 1000x per distribute weight
-      DataInt := RV.DistInt((0, 2, 0, 4, 0, 6, 0, 8, 0, 10), (3, 9));
-      AccumulateResults(DataInt, i, Results);
+    for i in 1 to 10000 loop -- Loop 1000x per distribute weight
+
+      data_int := rv.DistInt((7, 2, 1));
+      accumulate_results(data_int, i, results);
+
     end loop;
-    PrintResults (Results);
+
+    print_results (results);
+
+    test_init("RV.DistInt( (0, 2, 0, 4, 0, 6, 0, 8, 0, 10), (3,9) );", results, test_num);
+
+    for i in 1 to 16000 loop -- Loop 1000x per distribute weight
+
+      data_int := rv.DistInt((0, 2, 0, 4, 0, 6, 0, 8, 0, 10), (3, 9));
+      accumulate_results(data_int, i, results);
+
+    end loop;
+
+    print_results (results);
 
     write(OUTPUT, LF&LF& "Weighted Distribution with Value");
-    TestNum := 0;
+    test_num := 0;
     -- There is also DistValSlv, DistValUnsigned, DistValSigned
-    TestInit("RV.DistValInt( ((1, 7), (3, 2), (5, 1)) ) ", Results, TestNum);
-    for i in 1 to 10000 loop            -- Loop 1000x per distribute weight
-      DataInt := RV.DistValInt(((1, 7), (3, 2), (5, 1)));
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    test_init("RV.DistValInt( ((1, 7), (3, 2), (5, 1)) ) ", results, test_num);
 
-    TestInit("RV.DistValInt( ((1, 7), (3, 2), (5, 1)), (1=>3) ) Exclude 3", Results, TestNum);
-    for i in 1 to 8000 loop             -- Loop 1000x per distribute weight
-      DataInt := RV.DistValInt(((1, 7), (3, 2), (5, 1)), (1 => 3));
-      AccumulateResults(DataInt, i, Results);
+    for i in 1 to 10000 loop -- Loop 1000x per distribute weight
+
+      data_int := rv.DistValInt(((1, 7), (3, 2), (5, 1)));
+      accumulate_results(data_int, i, results);
+
     end loop;
-    PrintResults (Results);
+
+    print_results (results);
+
+    test_init("RV.DistValInt( ((1, 7), (3, 2), (5, 1)), (1=>3) ) Exclude 3", results, test_num);
+
+    for i in 1 to 8000 loop -- Loop 1000x per distribute weight
+
+      data_int := rv.DistValInt(((1, 7), (3, 2), (5, 1)), (1 => 3));
+      accumulate_results(data_int, i, results);
+
+    end loop;
+
+    print_results (results);
 
     write(OUTPUT, LF&LF& "Mode Direct Tests");
     -- There are also real return values
-    TestNum := 0;
-    TestInit("Integer Uniform:  Integer Range (0 to 9)", Results, TestNum);
-    for i in 1 to 10000 loop            -- Loop 1000x per value
-      DataInt := RV.uniform(0, 9);
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    test_num := 0;
+    test_init("Integer Uniform:  Integer Range (0 to 9)", results, test_num);
 
-    TestInit("Integer FavorSmall:  Integer Range (0 to 9)", Results, TestNum);
-    for i in 1 to 10000 loop            -- Loop 1000x per value
-      DataInt := RV.FavorSmall(0, 9);
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+    for i in 1 to 10000 loop -- Target 1000 samples per value
 
-    TestInit("Integer FavorBig:  Integer Range (0 to 9)", Results, TestNum);
-    for i in 1 to 10000 loop            -- Loop 1000x per value
-      DataInt := RV.FavorBig(0, 9);
-      AccumulateResults(DataInt, i, Results);
-    end loop;
-    PrintResults (Results);
+      data_int := rv.uniform(0, 9);
+      accumulate_results(data_int, i, results);
 
-    TestInit("Integer NORMAL, 50.0, 5.0 range -100 to 100", Results, TestNum);
-    for i in 1 to 100000 loop           -- Loop 1000x per value
-      DataInt := RV.Normal(50.0, 5.0, -100, 100);
-      AccumulateResults(DataInt, i, Results);
     end loop;
-    PrintResults (Results);
 
-    TestInit("Integer Poisson, 10.0, -100, 100", Results, TestNum);
-    for i in 1 to 10000 loop            -- Loop 1000x per value
-      DataInt := RV.Poisson(10.0, -100, 100);
-      AccumulateResults(DataInt, i, Results);
+    print_results (results);
+
+    test_init("Integer FavorSmall:  Integer Range (0 to 9)", results, test_num);
+
+    for i in 1 to 10000 loop -- Target 1000 samples per value
+
+      data_int := rv.FavorSmall(0, 9);
+      accumulate_results(data_int, i, results);
+
     end loop;
-    PrintResults (Results);
+
+    print_results (results);
+
+    test_init("Integer FavorBig:  Integer Range (0 to 9)", results, test_num);
+
+    for i in 1 to 10000 loop -- Target 1000 samples per value
+
+      data_int := rv.FavorBig(0, 9);
+      accumulate_results(data_int, i, results);
+
+    end loop;
+
+    print_results (results);
+
+    test_init("Integer NORMAL, 50.0, 5.0 range -100 to 100", results, test_num);
+
+    for i in 1 to 100000 loop -- Target 1000 samples per value
+
+      data_int := rv.Normal(50.0, 5.0, -100, 100);
+      accumulate_results(data_int, i, results);
+
+    end loop;
+
+    print_results (results);
+
+    test_init("Integer Poisson, 10.0, -100, 100", results, test_num);
+
+    for i in 1 to 10000 loop -- Target 1000 samples per value
+
+      data_int := rv.Poisson(10.0, -100, 100);
+      accumulate_results(data_int, i, results);
+
+    end loop;
+
+    print_results (results);
 
     wait;
-  end process RandomGenProc;
 
-end test;
+  end process p_random_samples;
+
+end architecture test;

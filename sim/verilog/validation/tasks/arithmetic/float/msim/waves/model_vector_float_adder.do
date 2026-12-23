@@ -6,20 +6,20 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR FLOAT ADDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/CLK
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/RST
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/START
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/OPERATION
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/SIZE_IN
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/DATA_A_IN_ENABLE
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/DATA_A_IN
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/DATA_B_IN_ENABLE
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/DATA_B_IN
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/READY
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/DATA_OUT_ENABLE
+add wave -noupdate /model_float_testbench/vector_float_adder/clk
+add wave -noupdate /model_float_testbench/vector_float_adder/rst
+add wave -noupdate /model_float_testbench/vector_float_adder/start
+add wave -noupdate /model_float_testbench/vector_float_adder/operation
+add wave -noupdate /model_float_testbench/vector_float_adder/size_in
+add wave -noupdate /model_float_testbench/vector_float_adder/data_a_in_enable
+add wave -noupdate /model_float_testbench/vector_float_adder/data_a_in
+add wave -noupdate /model_float_testbench/vector_float_adder/data_b_in_enable
+add wave -noupdate /model_float_testbench/vector_float_adder/data_b_in
+add wave -noupdate /model_float_testbench/vector_float_adder/ready
+add wave -noupdate /model_float_testbench/vector_float_adder/data_out_enable
 add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/index_loop
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/DATA_OUT
-add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/OVERFLOW_OUT
+add wave -noupdate /model_float_testbench/vector_float_adder/data_out
+add wave -noupdate /model_float_testbench/vector_float_adder/overflow_out
 
 add wave -noupdate /model_float_testbench/model_vector_float_adder_test/vector_float_adder/adder_ctrl_fsm_int
 

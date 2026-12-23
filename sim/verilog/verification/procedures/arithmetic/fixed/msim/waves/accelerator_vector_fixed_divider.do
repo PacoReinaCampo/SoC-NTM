@@ -6,19 +6,19 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR FIXED DIVIDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/CLK
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/RST
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/START
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/SIZE_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/DATA_A_IN_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/DATA_A_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/DATA_B_IN_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/DATA_B_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/READY
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/DATA_OUT_ENABLE
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/clk
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/rst
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/start
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/size_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/data_a_in_enable
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/data_a_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/data_b_in_enable
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/data_b_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/ready
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/data_out_enable
 add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/index_loop
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/DATA_OUT
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/OVERFLOW_OUT
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/data_out
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_divider/overflow_out
 
 add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_divider_test/vector_fixed_divider/divider_ctrl_fsm_int
 

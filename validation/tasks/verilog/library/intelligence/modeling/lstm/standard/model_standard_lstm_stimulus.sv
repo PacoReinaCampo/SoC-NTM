@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the standard lstm stimulus operation through the START and READY handshake.
 module model_standard_lstm_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,72 +52,93 @@ module model_standard_lstm_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the standard LSTM stimulus.
+  output clk,
+  output rst,
 
   // CONTROL
-  output STANDARD_LSTM_START,
-  input  STANDARD_LSTM_READY,
+  // Request and completion signals for the standard LSTM.
+  output standard_lstm_start,
+  input  standard_lstm_ready,
 
-  output STANDARD_LSTM_W_IN_L_ENABLE,
-  output STANDARD_LSTM_W_IN_X_ENABLE,
+  // Enable transfers on the standard LSTM w input l path.
+  output standard_lstm_w_in_l_enable,
+  output standard_lstm_w_in_x_enable,
 
-  output STANDARD_LSTM_K_IN_I_ENABLE,
-  output STANDARD_LSTM_K_IN_L_ENABLE,
-  output STANDARD_LSTM_K_IN_K_ENABLE,
+  // Enable transfers on the standard LSTM k input i path.
+  output standard_lstm_k_in_i_enable,
+  output standard_lstm_k_in_l_enable,
+  output standard_lstm_k_in_k_enable,
 
-  output STANDARD_LSTM_U_IN_L_ENABLE,
-  output STANDARD_LSTM_U_IN_P_ENABLE,
+  // Enable transfers on the standard LSTM u input l path.
+  output standard_lstm_u_in_l_enable,
+  output standard_lstm_u_in_p_enable,
 
-  output STANDARD_LSTM_B_IN_ENABLE,
+  // Enable transfers on the standard LSTM b in path.
+  output standard_lstm_b_in_enable,
 
-  output STANDARD_LSTM_X_IN_ENABLE,
+  // Enable transfers on the standard LSTM x in path.
+  output standard_lstm_x_in_enable,
 
-  input STANDARD_LSTM_X_OUT_ENABLE,
+  // Enable transfers on the standard LSTM x output path.
+  input standard_lstm_x_out_enable,
 
-  output STANDARD_LSTM_R_IN_I_ENABLE,
-  output STANDARD_LSTM_R_IN_K_ENABLE,
+  // Enable transfers on the standard LSTM r input i path.
+  output standard_lstm_r_in_i_enable,
+  output standard_lstm_r_in_k_enable,
 
-  input STANDARD_LSTM_R_OUT_I_ENABLE,
-  input STANDARD_LSTM_R_OUT_K_ENABLE,
+  // Enable transfers on the standard LSTM r output i path.
+  input standard_lstm_r_out_i_enable,
+  input standard_lstm_r_out_k_enable,
 
-  output STANDARD_LSTM_H_IN_ENABLE,
+  // Enable transfers on the standard LSTM h in path.
+  output standard_lstm_h_in_enable,
 
-  input STANDARD_LSTM_W_OUT_L_ENABLE,
-  input STANDARD_LSTM_W_OUT_X_ENABLE,
+  // Enable transfers on the standard LSTM w output l path.
+  input standard_lstm_w_out_l_enable,
+  input standard_lstm_w_out_x_enable,
 
-  input STANDARD_LSTM_K_OUT_I_ENABLE,
-  input STANDARD_LSTM_K_OUT_L_ENABLE,
-  input STANDARD_LSTM_K_OUT_K_ENABLE,
+  // Enable transfers on the standard LSTM k output i path.
+  input standard_lstm_k_out_i_enable,
+  input standard_lstm_k_out_l_enable,
+  input standard_lstm_k_out_k_enable,
 
-  input STANDARD_LSTM_U_OUT_L_ENABLE,
-  input STANDARD_LSTM_U_OUT_P_ENABLE,
+  // Enable transfers on the standard LSTM u output l path.
+  input standard_lstm_u_out_l_enable,
+  input standard_lstm_u_out_p_enable,
 
-  input STANDARD_LSTM_B_OUT_ENABLE,
+  // Enable transfers on the standard LSTM b output path.
+  input standard_lstm_b_out_enable,
 
-  input STANDARD_LSTM_H_OUT_ENABLE,
+  // Enable transfers on the standard LSTM h output path.
+  input standard_lstm_h_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] STANDARD_LSTM_SIZE_X_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_SIZE_W_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_SIZE_L_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_SIZE_R_IN,
+  // Operand dimensions for the standard LSTM.
+  output [DATA_SIZE-1:0] standard_lstm_size_x_in,
+  output [DATA_SIZE-1:0] standard_lstm_size_w_in,
+  output [DATA_SIZE-1:0] standard_lstm_size_l_in,
+  output [DATA_SIZE-1:0] standard_lstm_size_r_in,
 
-  output [DATA_SIZE-1:0] STANDARD_LSTM_W_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_K_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_U_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_B_IN,
+  // Interface values for standard LSTM w in.
+  output [DATA_SIZE-1:0] standard_lstm_w_in,
+  output [DATA_SIZE-1:0] standard_lstm_k_in,
+  output [DATA_SIZE-1:0] standard_lstm_u_in,
+  output [DATA_SIZE-1:0] standard_lstm_b_in,
 
-  output [DATA_SIZE-1:0] STANDARD_LSTM_X_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_R_IN,
-  output [DATA_SIZE-1:0] STANDARD_LSTM_H_IN,
+  // Interface values for standard LSTM x in.
+  output [DATA_SIZE-1:0] standard_lstm_x_in,
+  output [DATA_SIZE-1:0] standard_lstm_r_in,
+  output [DATA_SIZE-1:0] standard_lstm_h_in,
 
-  input [DATA_SIZE-1:0] STANDARD_LSTM_W_OUT,
-  input [DATA_SIZE-1:0] STANDARD_LSTM_K_OUT,
-  input [DATA_SIZE-1:0] STANDARD_LSTM_U_OUT,
-  input [DATA_SIZE-1:0] STANDARD_LSTM_B_OUT,
+  // Interface values for standard LSTM w output.
+  input [DATA_SIZE-1:0] standard_lstm_w_out,
+  input [DATA_SIZE-1:0] standard_lstm_k_out,
+  input [DATA_SIZE-1:0] standard_lstm_u_out,
+  input [DATA_SIZE-1:0] standard_lstm_b_out,
 
-  input [DATA_SIZE-1:0] STANDARD_LSTM_H_OUT
+  // Interface value for standard LSTM h output.
+  input [DATA_SIZE-1:0] standard_lstm_h_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

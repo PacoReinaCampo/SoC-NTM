@@ -6,16 +6,16 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR LOGISTIC TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/CLK
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/RST
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/START
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/SIZE_IN
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/DATA_IN_ENABLE
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/DATA_IN
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/READY
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/DATA_OUT_ENABLE
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/clk
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/rst
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/start
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/size_in
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/data_in_enable
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/data_in
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/ready
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/data_out_enable
 add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/index_loop
-add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/DATA_OUT
+add wave -noupdate /accelerator_function_testbench/vector_logistic_function/data_out
 
 add wave -noupdate /accelerator_function_testbench/accelerator_vector_logistic_function_test/vector_logistic_function/logistic_ctrl_fsm_int
 

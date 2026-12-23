@@ -6,17 +6,17 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR DOT PRODUCT TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/CLK
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/RST
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/START
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/LENGTH_IN
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/DATA_A_IN_ENABLE
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/DATA_A_IN
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/DATA_B_IN_ENABLE
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/DATA_B_IN
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/READY
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/DATA_OUT_ENABLE
-add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/DATA_OUT
+add wave -noupdate /model_algebra_testbench/dot_product/clk
+add wave -noupdate /model_algebra_testbench/dot_product/rst
+add wave -noupdate /model_algebra_testbench/dot_product/start
+add wave -noupdate /model_algebra_testbench/dot_product/length_in
+add wave -noupdate /model_algebra_testbench/dot_product/data_a_in_enable
+add wave -noupdate /model_algebra_testbench/dot_product/data_a_in
+add wave -noupdate /model_algebra_testbench/dot_product/data_b_in_enable
+add wave -noupdate /model_algebra_testbench/dot_product/data_b_in
+add wave -noupdate /model_algebra_testbench/dot_product/ready
+add wave -noupdate /model_algebra_testbench/dot_product/data_out_enable
+add wave -noupdate /model_algebra_testbench/dot_product/data_out
 
 add wave -noupdate /model_algebra_testbench/model_dot_product_test/dot_product/product_ctrl_fsm_int
 

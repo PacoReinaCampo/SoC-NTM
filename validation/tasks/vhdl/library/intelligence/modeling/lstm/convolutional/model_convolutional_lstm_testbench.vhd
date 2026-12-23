@@ -37,13 +37,14 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_lstm_controller_vhdl_pkg.all;
+  use work.model_convolutional_lstm_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-use work.model_lstm_controller_vhdl_pkg.all;
-use work.model_convolutional_lstm_pkg.all;
+-- Drive the model convolutional lstm tests and monitor the responses.
 
 entity model_convolutional_lstm_testbench is
   generic (
@@ -51,14 +52,16 @@ entity model_convolutional_lstm_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
-end model_convolutional_lstm_testbench;
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
+end entity model_convolutional_lstm_testbench;
+
+-- Simulation logic for the convolutional LSTM testbench.
 
 architecture model_convolutional_lstm_testbench_architecture of model_convolutional_lstm_testbench is
 
@@ -67,98 +70,126 @@ architecture model_convolutional_lstm_testbench_architecture of model_convolutio
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the convolutional LSTM testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   -- CONTROLLER
   -- CONTROL
+  -- Request and completion handshake for the controller.
   signal start_controller : std_logic;
   signal ready_controller : std_logic;
 
+  -- Transfer strobes for the W input.
   signal w_in_l_enable_controller : std_logic;
   signal w_in_x_enable_controller : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_l_enable_controller : std_logic;
   signal w_out_x_enable_controller : std_logic;
 
+  -- Transfer strobes for the K input.
   signal k_in_i_enable_controller : std_logic;
   signal k_in_l_enable_controller : std_logic;
   signal k_in_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_controller : std_logic;
   signal k_out_l_enable_controller : std_logic;
   signal k_out_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the D input.
   signal d_in_i_enable_controller : std_logic;
   signal d_in_l_enable_controller : std_logic;
   signal d_in_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the D output.
   signal d_out_i_enable_controller : std_logic;
   signal d_out_l_enable_controller : std_logic;
   signal d_out_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the U input.
   signal u_in_l_enable_controller : std_logic;
   signal u_in_p_enable_controller : std_logic;
 
+  -- Transfer strobes for the U output.
   signal u_out_l_enable_controller : std_logic;
   signal u_out_p_enable_controller : std_logic;
 
+  -- Transfer strobes for the V input.
   signal v_in_l_enable_controller : std_logic;
   signal v_in_s_enable_controller : std_logic;
 
+  -- Transfer strobes for the V output.
   signal v_out_l_enable_controller : std_logic;
   signal v_out_s_enable_controller : std_logic;
 
+  -- Transfer strobes for the B input.
   signal b_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the B output.
   signal b_out_enable_controller : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_enable_controller : std_logic;
 
+  -- Transfer strobes for the R input.
   signal r_in_i_enable_controller : std_logic;
   signal r_in_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the R output.
   signal r_out_i_enable_controller : std_logic;
   signal r_out_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the RHO input.
   signal rho_in_i_enable_controller : std_logic;
   signal rho_in_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the RHO output.
   signal rho_out_i_enable_controller : std_logic;
   signal rho_out_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the XI input.
   signal xi_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the XI output.
   signal xi_out_enable_controller : std_logic;
 
+  -- Transfer strobes for the H input.
   signal h_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the H output.
   signal h_out_enable_controller : std_logic;
 
   -- DATA
-  signal size_x_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_s_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_m_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the convolutional LSTM testbench.
+  signal size_x_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_s_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_m_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal w_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w input controller.
+  signal w_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal d_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal k_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal u_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal v_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal b_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal x_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal r_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal rho_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal xi_in_controller  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal h_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for x input controller.
+  signal x_in_controller   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal r_in_controller   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal rho_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal xi_in_controller  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal h_in_controller   : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal h_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for h output controller.
+  signal h_out_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -167,7 +198,8 @@ begin
   ------------------------------------------------------------------------------
 
   -- STIMULUS
-  model_convolutional_lstm_stimulus_i : model_convolutional_lstm_stimulus
+  -- Connect the model convolutional LSTM stimulus to its local interface.
+  u_model_convolutional_lstm_stimulus : model_convolutional_lstm_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -179,11 +211,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       CONVOLUTIONAL_LSTM_START => start_controller,
@@ -273,18 +305,19 @@ begin
       CONVOLUTIONAL_LSTM_H_IN   => h_in_controller,
 
       CONVOLUTIONAL_LSTM_H_OUT => h_out_controller
-      );
+    );
 
   -- CONTROLLER
-  model_controller_i : model_controller
+  -- Connect the model controller to its local interface.
+  u_model_controller : model_controller
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_controller,
@@ -374,6 +407,6 @@ begin
       H_IN   => h_in_controller,
 
       H_OUT => h_out_controller
-      );
+    );
 
-end model_convolutional_lstm_testbench_architecture;
+end architecture model_convolutional_lstm_testbench_architecture;

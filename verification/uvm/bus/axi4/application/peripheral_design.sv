@@ -1,5 +1,6 @@
 import peripheral_axi4_pkg::*;
 
+// Handle AXI read and write channels and return responses with transaction IDs.
 module peripheral_design (
 
   // Global Signals
@@ -53,13 +54,14 @@ module peripheral_design (
 );
 
   // Internal Signals
-  reg     [31:0] memory [0:127];
+  reg [31:0] memory[0:127];
 
   // Write Address Channel
-  reg     [31:0] write_address;
-  reg     [ 2:0] write_size;
+  reg [31:0] write_address;
+  reg [ 2:0] write_size;
 
-  always @(posedge aclk)
+  // Handle the drive transaction.
+  always @(posedge aclk) begin : p_drive_transaction
     if (~aresetn) begin
       write_address <= 0;
       awready       <= 1;
@@ -72,9 +74,10 @@ module peripheral_design (
         awready <= 0;
       end
     end
+  end
 
   // Write Burst Counting
-  always @(posedge aclk)
+  always @(posedge aclk) begin : p_update_write_size
     if (~aresetn) begin
       write_size <= 0;
     end else begin
@@ -82,11 +85,13 @@ module peripheral_design (
         write_size <= awsize;
       end
     end
+  end
 
   // Write Data Channel
   reg [31:0] write_data;
   reg [ 3:0] write_strobe;
-  always @(posedge aclk)
+  // Handle the update write data.
+  always @(posedge aclk) begin : p_update_write_data
     if (~aresetn) begin
       write_data   <= 0;
       wready       <= 1;
@@ -100,9 +105,10 @@ module peripheral_design (
         wready <= 0;
       end
     end
+  end
 
   // Write Response Channel
-  always @(posedge aclk)
+  always @(posedge aclk) begin : p_update_bid
     if (~aresetn) begin
       bid    <= 0;
       bresp  <= AXI_RESPONSE_OKAY;
@@ -114,10 +120,12 @@ module peripheral_design (
         bvalid <= 0;
       end
     end
+  end
 
   // Read Address Channel
   reg [31:0] read_address;
-  always @(posedge aclk)
+  // Handle the update read address.
+  always @(posedge aclk) begin : p_update_read_address
     if (~aresetn) begin
       read_address <= 0;
       arready      <= 0;
@@ -129,9 +137,10 @@ module peripheral_design (
         arready <= 0;
       end
     end
+  end
 
   // Read Data Channel
-  always @(posedge aclk)
+  always @(posedge aclk) begin : p_update_rdata
     if (~aresetn) begin
       rdata  <= 0;
       rvalid <= 0;
@@ -146,16 +155,18 @@ module peripheral_design (
         rvalid <= 0;
       end
     end
+  end
 
   // Memory Operations
 
   // Memory Write
-  always @(posedge aclk) begin
+  always @(posedge aclk) begin : p_update_memory
     if (wready) begin
       case (write_strobe)
         4'b0001: memory[write_address] <= {memory[write_address][31:8], write_data[7:0]};
         4'b0010: memory[write_address] <= {memory[write_address][31:16], write_data[15:8], memory[write_address][7:0]};
-        4'b0100: memory[write_address] <= {memory[write_address][31:24], write_data[23:16], memory[write_address][15:0]};
+        4'b0100:
+        memory[write_address] <= {memory[write_address][31:24], write_data[23:16], memory[write_address][15:0]};
         4'b1000: memory[write_address] <= {write_data[31:24], memory[write_address][23:0]};
         4'b0011: memory[write_address] <= {write_data[31:16], memory[write_address][15:0]};
         4'b1100: memory[write_address] <= {memory[write_address][31:16], write_data[15:0]};

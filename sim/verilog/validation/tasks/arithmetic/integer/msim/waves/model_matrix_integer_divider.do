@@ -6,24 +6,24 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX INTEGER DIVIDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/CLK
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/RST
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/START
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/SIZE_I_IN
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/SIZE_J_IN
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_A_IN_I_ENABLE
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_A_IN_J_ENABLE
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_A_IN
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_B_IN_I_ENABLE
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_B_IN_J_ENABLE
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_B_IN
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/READY
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_OUT_I_ENABLE
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/clk
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/rst
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/start
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/size_i_in
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/size_j_in
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_a_in_i_enable
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_a_in_j_enable
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_a_in
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_b_in_i_enable
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_b_in_j_enable
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_b_in
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/ready
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_out_i_enable
 add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/index_i_loop
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_OUT_J_ENABLE
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_out_j_enable
 add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/index_j_loop
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/DATA_OUT
-add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/REMAINDER_OUT
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/data_out
+add wave -noupdate /model_integer_testbench/matrix_integer_divider/remainder_out
 
 add wave -noupdate /model_integer_testbench/model_matrix_integer_divider_test/matrix_integer_divider/divider_ctrl_fsm_int
 

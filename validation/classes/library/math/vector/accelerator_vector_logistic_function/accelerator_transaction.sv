@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Group randomized stimulus and sampled outputs into one transaction.
 class accelerator_transaction;
-  rand bit [7:0] ip1;
-  rand bit [7:0] ip2;
+  rand bit [7:0] ip1;  // First input operand for the transaction.
+  rand bit [7:0] ip2;  // Second input operand for the transaction.
 
-  bit      [8:0] out;
+  // Output value including the carry bit.
+  bit [8:0] out;
 
   constraint ip_c {
     ip1 < 100;

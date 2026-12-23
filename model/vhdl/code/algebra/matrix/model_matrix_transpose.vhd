@@ -39,42 +39,52 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
+-- Control the matrix transpose operation through the START and READY handshake.
 
 entity model_matrix_transpose is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the matrix transpose.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the matrix transpose.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    DATA_IN_I_ENABLE : in std_logic;
-    DATA_IN_J_ENABLE : in std_logic;
+    -- Transfer strobes for the data input.
+    data_in_i_enable : in    std_logic;
+    data_in_j_enable : in    std_logic;
 
-    DATA_I_ENABLE : out std_logic;
-    DATA_J_ENABLE : out std_logic;
+    -- Enable transfers on the data i path.
+    data_i_enable : out   std_logic;
+    data_j_enable : out   std_logic;
 
-    DATA_OUT_I_ENABLE : out std_logic;
-    DATA_OUT_J_ENABLE : out std_logic;
+    -- Transfer strobes for the data output.
+    data_out_i_enable : out   std_logic;
+    data_out_j_enable : out   std_logic;
 
     -- DATA
-    SIZE_I_IN : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_J_IN : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    DATA_IN   : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT  : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Dimension limits for the matrix transpose.
+    size_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    data_in   : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out  : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_matrix_transpose;
+
+-- Internal datapath and control for the matrix transpose.
 
 architecture model_matrix_transpose_architecture of model_matrix_transpose is
 
@@ -83,20 +93,24 @@ architecture model_matrix_transpose_architecture of model_matrix_transpose is
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  type transpose_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    INPUT_I_STATE,                      -- STEP 1
-    INPUT_J_STATE,                      -- STEP 2
-    ENDER_I_STATE,                      -- STEP 3
-    ENDER_J_STATE,                      -- STEP 4
-    CLEAN_I_STATE,                      -- STEP 5
-    CLEAN_J_STATE,                      -- STEP 6
-    OPERATION_I_STATE,                  -- STEP 7
-    OPERATION_J_STATE                   -- STEP 8
-    );
+
+  type transpose_ctrl_fsm_t is (
+    STATE_STARTER,     -- STEP 0
+    STATE_INPUT_I,     -- STEP 1
+    STATE_INPUT_J,     -- STEP 2
+    STATE_ENDER_I,     -- STEP 3
+    STATE_ENDER_J,     -- STEP 4
+    STATE_CLEAN_I,     -- STEP 5
+    STATE_CLEAN_J,     -- STEP 6
+    STATE_OPERATION_I, -- STEP 7
+    STATE_OPERATION_J  -- STEP 8
+  );
 
   -- Buffer
-  type matrix_buffer is array (CONTROL_SIZE-1 downto 0, CONTROL_SIZE-1 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
+
+  -- Indexed storage for matrix buffer.
+
+  type matrix_buffer_t is array(CONTROL_SIZE - 1 downto 0, CONTROL_SIZE - 1 downto 0) of std_logic_vector(DATA_SIZE - 1 downto 0);
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -107,14 +121,15 @@ architecture model_matrix_transpose_architecture of model_matrix_transpose is
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal transpose_ctrl_fsm_int : transpose_ctrl_fsm;
+  signal transpose_ctrl_fsm_int : transpose_ctrl_fsm_t;
 
   -- Buffer
-  signal matrix_int : matrix_buffer;
+  -- Local storage for matrix internal.
+  signal matrix_int : matrix_buffer_t;
 
   -- Control Internal
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
 begin
 
@@ -125,202 +140,209 @@ begin
   -- DATA_OUT = transpose(DATA_IN)
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the matrix transpose operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
-      DATA_I_ENABLE <= '0';
-      DATA_J_ENABLE <= '0';
+      data_i_enable <= '0';
+      data_j_enable <= '0';
 
-      DATA_OUT_I_ENABLE <= '0';
-      DATA_OUT_J_ENABLE <= '0';
+      data_out_i_enable <= '0';
+      data_out_j_enable <= '0';
 
       -- Control Internal
       index_i_loop <= ZERO_CONTROL;
       index_j_loop <= ZERO_CONTROL;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case transpose_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
+
+        when STATE_STARTER => -- STEP 0
+
           -- Control Outputs
-          READY <= '0';
+          ready <= '0';
 
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
 
-          if (START = '1') then
+          if (start = '1') then
             -- Control Outputs
-            DATA_I_ENABLE <= '1';
-            DATA_J_ENABLE <= '1';
+            data_i_enable <= '1';
+            data_j_enable <= '1';
 
             -- Control Internal
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= INPUT_I_STATE;
+            transpose_ctrl_fsm_int <= STATE_INPUT_I;
           else
             -- Control Outputs
-            DATA_I_ENABLE <= '0';
-            DATA_J_ENABLE <= '0';
+            data_i_enable <= '0';
+            data_j_enable <= '0';
           end if;
 
-        when INPUT_I_STATE =>           -- STEP 1
+        when STATE_INPUT_I => -- STEP 1
 
-          if ((DATA_IN_I_ENABLE = '1') and (DATA_IN_J_ENABLE = '1')) then
+          if ((data_in_i_enable = '1') and (data_in_j_enable = '1')) then
             -- Data Inputs
-            matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop))) <= DATA_IN;
+            matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop))) <= data_in;
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= ENDER_J_STATE;
+            transpose_ctrl_fsm_int <= STATE_ENDER_J;
           end if;
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
 
-        when INPUT_J_STATE =>           -- STEP 2
+        when STATE_INPUT_J => -- STEP 2
 
-          if (DATA_IN_J_ENABLE = '1') then
+          if (data_in_j_enable = '1') then
             -- Data Inputs
-            matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop))) <= DATA_IN;
+            matrix_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop))) <= data_in;
 
             -- FSM Control
-            if (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
-              transpose_ctrl_fsm_int <= ENDER_I_STATE;
+            if (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
+              transpose_ctrl_fsm_int <= STATE_ENDER_I;
             else
-              transpose_ctrl_fsm_int <= ENDER_J_STATE;
+              transpose_ctrl_fsm_int <= STATE_ENDER_J;
             end if;
           end if;
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
 
-        when ENDER_I_STATE =>           -- STEP 3
+        when STATE_ENDER_I => -- STEP 3
 
-          if ((unsigned(index_i_loop) = unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if ((unsigned(index_i_loop) = unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL))) then
             -- Control Internal
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= CLEAN_I_STATE;
-          elsif ((unsigned(index_i_loop) < unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+            transpose_ctrl_fsm_int <= STATE_CLEAN_I;
+          elsif ((unsigned(index_i_loop) < unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL))) then
             -- Control Outputs
-            DATA_I_ENABLE <= '1';
-            DATA_J_ENABLE <= '1';
+            data_i_enable <= '1';
+            data_j_enable <= '1';
 
             -- Control Internal
-            index_i_loop <= std_logic_vector(unsigned(index_i_loop)+unsigned(ONE_CONTROL));
+            index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= INPUT_I_STATE;
+            transpose_ctrl_fsm_int <= STATE_INPUT_I;
           end if;
 
-        when ENDER_J_STATE =>           -- STEP 4
+        when STATE_ENDER_J => -- STEP 4
 
-          if (unsigned(index_j_loop) < unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_j_loop) < unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
             -- Control Outputs
-            DATA_J_ENABLE <= '1';
+            data_j_enable <= '1';
 
             -- Control Internal
-            index_j_loop <= std_logic_vector(unsigned(index_j_loop)+unsigned(ONE_CONTROL));
+            index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= INPUT_J_STATE;
+            transpose_ctrl_fsm_int <= STATE_INPUT_J;
           end if;
 
-        when CLEAN_I_STATE =>           -- STEP 5
+        when STATE_CLEAN_I => -- STEP 5
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
 
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
 
           -- FSM Control
-          transpose_ctrl_fsm_int <= OPERATION_J_STATE;
+          transpose_ctrl_fsm_int <= STATE_OPERATION_J;
 
-        when CLEAN_J_STATE =>           -- STEP 6
+        when STATE_CLEAN_J => -- STEP 6
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
 
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
+          data_out_j_enable <= '0';
+          data_out_j_enable <= '0';
 
           -- FSM Control
-          if (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
-            transpose_ctrl_fsm_int <= OPERATION_I_STATE;
+          if (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
+            transpose_ctrl_fsm_int <= STATE_OPERATION_I;
           else
-            transpose_ctrl_fsm_int <= OPERATION_J_STATE;
+            transpose_ctrl_fsm_int <= STATE_OPERATION_J;
           end if;
 
-        when OPERATION_I_STATE =>       -- STEP 7
+        when STATE_OPERATION_I => -- STEP 7
 
-          if ((unsigned(index_i_loop) = unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if ((unsigned(index_i_loop) = unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL))) then
             -- Data Outputs
-            DATA_OUT <= matrix_int(to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_i_loop)));
+            data_out <= matrix_int(to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_i_loop)));
 
             -- Control Outputs
-            READY <= '1';
+            ready <= '1';
 
-            DATA_OUT_I_ENABLE <= '1';
-            DATA_OUT_J_ENABLE <= '1';
+            data_out_i_enable <= '1';
+            data_out_j_enable <= '1';
 
             -- Control Internal
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= STARTER_STATE;
-          elsif ((unsigned(index_i_loop) < unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+            transpose_ctrl_fsm_int <= STATE_STARTER;
+          elsif ((unsigned(index_i_loop) < unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL))) then
             -- Data Outputs
-            DATA_OUT <= matrix_int(to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_i_loop)));
+            data_out <= matrix_int(to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_i_loop)));
 
             -- Control Outputs
-            DATA_OUT_I_ENABLE <= '1';
-            DATA_OUT_J_ENABLE <= '1';
+            data_out_i_enable <= '1';
+            data_out_j_enable <= '1';
 
             -- Control Internal
-            index_i_loop <= std_logic_vector(unsigned(index_i_loop)+unsigned(ONE_CONTROL));
+            index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= CLEAN_I_STATE;
+            transpose_ctrl_fsm_int <= STATE_CLEAN_I;
           end if;
 
-        when OPERATION_J_STATE =>       -- STEP 8
+        when STATE_OPERATION_J => -- STEP 8
 
-          if (unsigned(index_j_loop) < unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_j_loop) < unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
             -- Data Outputs
-            DATA_OUT <= matrix_int(to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_i_loop)));
+            data_out <= matrix_int(to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_i_loop)));
 
             -- Control Outputs
-            DATA_OUT_J_ENABLE <= '1';
+            data_out_j_enable <= '1';
 
             -- Control Internal
-            index_j_loop <= std_logic_vector(unsigned(index_j_loop)+unsigned(ONE_CONTROL));
+            index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
 
             -- FSM Control
-            transpose_ctrl_fsm_int <= CLEAN_J_STATE;
+            transpose_ctrl_fsm_int <= STATE_CLEAN_J;
           end if;
 
         when others =>
-          -- FSM Control
-          transpose_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end architecture;
+          -- FSM Control
+          transpose_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture model_matrix_transpose_architecture;

@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Provide transactions to the sequencer for the selected test.
 class accelerator_uvm_sequence extends uvm_sequence #(accelerator_uvm_sequence_item);
   // Sequence Item method instantiation
   accelerator_uvm_sequence_item req;
@@ -45,7 +46,9 @@ class accelerator_uvm_sequence extends uvm_sequence #(accelerator_uvm_sequence_i
   `uvm_object_utils(accelerator_uvm_sequence)
 
   // Constructor
-  function new(string name = "sequence");
+  function new(
+  // Name used to register the object.
+               string name = "sequence");
     super.new(name);
   endfunction
 

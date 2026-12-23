@@ -39,11 +39,12 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_integer_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_integer_pkg.all;
+-- Supply clock, reset and input transactions to the model integer tests.
 
 entity model_integer_stimulus is
   generic (
@@ -51,17 +52,18 @@ entity model_integer_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the integer stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     ------------------------------------------------------------------------------
     -- STIMULUS SCALAR
@@ -69,41 +71,51 @@ entity model_integer_stimulus is
 
     -- SCALAR ADDER
     -- CONTROL
-    SCALAR_INTEGER_ADDER_START : out std_logic;
-    SCALAR_INTEGER_ADDER_READY : in  std_logic;
+    -- Interface values for scalar integer adder start.
+    scalar_integer_adder_start : out   std_logic;
+    scalar_integer_adder_ready : in    std_logic;
 
-    SCALAR_INTEGER_ADDER_OPERATION : out std_logic;
+    -- Interface value for scalar integer adder operation.
+    scalar_integer_adder_operation : out   std_logic;
 
     -- DATA
-    SCALAR_INTEGER_ADDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_INTEGER_ADDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for scalar integer adder data a in.
+    scalar_integer_adder_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_integer_adder_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    SCALAR_INTEGER_ADDER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_INTEGER_ADDER_OVERFLOW_OUT : in std_logic;
+    -- Interface values for scalar integer adder data output.
+    scalar_integer_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_integer_adder_overflow_out : in    std_logic;
 
     -- SCALAR MULTIPLIER
     -- CONTROL
-    SCALAR_INTEGER_MULTIPLIER_START : out std_logic;
-    SCALAR_INTEGER_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for scalar integer multiplier start.
+    scalar_integer_multiplier_start : out   std_logic;
+    scalar_integer_multiplier_ready : in    std_logic;
 
     -- DATA
-    SCALAR_INTEGER_MULTIPLIER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_INTEGER_MULTIPLIER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for scalar integer multiplier data a in.
+    scalar_integer_multiplier_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_integer_multiplier_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    SCALAR_INTEGER_MULTIPLIER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_INTEGER_MULTIPLIER_OVERFLOW_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for scalar integer multiplier data output.
+    scalar_integer_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_integer_multiplier_overflow_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- SCALAR DIVIDER
     -- CONTROL
-    SCALAR_INTEGER_DIVIDER_START : out std_logic;
-    SCALAR_INTEGER_DIVIDER_READY : in  std_logic;
+    -- Interface values for scalar integer divider start.
+    scalar_integer_divider_start : out   std_logic;
+    scalar_integer_divider_ready : in    std_logic;
 
     -- DATA
-    SCALAR_INTEGER_DIVIDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_INTEGER_DIVIDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for scalar integer divider data a in.
+    scalar_integer_divider_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_integer_divider_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    SCALAR_INTEGER_DIVIDER_DATA_OUT      : in std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_INTEGER_DIVIDER_REMAINDER_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for scalar integer divider data output.
+    scalar_integer_divider_data_out      : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_integer_divider_remainder_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     ------------------------------------------------------------------------------
     -- STIMULUS VECTOR
@@ -111,59 +123,75 @@ entity model_integer_stimulus is
 
     -- VECTOR ADDER
     -- CONTROL
-    VECTOR_INTEGER_ADDER_START : out std_logic;
-    VECTOR_INTEGER_ADDER_READY : in  std_logic;
+    -- Interface values for vector integer adder start.
+    vector_integer_adder_start : out   std_logic;
+    vector_integer_adder_ready : in    std_logic;
 
-    VECTOR_INTEGER_ADDER_OPERATION : out std_logic;
+    -- Interface value for vector integer adder operation.
+    vector_integer_adder_operation : out   std_logic;
 
-    VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector integer adder data a in path.
+    vector_integer_adder_data_a_in_enable : out   std_logic;
+    vector_integer_adder_data_b_in_enable : out   std_logic;
 
-    VECTOR_INTEGER_ADDER_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector integer adder data output path.
+    vector_integer_adder_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_INTEGER_ADDER_SIZE_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_INTEGER_ADDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_INTEGER_ADDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector integer adder size in.
+    vector_integer_adder_size_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_integer_adder_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_integer_adder_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    VECTOR_INTEGER_ADDER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_INTEGER_ADDER_OVERFLOW_OUT : in std_logic;
+    -- Interface values for vector integer adder data output.
+    vector_integer_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_integer_adder_overflow_out : in    std_logic;
 
     -- VECTOR MULTIPLIER
     -- CONTROL
-    VECTOR_INTEGER_MULTIPLIER_START : out std_logic;
-    VECTOR_INTEGER_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for vector integer multiplier start.
+    vector_integer_multiplier_start : out   std_logic;
+    vector_integer_multiplier_ready : in    std_logic;
 
-    VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector integer multiplier data a in path.
+    vector_integer_multiplier_data_a_in_enable : out   std_logic;
+    vector_integer_multiplier_data_b_in_enable : out   std_logic;
 
-    VECTOR_INTEGER_MULTIPLIER_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector integer multiplier data output path.
+    vector_integer_multiplier_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_INTEGER_MULTIPLIER_SIZE_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_INTEGER_MULTIPLIER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_INTEGER_MULTIPLIER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector integer multiplier size in.
+    vector_integer_multiplier_size_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_integer_multiplier_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_integer_multiplier_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    VECTOR_INTEGER_MULTIPLIER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_INTEGER_MULTIPLIER_OVERFLOW_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector integer multiplier data output.
+    vector_integer_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_integer_multiplier_overflow_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- VECTOR DIVIDER
     -- CONTROL
-    VECTOR_INTEGER_DIVIDER_START : out std_logic;
-    VECTOR_INTEGER_DIVIDER_READY : in  std_logic;
+    -- Interface values for vector integer divider start.
+    vector_integer_divider_start : out   std_logic;
+    vector_integer_divider_ready : in    std_logic;
 
-    VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector integer divider data a in path.
+    vector_integer_divider_data_a_in_enable : out   std_logic;
+    vector_integer_divider_data_b_in_enable : out   std_logic;
 
-    VECTOR_INTEGER_DIVIDER_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector integer divider data output path.
+    vector_integer_divider_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_INTEGER_DIVIDER_SIZE_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_INTEGER_DIVIDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_INTEGER_DIVIDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector integer divider size in.
+    vector_integer_divider_size_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_integer_divider_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_integer_divider_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    VECTOR_INTEGER_DIVIDER_DATA_OUT      : in std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_INTEGER_DIVIDER_REMAINDER_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector integer divider data output.
+    vector_integer_divider_data_out      : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_integer_divider_remainder_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     ------------------------------------------------------------------------------
     -- STIMULUS MATRIX
@@ -171,71 +199,87 @@ entity model_integer_stimulus is
 
     -- MATRIX ADDER
     -- CONTROL
-    MATRIX_INTEGER_ADDER_START : out std_logic;
-    MATRIX_INTEGER_ADDER_READY : in  std_logic;
+    -- Interface values for matrix integer adder start.
+    matrix_integer_adder_start : out   std_logic;
+    matrix_integer_adder_ready : in    std_logic;
 
-    MATRIX_INTEGER_ADDER_OPERATION : out std_logic;
+    -- Interface value for matrix integer adder operation.
+    matrix_integer_adder_operation : out   std_logic;
 
-    MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix integer adder data a input i path.
+    matrix_integer_adder_data_a_in_i_enable : out   std_logic;
+    matrix_integer_adder_data_a_in_j_enable : out   std_logic;
+    matrix_integer_adder_data_b_in_i_enable : out   std_logic;
+    matrix_integer_adder_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_INTEGER_ADDER_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix integer adder data output i path.
+    matrix_integer_adder_data_out_i_enable : in    std_logic;
+    matrix_integer_adder_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_INTEGER_ADDER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INTEGER_ADDER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INTEGER_ADDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INTEGER_ADDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix integer adder size i in.
+    matrix_integer_adder_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_integer_adder_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_integer_adder_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_integer_adder_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    MATRIX_INTEGER_ADDER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INTEGER_ADDER_OVERFLOW_OUT : in std_logic;
+    -- Interface values for matrix integer adder data output.
+    matrix_integer_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_integer_adder_overflow_out : in    std_logic;
 
     -- MATRIX MULTIPLIER
     -- CONTROL
-    MATRIX_INTEGER_MULTIPLIER_START : out std_logic;
-    MATRIX_INTEGER_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for matrix integer multiplier start.
+    matrix_integer_multiplier_start : out   std_logic;
+    matrix_integer_multiplier_ready : in    std_logic;
 
-    MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix integer multiplier data a input i path.
+    matrix_integer_multiplier_data_a_in_i_enable : out   std_logic;
+    matrix_integer_multiplier_data_a_in_j_enable : out   std_logic;
+    matrix_integer_multiplier_data_b_in_i_enable : out   std_logic;
+    matrix_integer_multiplier_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix integer multiplier data output i path.
+    matrix_integer_multiplier_data_out_i_enable : in    std_logic;
+    matrix_integer_multiplier_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_INTEGER_MULTIPLIER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INTEGER_MULTIPLIER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INTEGER_MULTIPLIER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix integer multiplier size i in.
+    matrix_integer_multiplier_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_integer_multiplier_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_integer_multiplier_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_integer_multiplier_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    MATRIX_INTEGER_MULTIPLIER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INTEGER_MULTIPLIER_OVERFLOW_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix integer multiplier data output.
+    matrix_integer_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_integer_multiplier_overflow_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX DIVIDER
     -- CONTROL
-    MATRIX_INTEGER_DIVIDER_START : out std_logic;
-    MATRIX_INTEGER_DIVIDER_READY : in  std_logic;
+    -- Interface values for matrix integer divider start.
+    matrix_integer_divider_start : out   std_logic;
+    matrix_integer_divider_ready : in    std_logic;
 
-    MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix integer divider data a input i path.
+    matrix_integer_divider_data_a_in_i_enable : out   std_logic;
+    matrix_integer_divider_data_a_in_j_enable : out   std_logic;
+    matrix_integer_divider_data_b_in_i_enable : out   std_logic;
+    matrix_integer_divider_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_INTEGER_DIVIDER_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix integer divider data output i path.
+    matrix_integer_divider_data_out_i_enable : in    std_logic;
+    matrix_integer_divider_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_INTEGER_DIVIDER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INTEGER_DIVIDER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INTEGER_DIVIDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INTEGER_DIVIDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix integer divider size i in.
+    matrix_integer_divider_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_integer_divider_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_integer_divider_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_integer_divider_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    MATRIX_INTEGER_DIVIDER_DATA_OUT      : in std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INTEGER_DIVIDER_REMAINDER_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix integer divider data output.
+    matrix_integer_divider_data_out      : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_integer_divider_remainder_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     ------------------------------------------------------------------------------
     -- STIMULUS TENSOR
@@ -243,85 +287,103 @@ entity model_integer_stimulus is
 
     -- TENSOR ADDER
     -- CONTROL
-    TENSOR_INTEGER_ADDER_START : out std_logic;
-    TENSOR_INTEGER_ADDER_READY : in  std_logic;
+    -- Interface values for tensor integer adder start.
+    tensor_integer_adder_start : out   std_logic;
+    tensor_integer_adder_ready : in    std_logic;
 
-    TENSOR_INTEGER_ADDER_OPERATION : out std_logic;
+    -- Interface value for tensor integer adder operation.
+    tensor_integer_adder_operation : out   std_logic;
 
-    TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor integer adder data a input i path.
+    tensor_integer_adder_data_a_in_i_enable : out   std_logic;
+    tensor_integer_adder_data_a_in_j_enable : out   std_logic;
+    tensor_integer_adder_data_a_in_k_enable : out   std_logic;
+    tensor_integer_adder_data_b_in_i_enable : out   std_logic;
+    tensor_integer_adder_data_b_in_j_enable : out   std_logic;
+    tensor_integer_adder_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_INTEGER_ADDER_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor integer adder data output i path.
+    tensor_integer_adder_data_out_i_enable : in    std_logic;
+    tensor_integer_adder_data_out_j_enable : in    std_logic;
+    tensor_integer_adder_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_INTEGER_ADDER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_ADDER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_ADDER_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_ADDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INTEGER_ADDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor integer adder size i in.
+    tensor_integer_adder_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_adder_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_adder_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_adder_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_integer_adder_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    TENSOR_INTEGER_ADDER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INTEGER_ADDER_OVERFLOW_OUT : in std_logic;
+    -- Interface values for tensor integer adder data output.
+    tensor_integer_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_integer_adder_overflow_out : in    std_logic;
 
     -- TENSOR MULTIPLIER
     -- CONTROL
-    TENSOR_INTEGER_MULTIPLIER_START : out std_logic;
-    TENSOR_INTEGER_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for tensor integer multiplier start.
+    tensor_integer_multiplier_start : out   std_logic;
+    tensor_integer_multiplier_ready : in    std_logic;
 
-    TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor integer multiplier data a input i path.
+    tensor_integer_multiplier_data_a_in_i_enable : out   std_logic;
+    tensor_integer_multiplier_data_a_in_j_enable : out   std_logic;
+    tensor_integer_multiplier_data_a_in_k_enable : out   std_logic;
+    tensor_integer_multiplier_data_b_in_i_enable : out   std_logic;
+    tensor_integer_multiplier_data_b_in_j_enable : out   std_logic;
+    tensor_integer_multiplier_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor integer multiplier data output i path.
+    tensor_integer_multiplier_data_out_i_enable : in    std_logic;
+    tensor_integer_multiplier_data_out_j_enable : in    std_logic;
+    tensor_integer_multiplier_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_INTEGER_MULTIPLIER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_MULTIPLIER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INTEGER_MULTIPLIER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor integer multiplier size i in.
+    tensor_integer_multiplier_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_multiplier_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_multiplier_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_multiplier_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_integer_multiplier_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    TENSOR_INTEGER_MULTIPLIER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INTEGER_MULTIPLIER_OVERFLOW_OUT : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor integer multiplier data output.
+    tensor_integer_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_integer_multiplier_overflow_out : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR DIVIDER
     -- CONTROL
-    TENSOR_INTEGER_DIVIDER_START : out std_logic;
-    TENSOR_INTEGER_DIVIDER_READY : in  std_logic;
+    -- Interface values for tensor integer divider start.
+    tensor_integer_divider_start : out   std_logic;
+    tensor_integer_divider_ready : in    std_logic;
 
-    TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor integer divider data a input i path.
+    tensor_integer_divider_data_a_in_i_enable : out   std_logic;
+    tensor_integer_divider_data_a_in_j_enable : out   std_logic;
+    tensor_integer_divider_data_a_in_k_enable : out   std_logic;
+    tensor_integer_divider_data_b_in_i_enable : out   std_logic;
+    tensor_integer_divider_data_b_in_j_enable : out   std_logic;
+    tensor_integer_divider_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_INTEGER_DIVIDER_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor integer divider data output i path.
+    tensor_integer_divider_data_out_i_enable : in    std_logic;
+    tensor_integer_divider_data_out_j_enable : in    std_logic;
+    tensor_integer_divider_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_INTEGER_DIVIDER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_DIVIDER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_DIVIDER_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INTEGER_DIVIDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INTEGER_DIVIDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor integer divider size i in.
+    tensor_integer_divider_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_divider_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_divider_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_integer_divider_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_integer_divider_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    TENSOR_INTEGER_DIVIDER_DATA_OUT      : in std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INTEGER_DIVIDER_REMAINDER_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Interface values for tensor integer divider data output.
+    tensor_integer_divider_data_out      : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_integer_divider_remainder_out : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_integer_stimulus;
+
+-- Simulation logic for the integer stimulus.
 
 architecture model_integer_stimulus_architecture of model_integer_stimulus is
 
@@ -333,28 +395,34 @@ architecture model_integer_stimulus_architecture of model_integer_stimulus is
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
-  constant MAX_POSITIVE : std_logic_vector(DATA_SIZE-1 downto 0) := "0111111111111111111111111111111111111111111111111111111111111111";
-  constant MIN_NEGATIVE : std_logic_vector(DATA_SIZE-1 downto 0) := "1000000000000000000000000000000000000000000000000000000000000000";
+  -- Reference values for max positive.
+  constant MAX_POSITIVE : std_logic_vector(DATA_SIZE - 1 downto 0) := "0111111111111111111111111111111111111111111111111111111111111111";
+  constant MIN_NEGATIVE : std_logic_vector(DATA_SIZE - 1 downto 0) := "1000000000000000000000000000000000000000000000000000000000000000";
 
   ------------------------------------------------------------------------------
   -- Signals
   ------------------------------------------------------------------------------
 
   -- LOOP
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for i loop.
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
   -- GLOBAL
+  -- Clock and reset for the integer stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -364,32 +432,37 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
 
-  CLK <= clk_int;
+  end process p_clk;
+
+  clk <= clk_int;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
 
-  RST <= rst_int;
+  end process p_rst;
+
+  rst <= rst_int;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -398,33 +471,35 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
+
+  end process p_start;
 
   -- SCALAR-FUNCTIONALITY
-  SCALAR_INTEGER_ADDER_START      <= start_int;
-  SCALAR_INTEGER_MULTIPLIER_START <= start_int;
-  SCALAR_INTEGER_DIVIDER_START    <= start_int;
+  scalar_integer_adder_start      <= start_int;
+  scalar_integer_multiplier_start <= start_int;
+  scalar_integer_divider_start    <= start_int;
 
   -- VECTOR-FUNCTIONALITY
-  VECTOR_INTEGER_ADDER_START      <= start_int;
-  VECTOR_INTEGER_MULTIPLIER_START <= start_int;
-  VECTOR_INTEGER_DIVIDER_START    <= start_int;
+  vector_integer_adder_start      <= start_int;
+  vector_integer_multiplier_start <= start_int;
+  vector_integer_divider_start    <= start_int;
 
   -- MATRIX-FUNCTIONALITY
-  MATRIX_INTEGER_ADDER_START      <= start_int;
-  MATRIX_INTEGER_MULTIPLIER_START <= start_int;
-  MATRIX_INTEGER_DIVIDER_START    <= start_int;
+  matrix_integer_adder_start      <= start_int;
+  matrix_integer_multiplier_start <= start_int;
+  matrix_integer_divider_start    <= start_int;
 
   -- TENSOR-FUNCTIONALITY
-  TENSOR_INTEGER_ADDER_START      <= start_int;
-  TENSOR_INTEGER_MULTIPLIER_START <= start_int;
-  TENSOR_INTEGER_DIVIDER_START    <= start_int;
+  tensor_integer_adder_start      <= start_int;
+  tensor_integer_multiplier_start <= start_int;
+  tensor_integer_divider_start    <= start_int;
 
   ------------------------------------------------------------------------------
   -- STIMULUS
   ------------------------------------------------------------------------------
 
-  main_test : process
+  -- Run the test sequence and check its completion.
+  p_main_test : process
   begin
 
     -------------------------------------------------------------------
@@ -432,276 +507,246 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_TEST                              ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      SCALAR_INTEGER_ADDER_OPERATION <= '0';
+      scalar_integer_adder_operation <= '0';
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 0                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= MAX_POSITIVE;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= MAX_POSITIVE;
+        scalar_integer_adder_data_a_in <= MAX_POSITIVE;
+        scalar_integer_adder_data_b_in <= MAX_POSITIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 1                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= MAX_POSITIVE;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= MIN_NEGATIVE;
+        scalar_integer_adder_data_a_in <= MAX_POSITIVE;
+        scalar_integer_adder_data_b_in <= MIN_NEGATIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_2) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 2                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= MIN_NEGATIVE;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= MAX_POSITIVE;
+        scalar_integer_adder_data_a_in <= MIN_NEGATIVE;
+        scalar_integer_adder_data_b_in <= MAX_POSITIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_3) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 3                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= MIN_NEGATIVE;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= MIN_NEGATIVE;
+        scalar_integer_adder_data_a_in <= MIN_NEGATIVE;
+        scalar_integer_adder_data_b_in <= MIN_NEGATIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_4) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 4                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= INT_P_NINE;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= INT_P_ONE;
+        scalar_integer_adder_data_a_in <= INT_P_NINE;
+        scalar_integer_adder_data_b_in <= INT_P_ONE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_5) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 5                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= INT_P_TWO;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= INT_N_EIGHT;
+        scalar_integer_adder_data_a_in <= INT_P_TWO;
+        scalar_integer_adder_data_b_in <= INT_N_EIGHT;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_6) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 6                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= INT_N_SEVEN;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= INT_P_THREE;
+        scalar_integer_adder_data_a_in <= INT_N_SEVEN;
+        scalar_integer_adder_data_b_in <= INT_P_THREE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_ADDER_CASE_7) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_ADDER_CASE 7                            ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_ADDER_DATA_A_IN <= INT_N_FOUR;
-        SCALAR_INTEGER_ADDER_DATA_B_IN <= INT_N_SIX;
+        scalar_integer_adder_data_a_in <= INT_N_FOUR;
+        scalar_integer_adder_data_b_in <= INT_N_SIX;
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_TEST                         ";
       -------------------------------------------------------------------
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 0                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= MAX_POSITIVE;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= MAX_POSITIVE;
+        scalar_integer_multiplier_data_a_in <= MAX_POSITIVE;
+        scalar_integer_multiplier_data_b_in <= MAX_POSITIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 1                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= MAX_POSITIVE;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= MIN_NEGATIVE;
+        scalar_integer_multiplier_data_a_in <= MAX_POSITIVE;
+        scalar_integer_multiplier_data_b_in <= MIN_NEGATIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_2) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 2                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= MIN_NEGATIVE;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= MAX_POSITIVE;
+        scalar_integer_multiplier_data_a_in <= MIN_NEGATIVE;
+        scalar_integer_multiplier_data_b_in <= MAX_POSITIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_3) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 3                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= MIN_NEGATIVE;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= MIN_NEGATIVE;
+        scalar_integer_multiplier_data_a_in <= MIN_NEGATIVE;
+        scalar_integer_multiplier_data_b_in <= MIN_NEGATIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_4) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 4                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= INT_P_NINE;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= INT_P_ONE;
+        scalar_integer_multiplier_data_a_in <= INT_P_NINE;
+        scalar_integer_multiplier_data_b_in <= INT_P_ONE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_5) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 5                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= INT_P_TWO;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= INT_N_EIGHT;
+        scalar_integer_multiplier_data_a_in <= INT_P_TWO;
+        scalar_integer_multiplier_data_b_in <= INT_N_EIGHT;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_6) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 6                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= INT_N_SEVEN;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= INT_P_THREE;
+        scalar_integer_multiplier_data_a_in <= INT_N_SEVEN;
+        scalar_integer_multiplier_data_b_in <= INT_P_THREE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_MULTIPLIER_CASE_7) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_MULTIPLIER_CASE 7                       ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_MULTIPLIER_DATA_A_IN <= INT_N_FOUR;
-        SCALAR_INTEGER_MULTIPLIER_DATA_B_IN <= INT_N_SIX;
+        scalar_integer_multiplier_data_a_in <= INT_N_FOUR;
+        scalar_integer_multiplier_data_b_in <= INT_N_SIX;
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_TEST                            ";
       -------------------------------------------------------------------
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 0                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= MAX_POSITIVE;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= MAX_POSITIVE;
+        scalar_integer_divider_data_a_in <= MAX_POSITIVE;
+        scalar_integer_divider_data_b_in <= MAX_POSITIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 1                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= MAX_POSITIVE;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= MIN_NEGATIVE;
+        scalar_integer_divider_data_a_in <= MAX_POSITIVE;
+        scalar_integer_divider_data_b_in <= MIN_NEGATIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_2) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 2                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= MIN_NEGATIVE;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= MAX_POSITIVE;
+        scalar_integer_divider_data_a_in <= MIN_NEGATIVE;
+        scalar_integer_divider_data_b_in <= MAX_POSITIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_3) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 3                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= MIN_NEGATIVE;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= MIN_NEGATIVE;
+        scalar_integer_divider_data_a_in <= MIN_NEGATIVE;
+        scalar_integer_divider_data_b_in <= MIN_NEGATIVE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_4) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 4                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= INT_P_NINE;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= INT_P_ONE;
+        scalar_integer_divider_data_a_in <= INT_P_NINE;
+        scalar_integer_divider_data_b_in <= INT_P_ONE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_5) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 5                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= INT_P_TWO;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= INT_N_EIGHT;
+        scalar_integer_divider_data_a_in <= INT_P_TWO;
+        scalar_integer_divider_data_b_in <= INT_N_EIGHT;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_6) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 6                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= INT_N_SEVEN;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= INT_P_THREE;
+        scalar_integer_divider_data_a_in <= INT_N_SEVEN;
+        scalar_integer_divider_data_b_in <= INT_P_THREE;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_INTEGER_DIVIDER_CASE_7) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_SCALAR_INTEGER_DIVIDER_CASE 7                          ";
         -------------------------------------------------------------------
 
-        SCALAR_INTEGER_DIVIDER_DATA_A_IN <= INT_N_FOUR;
-        SCALAR_INTEGER_DIVIDER_DATA_B_IN <= INT_N_SIX;
+        scalar_integer_divider_data_a_in <= INT_N_FOUR;
+        scalar_integer_divider_data_b_in <= INT_N_SIX;
       end if;
 
       wait for WORKING;
-
     end if;
 
     -------------------------------------------------------------------
@@ -709,351 +754,357 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_INTEGER_ADDER_TEST                              ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      VECTOR_INTEGER_ADDER_OPERATION <= '0';
+      vector_integer_adder_operation <= '0';
 
       -- DATA
-      VECTOR_INTEGER_ADDER_SIZE_IN <= FOUR_CONTROL;
+      vector_integer_adder_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_INTEGER_ADDER_CASE 0                            ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_INTEGER_ADDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_INTEGER_ADDER_DATA_B_IN <= ZERO_DATA;
+        vector_integer_adder_data_a_in <= ZERO_DATA;
+        vector_integer_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_INTEGER_ADDER_FIRST_RUN : loop
-          if (VECTOR_INTEGER_ADDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_INTEGER_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_integer_adder_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_integer_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_adder_data_a_in_enable <= '1';
+            vector_integer_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_ADDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_ADDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_INTEGER_ADDER_DATA_OUT_ENABLE = '1' or VECTOR_INTEGER_ADDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_INTEGER_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_integer_adder_data_out_enable = '1' or vector_integer_adder_start = '1') and (unsigned(index_i_loop) < unsigned(vector_integer_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_adder_data_a_in_enable <= '1';
+            vector_integer_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_ADDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_ADDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE <= '0';
+            vector_integer_adder_data_a_in_enable <= '0';
+            vector_integer_adder_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_INTEGER_ADDER_FIRST_RUN when VECTOR_INTEGER_ADDER_READY = '1';
+          exit VECTOR_INTEGER_ADDER_FIRST_RUN when vector_integer_adder_ready = '1';
+
         end loop VECTOR_INTEGER_ADDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_INTEGER_ADDER_CASE 1                            ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_INTEGER_ADDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_INTEGER_ADDER_DATA_B_IN <= ZERO_DATA;
+        vector_integer_adder_data_a_in <= ZERO_DATA;
+        vector_integer_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_INTEGER_ADDER_SECOND_RUN : loop
-          if (VECTOR_INTEGER_ADDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_INTEGER_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_integer_adder_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_integer_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_adder_data_a_in_enable <= '1';
+            vector_integer_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_ADDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_ADDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_INTEGER_ADDER_DATA_OUT_ENABLE = '1' or VECTOR_INTEGER_ADDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_INTEGER_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_integer_adder_data_out_enable = '1' or vector_integer_adder_start = '1') and (unsigned(index_i_loop) < unsigned(vector_integer_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_adder_data_a_in_enable <= '1';
+            vector_integer_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_ADDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_ADDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_adder_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_INTEGER_ADDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_INTEGER_ADDER_DATA_B_IN_ENABLE <= '0';
+            vector_integer_adder_data_a_in_enable <= '0';
+            vector_integer_adder_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_INTEGER_ADDER_SECOND_RUN when VECTOR_INTEGER_ADDER_READY = '1';
+          exit VECTOR_INTEGER_ADDER_SECOND_RUN when vector_integer_adder_ready = '1';
+
         end loop VECTOR_INTEGER_ADDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_INTEGER_MULTIPLIER_TEST                         ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_INTEGER_MULTIPLIER_SIZE_IN <= FOUR_CONTROL;
+      vector_integer_multiplier_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_INTEGER_MULTIPLIER_CASE 0                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_INTEGER_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_INTEGER_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        vector_integer_multiplier_data_a_in <= ZERO_DATA;
+        vector_integer_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_INTEGER_MULTIPLIER_FIRST_RUN : loop
-          if (VECTOR_INTEGER_MULTIPLIER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_INTEGER_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_integer_multiplier_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_integer_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_multiplier_data_a_in_enable <= '1';
+            vector_integer_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_INTEGER_MULTIPLIER_DATA_OUT_ENABLE = '1' or VECTOR_INTEGER_MULTIPLIER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_INTEGER_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_integer_multiplier_data_out_enable = '1' or vector_integer_multiplier_start = '1') and (unsigned(index_i_loop) < unsigned(vector_integer_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_multiplier_data_a_in_enable <= '1';
+            vector_integer_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE <= '0';
+            vector_integer_multiplier_data_a_in_enable <= '0';
+            vector_integer_multiplier_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_INTEGER_MULTIPLIER_FIRST_RUN when VECTOR_INTEGER_MULTIPLIER_READY = '1';
+          exit VECTOR_INTEGER_MULTIPLIER_FIRST_RUN when vector_integer_multiplier_ready = '1';
+
         end loop VECTOR_INTEGER_MULTIPLIER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_INTEGER_MULTIPLIER_CASE 1                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_INTEGER_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_INTEGER_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        vector_integer_multiplier_data_a_in <= ZERO_DATA;
+        vector_integer_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_INTEGER_MULTIPLIER_SECOND_RUN : loop
-          if (VECTOR_INTEGER_MULTIPLIER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_INTEGER_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_integer_multiplier_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_integer_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_multiplier_data_a_in_enable <= '1';
+            vector_integer_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_INTEGER_MULTIPLIER_DATA_OUT_ENABLE = '1' or VECTOR_INTEGER_MULTIPLIER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_INTEGER_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_integer_multiplier_data_out_enable = '1' or vector_integer_multiplier_start = '1') and (unsigned(index_i_loop) < unsigned(vector_integer_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_multiplier_data_a_in_enable <= '1';
+            vector_integer_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_multiplier_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_INTEGER_MULTIPLIER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_INTEGER_MULTIPLIER_DATA_B_IN_ENABLE <= '0';
+            vector_integer_multiplier_data_a_in_enable <= '0';
+            vector_integer_multiplier_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_INTEGER_MULTIPLIER_SECOND_RUN when VECTOR_INTEGER_MULTIPLIER_READY = '1';
+          exit VECTOR_INTEGER_MULTIPLIER_SECOND_RUN when vector_integer_multiplier_ready = '1';
+
         end loop VECTOR_INTEGER_MULTIPLIER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_INTEGER_DIVIDER_TEST                            ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_INTEGER_DIVIDER_SIZE_IN <= FOUR_CONTROL;
+      vector_integer_divider_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_INTEGER_DIVIDER_CASE 0                          ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_INTEGER_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_INTEGER_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        vector_integer_divider_data_a_in <= ZERO_DATA;
+        vector_integer_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_INTEGER_DIVIDER_FIRST_RUN : loop
-          if (VECTOR_INTEGER_DIVIDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_INTEGER_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_integer_divider_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_integer_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_divider_data_a_in_enable <= '1';
+            vector_integer_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_INTEGER_DIVIDER_DATA_OUT_ENABLE = '1' or VECTOR_INTEGER_DIVIDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_INTEGER_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_integer_divider_data_out_enable = '1' or vector_integer_divider_start = '1') and (unsigned(index_i_loop) < unsigned(vector_integer_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_divider_data_a_in_enable <= '1';
+            vector_integer_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE <= '0';
+            vector_integer_divider_data_a_in_enable <= '0';
+            vector_integer_divider_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_INTEGER_DIVIDER_FIRST_RUN when VECTOR_INTEGER_DIVIDER_READY = '1';
+          exit VECTOR_INTEGER_DIVIDER_FIRST_RUN when vector_integer_divider_ready = '1';
+
         end loop VECTOR_INTEGER_DIVIDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_INTEGER_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_INTEGER_DIVIDER_CASE 1                          ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_INTEGER_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_INTEGER_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        vector_integer_divider_data_a_in <= ZERO_DATA;
+        vector_integer_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_INTEGER_DIVIDER_SECOND_RUN : loop
-          if (VECTOR_INTEGER_DIVIDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_INTEGER_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_integer_divider_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_integer_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_divider_data_a_in_enable <= '1';
+            vector_integer_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_INTEGER_DIVIDER_DATA_OUT_ENABLE = '1' or VECTOR_INTEGER_DIVIDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_INTEGER_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_integer_divider_data_out_enable = '1' or vector_integer_divider_start = '1') and (unsigned(index_i_loop) < unsigned(vector_integer_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_integer_divider_data_a_in_enable <= '1';
+            vector_integer_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_integer_divider_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_INTEGER_DIVIDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_INTEGER_DIVIDER_DATA_B_IN_ENABLE <= '0';
+            vector_integer_divider_data_a_in_enable <= '0';
+            vector_integer_divider_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_INTEGER_DIVIDER_SECOND_RUN when VECTOR_INTEGER_DIVIDER_READY = '1';
+          exit VECTOR_INTEGER_DIVIDER_SECOND_RUN when vector_integer_divider_ready = '1';
+
         end loop VECTOR_INTEGER_DIVIDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     -------------------------------------------------------------------
@@ -1061,78 +1112,77 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_INTEGER_ADDER_TEST                              ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      MATRIX_INTEGER_ADDER_OPERATION <= '0';
+      matrix_integer_adder_operation <= '0';
 
       -- DATA
-      MATRIX_INTEGER_ADDER_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_INTEGER_ADDER_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_integer_adder_size_i_in <= FOUR_CONTROL;
+      matrix_integer_adder_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INTEGER_ADDER_CASE 0                            ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INTEGER_ADDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_INTEGER_ADDER_DATA_B_IN <= ZERO_DATA;
+        matrix_integer_adder_data_a_in <= ZERO_DATA;
+        matrix_integer_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INTEGER_ADDER_FIRST_RUN : loop
-          if (MATRIX_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_integer_adder_data_out_i_enable = '1' and matrix_integer_adder_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_ADDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_ADDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_integer_adder_data_a_in_i_enable <= '1';
+            matrix_integer_adder_data_a_in_j_enable <= '1';
+            matrix_integer_adder_data_b_in_i_enable <= '1';
+            matrix_integer_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_adder_data_out_i_enable = '1' and matrix_integer_adder_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_ADDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_ADDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_integer_adder_data_a_in_i_enable <= '1';
+            matrix_integer_adder_data_a_in_j_enable <= '1';
+            matrix_integer_adder_data_b_in_i_enable <= '1';
+            matrix_integer_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_adder_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_ADDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_ADDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_integer_adder_data_a_in_j_enable <= '1';
+            matrix_integer_adder_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_integer_adder_data_a_in_i_enable <= '0';
+            matrix_integer_adder_data_a_in_j_enable <= '0';
+            matrix_integer_adder_data_b_in_i_enable <= '0';
+            matrix_integer_adder_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_integer_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_integer_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' or MATRIX_INTEGER_ADDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_integer_adder_data_out_j_enable = '1' or matrix_integer_adder_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_integer_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1140,70 +1190,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INTEGER_ADDER_FIRST_RUN when MATRIX_INTEGER_ADDER_READY = '1';
+          exit MATRIX_INTEGER_ADDER_FIRST_RUN when matrix_integer_adder_ready = '1';
+
         end loop MATRIX_INTEGER_ADDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INTEGER_ADDER_CASE 1                            ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INTEGER_ADDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_INTEGER_ADDER_DATA_B_IN <= ZERO_DATA;
+        matrix_integer_adder_data_a_in <= ZERO_DATA;
+        matrix_integer_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INTEGER_ADDER_SECOND_RUN : loop
-          if (MATRIX_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_integer_adder_data_out_i_enable = '1' and matrix_integer_adder_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_ADDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_ADDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_integer_adder_data_a_in_i_enable <= '1';
+            matrix_integer_adder_data_a_in_j_enable <= '1';
+            matrix_integer_adder_data_b_in_i_enable <= '1';
+            matrix_integer_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_adder_data_out_i_enable = '1' and matrix_integer_adder_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_ADDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_ADDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_integer_adder_data_a_in_i_enable <= '1';
+            matrix_integer_adder_data_a_in_j_enable <= '1';
+            matrix_integer_adder_data_b_in_i_enable <= '1';
+            matrix_integer_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_adder_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_ADDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_ADDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_adder_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_integer_adder_data_a_in_j_enable <= '1';
+            matrix_integer_adder_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_integer_adder_data_a_in_i_enable <= '0';
+            matrix_integer_adder_data_a_in_j_enable <= '0';
+            matrix_integer_adder_data_b_in_i_enable <= '0';
+            matrix_integer_adder_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_integer_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_integer_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' or MATRIX_INTEGER_ADDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_integer_adder_data_out_j_enable = '1' or matrix_integer_adder_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_integer_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1211,84 +1263,84 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INTEGER_ADDER_SECOND_RUN when MATRIX_INTEGER_ADDER_READY = '1';
+          exit MATRIX_INTEGER_ADDER_SECOND_RUN when matrix_integer_adder_ready = '1';
+
         end loop MATRIX_INTEGER_ADDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_INTEGER_MULTIPLIER_TEST                         ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_INTEGER_MULTIPLIER_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_integer_multiplier_size_i_in <= FOUR_CONTROL;
+      matrix_integer_multiplier_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INTEGER_MULTIPLIER_CASE 0                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        matrix_integer_multiplier_data_a_in <= ZERO_DATA;
+        matrix_integer_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INTEGER_MULTIPLIER_FIRST_RUN : loop
-          if (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_integer_multiplier_data_out_i_enable = '1' and matrix_integer_multiplier_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_integer_multiplier_data_a_in_i_enable <= '1';
+            matrix_integer_multiplier_data_a_in_j_enable <= '1';
+            matrix_integer_multiplier_data_b_in_i_enable <= '1';
+            matrix_integer_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_multiplier_data_out_i_enable = '1' and matrix_integer_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_integer_multiplier_data_a_in_i_enable <= '1';
+            matrix_integer_multiplier_data_a_in_j_enable <= '1';
+            matrix_integer_multiplier_data_b_in_i_enable <= '1';
+            matrix_integer_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_integer_multiplier_data_a_in_j_enable <= '1';
+            matrix_integer_multiplier_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_integer_multiplier_data_a_in_i_enable <= '0';
+            matrix_integer_multiplier_data_a_in_j_enable <= '0';
+            matrix_integer_multiplier_data_b_in_i_enable <= '0';
+            matrix_integer_multiplier_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_integer_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_integer_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' or MATRIX_INTEGER_MULTIPLIER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_integer_multiplier_data_out_j_enable = '1' or matrix_integer_multiplier_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1296,70 +1348,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INTEGER_MULTIPLIER_FIRST_RUN when MATRIX_INTEGER_MULTIPLIER_READY = '1';
+          exit MATRIX_INTEGER_MULTIPLIER_FIRST_RUN when matrix_integer_multiplier_ready = '1';
+
         end loop MATRIX_INTEGER_MULTIPLIER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INTEGER_MULTIPLIER_CASE 1                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        matrix_integer_multiplier_data_a_in <= ZERO_DATA;
+        matrix_integer_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INTEGER_MULTIPLIER_SECOND_RUN : loop
-          if (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_integer_multiplier_data_out_i_enable = '1' and matrix_integer_multiplier_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_integer_multiplier_data_a_in_i_enable <= '1';
+            matrix_integer_multiplier_data_a_in_j_enable <= '1';
+            matrix_integer_multiplier_data_b_in_i_enable <= '1';
+            matrix_integer_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_multiplier_data_out_i_enable = '1' and matrix_integer_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_integer_multiplier_data_a_in_i_enable <= '1';
+            matrix_integer_multiplier_data_a_in_j_enable <= '1';
+            matrix_integer_multiplier_data_b_in_i_enable <= '1';
+            matrix_integer_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_multiplier_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_integer_multiplier_data_a_in_j_enable <= '1';
+            matrix_integer_multiplier_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_integer_multiplier_data_a_in_i_enable <= '0';
+            matrix_integer_multiplier_data_a_in_j_enable <= '0';
+            matrix_integer_multiplier_data_b_in_i_enable <= '0';
+            matrix_integer_multiplier_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_integer_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_integer_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' or MATRIX_INTEGER_MULTIPLIER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_integer_multiplier_data_out_j_enable = '1' or matrix_integer_multiplier_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1367,84 +1421,84 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INTEGER_MULTIPLIER_SECOND_RUN when MATRIX_INTEGER_MULTIPLIER_READY = '1';
+          exit MATRIX_INTEGER_MULTIPLIER_SECOND_RUN when matrix_integer_multiplier_ready = '1';
+
         end loop MATRIX_INTEGER_MULTIPLIER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_INTEGER_DIVIDER_TEST                            ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_INTEGER_DIVIDER_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_INTEGER_DIVIDER_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_integer_divider_size_i_in <= FOUR_CONTROL;
+      matrix_integer_divider_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INTEGER_DIVIDER_CASE 0                          ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INTEGER_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_INTEGER_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        matrix_integer_divider_data_a_in <= ZERO_DATA;
+        matrix_integer_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INTEGER_DIVIDER_FIRST_RUN : loop
-          if (MATRIX_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_integer_divider_data_out_i_enable = '1' and matrix_integer_divider_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_integer_divider_data_a_in_i_enable <= '1';
+            matrix_integer_divider_data_a_in_j_enable <= '1';
+            matrix_integer_divider_data_b_in_i_enable <= '1';
+            matrix_integer_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_divider_data_out_i_enable = '1' and matrix_integer_divider_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_integer_divider_data_a_in_i_enable <= '1';
+            matrix_integer_divider_data_a_in_j_enable <= '1';
+            matrix_integer_divider_data_b_in_i_enable <= '1';
+            matrix_integer_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_divider_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_integer_divider_data_a_in_j_enable <= '1';
+            matrix_integer_divider_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_integer_divider_data_a_in_i_enable <= '0';
+            matrix_integer_divider_data_a_in_j_enable <= '0';
+            matrix_integer_divider_data_b_in_i_enable <= '0';
+            matrix_integer_divider_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_integer_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_integer_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' or MATRIX_INTEGER_DIVIDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_integer_divider_data_out_j_enable = '1' or matrix_integer_divider_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_integer_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1452,70 +1506,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INTEGER_DIVIDER_FIRST_RUN when MATRIX_INTEGER_DIVIDER_READY = '1';
+          exit MATRIX_INTEGER_DIVIDER_FIRST_RUN when matrix_integer_divider_ready = '1';
+
         end loop MATRIX_INTEGER_DIVIDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INTEGER_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INTEGER_DIVIDER_CASE 1                          ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INTEGER_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_INTEGER_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        matrix_integer_divider_data_a_in <= ZERO_DATA;
+        matrix_integer_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INTEGER_DIVIDER_SECOND_RUN : loop
-          if (MATRIX_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_integer_divider_data_out_i_enable = '1' and matrix_integer_divider_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_integer_divider_data_a_in_i_enable <= '1';
+            matrix_integer_divider_data_a_in_j_enable <= '1';
+            matrix_integer_divider_data_b_in_i_enable <= '1';
+            matrix_integer_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_divider_data_out_i_enable = '1' and matrix_integer_divider_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_integer_divider_data_a_in_i_enable <= '1';
+            matrix_integer_divider_data_a_in_j_enable <= '1';
+            matrix_integer_divider_data_b_in_i_enable <= '1';
+            matrix_integer_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_integer_divider_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_integer_divider_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_integer_divider_data_a_in_j_enable <= '1';
+            matrix_integer_divider_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_integer_divider_data_a_in_i_enable <= '0';
+            matrix_integer_divider_data_a_in_j_enable <= '0';
+            matrix_integer_divider_data_b_in_i_enable <= '0';
+            matrix_integer_divider_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_integer_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_integer_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_integer_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' or MATRIX_INTEGER_DIVIDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_integer_divider_data_out_j_enable = '1' or matrix_integer_divider_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_integer_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1523,12 +1579,13 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INTEGER_DIVIDER_SECOND_RUN when MATRIX_INTEGER_DIVIDER_READY = '1';
+          exit MATRIX_INTEGER_DIVIDER_SECOND_RUN when matrix_integer_divider_ready = '1';
+
         end loop MATRIX_INTEGER_DIVIDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     -------------------------------------------------------------------
@@ -1536,29 +1593,27 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_INTEGER_ADDER_TEST                              ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      TENSOR_INTEGER_ADDER_OPERATION <= '0';
+      tensor_integer_adder_operation <= '0';
 
       -- DATA
-      TENSOR_INTEGER_ADDER_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_INTEGER_ADDER_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_INTEGER_ADDER_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_integer_adder_size_i_in <= FOUR_CONTROL;
+      tensor_integer_adder_size_j_in <= FOUR_CONTROL;
+      tensor_integer_adder_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INTEGER_ADDER_CASE 0                            ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INTEGER_ADDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_INTEGER_ADDER_DATA_B_IN <= ZERO_DATA;
+        tensor_integer_adder_data_a_in <= ZERO_DATA;
+        tensor_integer_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1566,71 +1621,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INTEGER_ADDER_FIRST_RUN : loop
-          if (TENSOR_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_integer_adder_data_out_i_enable = '1' and tensor_integer_adder_data_out_j_enable = '1' and tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_adder_data_a_in_i_enable <= '1';
+            tensor_integer_adder_data_a_in_j_enable <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_i_enable <= '1';
+            tensor_integer_adder_data_b_in_j_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_adder_data_out_i_enable = '1' and tensor_integer_adder_data_out_j_enable = '1' and tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_adder_data_a_in_i_enable <= '1';
+            tensor_integer_adder_data_a_in_j_enable <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_i_enable <= '1';
+            tensor_integer_adder_data_b_in_j_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_adder_data_out_j_enable = '1' and tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_integer_adder_data_a_in_j_enable <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_j_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_integer_adder_data_a_in_i_enable <= '0';
+            tensor_integer_adder_data_a_in_j_enable <= '0';
+            tensor_integer_adder_data_a_in_k_enable <= '0';
+            tensor_integer_adder_data_b_in_i_enable <= '0';
+            tensor_integer_adder_data_b_in_j_enable <= '0';
+            tensor_integer_adder_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_integer_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_adder_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_integer_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' or TENSOR_INTEGER_ADDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_integer_adder_data_out_k_enable = '1' or tensor_integer_adder_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1638,20 +1694,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INTEGER_ADDER_FIRST_RUN when TENSOR_INTEGER_ADDER_READY = '1';
+          exit TENSOR_INTEGER_ADDER_FIRST_RUN when tensor_integer_adder_ready = '1';
+
         end loop TENSOR_INTEGER_ADDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INTEGER_ADDER_CASE 1                            ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INTEGER_ADDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_INTEGER_ADDER_DATA_B_IN <= ZERO_DATA;
+        tensor_integer_adder_data_a_in <= ZERO_DATA;
+        tensor_integer_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1659,71 +1716,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INTEGER_ADDER_SECOND_RUN : loop
-          if (TENSOR_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_integer_adder_data_out_i_enable = '1' and tensor_integer_adder_data_out_j_enable = '1' and tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_adder_data_a_in_i_enable <= '1';
+            tensor_integer_adder_data_a_in_j_enable <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_i_enable <= '1';
+            tensor_integer_adder_data_b_in_j_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_adder_data_out_i_enable = '1' and tensor_integer_adder_data_out_j_enable = '1' and tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_adder_data_a_in_i_enable <= '1';
+            tensor_integer_adder_data_a_in_j_enable <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_i_enable <= '1';
+            tensor_integer_adder_data_b_in_j_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_adder_data_out_j_enable = '1' and tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_integer_adder_data_a_in_j_enable <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_j_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_adder_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_ADDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_ADDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_adder_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_integer_adder_data_a_in_k_enable <= '1';
+            tensor_integer_adder_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INTEGER_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_ADDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_integer_adder_data_a_in_i_enable <= '0';
+            tensor_integer_adder_data_a_in_j_enable <= '0';
+            tensor_integer_adder_data_a_in_k_enable <= '0';
+            tensor_integer_adder_data_b_in_i_enable <= '0';
+            tensor_integer_adder_data_b_in_j_enable <= '0';
+            tensor_integer_adder_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_integer_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INTEGER_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_integer_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INTEGER_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_adder_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_integer_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INTEGER_ADDER_DATA_OUT_K_ENABLE = '1' or TENSOR_INTEGER_ADDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INTEGER_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_integer_adder_data_out_k_enable = '1' or tensor_integer_adder_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_integer_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1731,35 +1789,34 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INTEGER_ADDER_SECOND_RUN when TENSOR_INTEGER_ADDER_READY = '1';
+          exit TENSOR_INTEGER_ADDER_SECOND_RUN when tensor_integer_adder_ready = '1';
+
         end loop TENSOR_INTEGER_ADDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_INTEGER_MULTIPLIER_TEST                         ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_INTEGER_MULTIPLIER_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_integer_multiplier_size_i_in <= FOUR_CONTROL;
+      tensor_integer_multiplier_size_j_in <= FOUR_CONTROL;
+      tensor_integer_multiplier_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INTEGER_MULTIPLIER_CASE 0                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        tensor_integer_multiplier_data_a_in <= ZERO_DATA;
+        tensor_integer_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1767,71 +1824,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INTEGER_MULTIPLIER_FIRST_RUN : loop
-          if (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_integer_multiplier_data_out_i_enable = '1' and tensor_integer_multiplier_data_out_j_enable = '1' and tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_multiplier_data_a_in_i_enable <= '1';
+            tensor_integer_multiplier_data_a_in_j_enable <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_i_enable <= '1';
+            tensor_integer_multiplier_data_b_in_j_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_multiplier_data_out_i_enable = '1' and tensor_integer_multiplier_data_out_j_enable = '1' and tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_multiplier_data_a_in_i_enable <= '1';
+            tensor_integer_multiplier_data_a_in_j_enable <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_i_enable <= '1';
+            tensor_integer_multiplier_data_b_in_j_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_multiplier_data_out_j_enable = '1' and tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_integer_multiplier_data_a_in_j_enable <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_j_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_integer_multiplier_data_a_in_i_enable <= '0';
+            tensor_integer_multiplier_data_a_in_j_enable <= '0';
+            tensor_integer_multiplier_data_a_in_k_enable <= '0';
+            tensor_integer_multiplier_data_b_in_i_enable <= '0';
+            tensor_integer_multiplier_data_b_in_j_enable <= '0';
+            tensor_integer_multiplier_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_integer_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_multiplier_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' or TENSOR_INTEGER_MULTIPLIER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_integer_multiplier_data_out_k_enable = '1' or tensor_integer_multiplier_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1839,20 +1897,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INTEGER_MULTIPLIER_FIRST_RUN when TENSOR_INTEGER_MULTIPLIER_READY = '1';
+          exit TENSOR_INTEGER_MULTIPLIER_FIRST_RUN when tensor_integer_multiplier_ready = '1';
+
         end loop TENSOR_INTEGER_MULTIPLIER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INTEGER_MULTIPLIER_CASE 1                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        tensor_integer_multiplier_data_a_in <= ZERO_DATA;
+        tensor_integer_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1860,71 +1919,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INTEGER_MULTIPLIER_SECOND_RUN : loop
-          if (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_integer_multiplier_data_out_i_enable = '1' and tensor_integer_multiplier_data_out_j_enable = '1' and tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_multiplier_data_a_in_i_enable <= '1';
+            tensor_integer_multiplier_data_a_in_j_enable <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_i_enable <= '1';
+            tensor_integer_multiplier_data_b_in_j_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_multiplier_data_out_i_enable = '1' and tensor_integer_multiplier_data_out_j_enable = '1' and tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_multiplier_data_a_in_i_enable <= '1';
+            tensor_integer_multiplier_data_a_in_j_enable <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_i_enable <= '1';
+            tensor_integer_multiplier_data_b_in_j_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_multiplier_data_out_j_enable = '1' and tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_integer_multiplier_data_a_in_j_enable <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_j_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_multiplier_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_integer_multiplier_data_a_in_k_enable <= '1';
+            tensor_integer_multiplier_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_MULTIPLIER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_integer_multiplier_data_a_in_i_enable <= '0';
+            tensor_integer_multiplier_data_a_in_j_enable <= '0';
+            tensor_integer_multiplier_data_a_in_k_enable <= '0';
+            tensor_integer_multiplier_data_b_in_i_enable <= '0';
+            tensor_integer_multiplier_data_b_in_j_enable <= '0';
+            tensor_integer_multiplier_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_integer_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_integer_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_multiplier_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_integer_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INTEGER_MULTIPLIER_DATA_OUT_K_ENABLE = '1' or TENSOR_INTEGER_MULTIPLIER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INTEGER_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_integer_multiplier_data_out_k_enable = '1' or tensor_integer_multiplier_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_integer_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1932,35 +1992,34 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INTEGER_MULTIPLIER_SECOND_RUN when TENSOR_INTEGER_MULTIPLIER_READY = '1';
+          exit TENSOR_INTEGER_MULTIPLIER_SECOND_RUN when tensor_integer_multiplier_ready = '1';
+
         end loop TENSOR_INTEGER_MULTIPLIER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_INTEGER_DIVIDER_TEST                            ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_INTEGER_DIVIDER_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_INTEGER_DIVIDER_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_INTEGER_DIVIDER_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_integer_divider_size_i_in <= FOUR_CONTROL;
+      tensor_integer_divider_size_j_in <= FOUR_CONTROL;
+      tensor_integer_divider_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INTEGER_DIVIDER_CASE 0                          ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INTEGER_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_INTEGER_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        tensor_integer_divider_data_a_in <= ZERO_DATA;
+        tensor_integer_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1968,71 +2027,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INTEGER_DIVIDER_FIRST_RUN : loop
-          if (TENSOR_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_integer_divider_data_out_i_enable = '1' and tensor_integer_divider_data_out_j_enable = '1' and tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_divider_data_a_in_i_enable <= '1';
+            tensor_integer_divider_data_a_in_j_enable <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_i_enable <= '1';
+            tensor_integer_divider_data_b_in_j_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_divider_data_out_i_enable = '1' and tensor_integer_divider_data_out_j_enable = '1' and tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_divider_data_a_in_i_enable <= '1';
+            tensor_integer_divider_data_a_in_j_enable <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_i_enable <= '1';
+            tensor_integer_divider_data_b_in_j_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_divider_data_out_j_enable = '1' and tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_integer_divider_data_a_in_j_enable <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_j_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_integer_divider_data_a_in_i_enable <= '0';
+            tensor_integer_divider_data_a_in_j_enable <= '0';
+            tensor_integer_divider_data_a_in_k_enable <= '0';
+            tensor_integer_divider_data_b_in_i_enable <= '0';
+            tensor_integer_divider_data_b_in_j_enable <= '0';
+            tensor_integer_divider_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_integer_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_divider_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_integer_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' or TENSOR_INTEGER_DIVIDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_integer_divider_data_out_k_enable = '1' or tensor_integer_divider_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2040,20 +2100,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INTEGER_DIVIDER_FIRST_RUN when TENSOR_INTEGER_DIVIDER_READY = '1';
+          exit TENSOR_INTEGER_DIVIDER_FIRST_RUN when tensor_integer_divider_ready = '1';
+
         end loop TENSOR_INTEGER_DIVIDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INTEGER_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INTEGER_DIVIDER_CASE 1                          ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INTEGER_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_INTEGER_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        tensor_integer_divider_data_a_in <= ZERO_DATA;
+        tensor_integer_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2061,71 +2122,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INTEGER_DIVIDER_SECOND_RUN : loop
-          if (TENSOR_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_integer_divider_data_out_i_enable = '1' and tensor_integer_divider_data_out_j_enable = '1' and tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_divider_data_a_in_i_enable <= '1';
+            tensor_integer_divider_data_a_in_j_enable <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_i_enable <= '1';
+            tensor_integer_divider_data_b_in_j_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_divider_data_out_i_enable = '1' and tensor_integer_divider_data_out_j_enable = '1' and tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_integer_divider_data_a_in_i_enable <= '1';
+            tensor_integer_divider_data_a_in_j_enable <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_i_enable <= '1';
+            tensor_integer_divider_data_b_in_j_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_divider_data_out_j_enable = '1' and tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_integer_divider_data_a_in_j_enable <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_j_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_integer_divider_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_integer_divider_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_integer_divider_data_a_in_k_enable <= '1';
+            tensor_integer_divider_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_INTEGER_DIVIDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_integer_divider_data_a_in_i_enable <= '0';
+            tensor_integer_divider_data_a_in_j_enable <= '0';
+            tensor_integer_divider_data_a_in_k_enable <= '0';
+            tensor_integer_divider_data_b_in_i_enable <= '0';
+            tensor_integer_divider_data_b_in_j_enable <= '0';
+            tensor_integer_divider_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_integer_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INTEGER_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_integer_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_integer_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INTEGER_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_integer_divider_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_integer_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INTEGER_DIVIDER_DATA_OUT_K_ENABLE = '1' or TENSOR_INTEGER_DIVIDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INTEGER_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_integer_divider_data_out_k_enable = '1' or tensor_integer_divider_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_integer_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2133,18 +2195,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INTEGER_DIVIDER_SECOND_RUN when TENSOR_INTEGER_DIVIDER_READY = '1';
+          exit TENSOR_INTEGER_DIVIDER_SECOND_RUN when tensor_integer_divider_ready = '1';
+
         end loop TENSOR_INTEGER_DIVIDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
-    assert false
+    -- Signal completion of the test sequence.
+    a_end_of_test : assert false
       report "END OF TEST"
       severity failure;
 
-  end process main_test;
+  end process p_main_test;
 
-end architecture;
+end architecture model_integer_stimulus_architecture;

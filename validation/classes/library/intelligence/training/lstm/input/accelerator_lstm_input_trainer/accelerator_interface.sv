@@ -37,14 +37,18 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share the clock, reset and data signals between the DUT and verification components.
 interface peripheral_design_if (
+  // Clock and reset for the peripheral interface.
   input logic clk,
   input logic rst
 );
 
+  // Input operands for the current transaction.
   logic [7:0] ip1;
   logic [7:0] ip2;
 
+  // Output value including the carry bit.
   logic [8:0] out;
 
   // clocking driver_cb @(posedge clk);

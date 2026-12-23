@@ -39,36 +39,43 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use ieee.math_real.all;
+  use ieee.fixed_pkg.all;
+  use work.model_arithmetic_vhdl_pkg.all;
 
-use ieee.math_real.all;
-use ieee.fixed_pkg.all;
-
-use work.model_arithmetic_vhdl_pkg.all;
+-- Control the scalar fixed multiplier operation through the START and READY handshake.
 
 entity model_scalar_fixed_multiplier is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
-  port(
+  );
+  port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar fixed multiplier.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar fixed multiplier.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- DATA
-    DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input operands for the scalar fixed multiplier.
+    data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    DATA_OUT     : out std_logic_vector(DATA_SIZE-1 downto 0);
-    OVERFLOW_OUT : out std_logic
-    );
-end model_scalar_fixed_multiplier;
+    -- Result and status from the scalar fixed multiplier.
+    data_out     : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    overflow_out : out   std_logic
+  );
+end entity model_scalar_fixed_multiplier;
+
+-- Internal datapath and control for the scalar fixed multiplier.
 
 architecture model_scalar_fixed_multiplier_architecture of model_scalar_fixed_multiplier is
 
@@ -76,10 +83,12 @@ architecture model_scalar_fixed_multiplier_architecture of model_scalar_fixed_mu
   -- Types
   ------------------------------------------------------------------------------
 
-  type multiplier_ctrl_fsm is (
-    STARTER_STATE,
-    ENDER_STATE
-    );
+  -- Legal phases of the multiplier control sequence.
+
+  type multiplier_ctrl_fsm_t is (
+    STATE_STARTER,
+    STATE_ENDER
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -90,7 +99,7 @@ architecture model_scalar_fixed_multiplier_architecture of model_scalar_fixed_mu
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal multiplier_ctrl_fsm_int : multiplier_ctrl_fsm;
+  signal multiplier_ctrl_fsm_int : multiplier_ctrl_fsm_t;
 
   -- Data Internal
   signal data_a_int : real;
@@ -98,55 +107,62 @@ architecture model_scalar_fixed_multiplier_architecture of model_scalar_fixed_mu
 
 begin
 
-  ctrl_fsm : process (CLK, RST)
+  -- Sequence the scalar fixed multiplier operations.
+  p_control : process (clk, rst)
   begin
-    if(RST = '0') then
-      -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
 
-      OVERFLOW_OUT <= '0';
+    if (rst = '0') then
+      -- Data Outputs
+      data_out <= ZERO_DATA;
+
+      overflow_out <= '0';
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
       -- Data Internal
       data_a_int <= ZERO_REAL;
       data_b_int <= ZERO_REAL;
-
-    elsif rising_edge(CLK) then
+    elsif rising_edge(clk) then
 
       case multiplier_ctrl_fsm_int is
-        when STARTER_STATE =>
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER =>
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- Data Internal
-            data_a_int <= to_real(to_sfixed(DATA_A_IN, DATA_SIZE-1, 0));
-            data_b_int <= to_real(to_sfixed(DATA_B_IN, DATA_SIZE-1, 0));
+            data_a_int <= to_real(to_sfixed(data_a_in, DATA_SIZE - 1, 0));
+            data_b_int <= to_real(to_sfixed(data_b_in, DATA_SIZE - 1, 0));
 
             -- FSM Control
-            multiplier_ctrl_fsm_int <= ENDER_STATE;
+            multiplier_ctrl_fsm_int <= STATE_ENDER;
           end if;
 
-        when ENDER_STATE =>
+        when STATE_ENDER =>
 
           -- Data Outputs
-          DATA_OUT <= std_logic_vector(to_sfixed(data_a_int*data_b_int, DATA_SIZE-1, 0));
+          data_out <= std_logic_vector(to_sfixed(data_a_int * data_b_int, DATA_SIZE - 1, 0));
 
-          OVERFLOW_OUT <= '0';
+          overflow_out <= '0';
 
           -- Control Outputs
-          READY <= '1';
+          ready <= '1';
 
           -- FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
 
         when others =>
-          -- FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end model_scalar_fixed_multiplier_architecture;
+          -- FSM Control
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture model_scalar_fixed_multiplier_architecture;

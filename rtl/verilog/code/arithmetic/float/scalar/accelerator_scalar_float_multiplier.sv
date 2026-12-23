@@ -37,133 +37,155 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar float multiplier operation through the START and READY handshake.
 module accelerator_scalar_float_multiplier #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar float multiplier.
+  input      start,
+  output reg ready,
 
   // DATA
-  input [DATA_SIZE-1:0] DATA_A_IN,
-  input [DATA_SIZE-1:0] DATA_B_IN,
+  // Input operands for the scalar float multiplier.
+  input [DATA_SIZE-1:0] data_a_in,
+  input [DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  // Result and status from the scalar float multiplier.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg                 overflow_out
 );
 
   // Binary64 multiply. Accumulate seven radix-256 partial products from
   // least to most significant, retaining all 106 bits until rounding.
-  typedef enum logic [3:0] {IDLE, CLASSIFY, NORMALIZE, DIGIT, ACCUMULATE,
-                            SCALE, SUBNORMAL, PACK, WRITE_RESULT, FINISH} state_t;
-  state_t state;
-  reg [62:0] a, b;
-  reg negative;
-  reg signed [13:0] exponent;
-  reg [52:0] mantissa;
-  reg [55:0] digits;
-  reg [60:0] partial;
-  reg [108:0] product;
-  reg [2:0] count;
-  wire [61:0] high_sum = {1'b0, partial} + {9'b0, product[108:56]};
-  wire [10:0] field = product[104] ? exponent[10:0] : 11'd0;
-  wire round_up = product[51] && (product[52] || |product[50:0]);
-  reg [62:0] result_q;
-  wire [62:0] rounded = {field, product[103:52]} + {62'b0, round_up};
+  typedef enum logic [3:0] {
+    STATE_IDLE,
+    STATE_CLASSIFY,
+    STATE_NORMALIZE,
+    STATE_DIGIT,
+    STATE_ACCUMULATE,
+    STATE_SCALE,
+    STATE_SUBNORMAL,
+    STATE_PACK,
+    STATE_WRITE_RESULT,
+    STATE_FINISH
+  } state_t;
+  // Current control phase and working data.
+  state_t            state;
+  // First operand and associated working values.
+  reg        [ 62:0] a;
+  reg        [ 62:0] b;
+  reg                negative;
+  reg signed [ 13:0] exponent;
+  reg        [ 52:0] mantissa;
+  reg        [ 55:0] digits;
+  reg        [ 60:0] partial;
+  reg        [108:0] product;
+  reg        [  2:0] count;
+  // Working values for high sum.
+  wire       [ 61:0] high_sum = {1'b0, partial} + {9'b0, product[108:56]};
+  wire       [ 10:0] field = product[104] ? exponent[10:0] : 11'd0;
+  wire               round_up = product[51] && (product[52] || |product[50:0]);
+  // Local storage for result q.
+  reg        [ 62:0] result_q;
+  // Local storage for rounded.
+  wire       [ 62:0] rounded = {field, product[103:52]} + {62'b0, round_up};
 
-  always @(posedge CLK or negedge RST) begin
-    if (!RST) begin
-      state <= IDLE;
-      READY <= 0;
-      DATA_OUT <= 0;
-      OVERFLOW_OUT <= 0;
+  // Sequence the scalar float multiplier operations.
+  always @(posedge clk or negedge rst) begin : p_control
+    if (!rst) begin
+      state        <= STATE_IDLE;
+      ready        <= 0;
+      data_out     <= 0;
+      overflow_out <= 0;
     end else begin
-      READY <= 0;
+      ready <= 0;
       case (state)
-        IDLE: if (START) begin
-          a <= DATA_A_IN[62:0];
-          b <= DATA_B_IN[62:0];
-          negative <= DATA_A_IN[63] ^ DATA_B_IN[63];
-          OVERFLOW_OUT <= 0;
-          state <= CLASSIFY;
+        STATE_IDLE:
+        if (start) begin
+          a            <= data_a_in[62:0];
+          b            <= data_b_in[62:0];
+          negative     <= data_a_in[63] ^ data_b_in[63];
+          overflow_out <= 0;
+          state        <= STATE_CLASSIFY;
         end
-        CLASSIFY: begin
-          if ((&a[62:52] && (|a[51:0] || b == 0)) ||
-              (&b[62:52] && (|b[51:0] || a == 0))) begin
-            DATA_OUT <= 64'h7ff8000000000000;
-            state <= FINISH;
+        STATE_CLASSIFY: begin
+          if ((&a[62:52] && (|a[51:0] || b == 0)) || (&b[62:52] && (|b[51:0] || a == 0))) begin
+            data_out <= 64'h7ff8000000000000;
+            state    <= STATE_FINISH;
           end else if (&a[62:52] || &b[62:52]) begin
-            DATA_OUT <= {negative, 11'h7ff, 52'b0};
-            state <= FINISH;
+            data_out <= {negative, 11'h7ff, 52'b0};
+            state    <= STATE_FINISH;
           end else if (a == 0 || b == 0) begin
-            DATA_OUT <= {negative, 63'b0};
-            state <= FINISH;
+            data_out <= {negative, 63'b0};
+            state    <= STATE_FINISH;
           end else begin
-            exponent <= (a[62:52] == 0 ? 14'd1 : {3'b0, a[62:52]}) +
-                        (b[62:52] == 0 ? 14'd1 : {3'b0, b[62:52]}) - 14'd1023;
+            exponent <= (a[62:52] == 0 ? 14'd1 : {3'b0, a[62:52]}) + (b[62:52] == 0 ? 14'd1 : {3'b0, b[62:52]}) -
+              14'd1023;
             mantissa <= {|a[62:52], a[51:0]};
             digits <= {3'b0, |b[62:52], b[51:0]};
             count <= 0;
             product <= 0;
-            state <= NORMALIZE;
+            state <= STATE_NORMALIZE;
           end
         end
-        NORMALIZE: begin
+        STATE_NORMALIZE: begin
           if (!mantissa[52]) begin
             mantissa <= mantissa << 1;
             exponent <= exponent - 1;
           end else if (!digits[52]) begin
-            digits <= digits << 1;
+            digits   <= digits << 1;
             exponent <= exponent - 1;
-          end else state <= DIGIT;
+          end else state <= STATE_DIGIT;
         end
-        DIGIT: begin
+        STATE_DIGIT: begin
           partial <= mantissa * digits[7:0];
-          digits <= digits >> 8;
-          state <= ACCUMULATE;
+          digits  <= digits >> 8;
+          state   <= STATE_ACCUMULATE;
         end
-        ACCUMULATE: begin
+        STATE_ACCUMULATE: begin
           product <= {high_sum[60:0], product[55:8]};
-          count <= count + 1;
-          state <= count == 6 ? SCALE : DIGIT;
+          count   <= count + 1;
+          state   <= count == 6 ? STATE_SCALE : STATE_DIGIT;
         end
-        SCALE: begin
+        STATE_SCALE: begin
           if (product[105]) begin
-            product <= {1'b0, product[108:2], |product[1:0]};
+            product  <= {1'b0, product[108:2], |product[1:0]};
             exponent <= exponent + 1;
           end
-          state <= SUBNORMAL;
+          state <= STATE_SUBNORMAL;
         end
-        SUBNORMAL: begin
+        STATE_SUBNORMAL: begin
           if (exponent < -52) begin
-            DATA_OUT <= {negative, 63'b0};
-            state <= FINISH;
+            data_out <= {negative, 63'b0};
+            state    <= STATE_FINISH;
           end else if (exponent < 1) begin
-            product <= {1'b0, product[108:2], |product[1:0]};
+            product  <= {1'b0, product[108:2], |product[1:0]};
             exponent <= exponent + 1;
-          end else state <= PACK;
+          end else state <= STATE_PACK;
         end
-        PACK: begin
+        STATE_PACK: begin
           result_q <= rounded;
-          state <= WRITE_RESULT;
+          state    <= STATE_WRITE_RESULT;
         end
-        WRITE_RESULT: begin
+        STATE_WRITE_RESULT: begin
           if (exponent >= 2047 || &result_q[62:52]) begin
-            DATA_OUT <= {negative, 11'h7ff, 52'b0};
-            OVERFLOW_OUT <= 1;
-          end else DATA_OUT <= {negative, result_q};
-          state <= FINISH;
+            data_out     <= {negative, 11'h7ff, 52'b0};
+            overflow_out <= 1;
+          end else data_out <= {negative, result_q};
+          state <= STATE_FINISH;
         end
-        FINISH: begin
-          READY <= 1;
-          state <= IDLE;
+        STATE_FINISH: begin
+          ready <= 1;
+          state <= STATE_IDLE;
         end
-        default: state <= IDLE;
+        default: state <= STATE_IDLE;
       endcase
     end
   end

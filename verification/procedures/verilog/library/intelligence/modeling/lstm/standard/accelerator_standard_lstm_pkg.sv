@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share standard lstm declarations across the design units.
 package accelerator_standard_lstm_pkg;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -51,6 +52,7 @@ package accelerator_standard_lstm_pkg;
   parameter DATA_SIZE = 64;
   parameter CONTROL_SIZE = 4;
 
+  // Configured dimensions for the test data.
   parameter X = 64;
   parameter Y = 64;
   parameter N = 64;

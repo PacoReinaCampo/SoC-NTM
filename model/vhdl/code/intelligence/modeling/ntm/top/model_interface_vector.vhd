@@ -39,55 +39,64 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_lstm_controller_vhdl_pkg.all;
+  use work.model_ntm_core_vhdl_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
-use work.model_lstm_controller_vhdl_pkg.all;
-use work.model_ntm_core_vhdl_pkg.all;
+-- Project the hidden state onto the shared NTM interface vector.
 
 entity model_interface_vector is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the interface vector.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the interface vector.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- Weight
-    U_IN_S_ENABLE : in std_logic;       -- for s in 0 to S-1
-    U_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
+    u_in_s_enable : in    std_logic; -- for s in 0 to S-1
+    u_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-    U_OUT_S_ENABLE : out std_logic;     -- for s in 0 to S-1
-    U_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
+    u_out_s_enable : out   std_logic; -- for s in 0 to S-1
+    u_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
     -- Hidden State
-    H_IN_ENABLE : in std_logic;         -- for l in 0 to L-1
+    h_in_enable : in    std_logic; -- for l in 0 to L-1
 
-    H_OUT_ENABLE : out std_logic;       -- for l in 0 to L-1
+    h_out_enable : out   std_logic; -- for l in 0 to L-1
 
     -- Interface
-    XI_OUT_ENABLE : out std_logic;      -- for s in 0 to S-1
+    xi_out_enable : out   std_logic; -- for s in 0 to S-1
 
     -- DATA
-    SIZE_S_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Dimension limits for the interface vector.
+    size_s_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the U channel.
+    u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    H_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the H channel.
+    h_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    XI_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Output data for the XI channel.
+    xi_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_interface_vector;
+
+-- Internal datapath and control for the interface vector.
 
 architecture model_interface_vector_architecture of model_interface_vector is
 
@@ -105,25 +114,30 @@ architecture model_interface_vector_architecture of model_interface_vector is
 
   -- MATRIX PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the matrix vector product.
   signal start_matrix_vector_product : std_logic;
   signal ready_matrix_vector_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_vector_product : std_logic;
   signal data_a_in_j_enable_matrix_vector_product : std_logic;
   signal data_b_in_enable_matrix_vector_product   : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_vector_product : std_logic;
   signal data_j_enable_matrix_vector_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_matrix_vector_product : std_logic;
 
   -- DATA
-  signal size_a_i_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_in_matrix_vector_product   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_vector_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_vector_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_vector_product    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the interface vector.
+  signal size_a_i_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_in_matrix_vector_product   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_vector_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_vector_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_vector_product    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -135,45 +149,45 @@ begin
 
   -- ASSIGNATIONS
   -- CONTROL
-  start_matrix_vector_product <= START;
+  start_matrix_vector_product <= start;
 
-  READY <= ready_matrix_vector_product;
+  ready <= ready_matrix_vector_product;
 
-  data_a_in_i_enable_matrix_vector_product <= U_IN_S_ENABLE;
-  data_a_in_j_enable_matrix_vector_product <= U_IN_L_ENABLE;
+  data_a_in_i_enable_matrix_vector_product <= u_in_s_enable;
+  data_a_in_j_enable_matrix_vector_product <= u_in_l_enable;
 
-  data_b_in_enable_matrix_vector_product <= H_IN_ENABLE;
+  data_b_in_enable_matrix_vector_product <= h_in_enable;
 
-  U_OUT_S_ENABLE <= data_i_enable_matrix_vector_product;
-  U_OUT_L_ENABLE <= data_j_enable_matrix_vector_product;
+  u_out_s_enable <= data_i_enable_matrix_vector_product;
+  u_out_l_enable <= data_j_enable_matrix_vector_product;
 
-  H_OUT_ENABLE <= data_i_enable_matrix_vector_product;
+  h_out_enable <= data_i_enable_matrix_vector_product;
 
-  XI_OUT_ENABLE <= data_out_enable_matrix_vector_product;
+  xi_out_enable <= data_out_enable_matrix_vector_product;
 
   -- DATA
-  size_a_i_in_matrix_vector_product <= SIZE_S_IN;
-  size_a_j_in_matrix_vector_product <= SIZE_L_IN;
-  size_b_in_matrix_vector_product   <= SIZE_L_IN;
-  data_a_in_matrix_vector_product   <= U_IN;
-  data_b_in_matrix_vector_product   <= H_IN;
+  size_a_i_in_matrix_vector_product <= size_s_in;
+  size_a_j_in_matrix_vector_product <= size_l_in;
+  size_b_in_matrix_vector_product   <= size_l_in;
+  data_a_in_matrix_vector_product   <= u_in;
+  data_b_in_matrix_vector_product   <= h_in;
 
-  XI_OUT <= data_out_matrix_vector_product;
+  xi_out <= data_out_matrix_vector_product;
 
   -- MATRIX VECTOR PRODUCT
   matrix_vector_product : model_matrix_vector_product
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_matrix_vector_product,
-      READY => ready_matrix_vector_product,
+      start => start_matrix_vector_product,
+      ready => ready_matrix_vector_product,
 
       DATA_A_IN_I_ENABLE => data_a_in_i_enable_matrix_vector_product,
       DATA_A_IN_J_ENABLE => data_a_in_j_enable_matrix_vector_product,
@@ -191,6 +205,6 @@ begin
       DATA_A_IN   => data_a_in_matrix_vector_product,
       DATA_B_IN   => data_b_in_matrix_vector_product,
       DATA_OUT    => data_out_matrix_vector_product
-      );
+    );
 
-end architecture;
+end architecture model_interface_vector_architecture;

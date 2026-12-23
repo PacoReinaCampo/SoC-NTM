@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share float declarations across the design units.
 package model_float_pkg;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -51,6 +52,7 @@ package model_float_pkg;
   parameter DATA_SIZE = 64;
   parameter CONTROL_SIZE = 4;
 
+  // Configured dimensions for the test data.
   parameter X = 64;
   parameter Y = 64;
   parameter N = 64;
@@ -63,10 +65,12 @@ package model_float_pkg;
   parameter STIMULUS_ACCELERATOR_SCALAR_MULTIPLIER_TEST = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_DIVIDER_TEST = 0;
 
+  // Select the accelerator scalar adder case 0 and related cases.
   parameter STIMULUS_ACCELERATOR_SCALAR_ADDER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_MULTIPLIER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_DIVIDER_CASE_0 = 0;
 
+  // Select the accelerator scalar adder case 1 and related cases.
   parameter STIMULUS_ACCELERATOR_SCALAR_ADDER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_MULTIPLIER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_SCALAR_DIVIDER_CASE_1 = 0;
@@ -76,10 +80,12 @@ package model_float_pkg;
   parameter STIMULUS_ACCELERATOR_VECTOR_MULTIPLIER_TEST = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_DIVIDER_TEST = 0;
 
+  // Select the accelerator vector adder case 0 and related cases.
   parameter STIMULUS_ACCELERATOR_VECTOR_ADDER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_MULTIPLIER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_DIVIDER_CASE_0 = 0;
 
+  // Select the accelerator vector adder case 1 and related cases.
   parameter STIMULUS_ACCELERATOR_VECTOR_ADDER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_MULTIPLIER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_VECTOR_DIVIDER_CASE_1 = 0;
@@ -89,10 +95,12 @@ package model_float_pkg;
   parameter STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_TEST = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_DIVIDER_TEST = 0;
 
+  // Select the accelerator matrix adder case 0 and related cases.
   parameter STIMULUS_ACCELERATOR_MATRIX_ADDER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_CASE_0 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_DIVIDER_CASE_0 = 0;
 
+  // Select the accelerator matrix adder case 1 and related cases.
   parameter STIMULUS_ACCELERATOR_MATRIX_ADDER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_MULTIPLIER_CASE_1 = 0;
   parameter STIMULUS_ACCELERATOR_MATRIX_DIVIDER_CASE_1 = 0;

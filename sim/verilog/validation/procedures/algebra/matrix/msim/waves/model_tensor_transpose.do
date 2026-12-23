@@ -6,24 +6,24 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR TENSOR TRANSPOSE TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/CLK
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/RST
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/START
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/SIZE_I_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/SIZE_J_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/SIZE_K_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_IN_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_IN_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_IN_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/READY
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_OUT_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_OUT_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_OUT_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/DATA_OUT
+add wave -noupdate /model_algebra_testbench/tensor_transpose/clk
+add wave -noupdate /model_algebra_testbench/tensor_transpose/rst
+add wave -noupdate /model_algebra_testbench/tensor_transpose/start
+add wave -noupdate /model_algebra_testbench/tensor_transpose/size_i_in
+add wave -noupdate /model_algebra_testbench/tensor_transpose/size_j_in
+add wave -noupdate /model_algebra_testbench/tensor_transpose/size_k_in
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_in_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_in_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_in_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_in
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/ready
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_out_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_out_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_out_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_transpose/data_out
 
 add wave -noupdate /model_algebra_testbench/model_tensor_transpose_test/tensor_transpose/transpose_ctrl_fsm_int
 

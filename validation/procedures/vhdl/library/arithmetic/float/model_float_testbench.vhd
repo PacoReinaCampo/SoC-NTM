@@ -37,11 +37,12 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_float_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_float_pkg.all;
+-- Drive the model float tests and monitor the responses.
 
 entity model_float_testbench is
   generic (
@@ -49,22 +50,24 @@ entity model_float_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
     -- SCALAR-FUNCTIONALITY
     ENABLE_ACCELERATOR_SCALAR_FLOAT_ADDER_TEST      : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_FLOAT_MULTIPLIER_TEST : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_FLOAT_DIVIDER_TEST    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_SCALAR_FLOAT_ADDER_CASE_0      : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_FLOAT_MULTIPLIER_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_FLOAT_DIVIDER_CASE_0    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_SCALAR_FLOAT_ADDER_CASE_1      : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_FLOAT_MULTIPLIER_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_FLOAT_DIVIDER_CASE_1    : boolean := false;
@@ -74,10 +77,12 @@ entity model_float_testbench is
     ENABLE_ACCELERATOR_VECTOR_FLOAT_MULTIPLIER_TEST : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_FLOAT_DIVIDER_TEST    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_VECTOR_FLOAT_ADDER_CASE_0      : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_FLOAT_MULTIPLIER_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_FLOAT_DIVIDER_CASE_0    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_VECTOR_FLOAT_ADDER_CASE_1      : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_FLOAT_MULTIPLIER_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_FLOAT_DIVIDER_CASE_1    : boolean := false;
@@ -87,10 +92,12 @@ entity model_float_testbench is
     ENABLE_ACCELERATOR_MATRIX_FLOAT_MULTIPLIER_TEST : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_FLOAT_DIVIDER_TEST    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MATRIX_FLOAT_ADDER_CASE_0      : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_FLOAT_MULTIPLIER_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_FLOAT_DIVIDER_CASE_0    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MATRIX_FLOAT_ADDER_CASE_1      : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_FLOAT_MULTIPLIER_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_FLOAT_DIVIDER_CASE_1    : boolean := false;
@@ -100,15 +107,19 @@ entity model_float_testbench is
     ENABLE_ACCELERATOR_TENSOR_FLOAT_MULTIPLIER_TEST : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_FLOAT_DIVIDER_TEST    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_TENSOR_FLOAT_ADDER_CASE_0      : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_FLOAT_MULTIPLIER_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_FLOAT_DIVIDER_CASE_0    : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_TENSOR_FLOAT_ADDER_CASE_1      : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_FLOAT_MULTIPLIER_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_FLOAT_DIVIDER_CASE_1    : boolean := false
-    );
-end model_float_testbench;
+  );
+end entity model_float_testbench;
+
+-- Simulation logic for the float testbench.
 
 architecture model_float_testbench_architecture of model_float_testbench is
 
@@ -116,60 +127,75 @@ architecture model_float_testbench_architecture of model_float_testbench is
   -- Constants
   ------------------------------------------------------------------------------
 
-  constant EMPTY : std_logic_vector(DATA_SIZE-1 downto 0) := (others => '0');
+  -- Reference value for empty.
+  constant EMPTY : std_logic_vector(DATA_SIZE - 1 downto 0) := (others => '0');
 
-  constant CONTROL_X : std_logic_vector(CONTROL_SIZE-1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
-  constant CONTROL_Y : std_logic_vector(CONTROL_SIZE-1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
-  constant CONTROL_Z : std_logic_vector(CONTROL_SIZE-1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
-  constant CONTROL_L : std_logic_vector(CONTROL_SIZE-1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
+  -- Reference values for control x.
+  constant CONTROL_X : std_logic_vector(CONTROL_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
+  constant CONTROL_Y : std_logic_vector(CONTROL_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
+  constant CONTROL_Z : std_logic_vector(CONTROL_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
+  constant CONTROL_L : std_logic_vector(CONTROL_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(CONTROL_SIZE, CONTROL_SIZE));
 
   -- SCALAR
-  constant SCALAR_ADDER_OUTPUT_0 : std_logic_vector(DATA_SIZE-1 downto 0) := function_scalar_float_adder('0', SCALAR_SAMPLE_A, SCALAR_SAMPLE_B);
-  constant SCALAR_ADDER_OUTPUT_1 : std_logic_vector(DATA_SIZE-1 downto 0) := function_scalar_float_adder('0', SCALAR_SAMPLE_B, SCALAR_SAMPLE_A);
+  -- Reference values for scalar adder output 0.
+  constant SCALAR_ADDER_OUTPUT_0 : std_logic_vector(DATA_SIZE - 1 downto 0) := function_scalar_float_adder('0', SCALAR_SAMPLE_A, SCALAR_SAMPLE_B);
+  constant SCALAR_ADDER_OUTPUT_1 : std_logic_vector(DATA_SIZE - 1 downto 0) := function_scalar_float_adder('0', SCALAR_SAMPLE_B, SCALAR_SAMPLE_A);
 
-  constant SCALAR_MULTIPLIER_OUTPUT_0 : std_logic_vector(DATA_SIZE-1 downto 0) := function_scalar_float_multiplier(SCALAR_SAMPLE_A, SCALAR_SAMPLE_B);
-  constant SCALAR_MULTIPLIER_OUTPUT_1 : std_logic_vector(DATA_SIZE-1 downto 0) := function_scalar_float_multiplier(SCALAR_SAMPLE_B, SCALAR_SAMPLE_A);
+  -- Reference values for scalar multiplier output 0.
+  constant SCALAR_MULTIPLIER_OUTPUT_0 : std_logic_vector(DATA_SIZE - 1 downto 0) := function_scalar_float_multiplier(SCALAR_SAMPLE_A, SCALAR_SAMPLE_B);
+  constant SCALAR_MULTIPLIER_OUTPUT_1 : std_logic_vector(DATA_SIZE - 1 downto 0) := function_scalar_float_multiplier(SCALAR_SAMPLE_B, SCALAR_SAMPLE_A);
 
-  constant SCALAR_DIVIDER_OUTPUT_0 : std_logic_vector(DATA_SIZE-1 downto 0) := function_scalar_float_divider(SCALAR_SAMPLE_A, SCALAR_SAMPLE_B);
-  constant SCALAR_DIVIDER_OUTPUT_1 : std_logic_vector(DATA_SIZE-1 downto 0) := function_scalar_float_divider(SCALAR_SAMPLE_B, SCALAR_SAMPLE_A);
+  -- Reference values for scalar divider output 0.
+  constant SCALAR_DIVIDER_OUTPUT_0 : std_logic_vector(DATA_SIZE - 1 downto 0) := function_scalar_float_divider(SCALAR_SAMPLE_A, SCALAR_SAMPLE_B);
+  constant SCALAR_DIVIDER_OUTPUT_1 : std_logic_vector(DATA_SIZE - 1 downto 0) := function_scalar_float_divider(SCALAR_SAMPLE_B, SCALAR_SAMPLE_A);
 
   -- VECTOR
-  constant VECTOR_ADDER_OUTPUT_0 : vector_buffer := function_vector_float_adder('0', CONTROL_L, VECTOR_SAMPLE_A, VECTOR_SAMPLE_B);
-  constant VECTOR_ADDER_OUTPUT_1 : vector_buffer := function_vector_float_adder('0', CONTROL_L, VECTOR_SAMPLE_B, VECTOR_SAMPLE_A);
+  -- Reference values for vector adder output 0.
+  constant VECTOR_ADDER_OUTPUT_0 : vector_buffer_t := function_vector_float_adder('0', CONTROL_L, VECTOR_SAMPLE_A, VECTOR_SAMPLE_B);
+  constant VECTOR_ADDER_OUTPUT_1 : vector_buffer_t := function_vector_float_adder('0', CONTROL_L, VECTOR_SAMPLE_B, VECTOR_SAMPLE_A);
 
-  constant VECTOR_MULTIPLIER_OUTPUT_0 : vector_buffer := function_vector_float_multiplier(CONTROL_L, VECTOR_SAMPLE_A, VECTOR_SAMPLE_B);
-  constant VECTOR_MULTIPLIER_OUTPUT_1 : vector_buffer := function_vector_float_multiplier(CONTROL_L, VECTOR_SAMPLE_B, VECTOR_SAMPLE_A);
+  -- Reference values for vector multiplier output 0.
+  constant VECTOR_MULTIPLIER_OUTPUT_0 : vector_buffer_t := function_vector_float_multiplier(CONTROL_L, VECTOR_SAMPLE_A, VECTOR_SAMPLE_B);
+  constant VECTOR_MULTIPLIER_OUTPUT_1 : vector_buffer_t := function_vector_float_multiplier(CONTROL_L, VECTOR_SAMPLE_B, VECTOR_SAMPLE_A);
 
-  constant VECTOR_DIVIDER_OUTPUT_0 : vector_buffer := function_vector_float_divider(CONTROL_L, VECTOR_SAMPLE_A, VECTOR_SAMPLE_B);
-  constant VECTOR_DIVIDER_OUTPUT_1 : vector_buffer := function_vector_float_divider(CONTROL_L, VECTOR_SAMPLE_B, VECTOR_SAMPLE_A);
+  -- Reference values for vector divider output 0.
+  constant VECTOR_DIVIDER_OUTPUT_0 : vector_buffer_t := function_vector_float_divider(CONTROL_L, VECTOR_SAMPLE_A, VECTOR_SAMPLE_B);
+  constant VECTOR_DIVIDER_OUTPUT_1 : vector_buffer_t := function_vector_float_divider(CONTROL_L, VECTOR_SAMPLE_B, VECTOR_SAMPLE_A);
 
   -- MATRIX
-  constant MATRIX_ADDER_OUTPUT_0 : matrix_buffer := function_matrix_float_adder('0', CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_A, MATRIX_SAMPLE_B);
-  constant MATRIX_ADDER_OUTPUT_1 : matrix_buffer := function_matrix_float_adder('0', CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_B, MATRIX_SAMPLE_A);
+  -- Reference values for matrix adder output 0.
+  constant MATRIX_ADDER_OUTPUT_0 : matrix_buffer_t := function_matrix_float_adder('0', CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_A, MATRIX_SAMPLE_B);
+  constant MATRIX_ADDER_OUTPUT_1 : matrix_buffer_t := function_matrix_float_adder('0', CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_B, MATRIX_SAMPLE_A);
 
-  constant MATRIX_MULTIPLIER_OUTPUT_0 : matrix_buffer := function_matrix_float_multiplier(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_A, MATRIX_SAMPLE_B);
-  constant MATRIX_MULTIPLIER_OUTPUT_1 : matrix_buffer := function_matrix_float_multiplier(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_B, MATRIX_SAMPLE_A);
+  -- Reference values for matrix multiplier output 0.
+  constant MATRIX_MULTIPLIER_OUTPUT_0 : matrix_buffer_t := function_matrix_float_multiplier(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_A, MATRIX_SAMPLE_B);
+  constant MATRIX_MULTIPLIER_OUTPUT_1 : matrix_buffer_t := function_matrix_float_multiplier(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_B, MATRIX_SAMPLE_A);
 
-  constant MATRIX_DIVIDER_OUTPUT_0 : matrix_buffer := function_matrix_float_divider(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_A, MATRIX_SAMPLE_B);
-  constant MATRIX_DIVIDER_OUTPUT_1 : matrix_buffer := function_matrix_float_divider(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_B, MATRIX_SAMPLE_A);
+  -- Reference values for matrix divider output 0.
+  constant MATRIX_DIVIDER_OUTPUT_0 : matrix_buffer_t := function_matrix_float_divider(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_A, MATRIX_SAMPLE_B);
+  constant MATRIX_DIVIDER_OUTPUT_1 : matrix_buffer_t := function_matrix_float_divider(CONTROL_X, CONTROL_Y, MATRIX_SAMPLE_B, MATRIX_SAMPLE_A);
 
   -- TENSOR
-  constant TENSOR_ADDER_OUTPUT_0 : tensor_buffer := function_tensor_float_adder('0', CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_A, TENSOR_SAMPLE_B);
-  constant TENSOR_ADDER_OUTPUT_1 : tensor_buffer := function_tensor_float_adder('0', CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_B, TENSOR_SAMPLE_A);
+  -- Reference values for tensor adder output 0.
+  constant TENSOR_ADDER_OUTPUT_0 : tensor_buffer_t := function_tensor_float_adder('0', CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_A, TENSOR_SAMPLE_B);
+  constant TENSOR_ADDER_OUTPUT_1 : tensor_buffer_t := function_tensor_float_adder('0', CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_B, TENSOR_SAMPLE_A);
 
-  constant TENSOR_MULTIPLIER_OUTPUT_0 : tensor_buffer := function_tensor_float_multiplier(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_A, TENSOR_SAMPLE_B);
-  constant TENSOR_MULTIPLIER_OUTPUT_1 : tensor_buffer := function_tensor_float_multiplier(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_B, TENSOR_SAMPLE_A);
+  -- Reference values for tensor multiplier output 0.
+  constant TENSOR_MULTIPLIER_OUTPUT_0 : tensor_buffer_t := function_tensor_float_multiplier(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_A, TENSOR_SAMPLE_B);
+  constant TENSOR_MULTIPLIER_OUTPUT_1 : tensor_buffer_t := function_tensor_float_multiplier(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_B, TENSOR_SAMPLE_A);
 
-  constant TENSOR_DIVIDER_OUTPUT_0 : tensor_buffer := function_tensor_float_divider(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_A, TENSOR_SAMPLE_B);
-  constant TENSOR_DIVIDER_OUTPUT_1 : tensor_buffer := function_tensor_float_divider(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_B, TENSOR_SAMPLE_A);
+  -- Reference values for tensor divider output 0.
+  constant TENSOR_DIVIDER_OUTPUT_0 : tensor_buffer_t := function_tensor_float_divider(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_A, TENSOR_SAMPLE_B);
+  constant TENSOR_DIVIDER_OUTPUT_1 : tensor_buffer_t := function_tensor_float_divider(CONTROL_X, CONTROL_Y, CONTROL_Z, TENSOR_SAMPLE_B, TENSOR_SAMPLE_A);
 
   ------------------------------------------------------------------------------
   -- Signals
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the float testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   ------------------------------------------------------------------------------
   -- SCALAR
@@ -177,40 +203,50 @@ architecture model_float_testbench_architecture of model_float_testbench is
 
   -- SCALAR FLOAT ADDER
   -- CONTROL
+  -- Request and completion handshake for the scalar float adder.
   signal start_scalar_float_adder : std_logic;
   signal ready_scalar_float_adder : std_logic;
 
+  -- Operation selector for the scalar float adder.
   signal operation_scalar_float_adder : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float adder.
+  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_scalar_float_adder     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the scalar float adder.
+  signal data_out_scalar_float_adder     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_scalar_float_adder : std_logic;
 
   -- SCALAR FLOAT MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the scalar float multiplier.
   signal start_scalar_float_multiplier : std_logic;
   signal ready_scalar_float_multiplier : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float multiplier.
+  signal data_a_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_scalar_float_multiplier     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the scalar float multiplier.
+  signal data_out_scalar_float_multiplier     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_scalar_float_multiplier : std_logic;
 
   -- SCALAR FLOAT DIVIDER
   -- CONTROL
+  -- Request and completion handshake for the scalar float divider.
   signal start_scalar_float_divider : std_logic;
   signal ready_scalar_float_divider : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float divider.
+  signal data_a_in_scalar_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_scalar_float_divider     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the scalar float divider.
+  signal data_out_scalar_float_divider     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_scalar_float_divider : std_logic;
 
   ------------------------------------------------------------------------------
@@ -219,58 +255,74 @@ architecture model_float_testbench_architecture of model_float_testbench is
 
   -- VECTOR FLOAT ADDER
   -- CONTROL
+  -- Request and completion handshake for the vector float adder.
   signal start_vector_float_adder : std_logic;
   signal ready_vector_float_adder : std_logic;
 
+  -- Operation selector for the vector float adder.
   signal operation_vector_float_adder : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_enable_vector_float_adder : std_logic;
   signal data_b_in_enable_vector_float_adder : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_float_adder : std_logic;
 
   -- DATA
-  signal size_in_vector_float_adder   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_vector_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_vector_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_in_vector_float_adder   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_vector_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_vector_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_vector_float_adder     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the vector float adder.
+  signal data_out_vector_float_adder     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_vector_float_adder : std_logic;
 
   -- VECTOR FLOAT MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the vector float multiplier.
   signal start_vector_float_multiplier : std_logic;
   signal ready_vector_float_multiplier : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_enable_vector_float_multiplier : std_logic;
   signal data_b_in_enable_vector_float_multiplier : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_float_multiplier : std_logic;
 
   -- DATA
-  signal size_in_vector_float_multiplier   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_vector_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_vector_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_in_vector_float_multiplier   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_vector_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_vector_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_vector_float_multiplier     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the vector float multiplier.
+  signal data_out_vector_float_multiplier     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_vector_float_multiplier : std_logic;
 
   -- VECTOR FLOAT DIVIDER
   -- CONTROL
+  -- Request and completion handshake for the vector float divider.
   signal start_vector_float_divider : std_logic;
   signal ready_vector_float_divider : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_enable_vector_float_divider : std_logic;
   signal data_b_in_enable_vector_float_divider : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_float_divider : std_logic;
 
   -- DATA
-  signal size_in_vector_float_divider   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_vector_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_vector_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_in_vector_float_divider   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_vector_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_vector_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_vector_float_divider     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the vector float divider.
+  signal data_out_vector_float_divider     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_vector_float_divider : std_logic;
 
   ------------------------------------------------------------------------------
@@ -279,70 +331,86 @@ architecture model_float_testbench_architecture of model_float_testbench is
 
   -- MATRIX FLOAT ADDER
   -- CONTROL
+  -- Request and completion handshake for the matrix float adder.
   signal start_matrix_float_adder : std_logic;
   signal ready_matrix_float_adder : std_logic;
 
+  -- Operation selector for the matrix float adder.
   signal operation_matrix_float_adder : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_float_adder : std_logic;
   signal data_a_in_j_enable_matrix_float_adder : std_logic;
   signal data_b_in_i_enable_matrix_float_adder : std_logic;
   signal data_b_in_j_enable_matrix_float_adder : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_float_adder : std_logic;
   signal data_out_j_enable_matrix_float_adder : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_float_adder : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_float_adder : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_i_in_matrix_float_adder : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_float_adder : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_matrix_float_adder     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the matrix float adder.
+  signal data_out_matrix_float_adder     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_matrix_float_adder : std_logic;
 
   -- MATRIX FLOAT MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the matrix float multiplier.
   signal start_matrix_float_multiplier : std_logic;
   signal ready_matrix_float_multiplier : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_float_multiplier : std_logic;
   signal data_a_in_j_enable_matrix_float_multiplier : std_logic;
   signal data_b_in_i_enable_matrix_float_multiplier : std_logic;
   signal data_b_in_j_enable_matrix_float_multiplier : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_float_multiplier : std_logic;
   signal data_out_j_enable_matrix_float_multiplier : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_float_multiplier : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_float_multiplier : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_i_in_matrix_float_multiplier : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_float_multiplier : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_matrix_float_multiplier     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the matrix float multiplier.
+  signal data_out_matrix_float_multiplier     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_matrix_float_multiplier : std_logic;
 
   -- MATRIX FLOAT DIVIDER
   -- CONTROL
+  -- Request and completion handshake for the matrix float divider.
   signal start_matrix_float_divider : std_logic;
   signal ready_matrix_float_divider : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_float_divider : std_logic;
   signal data_a_in_j_enable_matrix_float_divider : std_logic;
   signal data_b_in_i_enable_matrix_float_divider : std_logic;
   signal data_b_in_j_enable_matrix_float_divider : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_float_divider : std_logic;
   signal data_out_j_enable_matrix_float_divider : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_float_divider : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_float_divider : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_i_in_matrix_float_divider : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_float_divider : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_matrix_float_divider     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the matrix float divider.
+  signal data_out_matrix_float_divider     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_matrix_float_divider : std_logic;
 
   ------------------------------------------------------------------------------
@@ -351,11 +419,14 @@ architecture model_float_testbench_architecture of model_float_testbench is
 
   -- TENSOR FLOAT ADDER
   -- CONTROL
+  -- Request and completion handshake for the tensor float adder.
   signal start_tensor_float_adder : std_logic;
   signal ready_tensor_float_adder : std_logic;
 
+  -- Operation selector for the tensor float adder.
   signal operation_tensor_float_adder : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_float_adder : std_logic;
   signal data_a_in_j_enable_tensor_float_adder : std_logic;
   signal data_a_in_k_enable_tensor_float_adder : std_logic;
@@ -363,25 +434,30 @@ architecture model_float_testbench_architecture of model_float_testbench is
   signal data_b_in_j_enable_tensor_float_adder : std_logic;
   signal data_b_in_k_enable_tensor_float_adder : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_float_adder : std_logic;
   signal data_out_j_enable_tensor_float_adder : std_logic;
   signal data_out_k_enable_tensor_float_adder : std_logic;
 
   -- DATA
-  signal size_i_in_tensor_float_adder : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_tensor_float_adder : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_k_in_tensor_float_adder : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_i_in_tensor_float_adder : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_tensor_float_adder : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_k_in_tensor_float_adder : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_tensor_float_adder     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the tensor float adder.
+  signal data_out_tensor_float_adder     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_tensor_float_adder : std_logic;
 
   -- TENSOR FLOAT MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the tensor float multiplier.
   signal start_tensor_float_multiplier : std_logic;
   signal ready_tensor_float_multiplier : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_float_multiplier : std_logic;
   signal data_a_in_j_enable_tensor_float_multiplier : std_logic;
   signal data_a_in_k_enable_tensor_float_multiplier : std_logic;
@@ -389,25 +465,30 @@ architecture model_float_testbench_architecture of model_float_testbench is
   signal data_b_in_j_enable_tensor_float_multiplier : std_logic;
   signal data_b_in_k_enable_tensor_float_multiplier : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_float_multiplier : std_logic;
   signal data_out_j_enable_tensor_float_multiplier : std_logic;
   signal data_out_k_enable_tensor_float_multiplier : std_logic;
 
   -- DATA
-  signal size_i_in_tensor_float_multiplier : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_tensor_float_multiplier : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_k_in_tensor_float_multiplier : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_i_in_tensor_float_multiplier : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_tensor_float_multiplier : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_k_in_tensor_float_multiplier : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_tensor_float_multiplier     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the tensor float multiplier.
+  signal data_out_tensor_float_multiplier     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_tensor_float_multiplier : std_logic;
 
   -- TENSOR FLOAT DIVIDER
   -- CONTROL
+  -- Request and completion handshake for the tensor float divider.
   signal start_tensor_float_divider : std_logic;
   signal ready_tensor_float_divider : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_float_divider : std_logic;
   signal data_a_in_j_enable_tensor_float_divider : std_logic;
   signal data_a_in_k_enable_tensor_float_divider : std_logic;
@@ -415,18 +496,21 @@ architecture model_float_testbench_architecture of model_float_testbench is
   signal data_b_in_j_enable_tensor_float_divider : std_logic;
   signal data_b_in_k_enable_tensor_float_divider : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_float_divider : std_logic;
   signal data_out_j_enable_tensor_float_divider : std_logic;
   signal data_out_k_enable_tensor_float_divider : std_logic;
 
   -- DATA
-  signal size_i_in_tensor_float_divider : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_tensor_float_divider : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_k_in_tensor_float_divider : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the float testbench.
+  signal size_i_in_tensor_float_divider : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_tensor_float_divider : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_k_in_tensor_float_divider : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_tensor_float_divider     : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the tensor float divider.
+  signal data_out_tensor_float_divider     : std_logic_vector(DATA_SIZE - 1 downto 0);
   signal overflow_out_tensor_float_divider : std_logic;
 
 begin
@@ -435,7 +519,8 @@ begin
   -- Body
   ------------------------------------------------------------------------------
 
-  float_stimulus : model_float_stimulus
+  -- Connect the float stimulus to its local interface.
+  u_float_stimulus : model_float_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -447,11 +532,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       ------------------------------------------------------------------------------
       -- STIMULUS SCALAR FLOAT
@@ -701,23 +786,26 @@ begin
 
       TENSOR_FLOAT_DIVIDER_DATA_OUT     => data_out_tensor_float_divider,
       TENSOR_FLOAT_DIVIDER_OVERFLOW_OUT => overflow_out_tensor_float_divider
-      );
+    );
 
   ------------------------------------------------------------------------------
   -- SCALAR
   ------------------------------------------------------------------------------
 
   -- SCALAR FLOAT ADDER
+
   model_scalar_float_adder_test : if (ENABLE_ACCELERATOR_SCALAR_FLOAT_ADDER_TEST) generate
+
+    -- Connect the scalar float adder to its local interface.
     scalar_float_adder : model_scalar_float_adder
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_float_adder,
@@ -730,20 +818,24 @@ begin
         DATA_B_IN => data_b_in_scalar_float_adder,
 
         DATA_OUT => data_out_scalar_float_adder
-        );
+      );
+
   end generate model_scalar_float_adder_test;
 
   -- SCALAR FLOAT MULTIPLIER
+
   model_scalar_float_multiplier_test : if (ENABLE_ACCELERATOR_SCALAR_FLOAT_MULTIPLIER_TEST) generate
+
+    -- Connect the scalar float multiplier to its local interface.
     scalar_float_multiplier : model_scalar_float_multiplier
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_float_multiplier,
@@ -755,20 +847,24 @@ begin
 
         DATA_OUT     => data_out_scalar_float_multiplier,
         OVERFLOW_OUT => overflow_out_scalar_float_multiplier
-        );
+      );
+
   end generate model_scalar_float_multiplier_test;
 
   -- SCALAR FLOAT DIVIDER
+
   model_scalar_float_divider_test : if (ENABLE_ACCELERATOR_SCALAR_FLOAT_DIVIDER_TEST) generate
+
+    -- Connect the scalar float divider to its local interface.
     scalar_float_divider : model_scalar_float_divider
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_float_divider,
@@ -780,47 +876,57 @@ begin
 
         DATA_OUT     => data_out_scalar_float_divider,
         OVERFLOW_OUT => overflow_out_scalar_float_divider
-        );
+      );
+
   end generate model_scalar_float_divider_test;
 
-  scalar_assertion : process (CLK, RST)
+  -- Handle the scalar assertion.
+  p_scalar_assertion : process (clk, rst)
   begin
-    if rising_edge(CLK) then
+
+    if rising_edge(clk) then
       if (ready_scalar_float_adder = '1') then
-        assert data_out_scalar_float_adder = SCALAR_ADDER_OUTPUT_0
+        -- Check data_out_scalar_float_adder against its expected value.
+        a_data_out_scalar_float_adder_scalar_adder_output_0 : assert data_out_scalar_float_adder = SCALAR_ADDER_OUTPUT_0
           report "SCALAR ADDER: CALCULATED = " & to_string(data_out_scalar_float_adder) & "; CORRECT = " & to_string(SCALAR_ADDER_OUTPUT_0)
           severity error;
       end if;
 
       if (ready_scalar_float_multiplier = '1') then
-        assert data_out_scalar_float_multiplier = SCALAR_MULTIPLIER_OUTPUT_0
+        -- Check data_out_scalar_float_multiplier against its expected value.
+        a_data_out_scalar_float_multiplier_scalar_multiplier : assert data_out_scalar_float_multiplier = SCALAR_MULTIPLIER_OUTPUT_0
           report "SCALAR MULTIPLIER: CALCULATED = " & to_string(data_out_scalar_float_multiplier) & "; CORRECT = " & to_string(SCALAR_MULTIPLIER_OUTPUT_0)
           severity error;
       end if;
 
       if (ready_scalar_float_divider = '1') then
-        assert data_out_scalar_float_divider = SCALAR_DIVIDER_OUTPUT_0
+        -- Check data_out_scalar_float_divider against its expected value.
+        a_data_out_scalar_float_divider_scalar_divider_outpu : assert data_out_scalar_float_divider = SCALAR_DIVIDER_OUTPUT_0
           report "SCALAR DIVIDER: CALCULATED = " & to_string(data_out_scalar_float_divider) & "; CORRECT = " & to_string(SCALAR_DIVIDER_OUTPUT_0)
           severity error;
       end if;
     end if;
-  end process scalar_assertion;
+
+  end process p_scalar_assertion;
 
   ------------------------------------------------------------------------------
   -- VECTOR
   ------------------------------------------------------------------------------
 
   -- VECTOR FLOAT ADDER
+
   model_vector_float_adder_test : if (ENABLE_ACCELERATOR_VECTOR_FLOAT_ADDER_TEST) generate
+
+    -- Connect the vector float adder to its local interface.
     vector_float_adder : model_vector_float_adder
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_float_adder,
@@ -840,20 +946,24 @@ begin
 
         DATA_OUT     => data_out_vector_float_adder,
         OVERFLOW_OUT => overflow_out_vector_float_adder
-        );
+      );
+
   end generate model_vector_float_adder_test;
 
   -- VECTOR FLOAT MULTIPLIER
+
   model_vector_float_multiplier_test : if (ENABLE_ACCELERATOR_VECTOR_FLOAT_MULTIPLIER_TEST) generate
+
+    -- Connect the vector float multiplier to its local interface.
     vector_float_multiplier : model_vector_float_multiplier
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_float_multiplier,
@@ -871,20 +981,24 @@ begin
 
         DATA_OUT     => data_out_vector_float_multiplier,
         OVERFLOW_OUT => overflow_out_vector_float_multiplier
-        );
+      );
+
   end generate model_vector_float_multiplier_test;
 
   -- VECTOR FLOAT DIVIDER
+
   model_vector_float_divider_test : if (ENABLE_ACCELERATOR_VECTOR_FLOAT_DIVIDER_TEST) generate
+
+    -- Connect the vector float divider to its local interface.
     vector_float_divider : model_vector_float_divider
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_float_divider,
@@ -902,21 +1016,29 @@ begin
 
         DATA_OUT     => data_out_vector_float_divider,
         OVERFLOW_OUT => overflow_out_vector_float_divider
-        );
+      );
+
   end generate model_vector_float_divider_test;
 
-  vector_assertion : process (CLK, RST)
+  -- Handle the vector assertion.
+  p_vector_assertion : process (clk, rst)
+
+    -- Index of the current element.
     variable i : integer := 0;
+
   begin
-    if rising_edge(CLK) then
+
+    if rising_edge(clk) then
       if (ready_vector_float_adder = '1' and data_out_enable_vector_float_adder = '1') then
-        assert data_out_vector_float_adder = VECTOR_ADDER_OUTPUT_0(i)
+        -- Check data_out_vector_float_adder against its expected value.
+        a_data_out_vector_float_adder_vector_adder_output_0 : assert data_out_vector_float_adder = VECTOR_ADDER_OUTPUT_0(i)
           report "VECTOR ADDER: CALCULATED = " & to_string(data_out_vector_float_adder) & "; CORRECT = " & to_string(VECTOR_ADDER_OUTPUT_0(i))
           severity error;
 
         i := 0;
       elsif (data_out_enable_vector_float_adder = '1' and not data_out_vector_float_adder = ZERO_DATA) then
-        assert data_out_vector_float_adder = VECTOR_ADDER_OUTPUT_0(i)
+        -- Check data_out_vector_float_adder against its expected value for sample 2.
+        a_data_out_vector_float_adder_vector_adder_output_0_sample_2 : assert data_out_vector_float_adder = VECTOR_ADDER_OUTPUT_0(i)
           report "VECTOR ADDER: CALCULATED = " & to_string(data_out_vector_float_adder) & "; CORRECT = " & to_string(VECTOR_ADDER_OUTPUT_0(i))
           severity error;
 
@@ -924,13 +1046,15 @@ begin
       end if;
 
       if (ready_vector_float_multiplier = '1' and data_out_enable_vector_float_multiplier = '1') then
-        assert data_out_vector_float_multiplier = VECTOR_MULTIPLIER_OUTPUT_0(i)
+        -- Check data_out_vector_float_multiplier against its expected value.
+        a_data_out_vector_float_multiplier_vector_multiplier : assert data_out_vector_float_multiplier = VECTOR_MULTIPLIER_OUTPUT_0(i)
           report "VECTOR MULTIPLIER: CALCULATED = " & to_string(data_out_vector_float_multiplier) & "; CORRECT = " & to_string(VECTOR_MULTIPLIER_OUTPUT_0(i))
           severity error;
 
         i := 0;
       elsif (data_out_enable_vector_float_multiplier = '1' and not data_out_vector_float_multiplier = ZERO_DATA) then
-        assert data_out_vector_float_multiplier = VECTOR_MULTIPLIER_OUTPUT_0(i)
+        -- Check data_out_vector_float_multiplier against its expected value for sample 2.
+        a_data_out_vector_float_multiplier_vector_multiplier_sample_2 : assert data_out_vector_float_multiplier = VECTOR_MULTIPLIER_OUTPUT_0(i)
           report "VECTOR MULTIPLIER: CALCULATED = " & to_string(data_out_vector_float_multiplier) & "; CORRECT = " & to_string(VECTOR_MULTIPLIER_OUTPUT_0(i))
           severity error;
 
@@ -938,36 +1062,42 @@ begin
       end if;
 
       if (ready_vector_float_divider = '1' and data_out_enable_vector_float_divider = '1') then
-        assert data_out_vector_float_divider = VECTOR_DIVIDER_OUTPUT_0(i)
+        -- Check data_out_vector_float_divider against its expected value.
+        a_data_out_vector_float_divider_vector_divider_outpu : assert data_out_vector_float_divider = VECTOR_DIVIDER_OUTPUT_0(i)
           report "VECTOR DIVIDER: CALCULATED = " & to_string(data_out_vector_float_divider) & "; CORRECT = " & to_string(VECTOR_DIVIDER_OUTPUT_0(i))
           severity error;
 
         i := 0;
       elsif (data_out_enable_vector_float_divider = '1' and not data_out_vector_float_divider = ZERO_DATA) then
-        assert data_out_vector_float_divider = VECTOR_DIVIDER_OUTPUT_0(i)
+        -- Check data_out_vector_float_divider against its expected value for sample 2.
+        a_data_out_vector_float_divider_vector_divider_outpu_sample_2 : assert data_out_vector_float_divider = VECTOR_DIVIDER_OUTPUT_0(i)
           report "VECTOR DIVIDER: CALCULATED = " & to_string(data_out_vector_float_divider) & "; CORRECT = " & to_string(VECTOR_DIVIDER_OUTPUT_0(i))
           severity error;
 
         i := i + 1;
       end if;
     end if;
-  end process vector_assertion;
+
+  end process p_vector_assertion;
 
   ------------------------------------------------------------------------------
   -- MATRIX
   ------------------------------------------------------------------------------
 
   -- MATRIX FLOAT ADDER
+
   model_matrix_float_adder_test : if (ENABLE_ACCELERATOR_MATRIX_FLOAT_ADDER_TEST) generate
+
+    -- Connect the matrix float adder to its local interface.
     matrix_float_adder : model_matrix_float_adder
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_float_adder,
@@ -991,20 +1121,24 @@ begin
 
         DATA_OUT     => data_out_matrix_float_adder,
         OVERFLOW_OUT => overflow_out_matrix_float_adder
-        );
+      );
+
   end generate model_matrix_float_adder_test;
 
   -- MATRIX FLOAT MULTIPLIER
+
   model_matrix_float_multiplier_test : if (ENABLE_ACCELERATOR_MATRIX_FLOAT_MULTIPLIER_TEST) generate
+
+    -- Connect the matrix float multiplier to its local interface.
     matrix_float_multiplier : model_matrix_float_multiplier
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_float_multiplier,
@@ -1026,20 +1160,24 @@ begin
 
         DATA_OUT     => data_out_matrix_float_multiplier,
         OVERFLOW_OUT => overflow_out_matrix_float_multiplier
-        );
+      );
+
   end generate model_matrix_float_multiplier_test;
 
   -- MATRIX FLOAT DIVIDER
+
   model_matrix_float_divider_test : if (ENABLE_ACCELERATOR_MATRIX_FLOAT_DIVIDER_TEST) generate
+
+    -- Connect the matrix float divider to its local interface.
     matrix_float_divider : model_matrix_float_divider
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_float_divider,
@@ -1061,30 +1199,39 @@ begin
 
         DATA_OUT     => data_out_matrix_float_divider,
         OVERFLOW_OUT => overflow_out_matrix_float_divider
-        );
+      );
+
   end generate model_matrix_float_divider_test;
 
-  matrix_assertion : process (CLK, RST)
+  -- Handle the matrix assertion.
+  p_matrix_assertion : process (clk, rst)
+
+    -- Index of the current element.
     variable i : integer := 0;
     variable j : integer := 0;
+
   begin
-    if rising_edge(CLK) then
+
+    if rising_edge(clk) then
       if (ready_matrix_float_adder = '1' and data_out_i_enable_matrix_float_adder = '1' and data_out_j_enable_matrix_float_adder = '1') then
-        assert data_out_matrix_float_adder = MATRIX_ADDER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_adder against its expected value.
+        a_data_out_matrix_float_adder_matrix_adder_output_0 : assert data_out_matrix_float_adder = MATRIX_ADDER_OUTPUT_0(i, j)
           report "MATRIX ADDER: CALCULATED = " & to_string(data_out_matrix_float_adder) & "; CORRECT = " & to_string(MATRIX_ADDER_OUTPUT_0(i, j))
           severity error;
 
         i := 0;
         j := 0;
       elsif (data_out_i_enable_matrix_float_adder = '1' and data_out_j_enable_matrix_float_adder = '1' and not data_out_matrix_float_adder = ZERO_DATA) then
-        assert data_out_matrix_float_adder = MATRIX_ADDER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_adder against its expected value for sample 2.
+        a_data_out_matrix_float_adder_matrix_adder_output_0_sample_2 : assert data_out_matrix_float_adder = MATRIX_ADDER_OUTPUT_0(i, j)
           report "MATRIX ADDER: CALCULATED = " & to_string(data_out_matrix_float_adder) & "; CORRECT = " & to_string(MATRIX_ADDER_OUTPUT_0(i, j))
           severity error;
 
         i := i + 1;
         j := 0;
       elsif (data_out_j_enable_matrix_float_adder = '1' and not data_out_matrix_float_adder = ZERO_DATA) then
-        assert data_out_matrix_float_adder = MATRIX_ADDER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_adder against its expected value for sample 3.
+        a_data_out_matrix_float_adder_matrix_adder_output_0_sample_3 : assert data_out_matrix_float_adder = MATRIX_ADDER_OUTPUT_0(i, j)
           report "MATRIX ADDER: CALCULATED = " & to_string(data_out_matrix_float_adder) & "; CORRECT = " & to_string(MATRIX_ADDER_OUTPUT_0(i, j))
           severity error;
 
@@ -1092,21 +1239,24 @@ begin
       end if;
 
       if (ready_matrix_float_multiplier = '1' and data_out_i_enable_matrix_float_multiplier = '1' and data_out_j_enable_matrix_float_multiplier = '1') then
-        assert data_out_matrix_float_multiplier = MATRIX_MULTIPLIER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_multiplier against its expected value.
+        a_data_out_matrix_float_multiplier_matrix_multiplier : assert data_out_matrix_float_multiplier = MATRIX_MULTIPLIER_OUTPUT_0(i, j)
           report "MATRIX MULTIPLIER: CALCULATED = " & to_string(data_out_matrix_float_multiplier) & "; CORRECT = " & to_string(MATRIX_MULTIPLIER_OUTPUT_0(i, j))
           severity error;
 
         i := 0;
         j := 0;
       elsif (data_out_i_enable_matrix_float_multiplier = '1' and data_out_j_enable_matrix_float_multiplier = '1' and not data_out_matrix_float_multiplier = ZERO_DATA) then
-        assert data_out_matrix_float_multiplier = MATRIX_MULTIPLIER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_multiplier against its expected value for sample 2.
+        a_data_out_matrix_float_multiplier_matrix_multiplier_sample_2 : assert data_out_matrix_float_multiplier = MATRIX_MULTIPLIER_OUTPUT_0(i, j)
           report "MATRIX MULTIPLIER: CALCULATED = " & to_string(data_out_matrix_float_multiplier) & "; CORRECT = " & to_string(MATRIX_MULTIPLIER_OUTPUT_0(i, j))
           severity error;
 
         i := i + 1;
         j := 0;
       elsif (data_out_j_enable_matrix_float_multiplier = '1' and not data_out_matrix_float_multiplier = ZERO_DATA) then
-        assert data_out_matrix_float_multiplier = MATRIX_MULTIPLIER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_multiplier against its expected value for sample 3.
+        a_data_out_matrix_float_multiplier_matrix_multiplier_sample_3 : assert data_out_matrix_float_multiplier = MATRIX_MULTIPLIER_OUTPUT_0(i, j)
           report "MATRIX MULTIPLIER: CALCULATED = " & to_string(data_out_matrix_float_multiplier) & "; CORRECT = " & to_string(MATRIX_MULTIPLIER_OUTPUT_0(i, j))
           severity error;
 
@@ -1114,44 +1264,51 @@ begin
       end if;
 
       if (ready_matrix_float_divider = '1' and data_out_i_enable_matrix_float_divider = '1' and data_out_j_enable_matrix_float_divider = '1') then
-        assert data_out_matrix_float_divider = MATRIX_DIVIDER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_divider against its expected value.
+        a_data_out_matrix_float_divider_matrix_divider_outpu : assert data_out_matrix_float_divider = MATRIX_DIVIDER_OUTPUT_0(i, j)
           report "MATRIX DIVIDER: CALCULATED = " & to_string(data_out_matrix_float_divider) & "; CORRECT = " & to_string(MATRIX_DIVIDER_OUTPUT_0(i, j))
           severity error;
 
         i := 0;
         j := 0;
       elsif (data_out_i_enable_matrix_float_divider = '1' and data_out_j_enable_matrix_float_divider = '1' and not data_out_matrix_float_divider = ZERO_DATA) then
-        assert data_out_matrix_float_divider = MATRIX_DIVIDER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_divider against its expected value for sample 2.
+        a_data_out_matrix_float_divider_matrix_divider_outpu_sample_2 : assert data_out_matrix_float_divider = MATRIX_DIVIDER_OUTPUT_0(i, j)
           report "MATRIX DIVIDER: CALCULATED = " & to_string(data_out_matrix_float_divider) & "; CORRECT = " & to_string(MATRIX_DIVIDER_OUTPUT_0(i, j))
           severity error;
 
         i := i + 1;
         j := 0;
       elsif (data_out_j_enable_matrix_float_divider = '1' and not data_out_matrix_float_divider = ZERO_DATA) then
-        assert data_out_matrix_float_divider = MATRIX_DIVIDER_OUTPUT_0(i, j)
+        -- Check data_out_matrix_float_divider against its expected value for sample 3.
+        a_data_out_matrix_float_divider_matrix_divider_outpu_sample_3 : assert data_out_matrix_float_divider = MATRIX_DIVIDER_OUTPUT_0(i, j)
           report "MATRIX DIVIDER: CALCULATED = " & to_string(data_out_matrix_float_divider) & "; CORRECT = " & to_string(MATRIX_DIVIDER_OUTPUT_0(i, j))
           severity error;
 
         j := j + 1;
       end if;
     end if;
-  end process matrix_assertion;
+
+  end process p_matrix_assertion;
 
   ------------------------------------------------------------------------------
   -- TENSOR
   ------------------------------------------------------------------------------
 
   -- TENSOR FLOAT ADDER
+
   model_tensor_float_adder_test : if (ENABLE_ACCELERATOR_TENSOR_FLOAT_ADDER_TEST) generate
+
+    -- Connect the tensor float adder to its local interface.
     tensor_float_adder : model_tensor_float_adder
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_float_adder,
@@ -1179,20 +1336,24 @@ begin
 
         DATA_OUT     => data_out_tensor_float_adder,
         OVERFLOW_OUT => overflow_out_tensor_float_adder
-        );
+      );
+
   end generate model_tensor_float_adder_test;
 
   -- TENSOR FLOAT MULTIPLIER
+
   model_tensor_float_multiplier_test : if (ENABLE_ACCELERATOR_TENSOR_FLOAT_MULTIPLIER_TEST) generate
+
+    -- Connect the tensor float multiplier to its local interface.
     tensor_float_multiplier : model_tensor_float_multiplier
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_float_multiplier,
@@ -1218,20 +1379,24 @@ begin
 
         DATA_OUT     => data_out_tensor_float_multiplier,
         OVERFLOW_OUT => overflow_out_tensor_float_multiplier
-        );
+      );
+
   end generate model_tensor_float_multiplier_test;
 
   -- TENSOR FLOAT DIVIDER
+
   model_tensor_float_divider_test : if (ENABLE_ACCELERATOR_TENSOR_FLOAT_DIVIDER_TEST) generate
+
+    -- Connect the tensor float divider to its local interface.
     tensor_float_divider : model_tensor_float_divider
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_float_divider,
@@ -1257,17 +1422,24 @@ begin
 
         DATA_OUT     => data_out_tensor_float_divider,
         OVERFLOW_OUT => overflow_out_tensor_float_divider
-        );
+      );
+
   end generate model_tensor_float_divider_test;
 
-  tensor_assertion : process (CLK, RST)
+  -- Handle the tensor assertion.
+  p_tensor_assertion : process (clk, rst)
+
+    -- Index of the current element.
     variable i : integer := 0;
     variable j : integer := 0;
     variable k : integer := 0;
+
   begin
-    if rising_edge(CLK) then
+
+    if rising_edge(clk) then
       if (ready_tensor_float_adder = '1' and data_out_i_enable_tensor_float_adder = '1' and data_out_j_enable_tensor_float_adder = '1' and data_out_k_enable_tensor_float_adder = '1') then
-        assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_adder against its expected value.
+        a_data_out_tensor_float_adder_tensor_adder_output_0 : assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
           report "TENSOR ADDER: CALCULATED = " & to_string(data_out_tensor_float_adder) & "; CORRECT = " & to_string(TENSOR_ADDER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1275,7 +1447,8 @@ begin
         j := 0;
         k := 0;
       elsif (data_out_i_enable_tensor_float_adder = '1' and data_out_j_enable_tensor_float_adder = '1' and data_out_k_enable_tensor_float_adder = '1' and not data_out_tensor_float_adder = ZERO_DATA) then
-        assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_adder against its expected value for sample 2.
+        a_data_out_tensor_float_adder_tensor_adder_output_0_sample_2 : assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
           report "TENSOR ADDER: CALCULATED = " & to_string(data_out_tensor_float_adder) & "; CORRECT = " & to_string(TENSOR_ADDER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1283,14 +1456,16 @@ begin
         j := 0;
         k := 0;
       elsif (data_out_j_enable_tensor_float_adder = '1' and data_out_k_enable_tensor_float_adder = '1' and not data_out_tensor_float_adder = ZERO_DATA) then
-        assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_adder against its expected value for sample 3.
+        a_data_out_tensor_float_adder_tensor_adder_output_0_sample_3 : assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
           report "TENSOR ADDER: CALCULATED = " & to_string(data_out_tensor_float_adder) & "; CORRECT = " & to_string(TENSOR_ADDER_OUTPUT_0(i, j, k))
           severity error;
 
         j := j + 1;
         k := 0;
       elsif (data_out_k_enable_tensor_float_adder = '1' and not data_out_tensor_float_adder = ZERO_DATA) then
-        assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_adder against its expected value for sample 4.
+        a_data_out_tensor_float_adder_tensor_adder_output_0_sample_4 : assert data_out_tensor_float_adder = TENSOR_ADDER_OUTPUT_0(i, j, k)
           report "TENSOR ADDER: CALCULATED = " & to_string(data_out_tensor_float_adder) & "; CORRECT = " & to_string(TENSOR_ADDER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1298,7 +1473,8 @@ begin
       end if;
 
       if (ready_tensor_float_multiplier = '1' and data_out_i_enable_tensor_float_multiplier = '1' and data_out_j_enable_tensor_float_multiplier = '1' and data_out_k_enable_tensor_float_multiplier = '1') then
-        assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_multiplier against its expected value.
+        a_data_out_tensor_float_multiplier_tensor_multiplier : assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
           report "TENSOR MULTIPLIER: CALCULATED = " & to_string(data_out_tensor_float_multiplier) & "; CORRECT = " & to_string(TENSOR_MULTIPLIER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1306,7 +1482,8 @@ begin
         j := 0;
         k := 0;
       elsif (data_out_i_enable_tensor_float_multiplier = '1' and data_out_j_enable_tensor_float_multiplier = '1' and data_out_k_enable_tensor_float_multiplier = '1' and not data_out_tensor_float_multiplier = ZERO_DATA) then
-        assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_multiplier against its expected value for sample 2.
+        a_data_out_tensor_float_multiplier_tensor_multiplier_sample_2 : assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
           report "TENSOR MULTIPLIER: CALCULATED = " & to_string(data_out_tensor_float_multiplier) & "; CORRECT = " & to_string(TENSOR_MULTIPLIER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1314,14 +1491,16 @@ begin
         j := 0;
         k := 0;
       elsif (data_out_j_enable_tensor_float_multiplier = '1' and data_out_k_enable_tensor_float_multiplier = '1' and not data_out_tensor_float_multiplier = ZERO_DATA) then
-        assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_multiplier against its expected value for sample 3.
+        a_data_out_tensor_float_multiplier_tensor_multiplier_sample_3 : assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
           report "TENSOR MULTIPLIER: CALCULATED = " & to_string(data_out_tensor_float_multiplier) & "; CORRECT = " & to_string(TENSOR_MULTIPLIER_OUTPUT_0(i, j, k))
           severity error;
 
         j := j + 1;
         k := 0;
       elsif (data_out_k_enable_tensor_float_multiplier = '1' and not data_out_tensor_float_multiplier = ZERO_DATA) then
-        assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_multiplier against its expected value for sample 4.
+        a_data_out_tensor_float_multiplier_tensor_multiplier_sample_4 : assert data_out_tensor_float_multiplier = TENSOR_MULTIPLIER_OUTPUT_0(i, j, k)
           report "TENSOR MULTIPLIER: CALCULATED = " & to_string(data_out_tensor_float_multiplier) & "; CORRECT = " & to_string(TENSOR_MULTIPLIER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1329,7 +1508,8 @@ begin
       end if;
 
       if (ready_tensor_float_divider = '1' and data_out_i_enable_tensor_float_divider = '1' and data_out_j_enable_tensor_float_divider = '1' and data_out_k_enable_tensor_float_divider = '1') then
-        assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_divider against its expected value.
+        a_data_out_tensor_float_divider_tensor_divider_outpu : assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
           report "TENSOR DIVIDER: CALCULATED = " & to_string(data_out_tensor_float_divider) & "; CORRECT = " & to_string(TENSOR_DIVIDER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1337,7 +1517,8 @@ begin
         j := 0;
         k := 0;
       elsif (data_out_i_enable_tensor_float_divider = '1' and data_out_j_enable_tensor_float_divider = '1' and data_out_k_enable_tensor_float_divider = '1' and not data_out_tensor_float_divider = ZERO_DATA) then
-        assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_divider against its expected value for sample 2.
+        a_data_out_tensor_float_divider_tensor_divider_outpu_sample_2 : assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
           report "TENSOR DIVIDER: CALCULATED = " & to_string(data_out_tensor_float_divider) & "; CORRECT = " & to_string(TENSOR_DIVIDER_OUTPUT_0(i, j, k))
           severity error;
 
@@ -1345,20 +1526,23 @@ begin
         j := 0;
         k := 0;
       elsif (data_out_j_enable_tensor_float_divider = '1' and data_out_k_enable_tensor_float_divider = '1' and not data_out_tensor_float_divider = ZERO_DATA) then
-        assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_divider against its expected value for sample 3.
+        a_data_out_tensor_float_divider_tensor_divider_outpu_sample_3 : assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
           report "TENSOR DIVIDER: CALCULATED = " & to_string(data_out_tensor_float_divider) & "; CORRECT = " & to_string(TENSOR_DIVIDER_OUTPUT_0(i, j, k))
           severity error;
 
         j := j + 1;
         k := 0;
       elsif (data_out_k_enable_tensor_float_divider = '1' and not data_out_tensor_float_divider = ZERO_DATA) then
-        assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
+        -- Check data_out_tensor_float_divider against its expected value for sample 4.
+        a_data_out_tensor_float_divider_tensor_divider_outpu_sample_4 : assert data_out_tensor_float_divider = TENSOR_DIVIDER_OUTPUT_0(i, j, k)
           report "TENSOR DIVIDER: CALCULATED = " & to_string(data_out_tensor_float_divider) & "; CORRECT = " & to_string(TENSOR_DIVIDER_OUTPUT_0(i, j, k))
           severity error;
 
         k := k + 1;
       end if;
     end if;
-  end process tensor_assertion;
 
-end model_float_testbench_architecture;
+  end process p_tensor_assertion;
+
+end architecture model_float_testbench_architecture;

@@ -37,26 +37,32 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the vector exponentiator function operation through the START and READY handshake.
 module model_vector_exponentiator_function #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the vector exponentiator function.
+  input      start,
+  output reg ready,
 
-  input DATA_IN_ENABLE,
+  // Transfer strobes for the data input.
+  input data_in_enable,
 
-  output reg DATA_OUT_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_enable,
 
   // DATA
-  input      [CONTROL_SIZE-1:0] SIZE_IN,
-  input      [   DATA_SIZE-1:0] DATA_IN,
-  output reg [   DATA_SIZE-1:0] DATA_OUT
+  // Number of elements in the input.
+  input      [CONTROL_SIZE-1:0] size_in,
+  input      [   DATA_SIZE-1:0] data_in,
+  output reg [   DATA_SIZE-1:0] data_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -66,11 +72,12 @@ module model_vector_exponentiator_function #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the exponentiator control sequence.
   typedef enum logic [1:0] {
-    STARTER_STATE,
-    INPUT_STATE,
-    ENDER_STATE
-  } exponentiator_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT,
+    STATE_ENDER
+  } exponentiator_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -81,19 +88,23 @@ module model_vector_exponentiator_function #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  exponentiator_ctrl_fsm                    exponentiator_ctrl_fsm_int = STARTER_STATE;
+  exponentiator_ctrl_fsm_t exponentiator_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  reg                    [CONTROL_SIZE-1:0] index_loop;
+  reg [CONTROL_SIZE-1:0] index_loop;
 
   // SCALAR EXPONENTIATOR
   // CONTROL
-  reg                                       start_scalar_exponentiator_function;
-  wire                                      ready_scalar_exponentiator_function;
+  // Request a new operation from the scalar exponentiator function.
+  reg  start_scalar_exponentiator_function;
+  // Completion indication from the scalar exponentiator function.
+  wire ready_scalar_exponentiator_function;
 
   // DATA
-  reg                    [   DATA_SIZE-1:0] data_in_scalar_exponentiator_function;
-  wire                   [   DATA_SIZE-1:0] data_out_scalar_exponentiator_function;
+  // Local storage for data input scalar exponentiator function.
+  reg  [DATA_SIZE-1:0] data_in_scalar_exponentiator_function;
+  // Result from the scalar exponentiator function.
+  wire [DATA_SIZE-1:0] data_out_scalar_exponentiator_function;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -102,20 +113,21 @@ module model_vector_exponentiator_function #(
   // DATA_OUT = exponentiator(DATA_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the vector exponentiator function.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                              <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY                                 <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_OUT_ENABLE                       <= 1'b0;
+      data_out_enable <= 1'b0;
 
       // Control Internal
-      start_scalar_exponentiator_function   <= 1'b0;
+      start_scalar_exponentiator_function <= 1'b0;
 
-      index_loop                            <= ZERO_CONTROL;
+      index_loop <= ZERO_CONTROL;
 
       // Data Internal
       data_in_scalar_exponentiator_function <= ZERO_DATA;
@@ -123,67 +135,67 @@ module model_vector_exponentiator_function #(
     end else begin
 
       case (exponentiator_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_OUT_ENABLE            <= 1'b1;
+            data_out_enable <= 1'b1;
 
             // Control Internal
-            index_loop                 <= ZERO_CONTROL;
+            index_loop <= ZERO_CONTROL;
 
             // FSM Control
-            exponentiator_ctrl_fsm_int <= INPUT_STATE;
+            exponentiator_ctrl_fsm_int <= STATE_INPUT;
           end else begin
             // Control Outputs
-            DATA_OUT_ENABLE <= 1'b0;
+            data_out_enable <= 1'b0;
           end
 
         end
-        INPUT_STATE: begin  // STEP 1
+        STATE_INPUT: begin  // STEP 1
 
-          if (DATA_IN_ENABLE == 1'b1) begin
+          if (data_in_enable == 1'b1) begin
             // Data Inputs
-            data_in_scalar_exponentiator_function <= DATA_IN;
+            data_in_scalar_exponentiator_function <= data_in;
 
             // Control Internal
-            start_scalar_exponentiator_function   <= 1'b1;
+            start_scalar_exponentiator_function <= 1'b1;
 
             // FSM Control
-            exponentiator_ctrl_fsm_int            <= ENDER_STATE;
+            exponentiator_ctrl_fsm_int <= STATE_ENDER;
           end
 
           // Control Outputs
-          DATA_OUT_ENABLE <= 1'b0;
+          data_out_enable <= 1'b0;
 
         end
-        ENDER_STATE: begin  // STEP 2
+        STATE_ENDER: begin  // STEP 2
 
           if (ready_scalar_exponentiator_function == 1'b1) begin
-            if (index_loop == SIZE_IN - ONE_CONTROL) begin
+            if (index_loop == size_in - ONE_CONTROL) begin
               // Control Outputs
-              READY                      <= 1'b1;
+              ready <= 1'b1;
 
               // Control Internal
-              index_loop                 <= ZERO_CONTROL;
+              index_loop <= ZERO_CONTROL;
 
               // FSM Control
-              exponentiator_ctrl_fsm_int <= STARTER_STATE;
+              exponentiator_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Control Internal
-              index_loop                 <= index_loop + ONE_CONTROL;
+              index_loop <= index_loop + ONE_CONTROL;
 
               // FSM Control
-              exponentiator_ctrl_fsm_int <= INPUT_STATE;
+              exponentiator_ctrl_fsm_int <= STATE_INPUT;
             end
 
             // Data Outputs
-            DATA_OUT        <= data_out_scalar_exponentiator_function;
+            data_out <= data_out_scalar_exponentiator_function;
 
             // Control Outputs
-            DATA_OUT_ENABLE <= 1'b1;
+            data_out_enable <= 1'b1;
           end else begin
             // Control Internal
             start_scalar_exponentiator_function <= 1'b0;
@@ -192,7 +204,7 @@ module model_vector_exponentiator_function #(
         end
         default: begin
           // FSM Control
-          exponentiator_ctrl_fsm_int <= STARTER_STATE;
+          exponentiator_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -204,16 +216,16 @@ module model_vector_exponentiator_function #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_exponentiator_function (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_exponentiator_function),
-    .READY(ready_scalar_exponentiator_function),
+    .start(start_scalar_exponentiator_function),
+    .ready(ready_scalar_exponentiator_function),
 
     // DATA
-    .DATA_IN (data_in_scalar_exponentiator_function),
-    .DATA_OUT(data_out_scalar_exponentiator_function)
+    .data_in (data_in_scalar_exponentiator_function),
+    .data_out(data_out_scalar_exponentiator_function)
   );
 
 endmodule

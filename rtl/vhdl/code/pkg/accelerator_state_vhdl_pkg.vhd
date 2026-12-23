@@ -37,12 +37,12 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_math_vhdl_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
-
+-- Share state declarations across the design units.
 package accelerator_state_vhdl_pkg is
 
   ------------------------------------------------------------------------------
@@ -55,71 +55,87 @@ package accelerator_state_vhdl_pkg is
 
   component accelerator_state_top is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state top.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state top.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_A_IN_I_ENABLE : in std_logic;
-      DATA_A_IN_J_ENABLE : in std_logic;
-      DATA_B_IN_I_ENABLE : in std_logic;
-      DATA_B_IN_J_ENABLE : in std_logic;
-      DATA_C_IN_I_ENABLE : in std_logic;
-      DATA_C_IN_J_ENABLE : in std_logic;
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the operand A input.
+      data_a_in_i_enable : in    std_logic;
+      data_a_in_j_enable : in    std_logic;
+      data_b_in_i_enable : in    std_logic;
+      data_b_in_j_enable : in    std_logic;
+      data_c_in_i_enable : in    std_logic;
+      data_c_in_j_enable : in    std_logic;
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_A_I_ENABLE : out std_logic;
-      DATA_A_J_ENABLE : out std_logic;
-      DATA_B_I_ENABLE : out std_logic;
-      DATA_B_J_ENABLE : out std_logic;
-      DATA_C_I_ENABLE : out std_logic;
-      DATA_C_J_ENABLE : out std_logic;
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data a i path.
+      data_a_i_enable : out   std_logic;
+      data_a_j_enable : out   std_logic;
+      data_b_i_enable : out   std_logic;
+      data_b_j_enable : out   std_logic;
+      data_c_i_enable : out   std_logic;
+      data_c_j_enable : out   std_logic;
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_U_IN_ENABLE : in std_logic;
+      -- Enable transfers on the data u in path.
+      data_u_in_enable : in    std_logic;
 
-      DATA_U_ENABLE : out std_logic;
+      -- Enable transfers on the data u path.
+      data_u_enable : out   std_logic;
 
-      DATA_Y_OUT_ENABLE : out std_logic;
+      -- Enable transfers on the data y output path.
+      data_y_out_enable : out   std_logic;
 
       -- DATA
-      LENGTH_K_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Interface value for length k in.
+      length_k_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      SIZE_A_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_A_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state top.
+      size_a_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_a_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_C_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input operands for the state top.
+      data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_c_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data u in.
+      data_u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_Y_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data y output.
+      data_y_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
@@ -128,140 +144,172 @@ package accelerator_state_vhdl_pkg is
 
   component accelerator_state_vector_output is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state vector output.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state vector output.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_A_IN_I_ENABLE : in std_logic;
-      DATA_A_IN_J_ENABLE : in std_logic;
-      DATA_B_IN_I_ENABLE : in std_logic;
-      DATA_B_IN_J_ENABLE : in std_logic;
-      DATA_C_IN_I_ENABLE : in std_logic;
-      DATA_C_IN_J_ENABLE : in std_logic;
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the operand A input.
+      data_a_in_i_enable : in    std_logic;
+      data_a_in_j_enable : in    std_logic;
+      data_b_in_i_enable : in    std_logic;
+      data_b_in_j_enable : in    std_logic;
+      data_c_in_i_enable : in    std_logic;
+      data_c_in_j_enable : in    std_logic;
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_A_I_ENABLE : out std_logic;
-      DATA_A_J_ENABLE : out std_logic;
-      DATA_B_I_ENABLE : out std_logic;
-      DATA_B_J_ENABLE : out std_logic;
-      DATA_C_I_ENABLE : out std_logic;
-      DATA_C_J_ENABLE : out std_logic;
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data a i path.
+      data_a_i_enable : out   std_logic;
+      data_a_j_enable : out   std_logic;
+      data_b_i_enable : out   std_logic;
+      data_b_j_enable : out   std_logic;
+      data_c_i_enable : out   std_logic;
+      data_c_j_enable : out   std_logic;
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_U_IN_ENABLE : in std_logic;
+      -- Enable transfers on the data u in path.
+      data_u_in_enable : in    std_logic;
 
-      DATA_U_ENABLE : out std_logic;
+      -- Enable transfers on the data u path.
+      data_u_enable : out   std_logic;
 
-      DATA_Y_OUT_ENABLE : out std_logic;
+      -- Enable transfers on the data y output path.
+      data_y_out_enable : out   std_logic;
 
       -- DATA
-      LENGTH_K_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Interface value for length k in.
+      length_k_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      SIZE_A_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_A_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state vector output.
+      size_a_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_a_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_C_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input operands for the state vector output.
+      data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_c_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data u in.
+      data_u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_Y_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data y output.
+      data_y_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_state_vector_state is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state vector state.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state vector state.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_A_IN_I_ENABLE : in std_logic;
-      DATA_A_IN_J_ENABLE : in std_logic;
-      DATA_B_IN_I_ENABLE : in std_logic;
-      DATA_B_IN_J_ENABLE : in std_logic;
-      DATA_C_IN_I_ENABLE : in std_logic;
-      DATA_C_IN_J_ENABLE : in std_logic;
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the operand A input.
+      data_a_in_i_enable : in    std_logic;
+      data_a_in_j_enable : in    std_logic;
+      data_b_in_i_enable : in    std_logic;
+      data_b_in_j_enable : in    std_logic;
+      data_c_in_i_enable : in    std_logic;
+      data_c_in_j_enable : in    std_logic;
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_A_I_ENABLE : out std_logic;
-      DATA_A_J_ENABLE : out std_logic;
-      DATA_B_I_ENABLE : out std_logic;
-      DATA_B_J_ENABLE : out std_logic;
-      DATA_C_I_ENABLE : out std_logic;
-      DATA_C_J_ENABLE : out std_logic;
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data a i path.
+      data_a_i_enable : out   std_logic;
+      data_a_j_enable : out   std_logic;
+      data_b_i_enable : out   std_logic;
+      data_b_j_enable : out   std_logic;
+      data_c_i_enable : out   std_logic;
+      data_c_j_enable : out   std_logic;
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_U_IN_ENABLE : in std_logic;
+      -- Enable transfers on the data u in path.
+      data_u_in_enable : in    std_logic;
 
-      DATA_U_ENABLE : out std_logic;
+      -- Enable transfers on the data u path.
+      data_u_enable : out   std_logic;
 
-      DATA_X_OUT_ENABLE : out std_logic;
+      -- Enable transfers on the data x output path.
+      data_x_out_enable : out   std_logic;
 
       -- DATA
-      LENGTH_K_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Interface value for length k in.
+      length_k_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      SIZE_A_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_A_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state vector state.
+      size_a_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_a_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_C_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input operands for the state vector state.
+      data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_c_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data u in.
+      data_u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_X_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data x output.
+      data_x_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
@@ -270,201 +318,249 @@ package accelerator_state_vhdl_pkg is
 
   component accelerator_state_matrix_state is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state matrix state.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state matrix state.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_A_IN_I_ENABLE : in std_logic;
-      DATA_A_IN_J_ENABLE : in std_logic;
-      DATA_B_IN_I_ENABLE : in std_logic;
-      DATA_B_IN_J_ENABLE : in std_logic;
-      DATA_C_IN_I_ENABLE : in std_logic;
-      DATA_C_IN_J_ENABLE : in std_logic;
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the operand A input.
+      data_a_in_i_enable : in    std_logic;
+      data_a_in_j_enable : in    std_logic;
+      data_b_in_i_enable : in    std_logic;
+      data_b_in_j_enable : in    std_logic;
+      data_c_in_i_enable : in    std_logic;
+      data_c_in_j_enable : in    std_logic;
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_A_I_ENABLE : out std_logic;
-      DATA_A_J_ENABLE : out std_logic;
-      DATA_B_I_ENABLE : out std_logic;
-      DATA_B_J_ENABLE : out std_logic;
-      DATA_C_I_ENABLE : out std_logic;
-      DATA_C_J_ENABLE : out std_logic;
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data a i path.
+      data_a_i_enable : out   std_logic;
+      data_a_j_enable : out   std_logic;
+      data_b_i_enable : out   std_logic;
+      data_b_j_enable : out   std_logic;
+      data_c_i_enable : out   std_logic;
+      data_c_j_enable : out   std_logic;
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_A_OUT_I_ENABLE : out std_logic;
-      DATA_A_OUT_J_ENABLE : out std_logic;
+      -- Transfer strobes for the operand A output.
+      data_a_out_i_enable : out   std_logic;
+      data_a_out_j_enable : out   std_logic;
 
       -- DATA
-      SIZE_A_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_A_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state matrix state.
+      size_a_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_a_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_C_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input operands for the state matrix state.
+      data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_c_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_A_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data a output.
+      data_a_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_state_matrix_input is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state matrix input.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state matrix input.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_B_IN_I_ENABLE : in std_logic;
-      DATA_B_IN_J_ENABLE : in std_logic;
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the operand B input.
+      data_b_in_i_enable : in    std_logic;
+      data_b_in_j_enable : in    std_logic;
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_B_I_ENABLE : out std_logic;
-      DATA_B_J_ENABLE : out std_logic;
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data b i path.
+      data_b_i_enable : out   std_logic;
+      data_b_j_enable : out   std_logic;
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_B_OUT_I_ENABLE : out std_logic;
-      DATA_B_OUT_J_ENABLE : out std_logic;
+      -- Transfer strobes for the operand B output.
+      data_b_out_i_enable : out   std_logic;
+      data_b_out_j_enable : out   std_logic;
 
       -- DATA
-      SIZE_B_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_B_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state matrix input.
+      size_b_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_b_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input operands for the state matrix input.
+      data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_B_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data b output.
+      data_b_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_state_matrix_output is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state matrix output.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state matrix output.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_C_IN_I_ENABLE : in std_logic;
-      DATA_C_IN_J_ENABLE : in std_logic;
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data c input i path.
+      data_c_in_i_enable : in    std_logic;
+      data_c_in_j_enable : in    std_logic;
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_C_I_ENABLE : out std_logic;
-      DATA_C_J_ENABLE : out std_logic;
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data c i path.
+      data_c_i_enable : out   std_logic;
+      data_c_j_enable : out   std_logic;
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_C_OUT_I_ENABLE : out std_logic;
-      DATA_C_OUT_J_ENABLE : out std_logic;
+      -- Enable transfers on the data c output i path.
+      data_c_out_i_enable : out   std_logic;
+      data_c_out_j_enable : out   std_logic;
 
       -- DATA
-      SIZE_C_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_C_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state matrix output.
+      size_c_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_c_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_C_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface values for data c in.
+      data_c_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_C_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data c output.
+      data_c_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_state_matrix_feedforward is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the state matrix feedforward.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the state matrix feedforward.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      DATA_D_IN_I_ENABLE : in std_logic;
-      DATA_D_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data d input i path.
+      data_d_in_i_enable : in    std_logic;
+      data_d_in_j_enable : in    std_logic;
 
-      DATA_D_I_ENABLE : out std_logic;
-      DATA_D_J_ENABLE : out std_logic;
+      -- Enable transfers on the data d i path.
+      data_d_i_enable : out   std_logic;
+      data_d_j_enable : out   std_logic;
 
-      DATA_K_IN_I_ENABLE : in std_logic;
-      DATA_K_IN_J_ENABLE : in std_logic;
+      -- Enable transfers on the data k input i path.
+      data_k_in_i_enable : in    std_logic;
+      data_k_in_j_enable : in    std_logic;
 
-      DATA_K_I_ENABLE : out std_logic;
-      DATA_K_J_ENABLE : out std_logic;
+      -- Enable transfers on the data k i path.
+      data_k_i_enable : out   std_logic;
+      data_k_j_enable : out   std_logic;
 
-      DATA_D_OUT_I_ENABLE : out std_logic;
-      DATA_D_OUT_J_ENABLE : out std_logic;
+      -- Enable transfers on the data d output i path.
+      data_d_out_i_enable : out   std_logic;
+      data_d_out_j_enable : out   std_logic;
 
       -- DATA
-      SIZE_D_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_D_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the state matrix feedforward.
+      size_d_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_d_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      DATA_D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data d in.
+      data_d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface value for data k in.
+      data_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      DATA_D_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for data d output.
+      data_d_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
-end accelerator_state_vhdl_pkg;
+end package accelerator_state_vhdl_pkg;

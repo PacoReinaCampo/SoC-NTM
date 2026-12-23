@@ -2,10 +2,12 @@
 // CLASS: peripheral_uvm_master_agent
 ////////////////////////////////////////////////////////////////////////////////
 
+// Group interface drivers and monitors in one verification component.
 class peripheral_uvm_master_agent extends uvm_agent;
 
-  protected int                            master_id;
+  protected int master_id;  // Local storage for master id.
 
+  // Components that drive and observe the interface.
   peripheral_uvm_master_driver             driver;
   uvm_sequencer #(peripheral_uvm_transfer) sequencer;
   peripheral_uvm_master_monitor            monitor;
@@ -16,12 +18,15 @@ class peripheral_uvm_master_agent extends uvm_agent;
   `uvm_component_utils_end
 
   // new - constructor
-  function new(string name, uvm_component parent);
+  function new(input string name,  // Instance name in the verification hierarchy.
+               input uvm_component parent);
     super.new(name, parent);
   endfunction : new
 
   // build_phase
-  function void build_phase(uvm_phase phase);
+  function void build_phase(
+  // UVM phase associated with this callback.
+                            uvm_phase phase);
     super.build_phase(phase);
     monitor = peripheral_uvm_master_monitor::type_id::create("monitor", this);
 
@@ -32,7 +37,9 @@ class peripheral_uvm_master_agent extends uvm_agent;
   endfunction : build_phase
 
   // connect_phase
-  function void connect_phase(uvm_phase phase);
+  function void connect_phase(
+  // UVM phase associated with this callback.
+                              uvm_phase phase);
     if (get_is_active() == UVM_ACTIVE) begin
       driver.seq_item_port.connect(sequencer.seq_item_export);
     end

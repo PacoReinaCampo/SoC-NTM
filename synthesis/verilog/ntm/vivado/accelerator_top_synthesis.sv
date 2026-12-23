@@ -37,98 +37,132 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the top synthesis operation through the START and READY handshake.
 module accelerator_top_synthesis #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
   // GLOBAL
-  input CLK,
-  input RST,
+  // Clock and reset for the top synthesis.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output wire READY,
+  // Request and completion handshake for the top synthesis.
+  input       start,
+  output wire ready,
 
-  input W_IN_L_ENABLE,
-  input W_IN_X_ENABLE,
+  // Transfer strobes for the W input.
+  input w_in_l_enable,
+  input w_in_x_enable,
 
-  output wire W_OUT_L_ENABLE,
-  output wire W_OUT_X_ENABLE,
+  // Transfer strobes for the W output.
+  output wire w_out_l_enable,
+  output wire w_out_x_enable,
 
-  input K_IN_I_ENABLE,
-  input K_IN_L_ENABLE,
-  input K_IN_K_ENABLE,
+  // Transfer strobes for the K input.
+  input k_in_i_enable,
+  input k_in_l_enable,
+  input k_in_k_enable,
 
-  output wire K_OUT_I_ENABLE,
-  output wire K_OUT_L_ENABLE,
-  output wire K_OUT_K_ENABLE,
+  // Transfer strobes for the K output.
+  output wire k_out_i_enable,
+  output wire k_out_l_enable,
+  output wire k_out_k_enable,
 
-  input U_IN_L_ENABLE,
-  input U_IN_P_ENABLE,
+  // Transfer strobes for the U input.
+  input u_in_l_enable,
+  input u_in_p_enable,
 
-  output wire U_OUT_L_ENABLE,
-  output wire U_OUT_P_ENABLE,
+  // Transfer strobes for the U output.
+  output wire u_out_l_enable,
+  output wire u_out_p_enable,
 
-  input V_IN_L_ENABLE,
-  input V_IN_S_ENABLE,
+  // Transfer strobes for the V input.
+  input v_in_l_enable,
+  input v_in_s_enable,
 
-  output wire V_OUT_L_ENABLE,
-  output wire V_OUT_S_ENABLE,
+  // Transfer strobes for the V output.
+  output wire v_out_l_enable,
+  output wire v_out_s_enable,
 
-  input D_IN_I_ENABLE,
-  input D_IN_L_ENABLE,
-  input D_IN_M_ENABLE,
+  // Transfer strobes for the D input.
+  input d_in_i_enable,
+  input d_in_l_enable,
+  input d_in_m_enable,
 
-  output wire D_OUT_I_ENABLE,
-  output wire D_OUT_L_ENABLE,
-  output wire D_OUT_M_ENABLE,
+  // Transfer strobes for the D output.
+  output wire d_out_i_enable,
+  output wire d_out_l_enable,
+  output wire d_out_m_enable,
 
-  input B_IN_ENABLE,
+  // Transfer strobes for the B input.
+  input b_in_enable,
 
-  output wire B_OUT_ENABLE,
+  // Transfer strobes for the B output.
+  output wire b_out_enable,
 
-  input X_IN_ENABLE,
+  // Transfer strobes for the X input.
+  input x_in_enable,
 
-  output wire X_OUT_ENABLE,
+  // Transfer strobes for the X output.
+  output wire x_out_enable,
 
-  input P_IN_I_ENABLE,
-  input P_IN_Y_ENABLE,
-  input P_IN_K_ENABLE,
+  // Transfer strobes for the P input.
+  input p_in_i_enable,
+  input p_in_y_enable,
+  input p_in_k_enable,
 
-  output wire P_OUT_I_ENABLE,
-  output wire P_OUT_Y_ENABLE,
-  output wire P_OUT_K_ENABLE,
+  // Transfer strobes for the P output.
+  output wire p_out_i_enable,
+  output wire p_out_y_enable,
+  output wire p_out_k_enable,
 
-  input Q_IN_Y_ENABLE,
-  input Q_IN_L_ENABLE,
+  // Transfer strobes for the Q input.
+  input q_in_y_enable,
+  input q_in_l_enable,
 
-  output wire Q_OUT_Y_ENABLE,
-  output wire Q_OUT_L_ENABLE,
+  // Transfer strobes for the Q output.
+  output wire q_out_y_enable,
+  output wire q_out_l_enable,
 
-  output wire Y_OUT_ENABLE,
+  // Transfer strobes for the Y output.
+  output wire y_out_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_X_IN,
-  input [CONTROL_SIZE-1:0] SIZE_Y_IN,
-  input [CONTROL_SIZE-1:0] SIZE_N_IN,
-  input [CONTROL_SIZE-1:0] SIZE_W_IN,
-  input [CONTROL_SIZE-1:0] SIZE_L_IN,
-  input [CONTROL_SIZE-1:0] SIZE_R_IN,
+  // Dimension limits for the top synthesis.
+  input [CONTROL_SIZE-1:0] size_x_in,
+  input [CONTROL_SIZE-1:0] size_y_in,
+  input [CONTROL_SIZE-1:0] size_n_in,
+  input [CONTROL_SIZE-1:0] size_w_in,
+  input [CONTROL_SIZE-1:0] size_l_in,
+  input [CONTROL_SIZE-1:0] size_r_in,
 
-  input [DATA_SIZE-1:0] W_IN,
-  input [DATA_SIZE-1:0] K_IN,
-  input [DATA_SIZE-1:0] U_IN,
-  input [DATA_SIZE-1:0] V_IN,
-  input [DATA_SIZE-1:0] D_IN,
-  input [DATA_SIZE-1:0] B_IN,
+  // Input data for the W channel.
+  input [DATA_SIZE-1:0] w_in,
+  input [DATA_SIZE-1:0] k_in,
+  input [DATA_SIZE-1:0] u_in,
+  input [DATA_SIZE-1:0] v_in,
+  input [DATA_SIZE-1:0] d_in,
+  input [DATA_SIZE-1:0] b_in,
 
-  input [DATA_SIZE-1:0] X_IN,
+  // Input data for the X channel.
+  input [DATA_SIZE-1:0] x_in,
 
-  input [DATA_SIZE-1:0] P_IN,
-  input [DATA_SIZE-1:0] Q_IN,
+  // Input data for the P channel.
+  input [DATA_SIZE-1:0] p_in,
+  input [DATA_SIZE-1:0] q_in,
 
-  output wire [DATA_SIZE-1:0] Y_OUT
+  // Output data for the Y channel.
+  output wire [DATA_SIZE-1:0] y_out
 );
 
-  accelerator_top #(.DATA_SIZE(DATA_SIZE), .CONTROL_SIZE(CONTROL_SIZE)) core (.*);
+  // Connect the core to its local interface.
+  accelerator_top #(
+    .DATA_SIZE   (DATA_SIZE),
+    .CONTROL_SIZE(CONTROL_SIZE)
+  ) u_core (
+    .*
+  );
 endmodule

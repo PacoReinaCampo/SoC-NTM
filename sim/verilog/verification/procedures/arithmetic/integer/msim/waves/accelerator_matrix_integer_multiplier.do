@@ -6,24 +6,24 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX INTEGER MULTIPLIER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/CLK
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/RST
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/START
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/SIZE_I_IN
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/SIZE_J_IN
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_A_IN_I_ENABLE
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_A_IN_J_ENABLE
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_A_IN
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_B_IN_I_ENABLE
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_B_IN_J_ENABLE
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_B_IN
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/READY
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_OUT_I_ENABLE
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/clk
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/rst
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/start
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/size_i_in
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/size_j_in
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_a_in_i_enable
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_a_in_j_enable
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_a_in
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_b_in_i_enable
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_b_in_j_enable
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_b_in
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/ready
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_out_i_enable
 add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/index_i_loop
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_OUT_J_ENABLE
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_out_j_enable
 add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/index_j_loop
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/DATA_OUT
-add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/OVERFLOW_OUT
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/data_out
+add wave -noupdate /accelerator_integer_testbench/matrix_integer_multiplier/overflow_out
 
 add wave -noupdate /accelerator_integer_testbench/accelerator_matrix_integer_multiplier_test/matrix_integer_multiplier/multiplier_ctrl_fsm_int
 

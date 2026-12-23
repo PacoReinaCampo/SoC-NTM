@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Run the read heads test sequence and check its responses.
 module accelerator_read_heads_testbench;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -51,6 +52,7 @@ module accelerator_read_heads_testbench;
   parameter DATA_SIZE = 64;
   parameter CONTROL_SIZE = 4;
 
+  // Configured dimensions for the test data.
   parameter X = 64;
   parameter Y = 64;
   parameter N = 64;
@@ -63,29 +65,37 @@ module accelerator_read_heads_testbench;
   //////////////////////////////////////////////////////////////////////////////
 
   // GLOBAL
-  wire                 CLK;
-  wire                 RST;
+  // Clock and reset for the read heads testbench.
+  wire clk;
+  wire rst;
 
   // READING
   // CONTROL
-  wire                 start_reading;
-  wire                 ready_reading;
+  // Request and completion handshake for the reading.
+  wire start_reading;
+  wire ready_reading;
 
-  wire                 m_in_j_enable_reading;
-  wire                 m_in_k_enable_reading;
+  // Transfer strobes for the M input.
+  wire m_in_j_enable_reading;
+  wire m_in_k_enable_reading;
 
-  wire                 m_out_j_enable_reading;
-  wire                 m_out_k_enable_reading;
+  // Transfer strobes for the M output.
+  wire m_out_j_enable_reading;
+  wire m_out_k_enable_reading;
 
-  wire                 r_out_enable_reading;
+  // Transfer strobes for the R output.
+  wire r_out_enable_reading;
 
   // DATA
+  // Dimension limits for the read heads testbench.
   wire [DATA_SIZE-1:0] size_n_in_reading;
   wire [DATA_SIZE-1:0] size_w_in_reading;
 
+  // Working values for w input reading.
   wire [DATA_SIZE-1:0] w_in_reading;
   wire [DATA_SIZE-1:0] m_in_reading;
 
+  // Local storage for r output reading.
   wire [DATA_SIZE-1:0] r_out_reading;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -93,6 +103,7 @@ module accelerator_read_heads_testbench;
   //////////////////////////////////////////////////////////////////////////////
 
   // STIMULUS
+  // Connect the read heads stimulus to its local interface.
   accelerator_read_heads_stimulus #(
     // SYSTEM-SIZE
     .DATA_SIZE   (DATA_SIZE),
@@ -104,62 +115,63 @@ module accelerator_read_heads_testbench;
     .W(W),
     .L(L),
     .R(R)
-  ) read_heads_stimulus (
+  ) u_read_heads_stimulus (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .ACCELERATOR_READ_HEADS_START(start_reading),
-    .ACCELERATOR_READ_HEADS_READY(ready_reading),
+    .accelerator_read_heads_start(start_reading),
+    .accelerator_read_heads_ready(ready_reading),
 
-    .ACCELERATOR_READ_HEADS_M_IN_J_ENABLE(m_in_j_enable_reading),
-    .ACCELERATOR_READ_HEADS_M_IN_K_ENABLE(m_in_k_enable_reading),
+    .accelerator_read_heads_m_in_j_enable(m_in_j_enable_reading),
+    .accelerator_read_heads_m_in_k_enable(m_in_k_enable_reading),
 
-    .ACCELERATOR_READ_HEADS_M_OUT_J_ENABLE(m_out_j_enable_reading),
-    .ACCELERATOR_READ_HEADS_M_OUT_K_ENABLE(m_out_k_enable_reading),
+    .accelerator_read_heads_m_out_j_enable(m_out_j_enable_reading),
+    .accelerator_read_heads_m_out_k_enable(m_out_k_enable_reading),
 
-    .ACCELERATOR_READ_HEADS_R_OUT_ENABLE(r_out_enable_reading),
+    .accelerator_read_heads_r_out_enable(r_out_enable_reading),
 
     // DATA
-    .ACCELERATOR_READ_HEADS_SIZE_N_IN(size_n_in_reading),
-    .ACCELERATOR_READ_HEADS_SIZE_W_IN(size_w_in_reading),
+    .accelerator_read_heads_size_n_in(size_n_in_reading),
+    .accelerator_read_heads_size_w_in(size_w_in_reading),
 
-    .ACCELERATOR_READ_HEADS_W_IN(w_in_reading),
-    .ACCELERATOR_READ_HEADS_M_IN(m_in_reading),
+    .accelerator_read_heads_w_in(w_in_reading),
+    .accelerator_read_heads_m_in(m_in_reading),
 
-    .ACCELERATOR_READ_HEADS_R_OUT(r_out_reading)
+    .accelerator_read_heads_r_out(r_out_reading)
   );
 
   // READING
+  // Connect the reading to its local interface.
   accelerator_reading #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
-  ) reading (
+  ) u_reading (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_reading),
-    .READY(ready_reading),
+    .start(start_reading),
+    .ready(ready_reading),
 
-    .M_IN_J_ENABLE(m_in_j_enable_reading),
-    .M_IN_K_ENABLE(m_in_k_enable_reading),
+    .m_in_j_enable(m_in_j_enable_reading),
+    .m_in_k_enable(m_in_k_enable_reading),
 
-    .M_OUT_J_ENABLE(m_out_j_enable_reading),
-    .M_OUT_K_ENABLE(m_out_k_enable_reading),
+    .m_out_j_enable(m_out_j_enable_reading),
+    .m_out_k_enable(m_out_k_enable_reading),
 
     .R_OUT_ENABLE(r_out_enable_reading),
 
     // DATA
-    .SIZE_N_IN(size_n_in_reading),
-    .SIZE_W_IN(size_w_in_reading),
+    .size_n_in(size_n_in_reading),
+    .size_w_in(size_w_in_reading),
 
-    .W_IN(w_in_reading),
-    .M_IN(m_in_reading),
+    .w_in(w_in_reading),
+    .m_in(m_in_reading),
 
-    .R_OUT(r_out_reading)
+    .r_out(r_out_reading)
   );
 
 endmodule

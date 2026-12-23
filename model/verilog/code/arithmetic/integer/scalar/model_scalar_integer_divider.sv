@@ -37,24 +37,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar integer divider operation through the START and READY handshake.
 module model_scalar_integer_divider #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar integer divider.
+  input      start,
+  output reg ready,
 
   // DATA
-  input [DATA_SIZE-1:0] DATA_A_IN,
-  input [DATA_SIZE-1:0] DATA_B_IN,
+  // Input operands for the scalar integer divider.
+  input [DATA_SIZE-1:0] data_a_in,
+  input [DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg [DATA_SIZE-1:0] REMAINDER_OUT
+  // Result and status from the scalar integer divider.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg [DATA_SIZE-1:0] remainder_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -63,10 +68,11 @@ module model_scalar_integer_divider #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the divider control sequence.
   typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } divider_ctrl_fsm;
+    STATE_STARTER,
+    STATE_ENDER
+  } divider_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -77,14 +83,14 @@ module model_scalar_integer_divider #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  divider_ctrl_fsm                 divider_ctrl_fsm_int = STARTER_STATE;
+  divider_ctrl_fsm_t divider_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  reg              [DATA_SIZE-1:0] divider_int;
-  reg              [DATA_SIZE-1:0] remainder_int;
+  reg [DATA_SIZE-1:0] divider_int;
+  reg [DATA_SIZE-1:0] remainder_int;
 
   // Control Internal
-  reg              [DATA_SIZE-1:0] index_loop;
+  reg [DATA_SIZE-1:0] index_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -93,14 +99,15 @@ module model_scalar_integer_divider #(
   // DATA_OUT = DATA_A_IN / DATA_B_IN
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the scalar integer divider.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT      <= ZERO_SDATA;
-      REMAINDER_OUT <= ZERO_SDATA;
+      data_out      <= ZERO_SDATA;
+      remainder_out <= ZERO_SDATA;
 
       // Control Outputs
-      READY         <= 1'b0;
+      ready <= 1'b0;
 
       // Assignations
       divider_int   <= ZERO_SDATA;
@@ -109,36 +116,36 @@ module model_scalar_integer_divider #(
     end else begin
 
       case (divider_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Assignations
-            divider_int          <= $signed(DATA_A_IN) / $signed(DATA_B_IN);
-            remainder_int        <= $signed(DATA_A_IN) % $signed(DATA_B_IN);
+            divider_int   <= $signed(data_a_in) / $signed(data_b_in);
+            remainder_int <= $signed(data_a_in) % $signed(data_b_in);
 
             // FSM Control
-            divider_ctrl_fsm_int <= ENDER_STATE;
+            divider_ctrl_fsm_int <= STATE_ENDER;
           end
 
         end
-        ENDER_STATE: begin  // STEP 1
+        STATE_ENDER: begin  // STEP 1
 
           // Data Outputs
-          DATA_OUT             <= divider_int;
-          REMAINDER_OUT        <= remainder_int;
+          data_out      <= divider_int;
+          remainder_out <= remainder_int;
 
           // Control Outputs
-          READY                <= 1'b1;
+          ready <= 1'b1;
 
           // FSM Control
-          divider_ctrl_fsm_int <= STARTER_STATE;
+          divider_ctrl_fsm_int <= STATE_STARTER;
 
         end
         default: begin
           // FSM Control
-          divider_ctrl_fsm_int <= STARTER_STATE;
+          divider_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

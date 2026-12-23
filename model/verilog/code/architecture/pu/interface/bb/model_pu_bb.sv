@@ -40,40 +40,57 @@
 
 // openMSP430 BackBone. PER_ADDR carries byte address bits 14:1.
 module model_pu_bb #(
-  parameter ENABLE_ACCELERATOR_TOP = 1'b1,
-  parameter [31:0] BASE_ADDR = 32'h00000000,
-  parameter integer SIZE_T = 3,
-  parameter USE_LSTM = 0
+  // Select the enabled datapath and its configuration.
+  parameter                ENABLE_ACCELERATOR_TOP = 1'b1,
+  parameter         [31:0] BASE_ADDR              = 32'h00000000,
+  parameter integer        SIZE_T                 = 3,
+  parameter                USE_LSTM               = 0
 ) (
-  input  wire mclk,
-  input  wire puc_rst,
+  // Interface values for mclk.
+  input  wire        mclk,
+  input  wire        puc_rst,
   input  wire [13:0] per_addr,
-  input  wire per_en,
-  input  wire [1:0] per_we,
+  input  wire        per_en,
+  input  wire [ 1:0] per_we,
   input  wire [15:0] per_din,
   output wire [15:0] per_dout,
-  output wire irq
+  output wire        irq
 );
-  wire [31:0] addr, wdata, rdata;
-  wire [3:0] strb;
-  wire access_en, wr, error;
-  wire rst_n = ~puc_rst;
+  // Local register interface and transaction state.
+  wire [31:0] addr;
+  wire [31:0] wdata;
+  wire [31:0] rdata;
+  wire [ 3:0] strb;
+  wire        access_en;
+  wire        wr;
+  wire        error;
+  wire        rst_n = ~puc_rst;
 
+  // Local storage for offset.
   wire [31:0] offset = {17'b0, per_addr, 1'b0} - BASE_ADDR;
-  assign addr = {offset[31:2], 2'b00};
-  assign wdata = {per_din, per_din};
-  assign wr = |per_we;
-  assign strb = offset[1] ? {per_we, 2'b00} : {2'b00, per_we};
+  assign addr      = {offset[31:2], 2'b00};
+  assign wdata     = {per_din, per_din};
+  assign wr        = |per_we;
+  assign strb      = offset[1] ? {per_we, 2'b00} : {2'b00, per_we};
   assign access_en = rst_n && per_en;
-  assign per_dout = access_en && !wr && !error ? (offset[1] ? rdata[31:16] : rdata[15:0]) : 16'b0;
+  assign per_dout  = access_en && !wr && !error ? (offset[1] ? rdata[31:16] : rdata[15:0]) : 16'b0;
 
+  // Connect the register transactions to the bus adapter.
   model_pu #(
     .ENABLE_ACCELERATOR_TOP(ENABLE_ACCELERATOR_TOP),
-    .SIZE_T(SIZE_T),
-    .USE_LSTM(USE_LSTM)
-  ) registers (
-    .clk(mclk), .rst_n(rst_n), .access_en(access_en), .wr(wr),
-    .addr(addr), .wdata(wdata), .strb(strb), .rdata(rdata), .error(error), .irq(irq)
+    .SIZE_T                (SIZE_T),
+    .USE_LSTM              (USE_LSTM)
+  ) u_registers (
+    .clk      (mclk),
+    .rst_n    (rst_n),
+    .access_en(access_en),
+    .wr       (wr),
+    .addr     (addr),
+    .wdata    (wdata),
+    .strb     (strb),
+    .rdata    (rdata),
+    .error    (error),
+    .irq      (irq)
   );
 
 endmodule

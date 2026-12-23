@@ -46,23 +46,27 @@
 `include "accelerator_uvm_agent.sv"
 `include "accelerator_uvm_environment.sv"
 
+// Configure the environment and initiate stimulus.
 class accelerator_uvm_test extends uvm_test;
   // Environment method instantiation
   accelerator_uvm_environment environment;
 
   // Sequence method instantiation
-  accelerator_uvm_sequence   base_sequence;
+  accelerator_uvm_sequence base_sequence;
 
   // Utility declaration
   `uvm_component_utils(accelerator_uvm_test)
 
   // Constructor
-  function new(string name = "base_test", uvm_component parent = null);
+  function new(input string name = "base_test",  // Instance name in the verification hierarchy.
+               input uvm_component parent = null);
     super.new(name, parent);
   endfunction
 
   // Build phase
-  function void build_phase(uvm_phase phase);
+  function void build_phase(
+  // UVM phase associated with this callback.
+                            uvm_phase phase);
     super.build_phase(phase);
 
     // Create environment method
@@ -70,7 +74,9 @@ class accelerator_uvm_test extends uvm_test;
   endfunction
 
   // Run phase
-  task run_phase(uvm_phase phase);
+  task run_phase(
+  // UVM phase associated with this callback.
+                 uvm_phase phase);
     phase.raise_objection(this);
 
     // Create sequence method

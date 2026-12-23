@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the standard fnn stimulus operation through the START and READY handshake.
 module accelerator_standard_fnn_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,71 +52,91 @@ module accelerator_standard_fnn_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the standard FNN stimulus.
+  output clk,
+  output rst,
 
   // CONTROL
-  output STANDARD_FNN_START,
-  input  STANDARD_FNN_READY,
+  // Request and completion signals for the standard FNN.
+  output standard_fnn_start,
+  input  standard_fnn_ready,
 
-  output STANDARD_FNN_W_IN_L_ENABLE,
-  output STANDARD_FNN_W_IN_X_ENABLE,
+  // Enable transfers on the standard FNN w input l path.
+  output standard_fnn_w_in_l_enable,
+  output standard_fnn_w_in_x_enable,
 
-  output STANDARD_FNN_K_IN_I_ENABLE,
-  output STANDARD_FNN_K_IN_L_ENABLE,
-  output STANDARD_FNN_K_IN_K_ENABLE,
+  // Enable transfers on the standard FNN k input i path.
+  output standard_fnn_k_in_i_enable,
+  output standard_fnn_k_in_l_enable,
+  output standard_fnn_k_in_k_enable,
 
-  output STANDARD_FNN_U_IN_L_ENABLE,
-  output STANDARD_FNN_U_IN_P_ENABLE,
+  // Enable transfers on the standard FNN u input l path.
+  output standard_fnn_u_in_l_enable,
+  output standard_fnn_u_in_p_enable,
 
-  output STANDARD_FNN_B_IN_ENABLE,
+  // Enable transfers on the standard FNN b in path.
+  output standard_fnn_b_in_enable,
 
-  output STANDARD_FNN_X_IN_ENABLE,
-  output STANDARD_FNN_X_OUT_ENABLE,
+  // Enable transfers on the standard FNN x in path.
+  output standard_fnn_x_in_enable,
+  output standard_fnn_x_out_enable,
 
-  input  STANDARD_FNN_R_IN_I_ENABLE,
-  output STANDARD_FNN_R_IN_K_ENABLE,
+  // Enable transfers on the standard FNN r input i path.
+  input  standard_fnn_r_in_i_enable,
+  output standard_fnn_r_in_k_enable,
 
-  input STANDARD_FNN_R_OUT_I_ENABLE,
-  input STANDARD_FNN_R_OUT_K_ENABLE,
+  // Enable transfers on the standard FNN r output i path.
+  input standard_fnn_r_out_i_enable,
+  input standard_fnn_r_out_k_enable,
 
-  output STANDARD_FNN_H_IN_ENABLE,
+  // Enable transfers on the standard FNN h in path.
+  output standard_fnn_h_in_enable,
 
-  input STANDARD_FNN_W_OUT_L_ENABLE,
-  input STANDARD_FNN_W_OUT_X_ENABLE,
+  // Enable transfers on the standard FNN w output l path.
+  input standard_fnn_w_out_l_enable,
+  input standard_fnn_w_out_x_enable,
 
-  input STANDARD_FNN_K_OUT_I_ENABLE,
-  input STANDARD_FNN_K_OUT_L_ENABLE,
-  input STANDARD_FNN_K_OUT_K_ENABLE,
+  // Enable transfers on the standard FNN k output i path.
+  input standard_fnn_k_out_i_enable,
+  input standard_fnn_k_out_l_enable,
+  input standard_fnn_k_out_k_enable,
 
-  input STANDARD_FNN_U_OUT_L_ENABLE,
-  input STANDARD_FNN_U_OUT_P_ENABLE,
+  // Enable transfers on the standard FNN u output l path.
+  input standard_fnn_u_out_l_enable,
+  input standard_fnn_u_out_p_enable,
 
-  input STANDARD_FNN_B_OUT_ENABLE,
+  // Enable transfers on the standard FNN b output path.
+  input standard_fnn_b_out_enable,
 
-  input STANDARD_FNN_H_OUT_ENABLE,
+  // Enable transfers on the standard FNN h output path.
+  input standard_fnn_h_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] STANDARD_FNN_SIZE_X_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_SIZE_W_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_SIZE_L_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_SIZE_R_IN,
+  // Operand dimensions for the standard FNN.
+  output [DATA_SIZE-1:0] standard_fnn_size_x_in,
+  output [DATA_SIZE-1:0] standard_fnn_size_w_in,
+  output [DATA_SIZE-1:0] standard_fnn_size_l_in,
+  output [DATA_SIZE-1:0] standard_fnn_size_r_in,
 
-  output [DATA_SIZE-1:0] STANDARD_FNN_W_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_K_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_U_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_B_IN,
+  // Interface values for standard FNN w in.
+  output [DATA_SIZE-1:0] standard_fnn_w_in,
+  output [DATA_SIZE-1:0] standard_fnn_k_in,
+  output [DATA_SIZE-1:0] standard_fnn_u_in,
+  output [DATA_SIZE-1:0] standard_fnn_b_in,
 
-  output [DATA_SIZE-1:0] STANDARD_FNN_X_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_R_IN,
-  output [DATA_SIZE-1:0] STANDARD_FNN_H_IN,
+  // Interface values for standard FNN x in.
+  output [DATA_SIZE-1:0] standard_fnn_x_in,
+  output [DATA_SIZE-1:0] standard_fnn_r_in,
+  output [DATA_SIZE-1:0] standard_fnn_h_in,
 
-  input [DATA_SIZE-1:0] STANDARD_FNN_W_OUT,
-  input [DATA_SIZE-1:0] STANDARD_FNN_K_OUT,
-  input [DATA_SIZE-1:0] STANDARD_FNN_U_OUT,
-  input [DATA_SIZE-1:0] STANDARD_FNN_B_OUT,
+  // Interface values for standard FNN w output.
+  input [DATA_SIZE-1:0] standard_fnn_w_out,
+  input [DATA_SIZE-1:0] standard_fnn_k_out,
+  input [DATA_SIZE-1:0] standard_fnn_u_out,
+  input [DATA_SIZE-1:0] standard_fnn_b_out,
 
-  input [DATA_SIZE-1:0] STANDARD_FNN_H_OUT
+  // Interface value for standard FNN h output.
+  input [DATA_SIZE-1:0] standard_fnn_h_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

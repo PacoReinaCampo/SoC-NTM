@@ -27,7 +27,7 @@ build: check
 	@version=$$($(GHDL) --version); \
 	if echo "$$version" | grep -q '^GHDL 1[.]0[.]0 ' && echo "$$version" | grep -q 'mcode code generator'; then \
 	  echo "GHDL 1.0 mcode: using portable VHDL coverage checks. Set GHDL=ghdl-llvm for native OSVVM."; \
-	  sed -e '/^use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_accelerator_coverage_pkg/work.ntm_portable_coverage_pkg/' \
+	  sed -e '/^[[:blank:]]*use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_accelerator_coverage_pkg/work.ntm_portable_coverage_pkg/' \
 	    ../../../../../../../../../verification/osvvm/library/architecture/pu/interface/ahb4/ntm_accelerator_pu_ahb4_osvvm_testbench.vhd > system_coverage.vhd && \
 	  $(GHDL) -a --std=08 -frelaxed system_coverage.vhd; \
 	fi

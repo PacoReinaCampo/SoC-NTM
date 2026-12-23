@@ -6,19 +6,19 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR INTEGER MULTIPLIER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/CLK
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/RST
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/START
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/SIZE_IN
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/DATA_A_IN_ENABLE
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/DATA_A_IN
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/DATA_B_IN_ENABLE
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/DATA_B_IN
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/READY
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/DATA_OUT_ENABLE
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/clk
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/rst
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/start
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/size_in
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/data_a_in_enable
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/data_a_in
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/data_b_in_enable
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/data_b_in
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/ready
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/data_out_enable
 add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/index_loop
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/DATA_OUT
-add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/OVERFLOW_OUT
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/data_out
+add wave -noupdate /model_integer_testbench/vector_integer_multiplier/overflow_out
 
 add wave -noupdate /model_integer_testbench/model_vector_integer_multiplier_test/vector_integer_multiplier/multiplier_ctrl_fsm_int
 

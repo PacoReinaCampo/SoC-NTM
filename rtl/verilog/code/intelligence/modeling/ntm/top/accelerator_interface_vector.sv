@@ -37,42 +37,53 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Project the hidden state onto the shared NTM interface vector.
 module accelerator_interface_vector #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input       START,
-  output wire READY,
+  // Request and completion handshake for the interface vector.
+  input       start,
+  output wire ready,
 
   // Weight
-  input U_IN_S_ENABLE,
-  input U_IN_L_ENABLE,
+  // Transfer strobes for the U input.
+  input u_in_s_enable,
+  input u_in_l_enable,
 
-  output wire U_OUT_S_ENABLE,
-  output wire U_OUT_L_ENABLE,
+  // Transfer strobes for the U output.
+  output wire u_out_s_enable,
+  output wire u_out_l_enable,
 
   // Hidden State
-  input H_IN_ENABLE,
+  input h_in_enable,
 
-  output wire H_OUT_ENABLE,
+  // Transfer strobes for the H output.
+  output wire h_out_enable,
 
   // Interface
-  output wire XI_OUT_ENABLE,
+  // Transfer strobes for the XI output.
+  output wire xi_out_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_S_IN,
-  input [CONTROL_SIZE-1:0] SIZE_L_IN,
+  // Dimension limits for the interface vector.
+  input [CONTROL_SIZE-1:0] size_s_in,
+  input [CONTROL_SIZE-1:0] size_l_in,
 
-  input [DATA_SIZE-1:0] U_IN,
+  // Input data for the U channel.
+  input [DATA_SIZE-1:0] u_in,
 
-  input [DATA_SIZE-1:0] H_IN,
+  // Input data for the H channel.
+  input [DATA_SIZE-1:0] h_in,
 
-  output wire [DATA_SIZE-1:0] XI_OUT
+  // Output data for the XI channel.
+  output wire [DATA_SIZE-1:0] xi_out
 );
 
   //////////////////////////////////////////////////////////////////////////////
@@ -89,19 +100,24 @@ module accelerator_interface_vector #(
 
   // MATRIX VECTOR PRODUCT
   // CONTROL
-  wire                    start_matrix_vector_product;
-  wire                    ready_matrix_vector_product;
+  // Request and completion handshake for the matrix vector product.
+  wire start_matrix_vector_product;
+  wire ready_matrix_vector_product;
 
-  wire                    data_a_in_i_enable_matrix_vector_product;
-  wire                    data_a_in_j_enable_matrix_vector_product;
-  wire                    data_b_in_enable_matrix_vector_product;
+  // Transfer strobes for the operand A input.
+  wire data_a_in_i_enable_matrix_vector_product;
+  wire data_a_in_j_enable_matrix_vector_product;
+  wire data_b_in_enable_matrix_vector_product;
 
-  wire                    data_i_enable_matrix_vector_product;
-  wire                    data_j_enable_matrix_vector_product;
+  // Enable transfers on the data i path.
+  wire data_i_enable_matrix_vector_product;
+  wire data_j_enable_matrix_vector_product;
 
-  wire                    data_out_enable_matrix_vector_product;
+  // Transfer strobes for the data output.
+  wire data_out_enable_matrix_vector_product;
 
   // DATA
+  // Dimension limits for the interface vector.
   wire [CONTROL_SIZE-1:0] size_a_i_in_matrix_vector_product;
   wire [CONTROL_SIZE-1:0] size_a_j_in_matrix_vector_product;
   wire [CONTROL_SIZE-1:0] size_b_in_matrix_vector_product;
@@ -117,49 +133,50 @@ module accelerator_interface_vector #(
 
   // ASSIGNATIONS
   // CONTROL
-  assign start_matrix_vector_product              = START;
+  assign start_matrix_vector_product = start;
 
-  assign READY                                    = ready_matrix_vector_product;
+  assign ready = ready_matrix_vector_product;
 
-  assign data_a_in_i_enable_matrix_vector_product = U_IN_S_ENABLE;
-  assign data_a_in_j_enable_matrix_vector_product = U_IN_L_ENABLE;
+  assign data_a_in_i_enable_matrix_vector_product = u_in_s_enable;
+  assign data_a_in_j_enable_matrix_vector_product = u_in_l_enable;
 
-  assign data_b_in_enable_matrix_vector_product   = H_IN_ENABLE;
+  assign data_b_in_enable_matrix_vector_product = h_in_enable;
 
-  assign U_OUT_S_ENABLE                           = data_i_enable_matrix_vector_product;
-  assign U_OUT_L_ENABLE                           = data_j_enable_matrix_vector_product;
+  assign u_out_s_enable = data_i_enable_matrix_vector_product;
+  assign u_out_l_enable = data_j_enable_matrix_vector_product;
 
   // The hidden stream may stall independently of the projection weights.
-  reg hidden_active;
+  reg                    hidden_active;
   reg [CONTROL_SIZE-1:0] hidden_col;
 
-  always @(posedge CLK or negedge RST) begin
-    if (!RST) begin
+  // Sequence the interface vector operations.
+  always @(posedge clk or negedge rst) begin : p_control
+    if (!rst) begin
       hidden_active <= 0;
-      hidden_col <= 0;
-    end else if (START) begin
+      hidden_col    <= 0;
+    end else if (start) begin
       hidden_active <= 1;
-      hidden_col <= 0;
-    end else if (hidden_active && H_IN_ENABLE) begin
-      if (hidden_col == SIZE_L_IN - 1'b1) begin
-        hidden_col <= 0;
+      hidden_col    <= 0;
+    end else if (hidden_active && h_in_enable) begin
+      if (hidden_col == size_l_in - 1'b1) begin
+        hidden_col    <= 0;
         hidden_active <= 0;
       end else hidden_col <= hidden_col + 1'b1;
     end
   end
 
-  assign H_OUT_ENABLE = hidden_active;
+  assign h_out_enable = hidden_active;
 
-  assign XI_OUT_ENABLE                            = data_out_enable_matrix_vector_product;
+  assign xi_out_enable = data_out_enable_matrix_vector_product;
 
   // DATA
-  assign size_a_i_in_matrix_vector_product        = SIZE_S_IN;
-  assign size_a_j_in_matrix_vector_product        = SIZE_L_IN;
-  assign size_b_in_matrix_vector_product          = SIZE_L_IN;
-  assign data_a_in_matrix_vector_product          = U_IN;
-  assign data_b_in_matrix_vector_product          = H_IN;
+  assign size_a_i_in_matrix_vector_product = size_s_in;
+  assign size_a_j_in_matrix_vector_product = size_l_in;
+  assign size_b_in_matrix_vector_product   = size_l_in;
+  assign data_a_in_matrix_vector_product   = u_in;
+  assign data_b_in_matrix_vector_product   = h_in;
 
-  assign XI_OUT                                   = data_out_matrix_vector_product;
+  assign xi_out = data_out_matrix_vector_product;
 
   // MATRIX VECTOR PRODUCT
   accelerator_matrix_vector_product #(
@@ -167,29 +184,29 @@ module accelerator_interface_vector #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) matrix_vector_product (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_matrix_vector_product),
-    .READY(ready_matrix_vector_product),
+    .start(start_matrix_vector_product),
+    .ready(ready_matrix_vector_product),
 
-    .DATA_A_IN_I_ENABLE(data_a_in_i_enable_matrix_vector_product),
-    .DATA_A_IN_J_ENABLE(data_a_in_j_enable_matrix_vector_product),
-    .DATA_B_IN_ENABLE  (data_b_in_enable_matrix_vector_product),
+    .data_a_in_i_enable(data_a_in_i_enable_matrix_vector_product),
+    .data_a_in_j_enable(data_a_in_j_enable_matrix_vector_product),
+    .data_b_in_enable  (data_b_in_enable_matrix_vector_product),
 
-    .DATA_I_ENABLE(data_i_enable_matrix_vector_product),
-    .DATA_J_ENABLE(data_j_enable_matrix_vector_product),
+    .data_i_enable(data_i_enable_matrix_vector_product),
+    .data_j_enable(data_j_enable_matrix_vector_product),
 
-    .DATA_OUT_ENABLE(data_out_enable_matrix_vector_product),
+    .data_out_enable(data_out_enable_matrix_vector_product),
 
     // DATA
-    .SIZE_A_I_IN(size_a_i_in_matrix_vector_product),
-    .SIZE_A_J_IN(size_a_j_in_matrix_vector_product),
-    .SIZE_B_IN  (size_b_in_matrix_vector_product),
-    .DATA_A_IN  (data_a_in_matrix_vector_product),
-    .DATA_B_IN  (data_b_in_matrix_vector_product),
-    .DATA_OUT   (data_out_matrix_vector_product)
+    .size_a_i_in(size_a_i_in_matrix_vector_product),
+    .size_a_j_in(size_a_j_in_matrix_vector_product),
+    .size_b_in  (size_b_in_matrix_vector_product),
+    .data_a_in  (data_a_in_matrix_vector_product),
+    .data_b_in  (data_b_in_matrix_vector_product),
+    .data_out   (data_out_matrix_vector_product)
   );
 
 endmodule

@@ -1,11 +1,14 @@
+// Share uvm declarations across the design units.
 package peripheral_uvm_pkg;
 
   import uvm_pkg::*;
 
   `include "uvm_macros.svh"
 
-  typedef uvm_config_db#(virtual peripheral_uvm_if) ubus_vif_config;
-  typedef virtual peripheral_uvm_if ubus_vif;
+  // Data representation for ubus virtual interface config.
+  typedef uvm_config_db#(virtual peripheral_uvm_if) ubus_vif_config_t;
+  // Data representation for ubus virtual interface.
+  typedef virtual peripheral_uvm_if ubus_vif_t;
 
   `include "peripheral_uvm_transfer.sv"
 
@@ -23,4 +26,5 @@ package peripheral_uvm_pkg;
 
   `include "peripheral_uvm_environment.sv"
 
+  // Local storage for peripheral UVM pkg.
 endpackage : peripheral_uvm_pkg

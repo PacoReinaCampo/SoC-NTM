@@ -1,39 +1,65 @@
 -- Use the SOC AHB4 source list, including the shared clock and checks.
+
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.ntm_model_vectors.all;
-use work.ntm_model_soc_ahb4_data.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.ntm_model_vectors_pkg.all;
+  use work.ntm_model_soc_ahb4_data_pkg.all;
+
+-- Drive the ntm model soc ahb4 types tests and monitor the responses.
 
 entity ntm_model_soc_ahb4_types_testbench is
-end entity;
+end entity ntm_model_soc_ahb4_types_testbench;
+
+-- Simulation logic for the NTM model SoC AHB4 types testbench.
 
 architecture sim of ntm_model_soc_ahb4_types_testbench is
-  signal clk, rst_n, start : std_logic := '0';
-  signal ready : std_logic;
-  signal request : request_t := idle;
-  signal actual : sample_t;
-  signal finished : boolean := false;
+
+  -- Register access and protocol state.
+  signal clk      : std_logic := '0';
+  signal rst_n    : std_logic := '0';
+  signal start    : std_logic := '0';
+  signal ready    : std_logic;
+  signal request  : request_t := idle;
+  signal actual   : sample_t;
+  signal finished : boolean   := false;
+
 begin
-  clock_i : entity work.ntm_model_soc_types_clock port map (finished, clk);
-  binding_i : entity work.ntm_model_soc_ahb4_types_design
+
+  -- Supply the test clock to the simulation.
+  u_clock : entity work.ntm_model_soc_types_clock port map (finished, clk);
+
+  -- Bind the selected implementation to the test interface.
+  u_binding : entity work.ntm_model_soc_ahb4_types_design
     port map (clk, rst_n, start, request, ready, actual);
 
-  stimulus : process
+  -- Apply the input sequence to the test fixture.
+  p_stimulus : process
   begin
+
     for cycle in 1 to 3 loop
+
       wait until falling_edge(clk);
+
     end loop;
-    assert ready = '0' report "READY during reset" severity failure;
+
+    -- Check ready against its expected value.
+    a_reset_ready : assert ready = '0' report "READY during reset" severity failure;
     rst_n <= '1';
     wait until falling_edge(clk);
+
     for i in vectors'range loop
+
       transact(clk, start, ready, request, vectors(i).request);
       check_sample(i, vectors(i).expected, actual, tolerance);
       retire(clk, ready);
+
     end loop;
+
     report "PASS ntm_model_soc_ahb4_types " & integer'image(vectors'length) & " vectors";
     finished <= true;
     wait;
-  end process;
-end architecture;
+
+  end process p_stimulus;
+
+end architecture sim;

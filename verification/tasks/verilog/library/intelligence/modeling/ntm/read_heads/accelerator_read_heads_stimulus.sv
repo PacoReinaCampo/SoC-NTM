@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the read heads stimulus operation through the START and READY handshake.
 module accelerator_read_heads_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,29 +52,37 @@ module accelerator_read_heads_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the read heads stimulus.
+  output clk,
+  output rst,
 
   // CONTROL
-  output ACCELERATOR_READ_HEADS_START,
-  input  ACCELERATOR_READ_HEADS_READY,
+  // Request and completion signals for the accelerator read heads.
+  output accelerator_read_heads_start,
+  input  accelerator_read_heads_ready,
 
-  output ACCELERATOR_READ_HEADS_M_IN_J_ENABLE,
-  output ACCELERATOR_READ_HEADS_M_IN_K_ENABLE,
+  // Enable transfers on the accelerator read heads m input j path.
+  output accelerator_read_heads_m_in_j_enable,
+  output accelerator_read_heads_m_in_k_enable,
 
-  input ACCELERATOR_READ_HEADS_M_OUT_J_ENABLE,
-  input ACCELERATOR_READ_HEADS_M_OUT_K_ENABLE,
+  // Enable transfers on the accelerator read heads m output j path.
+  input accelerator_read_heads_m_out_j_enable,
+  input accelerator_read_heads_m_out_k_enable,
 
-  input ACCELERATOR_READ_HEADS_R_OUT_ENABLE,
+  // Enable transfers on the accelerator read heads r output path.
+  input accelerator_read_heads_r_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] ACCELERATOR_READ_HEADS_SIZE_N_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_READ_HEADS_SIZE_W_IN,
+  // Operand dimensions for the accelerator read heads.
+  output [DATA_SIZE-1:0] accelerator_read_heads_size_n_in,
+  output [DATA_SIZE-1:0] accelerator_read_heads_size_w_in,
 
-  output [DATA_SIZE-1:0] ACCELERATOR_READ_HEADS_W_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_READ_HEADS_M_IN,
+  // Interface values for accelerator read heads w in.
+  output [DATA_SIZE-1:0] accelerator_read_heads_w_in,
+  output [DATA_SIZE-1:0] accelerator_read_heads_m_in,
 
-  input [DATA_SIZE-1:0] ACCELERATOR_READ_HEADS_R_OUT
+  // Interface value for accelerator read heads r output.
+  input [DATA_SIZE-1:0] accelerator_read_heads_r_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

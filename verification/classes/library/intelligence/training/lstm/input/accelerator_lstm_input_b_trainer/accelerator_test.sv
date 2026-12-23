@@ -39,12 +39,16 @@
 
 `include "accelerator_package.sv"
 
+// Configure the environment and initiate stimulus.
 program accelerator_test (
+  // Interface carrying the test signals.
   peripheral_design_if vif
 );
+  // Verification environment for the test.
   accelerator_environment environment;
 
-  initial begin
+  // Apply the input sequence to the test fixture.
+  initial begin : p_stimulus
     environment                       = new(vif);
     environment.agent.generator.count = 5;
     environment.run();

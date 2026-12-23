@@ -39,11 +39,12 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_write_heads_pkg.all;
 
-use work.model_math_vhdl_pkg.all;
-use work.model_write_heads_pkg.all;
+-- Supply clock, reset and input transactions to the model write heads tests.
 
 entity model_write_heads_stimulus is
   generic (
@@ -51,50 +52,63 @@ entity model_write_heads_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the write heads stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     -- CONTROL
-    ACCELERATOR_WRITE_HEADS_START : out std_logic;
-    ACCELERATOR_WRITE_HEADS_READY : in  std_logic;
+    -- Interface values for accelerator write heads start.
+    accelerator_write_heads_start : out   std_logic;
+    accelerator_write_heads_ready : in    std_logic;
 
-    ACCELERATOR_WRITE_HEADS_M_IN_J_ENABLE : out std_logic;
-    ACCELERATOR_WRITE_HEADS_M_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the accelerator write heads m input j path.
+    accelerator_write_heads_m_in_j_enable : out   std_logic;
+    accelerator_write_heads_m_in_k_enable : out   std_logic;
 
-    ACCELERATOR_WRITE_HEADS_W_IN_I_ENABLE : out std_logic;
-    ACCELERATOR_WRITE_HEADS_W_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the accelerator write heads w input i path.
+    accelerator_write_heads_w_in_i_enable : out   std_logic;
+    accelerator_write_heads_w_in_j_enable : out   std_logic;
 
-    ACCELERATOR_WRITE_HEADS_A_IN_ENABLE : out std_logic;
+    -- Enable transfers on the accelerator write heads a in path.
+    accelerator_write_heads_a_in_enable : out   std_logic;
 
-    ACCELERATOR_WRITE_HEADS_W_OUT_I_ENABLE : in std_logic;
-    ACCELERATOR_WRITE_HEADS_W_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the accelerator write heads w output i path.
+    accelerator_write_heads_w_out_i_enable : in    std_logic;
+    accelerator_write_heads_w_out_j_enable : in    std_logic;
 
-    ACCELERATOR_WRITE_HEADS_A_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the accelerator write heads a output path.
+    accelerator_write_heads_a_out_enable : in    std_logic;
 
-    ACCELERATOR_WRITE_HEADS_M_OUT_J_ENABLE : in std_logic;
-    ACCELERATOR_WRITE_HEADS_M_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the accelerator write heads m output j path.
+    accelerator_write_heads_m_out_j_enable : in    std_logic;
+    accelerator_write_heads_m_out_k_enable : in    std_logic;
 
     -- DATA
-    ACCELERATOR_WRITE_HEADS_SIZE_R_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_WRITE_HEADS_SIZE_N_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_WRITE_HEADS_SIZE_W_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Interface values for accelerator write heads size r in.
+    accelerator_write_heads_size_r_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_write_heads_size_n_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_write_heads_size_w_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    ACCELERATOR_WRITE_HEADS_M_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_WRITE_HEADS_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_WRITE_HEADS_W_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for accelerator write heads m in.
+    accelerator_write_heads_m_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_write_heads_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_write_heads_w_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    ACCELERATOR_WRITE_HEADS_M_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Interface value for accelerator write heads m output.
+    accelerator_write_heads_m_out : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_write_heads_stimulus;
+
+-- Simulation logic for the write heads stimulus.
 
 architecture model_write_heads_stimulus_architecture of model_write_heads_stimulus is
 
@@ -106,8 +120,10 @@ architecture model_write_heads_stimulus_architecture of model_write_heads_stimul
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
@@ -116,10 +132,12 @@ architecture model_write_heads_stimulus_architecture of model_write_heads_stimul
   ------------------------------------------------------------------------------
 
   -- GLOBAL
+  -- Clock and reset for the write heads stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -129,28 +147,33 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
+
+  end process p_clk;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
+
+  end process p_rst;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -159,17 +182,18 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
+
+  end process p_start;
 
   ------------------------------------------------------------------------------
   -- STIMULUS
   ------------------------------------------------------------------------------
 
-  main_test : process
+  -- Run the test sequence and check its completion.
+  p_main_test : process
   begin
 
     if (STIMULUS_ACCELERATOR_WRITE_HEADS_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "ACCELERATOR_WRITE_HEADS_TEST                    ";
       -------------------------------------------------------------------
@@ -180,14 +204,14 @@ begin
 
       -------------------------------------------------------------------
       MONITOR_CASE <= "ACCELERATOR_WRITE_HEADS_CASE_1                  ";
-      -------------------------------------------------------------------
-
+    -------------------------------------------------------------------
     end if;
 
-    assert false
+    -- Signal completion of the test sequence.
+    a_end_of_test : assert false
       report "END OF TEST"
       severity failure;
 
-  end process main_test;
+  end process p_main_test;
 
-end architecture;
+end architecture model_write_heads_stimulus_architecture;

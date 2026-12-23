@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the trainer linear stimulus operation through the START and READY handshake.
 module accelerator_trainer_linear_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,71 +52,91 @@ module accelerator_trainer_linear_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the trainer linear stimulus.
+  output clk,
+  output rst,
 
   // CONTROL
-  output ACCELERATOR_TRAINER_LINEAR_START,
-  input  ACCELERATOR_TRAINER_LINEAR_READY,
+  // Request and completion signals for the accelerator trainer linear.
+  output accelerator_trainer_linear_start,
+  input  accelerator_trainer_linear_ready,
 
-  output ACCELERATOR_TRAINER_LINEAR_W_IN_L_ENABLE,
-  output ACCELERATOR_TRAINER_LINEAR_W_IN_X_ENABLE,
+  // Enable transfers on the accelerator trainer linear w input l path.
+  output accelerator_trainer_linear_w_in_l_enable,
+  output accelerator_trainer_linear_w_in_x_enable,
 
-  output ACCELERATOR_TRAINER_LINEAR_K_IN_I_ENABLE,
-  output ACCELERATOR_TRAINER_LINEAR_K_IN_L_ENABLE,
-  output ACCELERATOR_TRAINER_LINEAR_K_IN_K_ENABLE,
+  // Enable transfers on the accelerator trainer linear k input i path.
+  output accelerator_trainer_linear_k_in_i_enable,
+  output accelerator_trainer_linear_k_in_l_enable,
+  output accelerator_trainer_linear_k_in_k_enable,
 
-  output ACCELERATOR_TRAINER_LINEAR_U_IN_L_ENABLE,
-  output ACCELERATOR_TRAINER_LINEAR_U_IN_P_ENABLE,
+  // Enable transfers on the accelerator trainer linear u input l path.
+  output accelerator_trainer_linear_u_in_l_enable,
+  output accelerator_trainer_linear_u_in_p_enable,
 
-  output ACCELERATOR_TRAINER_LINEAR_B_IN_ENABLE,
+  // Enable transfers on the accelerator trainer linear b in path.
+  output accelerator_trainer_linear_b_in_enable,
 
-  output ACCELERATOR_TRAINER_LINEAR_X_IN_ENABLE,
-  output ACCELERATOR_TRAINER_LINEAR_X_OUT_ENABLE,
+  // Enable transfers on the accelerator trainer linear x in path.
+  output accelerator_trainer_linear_x_in_enable,
+  output accelerator_trainer_linear_x_out_enable,
 
-  input  ACCELERATOR_TRAINER_LINEAR_R_IN_I_ENABLE,
-  output ACCELERATOR_TRAINER_LINEAR_R_IN_K_ENABLE,
+  // Enable transfers on the accelerator trainer linear r input i path.
+  input  accelerator_trainer_linear_r_in_i_enable,
+  output accelerator_trainer_linear_r_in_k_enable,
 
-  input ACCELERATOR_TRAINER_LINEAR_R_OUT_I_ENABLE,
-  input ACCELERATOR_TRAINER_LINEAR_R_OUT_K_ENABLE,
+  // Enable transfers on the accelerator trainer linear r output i path.
+  input accelerator_trainer_linear_r_out_i_enable,
+  input accelerator_trainer_linear_r_out_k_enable,
 
-  output ACCELERATOR_TRAINER_LINEAR_H_IN_ENABLE,
+  // Enable transfers on the accelerator trainer linear h in path.
+  output accelerator_trainer_linear_h_in_enable,
 
-  input ACCELERATOR_TRAINER_LINEAR_W_OUT_L_ENABLE,
-  input ACCELERATOR_TRAINER_LINEAR_W_OUT_X_ENABLE,
+  // Enable transfers on the accelerator trainer linear w output l path.
+  input accelerator_trainer_linear_w_out_l_enable,
+  input accelerator_trainer_linear_w_out_x_enable,
 
-  input ACCELERATOR_TRAINER_LINEAR_K_OUT_I_ENABLE,
-  input ACCELERATOR_TRAINER_LINEAR_K_OUT_L_ENABLE,
-  input ACCELERATOR_TRAINER_LINEAR_K_OUT_K_ENABLE,
+  // Enable transfers on the accelerator trainer linear k output i path.
+  input accelerator_trainer_linear_k_out_i_enable,
+  input accelerator_trainer_linear_k_out_l_enable,
+  input accelerator_trainer_linear_k_out_k_enable,
 
-  input ACCELERATOR_TRAINER_LINEAR_U_OUT_L_ENABLE,
-  input ACCELERATOR_TRAINER_LINEAR_U_OUT_P_ENABLE,
+  // Enable transfers on the accelerator trainer linear u output l path.
+  input accelerator_trainer_linear_u_out_l_enable,
+  input accelerator_trainer_linear_u_out_p_enable,
 
-  input ACCELERATOR_TRAINER_LINEAR_B_OUT_ENABLE,
+  // Enable transfers on the accelerator trainer linear b output path.
+  input accelerator_trainer_linear_b_out_enable,
 
-  input ACCELERATOR_TRAINER_LINEAR_H_OUT_ENABLE,
+  // Enable transfers on the accelerator trainer linear h output path.
+  input accelerator_trainer_linear_h_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_SIZE_X_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_SIZE_W_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_SIZE_L_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_SIZE_R_IN,
+  // Operand dimensions for the accelerator trainer linear.
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_size_x_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_size_w_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_size_l_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_size_r_in,
 
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_W_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_K_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_U_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_B_IN,
+  // Interface values for accelerator trainer linear w in.
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_w_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_k_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_u_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_b_in,
 
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_X_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_R_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_H_IN,
+  // Interface values for accelerator trainer linear x in.
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_x_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_r_in,
+  output [DATA_SIZE-1:0] accelerator_trainer_linear_h_in,
 
-  input [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_W_OUT,
-  input [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_K_OUT,
-  input [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_U_OUT,
-  input [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_B_OUT,
+  // Interface values for accelerator trainer linear w output.
+  input [DATA_SIZE-1:0] accelerator_trainer_linear_w_out,
+  input [DATA_SIZE-1:0] accelerator_trainer_linear_k_out,
+  input [DATA_SIZE-1:0] accelerator_trainer_linear_u_out,
+  input [DATA_SIZE-1:0] accelerator_trainer_linear_b_out,
 
-  input [DATA_SIZE-1:0] ACCELERATOR_TRAINER_LINEAR_H_OUT
+  // Interface value for accelerator trainer linear h output.
+  input [DATA_SIZE-1:0] accelerator_trainer_linear_h_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

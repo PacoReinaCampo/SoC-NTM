@@ -3,38 +3,41 @@
 `include "peripheral_uvm_pkg.sv"
 `include "peripheral_uvm_if.sv"
 
+// Connect the test interface and start the UVM test.
 module peripheral_uvm_testbench;
   import uvm_pkg::*;
   import peripheral_uvm_pkg::*;
   `include "peripheral_uvm_test_library.sv"
 
   // SystemVerilog Interface
-  peripheral_uvm_if vif ();
+  peripheral_uvm_if u_bus_if ();
 
-  peripheral_design dut (
-    vif.clk,
-    vif.rst,
+  // Connect the design under test to the verification signals.
+  peripheral_design u_dut (
+    u_bus_if.clk,
+    u_bus_if.rst,
 
-    vif.adri_i,
-    vif.d_i,
-    vif.size_i,
-    vif.we_i,
-    vif.type_i,
-    vif.prot_i,
-    vif.lock_i,
-    vif.stb_i,
+    u_bus_if.adri_i,
+    u_bus_if.d_i,
+    u_bus_if.size_i,
+    u_bus_if.we_i,
+    u_bus_if.type_i,
+    u_bus_if.prot_i,
+    u_bus_if.lock_i,
+    u_bus_if.stb_i,
 
-    vif.ack_o,
-    vif.err_o,
-    vif.q_o,
+    u_bus_if.ack_o,
+    u_bus_if.err_o,
+    u_bus_if.q_o,
 
-    vif.sig_read,
-    vif.sig_write
+    u_bus_if.sig_read,
+    u_bus_if.sig_write
   );
 
-  initial begin
+  // Publish the interface handle to the UVM configuration database.
+  initial begin : p_configure_interface
     // Passing the interface handle to lower heirarchy using set method
-    uvm_config_db#(virtual peripheral_uvm_if)::set(uvm_root::get(), "*", "vif", vif);
+    uvm_config_db#(virtual peripheral_uvm_if)::set(uvm_root::get(), "*", "vif", u_bus_if);
 
     // Enable wave dump
     $dumpfile("dump.vcd");
@@ -42,22 +45,26 @@ module peripheral_uvm_testbench;
   end
 
   // Calling TestCase
-  initial begin
+  initial begin : p_run_test
+    // Start the UVM test registered with the factory.
     run_test();
   end
 
   // Generate Reset
-  initial begin
-    vif.rst <= 1'b1;
+  initial begin : p_reset
+    u_bus_if.rst <= 1'b1;
     #50;
-    vif.rst <= 1'b0;
+    u_bus_if.rst <= 1'b0;
   end
 
   // Generate Clock
-  always #5 vif.clk = ~vif.clk;
+  always begin : p_clock
+    #5 u_bus_if.clk = ~u_bus_if.clk;
+  end
 
-  initial begin
-    vif.clk <= 1'b1;
+  // Apply the input sequence to the test fixture.
+  initial begin : p_stimulus
+    u_bus_if.clk <= 1'b1;
   end
 
 endmodule

@@ -39,12 +39,13 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_algebra_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-use work.model_algebra_pkg.all;
+-- Supply clock, reset and input transactions to the model algebra tests.
 
 entity model_algebra_stimulus is
   generic (
@@ -52,469 +53,570 @@ entity model_algebra_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the algebra stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     -- DOT PRODUCT
     -- CONTROL
-    DOT_PRODUCT_START : out std_logic;
-    DOT_PRODUCT_READY : in  std_logic;
+    -- Interface values for dot product start.
+    dot_product_start : out   std_logic;
+    dot_product_ready : in    std_logic;
 
-    DOT_PRODUCT_DATA_A_IN_ENABLE : out std_logic;
-    DOT_PRODUCT_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the dot product data a in path.
+    dot_product_data_a_in_enable : out   std_logic;
+    dot_product_data_b_in_enable : out   std_logic;
 
-    DOT_PRODUCT_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the dot product data output path.
+    dot_product_data_out_enable : in    std_logic;
 
     -- DATA
-    DOT_PRODUCT_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    DOT_PRODUCT_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    DOT_PRODUCT_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    DOT_PRODUCT_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for dot product length in.
+    dot_product_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    dot_product_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    dot_product_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    dot_product_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- VECTOR CONVOLUTION
     -- CONTROL
-    VECTOR_CONVOLUTION_START : out std_logic;
-    VECTOR_CONVOLUTION_READY : in  std_logic;
+    -- Interface values for vector convolution start.
+    vector_convolution_start : out   std_logic;
+    vector_convolution_ready : in    std_logic;
 
-    VECTOR_CONVOLUTION_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_CONVOLUTION_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector convolution data a in path.
+    vector_convolution_data_a_in_enable : out   std_logic;
+    vector_convolution_data_b_in_enable : out   std_logic;
 
-    VECTOR_CONVOLUTION_DATA_ENABLE : in std_logic;
+    -- Enable transfers on the vector convolution data path.
+    vector_convolution_data_enable : in    std_logic;
 
-    VECTOR_CONVOLUTION_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector convolution data output path.
+    vector_convolution_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_CONVOLUTION_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_CONVOLUTION_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_CONVOLUTION_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_CONVOLUTION_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector convolution length in.
+    vector_convolution_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_convolution_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_convolution_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_convolution_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- VECTOR COSINE_SIMILARITY
     -- CONTROL
-    VECTOR_COSINE_SIMILARITY_START : out std_logic;
-    VECTOR_COSINE_SIMILARITY_READY : in  std_logic;
+    -- Interface values for vector cosine similarity start.
+    vector_cosine_similarity_start : out   std_logic;
+    vector_cosine_similarity_ready : in    std_logic;
 
-    VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector cosine similarity data a in path.
+    vector_cosine_similarity_data_a_in_enable : out   std_logic;
+    vector_cosine_similarity_data_b_in_enable : out   std_logic;
 
-    VECTOR_COSINE_SIMILARITY_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector cosine similarity data output path.
+    vector_cosine_similarity_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_COSINE_SIMILARITY_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_COSINE_SIMILARITY_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_COSINE_SIMILARITY_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_COSINE_SIMILARITY_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector cosine similarity length in.
+    vector_cosine_similarity_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_cosine_similarity_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_cosine_similarity_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_cosine_similarity_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- VECTOR MULTIPLICATION
     -- CONTROL
-    VECTOR_MULTIPLICATION_START : out std_logic;
-    VECTOR_MULTIPLICATION_READY : in  std_logic;
+    -- Interface values for vector multiplication start.
+    vector_multiplication_start : out   std_logic;
+    vector_multiplication_ready : in    std_logic;
 
-    VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE : out std_logic;
-    VECTOR_MULTIPLICATION_DATA_IN_ENABLE        : out std_logic;
+    -- Enable transfers on the vector multiplication data input length path.
+    vector_multiplication_data_in_length_enable : out   std_logic;
+    vector_multiplication_data_in_enable        : out   std_logic;
 
-    VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE : in std_logic;
-    VECTOR_MULTIPLICATION_DATA_ENABLE        : in std_logic;
+    -- Enable transfers on the vector multiplication data length path.
+    vector_multiplication_data_length_enable : in    std_logic;
+    vector_multiplication_data_enable        : in    std_logic;
 
-    VECTOR_MULTIPLICATION_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector multiplication data output path.
+    vector_multiplication_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_MULTIPLICATION_SIZE_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_MULTIPLICATION_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_MULTIPLICATION_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_MULTIPLICATION_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector multiplication size in.
+    vector_multiplication_size_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_multiplication_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_multiplication_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_multiplication_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- VECTOR SUMMATION
     -- CONTROL
-    VECTOR_SUMMATION_START : out std_logic;
-    VECTOR_SUMMATION_READY : in  std_logic;
+    -- Interface values for vector summation start.
+    vector_summation_start : out   std_logic;
+    vector_summation_ready : in    std_logic;
 
-    VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE : out std_logic;
-    VECTOR_SUMMATION_DATA_IN_ENABLE        : out std_logic;
+    -- Enable transfers on the vector summation data input length path.
+    vector_summation_data_in_length_enable : out   std_logic;
+    vector_summation_data_in_enable        : out   std_logic;
 
-    VECTOR_SUMMATION_DATA_LENGTH_ENABLE : in std_logic;
-    VECTOR_SUMMATION_DATA_ENABLE        : in std_logic;
+    -- Enable transfers on the vector summation data length path.
+    vector_summation_data_length_enable : in    std_logic;
+    vector_summation_data_enable        : in    std_logic;
 
-    VECTOR_SUMMATION_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector summation data output path.
+    vector_summation_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_SUMMATION_SIZE_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_SUMMATION_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_SUMMATION_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_SUMMATION_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector summation size in.
+    vector_summation_size_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_summation_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_summation_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_summation_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- VECTOR MODULE
     -- CONTROL
-    VECTOR_MODULE_START : out std_logic;
-    VECTOR_MODULE_READY : in  std_logic;
+    -- Interface values for vector module start.
+    vector_module_start : out   std_logic;
+    vector_module_ready : in    std_logic;
 
-    VECTOR_MODULE_DATA_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector module data in path.
+    vector_module_data_in_enable : out   std_logic;
 
-    VECTOR_MODULE_DATA_ENABLE : in std_logic;
+    -- Enable transfers on the vector module data path.
+    vector_module_data_enable : in    std_logic;
 
-    VECTOR_MODULE_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector module data output path.
+    vector_module_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_MODULE_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_MODULE_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_MODULE_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for vector module length in.
+    vector_module_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_module_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_module_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX CONVOLUTION
     -- CONTROL
-    MATRIX_CONVOLUTION_START : out std_logic;
-    MATRIX_CONVOLUTION_READY : in  std_logic;
+    -- Interface values for matrix convolution start.
+    matrix_convolution_start : out   std_logic;
+    matrix_convolution_ready : in    std_logic;
 
-    MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix convolution data a input i path.
+    matrix_convolution_data_a_in_i_enable : out   std_logic;
+    matrix_convolution_data_a_in_j_enable : out   std_logic;
+    matrix_convolution_data_b_in_i_enable : out   std_logic;
+    matrix_convolution_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_CONVOLUTION_DATA_I_ENABLE : in std_logic;
-    MATRIX_CONVOLUTION_DATA_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix convolution data i path.
+    matrix_convolution_data_i_enable : in    std_logic;
+    matrix_convolution_data_j_enable : in    std_logic;
 
-    MATRIX_CONVOLUTION_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_CONVOLUTION_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix convolution data output i path.
+    matrix_convolution_data_out_i_enable : in    std_logic;
+    matrix_convolution_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_CONVOLUTION_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_CONVOLUTION_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_CONVOLUTION_SIZE_B_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_CONVOLUTION_SIZE_B_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_CONVOLUTION_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_CONVOLUTION_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_CONVOLUTION_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix convolution size a i in.
+    matrix_convolution_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_convolution_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_convolution_size_b_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_convolution_size_b_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_convolution_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_convolution_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_convolution_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX VECTOR CONVOLUTION
     -- CONTROL
-    MATRIX_VECTOR_CONVOLUTION_START : out std_logic;
-    MATRIX_VECTOR_CONVOLUTION_READY : in  std_logic;
+    -- Interface values for matrix vector convolution start.
+    matrix_vector_convolution_start : out   std_logic;
+    matrix_vector_convolution_ready : in    std_logic;
 
-    MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   : out std_logic;
+    -- Enable transfers on the matrix vector convolution data a input i path.
+    matrix_vector_convolution_data_a_in_i_enable : out   std_logic;
+    matrix_vector_convolution_data_a_in_j_enable : out   std_logic;
+    matrix_vector_convolution_data_b_in_enable   : out   std_logic;
 
-    MATRIX_VECTOR_CONVOLUTION_DATA_I_ENABLE : in std_logic;
-    MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix vector convolution data i path.
+    matrix_vector_convolution_data_i_enable : in    std_logic;
+    matrix_vector_convolution_data_j_enable : in    std_logic;
 
-    MATRIX_VECTOR_CONVOLUTION_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the matrix vector convolution data output path.
+    matrix_vector_convolution_data_out_enable : in    std_logic;
 
     -- DATA
-    MATRIX_VECTOR_CONVOLUTION_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_VECTOR_CONVOLUTION_SIZE_B_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_VECTOR_CONVOLUTION_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_VECTOR_CONVOLUTION_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_VECTOR_CONVOLUTION_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix vector convolution size a i in.
+    matrix_vector_convolution_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_vector_convolution_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_vector_convolution_size_b_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_vector_convolution_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_vector_convolution_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_vector_convolution_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX INVERSE
     -- CONTROL
-    MATRIX_INVERSE_START : out std_logic;
-    MATRIX_INVERSE_READY : in  std_logic;
+    -- Interface values for matrix inverse start.
+    matrix_inverse_start : out   std_logic;
+    matrix_inverse_ready : in    std_logic;
 
-    MATRIX_INVERSE_DATA_IN_I_ENABLE : out std_logic;
-    MATRIX_INVERSE_DATA_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix inverse data input i path.
+    matrix_inverse_data_in_i_enable : out   std_logic;
+    matrix_inverse_data_in_j_enable : out   std_logic;
 
-    MATRIX_INVERSE_DATA_I_ENABLE : in std_logic;
-    MATRIX_INVERSE_DATA_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix inverse data i path.
+    matrix_inverse_data_i_enable : in    std_logic;
+    matrix_inverse_data_j_enable : in    std_logic;
 
-    MATRIX_INVERSE_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_INVERSE_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix inverse data output i path.
+    matrix_inverse_data_out_i_enable : in    std_logic;
+    matrix_inverse_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_INVERSE_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INVERSE_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_INVERSE_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_INVERSE_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix inverse size i in.
+    matrix_inverse_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_inverse_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_inverse_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_inverse_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX MULTIPLICATION
     -- CONTROL
-    MATRIX_MULTIPLICATION_START : out std_logic;
-    MATRIX_MULTIPLICATION_READY : in  std_logic;
+    -- Interface values for matrix multiplication start.
+    matrix_multiplication_start : out   std_logic;
+    matrix_multiplication_ready : in    std_logic;
 
-    MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE : out std_logic;
-    MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      : out std_logic;
-    MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      : out std_logic;
+    -- Enable transfers on the matrix multiplication data input length path.
+    matrix_multiplication_data_in_length_enable : out   std_logic;
+    matrix_multiplication_data_in_i_enable      : out   std_logic;
+    matrix_multiplication_data_in_j_enable      : out   std_logic;
 
-    MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE : in std_logic;
-    MATRIX_MULTIPLICATION_DATA_I_ENABLE      : in std_logic;
-    MATRIX_MULTIPLICATION_DATA_J_ENABLE      : in std_logic;
+    -- Enable transfers on the matrix multiplication data length path.
+    matrix_multiplication_data_length_enable : in    std_logic;
+    matrix_multiplication_data_i_enable      : in    std_logic;
+    matrix_multiplication_data_j_enable      : in    std_logic;
 
-    MATRIX_MULTIPLICATION_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_MULTIPLICATION_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix multiplication data output i path.
+    matrix_multiplication_data_out_i_enable : in    std_logic;
+    matrix_multiplication_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_MULTIPLICATION_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_MULTIPLICATION_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_MULTIPLICATION_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_MULTIPLICATION_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_MULTIPLICATION_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix multiplication size i in.
+    matrix_multiplication_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_multiplication_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_multiplication_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_multiplication_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_multiplication_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX PRODUCT
     -- CONTROL
-    MATRIX_PRODUCT_START : out std_logic;
-    MATRIX_PRODUCT_READY : in  std_logic;
+    -- Interface values for matrix product start.
+    matrix_product_start : out   std_logic;
+    matrix_product_ready : in    std_logic;
 
-    MATRIX_PRODUCT_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_PRODUCT_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_PRODUCT_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_PRODUCT_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix product data a input i path.
+    matrix_product_data_a_in_i_enable : out   std_logic;
+    matrix_product_data_a_in_j_enable : out   std_logic;
+    matrix_product_data_b_in_i_enable : out   std_logic;
+    matrix_product_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_PRODUCT_DATA_I_ENABLE : in std_logic;
-    MATRIX_PRODUCT_DATA_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix product data i path.
+    matrix_product_data_i_enable : in    std_logic;
+    matrix_product_data_j_enable : in    std_logic;
 
-    MATRIX_PRODUCT_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_PRODUCT_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix product data output i path.
+    matrix_product_data_out_i_enable : in    std_logic;
+    matrix_product_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_PRODUCT_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_PRODUCT_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_PRODUCT_SIZE_B_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_PRODUCT_SIZE_B_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_PRODUCT_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_PRODUCT_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_PRODUCT_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix product size a i in.
+    matrix_product_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_product_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_product_size_b_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_product_size_b_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_product_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_product_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_product_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX VECTOR PRODUCT
     -- CONTROL
-    MATRIX_VECTOR_PRODUCT_START : out std_logic;
-    MATRIX_VECTOR_PRODUCT_READY : in  std_logic;
+    -- Interface values for matrix vector product start.
+    matrix_vector_product_start : out   std_logic;
+    matrix_vector_product_ready : in    std_logic;
 
-    MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   : out std_logic;
+    -- Enable transfers on the matrix vector product data a input i path.
+    matrix_vector_product_data_a_in_i_enable : out   std_logic;
+    matrix_vector_product_data_a_in_j_enable : out   std_logic;
+    matrix_vector_product_data_b_in_enable   : out   std_logic;
 
-    MATRIX_VECTOR_PRODUCT_DATA_I_ENABLE : in std_logic;
-    MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix vector product data i path.
+    matrix_vector_product_data_i_enable : in    std_logic;
+    matrix_vector_product_data_j_enable : in    std_logic;
 
-    MATRIX_VECTOR_PRODUCT_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the matrix vector product data output path.
+    matrix_vector_product_data_out_enable : in    std_logic;
 
     -- DATA
-    MATRIX_VECTOR_PRODUCT_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_VECTOR_PRODUCT_SIZE_B_IN   : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_VECTOR_PRODUCT_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_VECTOR_PRODUCT_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_VECTOR_PRODUCT_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix vector product size a i in.
+    matrix_vector_product_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_vector_product_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_vector_product_size_b_in   : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_vector_product_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_vector_product_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_vector_product_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX SUMMATION
     -- CONTROL
-    MATRIX_SUMMATION_START : out std_logic;
-    MATRIX_SUMMATION_READY : in  std_logic;
+    -- Interface values for matrix summation start.
+    matrix_summation_start : out   std_logic;
+    matrix_summation_ready : in    std_logic;
 
-    MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE : out std_logic;
-    MATRIX_SUMMATION_DATA_IN_I_ENABLE      : out std_logic;
-    MATRIX_SUMMATION_DATA_IN_J_ENABLE      : out std_logic;
+    -- Enable transfers on the matrix summation data input length path.
+    matrix_summation_data_in_length_enable : out   std_logic;
+    matrix_summation_data_in_i_enable      : out   std_logic;
+    matrix_summation_data_in_j_enable      : out   std_logic;
 
-    MATRIX_SUMMATION_DATA_LENGTH_ENABLE : in std_logic;
-    MATRIX_SUMMATION_DATA_I_ENABLE      : in std_logic;
-    MATRIX_SUMMATION_DATA_J_ENABLE      : in std_logic;
+    -- Enable transfers on the matrix summation data length path.
+    matrix_summation_data_length_enable : in    std_logic;
+    matrix_summation_data_i_enable      : in    std_logic;
+    matrix_summation_data_j_enable      : in    std_logic;
 
-    MATRIX_SUMMATION_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_SUMMATION_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix summation data output i path.
+    matrix_summation_data_out_i_enable : in    std_logic;
+    matrix_summation_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_SUMMATION_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_SUMMATION_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_SUMMATION_LENGTH_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_SUMMATION_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_SUMMATION_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix summation size i in.
+    matrix_summation_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_summation_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_summation_length_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_summation_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_summation_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- MATRIX TRANSPOSE
     -- CONTROL
-    MATRIX_TRANSPOSE_START : out std_logic;
-    MATRIX_TRANSPOSE_READY : in  std_logic;
+    -- Interface values for matrix transpose start.
+    matrix_transpose_start : out   std_logic;
+    matrix_transpose_ready : in    std_logic;
 
-    MATRIX_TRANSPOSE_DATA_IN_I_ENABLE : out std_logic;
-    MATRIX_TRANSPOSE_DATA_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix transpose data input i path.
+    matrix_transpose_data_in_i_enable : out   std_logic;
+    matrix_transpose_data_in_j_enable : out   std_logic;
 
-    MATRIX_TRANSPOSE_DATA_I_ENABLE : in std_logic;
-    MATRIX_TRANSPOSE_DATA_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix transpose data i path.
+    matrix_transpose_data_i_enable : in    std_logic;
+    matrix_transpose_data_j_enable : in    std_logic;
 
-    MATRIX_TRANSPOSE_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_TRANSPOSE_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix transpose data output i path.
+    matrix_transpose_data_out_i_enable : in    std_logic;
+    matrix_transpose_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_TRANSPOSE_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_TRANSPOSE_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_TRANSPOSE_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_TRANSPOSE_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for matrix transpose size i in.
+    matrix_transpose_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_transpose_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_transpose_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_transpose_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR CONVOLUTION
     -- CONTROL
-    TENSOR_CONVOLUTION_START : out std_logic;
-    TENSOR_CONVOLUTION_READY : in  std_logic;
+    -- Interface values for tensor convolution start.
+    tensor_convolution_start : out   std_logic;
+    tensor_convolution_ready : in    std_logic;
 
-    TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor convolution data a input i path.
+    tensor_convolution_data_a_in_i_enable : out   std_logic;
+    tensor_convolution_data_a_in_j_enable : out   std_logic;
+    tensor_convolution_data_a_in_k_enable : out   std_logic;
+    tensor_convolution_data_b_in_i_enable : out   std_logic;
+    tensor_convolution_data_b_in_j_enable : out   std_logic;
+    tensor_convolution_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_CONVOLUTION_DATA_I_ENABLE : in std_logic;
-    TENSOR_CONVOLUTION_DATA_J_ENABLE : in std_logic;
-    TENSOR_CONVOLUTION_DATA_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor convolution data i path.
+    tensor_convolution_data_i_enable : in    std_logic;
+    tensor_convolution_data_j_enable : in    std_logic;
+    tensor_convolution_data_k_enable : in    std_logic;
 
-    TENSOR_CONVOLUTION_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_CONVOLUTION_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_CONVOLUTION_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor convolution data output i path.
+    tensor_convolution_data_out_i_enable : in    std_logic;
+    tensor_convolution_data_out_j_enable : in    std_logic;
+    tensor_convolution_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_CONVOLUTION_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_SIZE_A_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_SIZE_B_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_SIZE_B_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_SIZE_B_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_CONVOLUTION_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor convolution size a i in.
+    tensor_convolution_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_convolution_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_convolution_size_a_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_convolution_size_b_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_convolution_size_b_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_convolution_size_b_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_convolution_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_convolution_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_convolution_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR MATRIX CONVOLUTION
     -- CONTROL
-    TENSOR_MATRIX_CONVOLUTION_START : out std_logic;
-    TENSOR_MATRIX_CONVOLUTION_READY : in  std_logic;
+    -- Interface values for tensor matrix convolution start.
+    tensor_matrix_convolution_start : out   std_logic;
+    tensor_matrix_convolution_ready : in    std_logic;
 
-    TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the tensor matrix convolution data a input i path.
+    tensor_matrix_convolution_data_a_in_i_enable : out   std_logic;
+    tensor_matrix_convolution_data_a_in_j_enable : out   std_logic;
+    tensor_matrix_convolution_data_a_in_k_enable : out   std_logic;
+    tensor_matrix_convolution_data_b_in_i_enable : out   std_logic;
+    tensor_matrix_convolution_data_b_in_j_enable : out   std_logic;
 
-    TENSOR_MATRIX_CONVOLUTION_DATA_I_ENABLE : in std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE : in std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor matrix convolution data i path.
+    tensor_matrix_convolution_data_i_enable : in    std_logic;
+    tensor_matrix_convolution_data_j_enable : in    std_logic;
+    tensor_matrix_convolution_data_k_enable : in    std_logic;
 
-    TENSOR_MATRIX_CONVOLUTION_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_MATRIX_CONVOLUTION_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the tensor matrix convolution data output i path.
+    tensor_matrix_convolution_data_out_i_enable : in    std_logic;
+    tensor_matrix_convolution_data_out_j_enable : in    std_logic;
 
     -- DATA
-    TENSOR_MATRIX_CONVOLUTION_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_SIZE_B_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_SIZE_B_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_MATRIX_CONVOLUTION_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor matrix convolution size a i in.
+    tensor_matrix_convolution_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_convolution_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_convolution_size_a_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_convolution_size_b_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_convolution_size_b_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_convolution_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_matrix_convolution_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_matrix_convolution_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR INVERSE
     -- CONTROL
-    TENSOR_INVERSE_START : out std_logic;
-    TENSOR_INVERSE_READY : in  std_logic;
+    -- Interface values for tensor inverse start.
+    tensor_inverse_start : out   std_logic;
+    tensor_inverse_ready : in    std_logic;
 
-    TENSOR_INVERSE_DATA_IN_I_ENABLE : out std_logic;
-    TENSOR_INVERSE_DATA_IN_J_ENABLE : out std_logic;
-    TENSOR_INVERSE_DATA_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor inverse data input i path.
+    tensor_inverse_data_in_i_enable : out   std_logic;
+    tensor_inverse_data_in_j_enable : out   std_logic;
+    tensor_inverse_data_in_k_enable : out   std_logic;
 
-    TENSOR_INVERSE_DATA_I_ENABLE : in std_logic;
-    TENSOR_INVERSE_DATA_J_ENABLE : in std_logic;
-    TENSOR_INVERSE_DATA_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor inverse data i path.
+    tensor_inverse_data_i_enable : in    std_logic;
+    tensor_inverse_data_j_enable : in    std_logic;
+    tensor_inverse_data_k_enable : in    std_logic;
 
-    TENSOR_INVERSE_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_INVERSE_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_INVERSE_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor inverse data output i path.
+    tensor_inverse_data_out_i_enable : in    std_logic;
+    tensor_inverse_data_out_j_enable : in    std_logic;
+    tensor_inverse_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_INVERSE_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INVERSE_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INVERSE_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_INVERSE_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_INVERSE_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor inverse size i in.
+    tensor_inverse_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_inverse_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_inverse_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_inverse_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_inverse_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR PRODUCT
     -- CONTROL
-    TENSOR_PRODUCT_START : out std_logic;
-    TENSOR_PRODUCT_READY : in  std_logic;
+    -- Interface values for tensor product start.
+    tensor_product_start : out   std_logic;
+    tensor_product_ready : in    std_logic;
 
-    TENSOR_PRODUCT_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_PRODUCT_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_PRODUCT_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_PRODUCT_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_PRODUCT_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_PRODUCT_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor product data a input i path.
+    tensor_product_data_a_in_i_enable : out   std_logic;
+    tensor_product_data_a_in_j_enable : out   std_logic;
+    tensor_product_data_a_in_k_enable : out   std_logic;
+    tensor_product_data_b_in_i_enable : out   std_logic;
+    tensor_product_data_b_in_j_enable : out   std_logic;
+    tensor_product_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_PRODUCT_DATA_I_ENABLE : in std_logic;
-    TENSOR_PRODUCT_DATA_J_ENABLE : in std_logic;
-    TENSOR_PRODUCT_DATA_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor product data i path.
+    tensor_product_data_i_enable : in    std_logic;
+    tensor_product_data_j_enable : in    std_logic;
+    tensor_product_data_k_enable : in    std_logic;
 
-    TENSOR_PRODUCT_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_PRODUCT_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_PRODUCT_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor product data output i path.
+    tensor_product_data_out_i_enable : in    std_logic;
+    tensor_product_data_out_j_enable : in    std_logic;
+    tensor_product_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_PRODUCT_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_PRODUCT_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_PRODUCT_SIZE_A_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_PRODUCT_SIZE_B_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_PRODUCT_SIZE_B_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_PRODUCT_SIZE_B_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_PRODUCT_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_PRODUCT_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_PRODUCT_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor product size a i in.
+    tensor_product_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_product_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_product_size_a_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_product_size_b_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_product_size_b_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_product_size_b_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_product_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_product_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_product_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR MATRIX PRODUCT
     -- CONTROL
-    TENSOR_MATRIX_PRODUCT_START : out std_logic;
-    TENSOR_MATRIX_PRODUCT_READY : in  std_logic;
+    -- Interface values for tensor matrix product start.
+    tensor_matrix_product_start : out   std_logic;
+    tensor_matrix_product_ready : in    std_logic;
 
-    TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the tensor matrix product data a input i path.
+    tensor_matrix_product_data_a_in_i_enable : out   std_logic;
+    tensor_matrix_product_data_a_in_j_enable : out   std_logic;
+    tensor_matrix_product_data_a_in_k_enable : out   std_logic;
+    tensor_matrix_product_data_b_in_i_enable : out   std_logic;
+    tensor_matrix_product_data_b_in_j_enable : out   std_logic;
 
-    TENSOR_MATRIX_PRODUCT_DATA_I_ENABLE : in std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE : in std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor matrix product data i path.
+    tensor_matrix_product_data_i_enable : in    std_logic;
+    tensor_matrix_product_data_j_enable : in    std_logic;
+    tensor_matrix_product_data_k_enable : in    std_logic;
 
-    TENSOR_MATRIX_PRODUCT_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_MATRIX_PRODUCT_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the tensor matrix product data output i path.
+    tensor_matrix_product_data_out_i_enable : in    std_logic;
+    tensor_matrix_product_data_out_j_enable : in    std_logic;
 
     -- DATA
-    TENSOR_MATRIX_PRODUCT_SIZE_A_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_SIZE_B_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_SIZE_B_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_DATA_A_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_DATA_B_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_MATRIX_PRODUCT_DATA_OUT    : in  std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor matrix product size a i in.
+    tensor_matrix_product_size_a_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_product_size_a_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_product_size_a_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_product_size_b_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_product_size_b_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_matrix_product_data_a_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_matrix_product_data_b_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_matrix_product_data_out    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
     -- TENSOR TRANSPOSE
     -- CONTROL
-    TENSOR_TRANSPOSE_START : out std_logic;
-    TENSOR_TRANSPOSE_READY : in  std_logic;
+    -- Interface values for tensor transpose start.
+    tensor_transpose_start : out   std_logic;
+    tensor_transpose_ready : in    std_logic;
 
-    TENSOR_TRANSPOSE_DATA_IN_I_ENABLE : out std_logic;
-    TENSOR_TRANSPOSE_DATA_IN_J_ENABLE : out std_logic;
-    TENSOR_TRANSPOSE_DATA_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor transpose data input i path.
+    tensor_transpose_data_in_i_enable : out   std_logic;
+    tensor_transpose_data_in_j_enable : out   std_logic;
+    tensor_transpose_data_in_k_enable : out   std_logic;
 
-    TENSOR_TRANSPOSE_DATA_I_ENABLE : in std_logic;
-    TENSOR_TRANSPOSE_DATA_J_ENABLE : in std_logic;
-    TENSOR_TRANSPOSE_DATA_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor transpose data i path.
+    tensor_transpose_data_i_enable : in    std_logic;
+    tensor_transpose_data_j_enable : in    std_logic;
+    tensor_transpose_data_k_enable : in    std_logic;
 
-    TENSOR_TRANSPOSE_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_TRANSPOSE_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_TRANSPOSE_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor transpose data output i path.
+    tensor_transpose_data_out_i_enable : in    std_logic;
+    tensor_transpose_data_out_j_enable : in    std_logic;
+    tensor_transpose_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_TRANSPOSE_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_TRANSPOSE_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_TRANSPOSE_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_TRANSPOSE_DATA_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_TRANSPOSE_DATA_OUT  : in  std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Interface values for tensor transpose size i in.
+    tensor_transpose_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_transpose_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_transpose_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_transpose_data_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_transpose_data_out  : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_algebra_stimulus;
+
+-- Simulation logic for the algebra stimulus.
 
 architecture model_algebra_stimulus_architecture of model_algebra_stimulus is
 
@@ -526,8 +628,10 @@ architecture model_algebra_stimulus_architecture of model_algebra_stimulus is
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
@@ -536,16 +640,19 @@ architecture model_algebra_stimulus_architecture of model_algebra_stimulus is
   ------------------------------------------------------------------------------
 
   -- LOOP
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for i loop.
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
   -- GLOBAL
+  -- Clock and reset for the algebra stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -555,32 +662,37 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
 
-  CLK <= clk_int;
+  end process p_clk;
+
+  clk <= clk_int;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
 
-  RST <= rst_int;
+  end process p_rst;
+
+  rst <= rst_int;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -589,446 +701,453 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
+
+  end process p_start;
 
   -- VECTOR-FUNCTIONALITY
-  DOT_PRODUCT_START              <= start_int;
-  VECTOR_CONVOLUTION_START       <= start_int;
-  VECTOR_COSINE_SIMILARITY_START <= start_int;
-  VECTOR_MULTIPLICATION_START    <= start_int;
-  VECTOR_SUMMATION_START         <= start_int;
-  VECTOR_MODULE_START            <= start_int;
+  dot_product_start              <= start_int;
+  vector_convolution_start       <= start_int;
+  vector_cosine_similarity_start <= start_int;
+  vector_multiplication_start    <= start_int;
+  vector_summation_start         <= start_int;
+  vector_module_start            <= start_int;
 
   -- MATRIX-FUNCTIONALITY
-  MATRIX_CONVOLUTION_START        <= start_int;
-  MATRIX_VECTOR_CONVOLUTION_START <= start_int;
-  MATRIX_INVERSE_START            <= start_int;
-  MATRIX_MULTIPLICATION_START     <= start_int;
-  MATRIX_PRODUCT_START            <= start_int;
-  MATRIX_VECTOR_PRODUCT_START     <= start_int;
-  MATRIX_SUMMATION_START          <= start_int;
-  MATRIX_TRANSPOSE_START          <= start_int;
+  matrix_convolution_start        <= start_int;
+  matrix_vector_convolution_start <= start_int;
+  matrix_inverse_start            <= start_int;
+  matrix_multiplication_start     <= start_int;
+  matrix_product_start            <= start_int;
+  matrix_vector_product_start     <= start_int;
+  matrix_summation_start          <= start_int;
+  matrix_transpose_start          <= start_int;
 
   -- TENSOR-FUNCTIONALITY
-  TENSOR_CONVOLUTION_START        <= start_int;
-  TENSOR_MATRIX_CONVOLUTION_START <= start_int;
-  TENSOR_INVERSE_START            <= start_int;
-  TENSOR_PRODUCT_START            <= start_int;
-  TENSOR_MATRIX_PRODUCT_START     <= start_int;
-  TENSOR_TRANSPOSE_START          <= start_int;
+  tensor_convolution_start        <= start_int;
+  tensor_matrix_convolution_start <= start_int;
+  tensor_inverse_start            <= start_int;
+  tensor_product_start            <= start_int;
+  tensor_matrix_product_start     <= start_int;
+  tensor_transpose_start          <= start_int;
 
   ------------------------------------------------------------------------------
   -- STIMULUS
   ------------------------------------------------------------------------------
 
-  main_test : process
+  -- Run the test sequence and check its completion.
+  p_main_test : process
   begin
 
     if (STIMULUS_ACCELERATOR_DOT_PRODUCT_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_DOT_PRODUCT_TEST                                       ";
       -------------------------------------------------------------------
 
       -- DATA
-      DOT_PRODUCT_LENGTH_IN <= FOUR_CONTROL;
+      dot_product_length_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_DOT_PRODUCT_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_DOT_PRODUCT_CASE 0                                     ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        DOT_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        DOT_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        dot_product_data_a_in <= ZERO_DATA;
+        dot_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         DOT_PRODUCT_FIRST_RUN : loop
-          if (DOT_PRODUCT_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(DOT_PRODUCT_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (dot_product_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(dot_product_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            DOT_PRODUCT_DATA_A_IN_ENABLE <= '1';
-            DOT_PRODUCT_DATA_B_IN_ENABLE <= '1';
+            dot_product_data_a_in_enable <= '1';
+            dot_product_data_b_in_enable <= '1';
 
             -- DATA
-            DOT_PRODUCT_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            DOT_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            dot_product_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            dot_product_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((DOT_PRODUCT_DATA_OUT_ENABLE = '1' or DOT_PRODUCT_START = '1') and (unsigned(index_i_loop) < unsigned(DOT_PRODUCT_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((dot_product_data_out_enable = '1' or dot_product_start = '1') and (unsigned(index_i_loop) < unsigned(dot_product_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            DOT_PRODUCT_DATA_A_IN_ENABLE <= '1';
-            DOT_PRODUCT_DATA_B_IN_ENABLE <= '1';
+            dot_product_data_a_in_enable <= '1';
+            dot_product_data_b_in_enable <= '1';
 
             -- DATA
-            DOT_PRODUCT_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            DOT_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            dot_product_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            dot_product_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            DOT_PRODUCT_DATA_A_IN_ENABLE <= '0';
-            DOT_PRODUCT_DATA_B_IN_ENABLE <= '0';
+            dot_product_data_a_in_enable <= '0';
+            dot_product_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit DOT_PRODUCT_FIRST_RUN when DOT_PRODUCT_READY = '1';
+          exit DOT_PRODUCT_FIRST_RUN when dot_product_ready = '1';
+
         end loop DOT_PRODUCT_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_DOT_PRODUCT_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_DOT_PRODUCT_CASE 1                                     ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        DOT_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        DOT_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        dot_product_data_a_in <= ZERO_DATA;
+        dot_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         DOT_PRODUCT_SECOND_RUN : loop
-          if (DOT_PRODUCT_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(DOT_PRODUCT_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (dot_product_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(dot_product_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            DOT_PRODUCT_DATA_A_IN_ENABLE <= '1';
-            DOT_PRODUCT_DATA_B_IN_ENABLE <= '1';
+            dot_product_data_a_in_enable <= '1';
+            dot_product_data_b_in_enable <= '1';
 
             -- DATA
-            DOT_PRODUCT_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            DOT_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            dot_product_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            dot_product_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((DOT_PRODUCT_DATA_OUT_ENABLE = '1' or DOT_PRODUCT_START = '1') and (unsigned(index_i_loop) < unsigned(DOT_PRODUCT_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((dot_product_data_out_enable = '1' or dot_product_start = '1') and (unsigned(index_i_loop) < unsigned(dot_product_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            DOT_PRODUCT_DATA_A_IN_ENABLE <= '1';
-            DOT_PRODUCT_DATA_B_IN_ENABLE <= '1';
+            dot_product_data_a_in_enable <= '1';
+            dot_product_data_b_in_enable <= '1';
 
             -- DATA
-            DOT_PRODUCT_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            DOT_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            dot_product_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            dot_product_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            DOT_PRODUCT_DATA_A_IN_ENABLE <= '0';
-            DOT_PRODUCT_DATA_B_IN_ENABLE <= '0';
+            dot_product_data_a_in_enable <= '0';
+            dot_product_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit DOT_PRODUCT_SECOND_RUN when DOT_PRODUCT_READY = '1';
+          exit DOT_PRODUCT_SECOND_RUN when dot_product_ready = '1';
+
         end loop DOT_PRODUCT_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_CONVOLUTION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_CONVOLUTION_TEST                                ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_CONVOLUTION_LENGTH_IN <= FOUR_CONTROL;
+      vector_convolution_length_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_CONVOLUTION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_CONVOLUTION_CASE 0                              ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        VECTOR_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        vector_convolution_data_a_in <= ZERO_DATA;
+        vector_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_CONVOLUTION_FIRST_RUN : loop
-          if (VECTOR_CONVOLUTION_DATA_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_CONVOLUTION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_convolution_data_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_convolution_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_CONVOLUTION_DATA_A_IN_ENABLE <= '1';
-            VECTOR_CONVOLUTION_DATA_B_IN_ENABLE <= '1';
+            vector_convolution_data_a_in_enable <= '1';
+            vector_convolution_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_CONVOLUTION_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_CONVOLUTION_DATA_ENABLE = '1' or VECTOR_CONVOLUTION_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_CONVOLUTION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_convolution_data_enable = '1' or vector_convolution_start = '1') and (unsigned(index_i_loop) < unsigned(vector_convolution_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_CONVOLUTION_DATA_A_IN_ENABLE <= '1';
-            VECTOR_CONVOLUTION_DATA_B_IN_ENABLE <= '1';
+            vector_convolution_data_a_in_enable <= '1';
+            vector_convolution_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_CONVOLUTION_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_CONVOLUTION_DATA_A_IN_ENABLE <= '0';
-            VECTOR_CONVOLUTION_DATA_B_IN_ENABLE <= '0';
+            vector_convolution_data_a_in_enable <= '0';
+            vector_convolution_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_CONVOLUTION_FIRST_RUN when VECTOR_CONVOLUTION_READY = '1';
+          exit VECTOR_CONVOLUTION_FIRST_RUN when vector_convolution_ready = '1';
+
         end loop VECTOR_CONVOLUTION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_CONVOLUTION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_CONVOLUTION_CASE 1                              ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        VECTOR_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        vector_convolution_data_a_in <= ZERO_DATA;
+        vector_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_CONVOLUTION_SECOND_RUN : loop
-          if (VECTOR_CONVOLUTION_DATA_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_CONVOLUTION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_convolution_data_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_convolution_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_CONVOLUTION_DATA_A_IN_ENABLE <= '1';
-            VECTOR_CONVOLUTION_DATA_B_IN_ENABLE <= '1';
+            vector_convolution_data_a_in_enable <= '1';
+            vector_convolution_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_CONVOLUTION_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_CONVOLUTION_DATA_ENABLE = '1' or VECTOR_CONVOLUTION_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_CONVOLUTION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_convolution_data_enable = '1' or vector_convolution_start = '1') and (unsigned(index_i_loop) < unsigned(vector_convolution_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_CONVOLUTION_DATA_A_IN_ENABLE <= '1';
-            VECTOR_CONVOLUTION_DATA_B_IN_ENABLE <= '1';
+            vector_convolution_data_a_in_enable <= '1';
+            vector_convolution_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_CONVOLUTION_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_convolution_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_CONVOLUTION_DATA_A_IN_ENABLE <= '0';
-            VECTOR_CONVOLUTION_DATA_B_IN_ENABLE <= '0';
+            vector_convolution_data_a_in_enable <= '0';
+            vector_convolution_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_CONVOLUTION_SECOND_RUN when VECTOR_CONVOLUTION_READY = '1';
+          exit VECTOR_CONVOLUTION_SECOND_RUN when vector_convolution_ready = '1';
+
         end loop VECTOR_CONVOLUTION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_COSINE_SIMILARITY_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_COSINE_TEST                                     ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_COSINE_SIMILARITY_LENGTH_IN <= FOUR_CONTROL;
+      vector_cosine_similarity_length_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_COSINE_SIMILARITY_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_COSINE_CASE 0                                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_COSINE_SIMILARITY_DATA_A_IN <= ZERO_DATA;
-        VECTOR_COSINE_SIMILARITY_DATA_B_IN <= ZERO_DATA;
+        vector_cosine_similarity_data_a_in <= ZERO_DATA;
+        vector_cosine_similarity_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_COSINE_SIMILARITY_FIRST_RUN : loop
-          if (VECTOR_COSINE_SIMILARITY_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_COSINE_SIMILARITY_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_cosine_similarity_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_cosine_similarity_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE <= '1';
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE <= '1';
+            vector_cosine_similarity_data_a_in_enable <= '1';
+            vector_cosine_similarity_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_COSINE_SIMILARITY_DATA_OUT_ENABLE = '1' or VECTOR_COSINE_SIMILARITY_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_COSINE_SIMILARITY_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_cosine_similarity_data_out_enable = '1' or vector_cosine_similarity_start = '1') and (unsigned(index_i_loop) < unsigned(vector_cosine_similarity_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE <= '1';
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE <= '1';
+            vector_cosine_similarity_data_a_in_enable <= '1';
+            vector_cosine_similarity_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE <= '0';
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE <= '0';
+            vector_cosine_similarity_data_a_in_enable <= '0';
+            vector_cosine_similarity_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_COSINE_SIMILARITY_FIRST_RUN when VECTOR_COSINE_SIMILARITY_READY = '1';
+          exit VECTOR_COSINE_SIMILARITY_FIRST_RUN when vector_cosine_similarity_ready = '1';
+
         end loop VECTOR_COSINE_SIMILARITY_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_COSINE_SIMILARITY_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_COSINE_CASE 1                                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_COSINE_SIMILARITY_DATA_A_IN <= ZERO_DATA;
-        VECTOR_COSINE_SIMILARITY_DATA_B_IN <= ZERO_DATA;
+        vector_cosine_similarity_data_a_in <= ZERO_DATA;
+        vector_cosine_similarity_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_COSINE_SIMILARITY_SECOND_RUN : loop
-          if (VECTOR_COSINE_SIMILARITY_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_COSINE_SIMILARITY_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_cosine_similarity_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_cosine_similarity_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE <= '1';
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE <= '1';
+            vector_cosine_similarity_data_a_in_enable <= '1';
+            vector_cosine_similarity_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_COSINE_SIMILARITY_DATA_OUT_ENABLE = '1' or VECTOR_COSINE_SIMILARITY_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_COSINE_SIMILARITY_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_cosine_similarity_data_out_enable = '1' or vector_cosine_similarity_start = '1') and (unsigned(index_i_loop) < unsigned(vector_cosine_similarity_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE <= '1';
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE <= '1';
+            vector_cosine_similarity_data_a_in_enable <= '1';
+            vector_cosine_similarity_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_cosine_similarity_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_COSINE_SIMILARITY_DATA_A_IN_ENABLE <= '0';
-            VECTOR_COSINE_SIMILARITY_DATA_B_IN_ENABLE <= '0';
+            vector_cosine_similarity_data_a_in_enable <= '0';
+            vector_cosine_similarity_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_COSINE_SIMILARITY_SECOND_RUN when VECTOR_COSINE_SIMILARITY_READY = '1';
+          exit VECTOR_COSINE_SIMILARITY_SECOND_RUN when vector_cosine_similarity_ready = '1';
+
         end loop VECTOR_COSINE_SIMILARITY_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_MULTIPLICATION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_MULTIPLICATION_TEST                             ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_MULTIPLICATION_LENGTH_IN <= FOUR_CONTROL;
+      vector_multiplication_length_in <= FOUR_CONTROL;
 
-      VECTOR_MULTIPLICATION_SIZE_IN <= FOUR_CONTROL;
+      vector_multiplication_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_MULTIPLICATION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_MULTIPLICATION_CASE 0                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_MULTIPLICATION_DATA_IN <= ZERO_DATA;
+        vector_multiplication_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_l_loop <= ZERO_CONTROL;
 
         VECTOR_MULTIPLICATION_FIRST_RUN : loop
-          if (VECTOR_MULTIPLICATION_DATA_ENABLE = '1' and VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (vector_multiplication_data_enable = '1' and vector_multiplication_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_MULTIPLICATION_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_multiplication_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_MULTIPLICATION_DATA_ENABLE = '1' and VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            vector_multiplication_data_in_enable        <= '1';
+            vector_multiplication_data_in_length_enable <= '1';
+          elsif (vector_multiplication_data_enable = '1' and vector_multiplication_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_MULTIPLICATION_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_multiplication_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            vector_multiplication_data_in_enable        <= '1';
+            vector_multiplication_data_in_length_enable <= '1';
+          elsif (vector_multiplication_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_MULTIPLICATION_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_multiplication_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
+            vector_multiplication_data_in_length_enable <= '1';
           else
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_ENABLE        <= '0';
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '0';
+            vector_multiplication_data_in_enable        <= '0';
+            vector_multiplication_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_MULTIPLICATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (vector_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_multiplication_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(VECTOR_MULTIPLICATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (vector_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(vector_multiplication_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' or VECTOR_MULTIPLICATION_START = '1') and (unsigned(index_l_loop) < unsigned(VECTOR_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_multiplication_data_length_enable = '1' or vector_multiplication_start = '1') and (unsigned(index_l_loop) < unsigned(vector_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1036,59 +1155,61 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_MULTIPLICATION_FIRST_RUN when VECTOR_MULTIPLICATION_READY = '1';
+          exit VECTOR_MULTIPLICATION_FIRST_RUN when vector_multiplication_ready = '1';
+
         end loop VECTOR_MULTIPLICATION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_MULTIPLICATION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_MULTIPLICATION_CASE 1                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_MULTIPLICATION_DATA_IN <= ZERO_DATA;
+        vector_multiplication_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_l_loop <= ZERO_CONTROL;
 
         VECTOR_MULTIPLICATION_SECOND_RUN : loop
-          if (VECTOR_MULTIPLICATION_DATA_ENABLE = '1' and VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (vector_multiplication_data_enable = '1' and vector_multiplication_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_MULTIPLICATION_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_multiplication_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_MULTIPLICATION_DATA_ENABLE = '1' and VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            vector_multiplication_data_in_enable        <= '1';
+            vector_multiplication_data_in_length_enable <= '1';
+          elsif (vector_multiplication_data_enable = '1' and vector_multiplication_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_MULTIPLICATION_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_multiplication_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            vector_multiplication_data_in_enable        <= '1';
+            vector_multiplication_data_in_length_enable <= '1';
+          elsif (vector_multiplication_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_MULTIPLICATION_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_multiplication_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
+            vector_multiplication_data_in_length_enable <= '1';
           else
             -- CONTROL
-            VECTOR_MULTIPLICATION_DATA_IN_ENABLE        <= '0';
-            VECTOR_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '0';
+            vector_multiplication_data_in_enable        <= '0';
+            vector_multiplication_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_MULTIPLICATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (vector_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_multiplication_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(VECTOR_MULTIPLICATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (vector_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(vector_multiplication_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' or VECTOR_MULTIPLICATION_START = '1') and (unsigned(index_l_loop) < unsigned(VECTOR_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_multiplication_data_length_enable = '1' or vector_multiplication_start = '1') and (unsigned(index_l_loop) < unsigned(vector_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1096,74 +1217,74 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_MULTIPLICATION_SECOND_RUN when VECTOR_MULTIPLICATION_READY = '1';
+          exit VECTOR_MULTIPLICATION_SECOND_RUN when vector_multiplication_ready = '1';
+
         end loop VECTOR_MULTIPLICATION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_SUMMATION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_SUMMATION_TEST                                  ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_SUMMATION_LENGTH_IN <= FOUR_CONTROL;
+      vector_summation_length_in <= FOUR_CONTROL;
 
-      VECTOR_SUMMATION_SIZE_IN <= FOUR_CONTROL;
+      vector_summation_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_SUMMATION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_SUMMATION_CASE 0                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_SUMMATION_DATA_IN <= ZERO_DATA;
+        vector_summation_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_l_loop <= ZERO_CONTROL;
 
         VECTOR_SUMMATION_FIRST_RUN : loop
-          if (VECTOR_SUMMATION_DATA_ENABLE = '1' and VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (vector_summation_data_enable = '1' and vector_summation_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_SUMMATION_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_summation_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_SUMMATION_DATA_ENABLE = '1' and VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            vector_summation_data_in_enable        <= '1';
+            vector_summation_data_in_length_enable <= '1';
+          elsif (vector_summation_data_enable = '1' and vector_summation_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_SUMMATION_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_summation_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            vector_summation_data_in_enable        <= '1';
+            vector_summation_data_in_length_enable <= '1';
+          elsif (vector_summation_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_SUMMATION_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_summation_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
+            vector_summation_data_in_length_enable <= '1';
           else
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_ENABLE        <= '0';
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '0';
+            vector_summation_data_in_enable        <= '0';
+            vector_summation_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_SUMMATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (vector_summation_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_summation_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(VECTOR_SUMMATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (vector_summation_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(vector_summation_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' or VECTOR_SUMMATION_START = '1') and (unsigned(index_l_loop) < unsigned(VECTOR_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_summation_data_length_enable = '1' or vector_summation_start = '1') and (unsigned(index_l_loop) < unsigned(vector_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1171,59 +1292,61 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_SUMMATION_FIRST_RUN when VECTOR_SUMMATION_READY = '1';
+          exit VECTOR_SUMMATION_FIRST_RUN when vector_summation_ready = '1';
+
         end loop VECTOR_SUMMATION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_SUMMATION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_SUMMATION_CASE 1                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_SUMMATION_DATA_IN <= ZERO_DATA;
+        vector_summation_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_l_loop <= ZERO_CONTROL;
 
         VECTOR_SUMMATION_SECOND_RUN : loop
-          if (VECTOR_SUMMATION_DATA_ENABLE = '1' and VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (vector_summation_data_enable = '1' and vector_summation_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_SUMMATION_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_summation_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_SUMMATION_DATA_ENABLE = '1' and VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            vector_summation_data_in_enable        <= '1';
+            vector_summation_data_in_length_enable <= '1';
+          elsif (vector_summation_data_enable = '1' and vector_summation_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_SUMMATION_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_summation_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_ENABLE        <= '1';
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            vector_summation_data_in_enable        <= '1';
+            vector_summation_data_in_length_enable <= '1';
+          elsif (vector_summation_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            VECTOR_SUMMATION_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
+            vector_summation_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
+            vector_summation_data_in_length_enable <= '1';
           else
             -- CONTROL
-            VECTOR_SUMMATION_DATA_IN_ENABLE        <= '0';
-            VECTOR_SUMMATION_DATA_IN_LENGTH_ENABLE <= '0';
+            vector_summation_data_in_enable        <= '0';
+            vector_summation_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_SUMMATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (vector_summation_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_summation_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(VECTOR_SUMMATION_SIZE_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(VECTOR_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (vector_summation_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(vector_summation_size_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(vector_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_SUMMATION_DATA_LENGTH_ENABLE = '1' or VECTOR_SUMMATION_START = '1') and (unsigned(index_l_loop) < unsigned(VECTOR_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_summation_data_length_enable = '1' or vector_summation_start = '1') and (unsigned(index_l_loop) < unsigned(vector_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1231,189 +1354,191 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_SUMMATION_SECOND_RUN when VECTOR_SUMMATION_READY = '1';
+          exit VECTOR_SUMMATION_SECOND_RUN when vector_summation_ready = '1';
+
         end loop VECTOR_SUMMATION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_MODULE_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_VECTOR_MODULE_TEST                                     ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_MODULE_LENGTH_IN <= FOUR_CONTROL;
+      vector_module_length_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_MODULE_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_MODULE_CASE 0                                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_MODULE_DATA_IN <= ZERO_DATA;
+        vector_module_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_MODULE_FIRST_RUN : loop
-          if (VECTOR_MODULE_DATA_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_MODULE_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_module_data_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_module_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_MODULE_DATA_IN_ENABLE <= '1';
+            vector_module_data_in_enable <= '1';
 
             -- DATA
-            VECTOR_MODULE_DATA_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_module_data_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_MODULE_DATA_ENABLE = '1' or VECTOR_MODULE_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_MODULE_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_module_data_enable = '1' or vector_module_start = '1') and (unsigned(index_i_loop) < unsigned(vector_module_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_MODULE_DATA_IN_ENABLE <= '1';
+            vector_module_data_in_enable <= '1';
 
             -- DATA
-            VECTOR_MODULE_DATA_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_module_data_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_MODULE_DATA_IN_ENABLE <= '0';
+            vector_module_data_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_MODULE_FIRST_RUN when VECTOR_MODULE_READY = '1';
+          exit VECTOR_MODULE_FIRST_RUN when vector_module_ready = '1';
+
         end loop VECTOR_MODULE_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_MODULE_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_VECTOR_MODULE_CASE 1                                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_MODULE_DATA_IN <= ZERO_DATA;
+        vector_module_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_MODULE_SECOND_RUN : loop
-          if ((VECTOR_MODULE_DATA_ENABLE = '1') and (unsigned(index_i_loop) = unsigned(VECTOR_MODULE_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+
+          if ((vector_module_data_enable = '1') and (unsigned(index_i_loop) = unsigned(vector_module_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_MODULE_DATA_IN_ENABLE <= '1';
+            vector_module_data_in_enable <= '1';
 
             -- DATA
-            VECTOR_MODULE_DATA_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_module_data_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif (((VECTOR_MODULE_DATA_ENABLE = '1') or (VECTOR_MODULE_START = '1')) and (unsigned(index_i_loop) < unsigned(VECTOR_MODULE_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (((vector_module_data_enable = '1') or (vector_module_start = '1')) and (unsigned(index_i_loop) < unsigned(vector_module_length_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_MODULE_DATA_IN_ENABLE <= '1';
+            vector_module_data_in_enable <= '1';
 
             -- DATA
-            VECTOR_MODULE_DATA_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_module_data_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_MODULE_DATA_IN_ENABLE <= '0';
+            vector_module_data_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_MODULE_SECOND_RUN when VECTOR_MODULE_READY = '1';
+          exit VECTOR_MODULE_SECOND_RUN when vector_module_ready = '1';
+
         end loop VECTOR_MODULE_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_CONVOLUTION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_CONVOLUTION_TEST                                ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_CONVOLUTION_SIZE_A_I_IN <= FOUR_CONTROL;
-      MATRIX_CONVOLUTION_SIZE_A_J_IN <= FOUR_CONTROL;
-      MATRIX_CONVOLUTION_SIZE_B_I_IN <= FOUR_CONTROL;
-      MATRIX_CONVOLUTION_SIZE_B_J_IN <= FOUR_CONTROL;
+      matrix_convolution_size_a_i_in <= FOUR_CONTROL;
+      matrix_convolution_size_a_j_in <= FOUR_CONTROL;
+      matrix_convolution_size_b_i_in <= FOUR_CONTROL;
+      matrix_convolution_size_b_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_CONVOLUTION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_CONVOLUTION_CASE 0                              ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        MATRIX_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        matrix_convolution_data_a_in <= ZERO_DATA;
+        matrix_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_CONVOLUTION_FIRST_RUN : loop
-          if (MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_convolution_data_i_enable = '1' and matrix_convolution_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_convolution_data_a_in_i_enable <= '1';
+            matrix_convolution_data_a_in_j_enable <= '1';
+            matrix_convolution_data_b_in_i_enable <= '1';
+            matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (matrix_convolution_data_i_enable = '1' and matrix_convolution_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_convolution_data_a_in_i_enable <= '1';
+            matrix_convolution_data_a_in_j_enable <= '1';
+            matrix_convolution_data_b_in_i_enable <= '1';
+            matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (matrix_convolution_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
+            matrix_convolution_data_a_in_j_enable <= '1';
+            matrix_convolution_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '0';
+            matrix_convolution_data_a_in_i_enable <= '0';
+            matrix_convolution_data_a_in_j_enable <= '0';
+            matrix_convolution_data_b_in_i_enable <= '0';
+            matrix_convolution_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_CONVOLUTION_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_convolution_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_convolution_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_CONVOLUTION_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_convolution_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_convolution_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' or MATRIX_CONVOLUTION_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_CONVOLUTION_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_convolution_data_j_enable = '1' or matrix_convolution_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_convolution_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1421,70 +1546,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_CONVOLUTION_FIRST_RUN when MATRIX_CONVOLUTION_READY = '1';
+          exit MATRIX_CONVOLUTION_FIRST_RUN when matrix_convolution_ready = '1';
+
         end loop MATRIX_CONVOLUTION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_CONVOLUTION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_CONVOLUTION_CASE 1                              ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        MATRIX_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        matrix_convolution_data_a_in <= ZERO_DATA;
+        matrix_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_CONVOLUTION_SECOND_RUN : loop
-          if (MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_convolution_data_i_enable = '1' and matrix_convolution_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_convolution_data_a_in_i_enable <= '1';
+            matrix_convolution_data_a_in_j_enable <= '1';
+            matrix_convolution_data_b_in_i_enable <= '1';
+            matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (matrix_convolution_data_i_enable = '1' and matrix_convolution_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_convolution_data_a_in_i_enable <= '1';
+            matrix_convolution_data_a_in_j_enable <= '1';
+            matrix_convolution_data_b_in_i_enable <= '1';
+            matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (matrix_convolution_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_convolution_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
+            matrix_convolution_data_a_in_j_enable <= '1';
+            matrix_convolution_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '0';
+            matrix_convolution_data_a_in_i_enable <= '0';
+            matrix_convolution_data_a_in_j_enable <= '0';
+            matrix_convolution_data_b_in_i_enable <= '0';
+            matrix_convolution_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_CONVOLUTION_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_convolution_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_convolution_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_CONVOLUTION_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_convolution_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_convolution_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' or MATRIX_CONVOLUTION_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_CONVOLUTION_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_convolution_data_j_enable = '1' or matrix_convolution_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_convolution_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1492,81 +1619,81 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_CONVOLUTION_SECOND_RUN when MATRIX_CONVOLUTION_READY = '1';
+          exit MATRIX_CONVOLUTION_SECOND_RUN when matrix_convolution_ready = '1';
+
         end loop MATRIX_CONVOLUTION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_VECTOR_CONVOLUTION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_VECTOR_CONVOLUT_TEST                            ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_VECTOR_CONVOLUTION_SIZE_A_I_IN <= FOUR_CONTROL;
-      MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN <= FOUR_CONTROL;
-      MATRIX_VECTOR_CONVOLUTION_SIZE_B_IN   <= FOUR_CONTROL;
+      matrix_vector_convolution_size_a_i_in <= FOUR_CONTROL;
+      matrix_vector_convolution_size_a_j_in <= FOUR_CONTROL;
+      matrix_vector_convolution_size_b_in   <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_VECTOR_CONVOLUTION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_VECTOR_CONVOLUTION_CASE 0                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        matrix_vector_convolution_data_a_in <= ZERO_DATA;
+        matrix_vector_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_VECTOR_CONVOLUTION_FIRST_RUN : loop
-          if (MATRIX_VECTOR_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_vector_convolution_data_i_enable = '1' and matrix_vector_convolution_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            matrix_vector_convolution_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_convolution_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_vector_convolution_data_a_in_i_enable <= '1';
+            matrix_vector_convolution_data_a_in_j_enable <= '1';
+            matrix_vector_convolution_data_b_in_enable   <= '1';
+          elsif (matrix_vector_convolution_data_i_enable = '1' and matrix_vector_convolution_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            matrix_vector_convolution_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_convolution_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_vector_convolution_data_a_in_i_enable <= '1';
+            matrix_vector_convolution_data_a_in_j_enable <= '1';
+            matrix_vector_convolution_data_b_in_enable   <= '1';
+          elsif (matrix_vector_convolution_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            matrix_vector_convolution_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_convolution_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
+            matrix_vector_convolution_data_a_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   <= '0';
+            matrix_vector_convolution_data_a_in_i_enable <= '0';
+            matrix_vector_convolution_data_a_in_j_enable <= '0';
+            matrix_vector_convolution_data_b_in_enable   <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_vector_convolution_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_vector_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_convolution_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_vector_convolution_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_vector_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_convolution_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' or MATRIX_VECTOR_CONVOLUTION_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_vector_convolution_data_j_enable = '1' or matrix_vector_convolution_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_vector_convolution_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1574,66 +1701,68 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_VECTOR_CONVOLUTION_FIRST_RUN when MATRIX_VECTOR_CONVOLUTION_READY = '1';
+          exit MATRIX_VECTOR_CONVOLUTION_FIRST_RUN when matrix_vector_convolution_ready = '1';
+
         end loop MATRIX_VECTOR_CONVOLUTION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_VECTOR_CONVOLUTION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_VECTOR_CONVOLUTION_CASE 1                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        matrix_vector_convolution_data_a_in <= ZERO_DATA;
+        matrix_vector_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_VECTOR_CONVOLUTION_SECOND_RUN : loop
-          if (MATRIX_VECTOR_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_vector_convolution_data_i_enable = '1' and matrix_vector_convolution_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            matrix_vector_convolution_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_convolution_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_CONVOLUTION_DATA_I_ENABLE = '1' and MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_vector_convolution_data_a_in_i_enable <= '1';
+            matrix_vector_convolution_data_a_in_j_enable <= '1';
+            matrix_vector_convolution_data_b_in_enable   <= '1';
+          elsif (matrix_vector_convolution_data_i_enable = '1' and matrix_vector_convolution_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            matrix_vector_convolution_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_convolution_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_vector_convolution_data_a_in_i_enable <= '1';
+            matrix_vector_convolution_data_a_in_j_enable <= '1';
+            matrix_vector_convolution_data_b_in_enable   <= '1';
+          elsif (matrix_vector_convolution_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            matrix_vector_convolution_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_convolution_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
+            matrix_vector_convolution_data_a_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_VECTOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_VECTOR_CONVOLUTION_DATA_B_IN_ENABLE   <= '0';
+            matrix_vector_convolution_data_a_in_i_enable <= '0';
+            matrix_vector_convolution_data_a_in_j_enable <= '0';
+            matrix_vector_convolution_data_b_in_enable   <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_vector_convolution_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_vector_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_convolution_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_vector_convolution_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_vector_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_convolution_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_VECTOR_CONVOLUTION_DATA_J_ENABLE = '1' or MATRIX_VECTOR_CONVOLUTION_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_VECTOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_vector_convolution_data_j_enable = '1' or matrix_vector_convolution_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_vector_convolution_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1641,73 +1770,73 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_VECTOR_CONVOLUTION_SECOND_RUN when MATRIX_VECTOR_CONVOLUTION_READY = '1';
+          exit MATRIX_VECTOR_CONVOLUTION_SECOND_RUN when matrix_vector_convolution_ready = '1';
+
         end loop MATRIX_VECTOR_CONVOLUTION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_INVERSE_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_INVERSE_TEST                                    ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_INVERSE_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_INVERSE_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_inverse_size_i_in <= FOUR_CONTROL;
+      matrix_inverse_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INVERSE_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INVERSE_CASE 0                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INVERSE_DATA_IN <= ZERO_DATA;
+        matrix_inverse_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INVERSE_FIRST_RUN : loop
-          if (MATRIX_INVERSE_DATA_I_ENABLE = '1' and MATRIX_INVERSE_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_inverse_data_i_enable = '1' and matrix_inverse_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INVERSE_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_inverse_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INVERSE_DATA_I_ENABLE = '1' and MATRIX_INVERSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_inverse_data_in_i_enable <= '1';
+            matrix_inverse_data_in_j_enable <= '1';
+          elsif (matrix_inverse_data_i_enable = '1' and matrix_inverse_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INVERSE_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_inverse_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INVERSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_inverse_data_in_i_enable <= '1';
+            matrix_inverse_data_in_j_enable <= '1';
+          elsif (matrix_inverse_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INVERSE_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_inverse_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '1';
+            matrix_inverse_data_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_I_ENABLE <= '0';
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '0';
+            matrix_inverse_data_in_i_enable <= '0';
+            matrix_inverse_data_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INVERSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_inverse_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_inverse_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INVERSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_inverse_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_inverse_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INVERSE_DATA_J_ENABLE = '1' or MATRIX_INVERSE_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_inverse_data_j_enable = '1' or matrix_inverse_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_inverse_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1715,59 +1844,61 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INVERSE_FIRST_RUN when MATRIX_INVERSE_READY = '1';
+          exit MATRIX_INVERSE_FIRST_RUN when matrix_inverse_ready = '1';
+
         end loop MATRIX_INVERSE_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_INVERSE_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_INVERSE_CASE 1                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_INVERSE_DATA_IN <= ZERO_DATA;
+        matrix_inverse_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_INVERSE_SECOND_RUN : loop
-          if (MATRIX_INVERSE_DATA_I_ENABLE = '1' and MATRIX_INVERSE_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_inverse_data_i_enable = '1' and matrix_inverse_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INVERSE_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_inverse_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INVERSE_DATA_I_ENABLE = '1' and MATRIX_INVERSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_inverse_data_in_i_enable <= '1';
+            matrix_inverse_data_in_j_enable <= '1';
+          elsif (matrix_inverse_data_i_enable = '1' and matrix_inverse_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INVERSE_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_inverse_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_INVERSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_inverse_data_in_i_enable <= '1';
+            matrix_inverse_data_in_j_enable <= '1';
+          elsif (matrix_inverse_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_INVERSE_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_inverse_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '1';
+            matrix_inverse_data_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_INVERSE_DATA_IN_I_ENABLE <= '0';
-            MATRIX_INVERSE_DATA_IN_J_ENABLE <= '0';
+            matrix_inverse_data_in_i_enable <= '0';
+            matrix_inverse_data_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_INVERSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_inverse_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_inverse_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_INVERSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_inverse_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_inverse_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_INVERSE_DATA_J_ENABLE = '1' or MATRIX_INVERSE_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_inverse_data_j_enable = '1' or matrix_inverse_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_inverse_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1775,35 +1906,34 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_INVERSE_SECOND_RUN when MATRIX_INVERSE_READY = '1';
+          exit MATRIX_INVERSE_SECOND_RUN when matrix_inverse_ready = '1';
+
         end loop MATRIX_INVERSE_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_MULTIPLICATION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_MULTIPLICATION_TEST                             ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_MULTIPLICATION_LENGTH_IN <= FOUR_CONTROL;
+      matrix_multiplication_length_in <= FOUR_CONTROL;
 
-      MATRIX_MULTIPLICATION_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_MULTIPLICATION_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_multiplication_size_i_in <= FOUR_CONTROL;
+      matrix_multiplication_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_MULTIPLICATION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_MULTIPLICATION_CASE 0                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_MULTIPLICATION_DATA_IN <= ZERO_DATA;
+        matrix_multiplication_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1811,55 +1941,56 @@ begin
         index_l_loop <= ZERO_CONTROL;
 
         MATRIX_MULTIPLICATION_FIRST_RUN : loop
-          if (MATRIX_MULTIPLICATION_DATA_I_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_J_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_multiplication_data_i_enable = '1' and matrix_multiplication_data_j_enable = '1' and matrix_multiplication_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_MULTIPLICATION_DATA_I_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_J_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_multiplication_data_in_i_enable      <= '1';
+            matrix_multiplication_data_in_j_enable      <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
+          elsif (matrix_multiplication_data_i_enable = '1' and matrix_multiplication_data_j_enable = '1' and matrix_multiplication_data_length_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_MULTIPLICATION_DATA_J_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_multiplication_data_in_i_enable      <= '1';
+            matrix_multiplication_data_in_j_enable      <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
+          elsif (matrix_multiplication_data_j_enable = '1' and matrix_multiplication_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_multiplication_data_in_j_enable      <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
+          elsif (matrix_multiplication_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
           else
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      <= '0';
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '0';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '0';
+            matrix_multiplication_data_in_i_enable      <= '0';
+            matrix_multiplication_data_in_j_enable      <= '0';
+            matrix_multiplication_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_MULTIPLICATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_MULTIPLICATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_multiplication_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_multiplication_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_MULTIPLICATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_MULTIPLICATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_multiplication_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_multiplication_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(MATRIX_MULTIPLICATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_multiplication_data_length_enable = '1' and (unsigned(index_j_loop) < unsigned(matrix_multiplication_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' or MATRIX_MULTIPLICATION_START = '1') and (unsigned(index_l_loop) < unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_multiplication_data_length_enable = '1' or matrix_multiplication_start = '1') and (unsigned(index_l_loop) < unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1867,19 +1998,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_MULTIPLICATION_FIRST_RUN when MATRIX_MULTIPLICATION_READY = '1';
+          exit MATRIX_MULTIPLICATION_FIRST_RUN when matrix_multiplication_ready = '1';
+
         end loop MATRIX_MULTIPLICATION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_MULTIPLICATION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_MULTIPLICATION_CASE 1                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_MULTIPLICATION_DATA_IN <= ZERO_DATA;
+        matrix_multiplication_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1887,55 +2019,56 @@ begin
         index_l_loop <= ZERO_CONTROL;
 
         MATRIX_MULTIPLICATION_SECOND_RUN : loop
-          if (MATRIX_MULTIPLICATION_DATA_I_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_J_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_multiplication_data_i_enable = '1' and matrix_multiplication_data_j_enable = '1' and matrix_multiplication_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_MULTIPLICATION_DATA_I_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_J_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_multiplication_data_in_i_enable      <= '1';
+            matrix_multiplication_data_in_j_enable      <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
+          elsif (matrix_multiplication_data_i_enable = '1' and matrix_multiplication_data_j_enable = '1' and matrix_multiplication_data_length_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_MULTIPLICATION_DATA_J_ENABLE = '1' and MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_multiplication_data_in_i_enable      <= '1';
+            matrix_multiplication_data_in_j_enable      <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
+          elsif (matrix_multiplication_data_j_enable = '1' and matrix_multiplication_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_multiplication_data_in_j_enable      <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
+          elsif (matrix_multiplication_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_MULTIPLICATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_multiplication_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '1';
+            matrix_multiplication_data_in_length_enable <= '1';
           else
             -- CONTROL
-            MATRIX_MULTIPLICATION_DATA_IN_I_ENABLE      <= '0';
-            MATRIX_MULTIPLICATION_DATA_IN_J_ENABLE      <= '0';
-            MATRIX_MULTIPLICATION_DATA_IN_LENGTH_ENABLE <= '0';
+            matrix_multiplication_data_in_i_enable      <= '0';
+            matrix_multiplication_data_in_j_enable      <= '0';
+            matrix_multiplication_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_MULTIPLICATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_MULTIPLICATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_multiplication_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_multiplication_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_MULTIPLICATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_MULTIPLICATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_multiplication_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_multiplication_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_multiplication_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(MATRIX_MULTIPLICATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_multiplication_data_length_enable = '1' and (unsigned(index_j_loop) < unsigned(matrix_multiplication_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_MULTIPLICATION_DATA_LENGTH_ENABLE = '1' or MATRIX_MULTIPLICATION_START = '1') and (unsigned(index_l_loop) < unsigned(MATRIX_MULTIPLICATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_multiplication_data_length_enable = '1' or matrix_multiplication_start = '1') and (unsigned(index_l_loop) < unsigned(matrix_multiplication_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1943,86 +2076,86 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_MULTIPLICATION_SECOND_RUN when MATRIX_MULTIPLICATION_READY = '1';
+          exit MATRIX_MULTIPLICATION_SECOND_RUN when matrix_multiplication_ready = '1';
+
         end loop MATRIX_MULTIPLICATION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_PRODUCT_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_PRODUCT_TEST                                    ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_PRODUCT_SIZE_A_I_IN <= FOUR_CONTROL;
-      MATRIX_PRODUCT_SIZE_A_J_IN <= FOUR_CONTROL;
-      MATRIX_PRODUCT_SIZE_B_I_IN <= FOUR_CONTROL;
-      MATRIX_PRODUCT_SIZE_B_J_IN <= FOUR_CONTROL;
+      matrix_product_size_a_i_in <= FOUR_CONTROL;
+      matrix_product_size_a_j_in <= FOUR_CONTROL;
+      matrix_product_size_b_i_in <= FOUR_CONTROL;
+      matrix_product_size_b_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_PRODUCT_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_PRODUCT_CASE 0                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        MATRIX_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        matrix_product_data_a_in <= ZERO_DATA;
+        matrix_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_PRODUCT_FIRST_RUN : loop
-          if (MATRIX_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_product_data_i_enable = '1' and matrix_product_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_product_data_a_in_i_enable <= '1';
+            matrix_product_data_a_in_j_enable <= '1';
+            matrix_product_data_b_in_i_enable <= '1';
+            matrix_product_data_b_in_j_enable <= '1';
+          elsif (matrix_product_data_i_enable = '1' and matrix_product_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_product_data_a_in_i_enable <= '1';
+            matrix_product_data_a_in_j_enable <= '1';
+            matrix_product_data_b_in_i_enable <= '1';
+            matrix_product_data_b_in_j_enable <= '1';
+          elsif (matrix_product_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
+            matrix_product_data_a_in_j_enable <= '1';
+            matrix_product_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '0';
+            matrix_product_data_a_in_i_enable <= '0';
+            matrix_product_data_a_in_j_enable <= '0';
+            matrix_product_data_b_in_i_enable <= '0';
+            matrix_product_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_PRODUCT_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_product_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_product_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_PRODUCT_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_product_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_product_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_PRODUCT_DATA_J_ENABLE = '1' or MATRIX_PRODUCT_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_PRODUCT_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_product_data_j_enable = '1' or matrix_product_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_product_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2030,70 +2163,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_PRODUCT_FIRST_RUN when MATRIX_PRODUCT_READY = '1';
+          exit MATRIX_PRODUCT_FIRST_RUN when matrix_product_ready = '1';
+
         end loop MATRIX_PRODUCT_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_PRODUCT_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_PRODUCT_CASE 1                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        MATRIX_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        matrix_product_data_a_in <= ZERO_DATA;
+        matrix_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_PRODUCT_SECOND_RUN : loop
-          if (MATRIX_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_product_data_i_enable = '1' and matrix_product_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_product_data_a_in_i_enable <= '1';
+            matrix_product_data_a_in_j_enable <= '1';
+            matrix_product_data_b_in_i_enable <= '1';
+            matrix_product_data_b_in_j_enable <= '1';
+          elsif (matrix_product_data_i_enable = '1' and matrix_product_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_product_data_a_in_i_enable <= '1';
+            matrix_product_data_a_in_j_enable <= '1';
+            matrix_product_data_b_in_i_enable <= '1';
+            matrix_product_data_b_in_j_enable <= '1';
+          elsif (matrix_product_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_product_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
+            matrix_product_data_a_in_j_enable <= '1';
+            matrix_product_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '0';
+            matrix_product_data_a_in_i_enable <= '0';
+            matrix_product_data_a_in_j_enable <= '0';
+            matrix_product_data_b_in_i_enable <= '0';
+            matrix_product_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_PRODUCT_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_product_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_product_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_PRODUCT_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_product_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_product_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_PRODUCT_DATA_J_ENABLE = '1' or MATRIX_PRODUCT_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_PRODUCT_SIZE_B_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_product_data_j_enable = '1' or matrix_product_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_product_size_b_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2101,81 +2236,81 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_PRODUCT_SECOND_RUN when MATRIX_PRODUCT_READY = '1';
+          exit MATRIX_PRODUCT_SECOND_RUN when matrix_product_ready = '1';
+
         end loop MATRIX_PRODUCT_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_VECTOR_PRODUCT_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_VECTOR_PRODUCT_TEST                             ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_VECTOR_PRODUCT_SIZE_A_I_IN <= FOUR_CONTROL;
-      MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN <= FOUR_CONTROL;
-      MATRIX_VECTOR_PRODUCT_SIZE_B_IN   <= FOUR_CONTROL;
+      matrix_vector_product_size_a_i_in <= FOUR_CONTROL;
+      matrix_vector_product_size_a_j_in <= FOUR_CONTROL;
+      matrix_vector_product_size_b_in   <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_VECTOR_PRODUCT_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_VECTOR_PRODUCT_CASE 0                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_VECTOR_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        MATRIX_VECTOR_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        matrix_vector_product_data_a_in <= ZERO_DATA;
+        matrix_vector_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_VECTOR_PRODUCT_FIRST_RUN : loop
-          if (MATRIX_VECTOR_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_vector_product_data_i_enable = '1' and matrix_vector_product_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            matrix_vector_product_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_product_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_vector_product_data_a_in_i_enable <= '1';
+            matrix_vector_product_data_a_in_j_enable <= '1';
+            matrix_vector_product_data_b_in_enable   <= '1';
+          elsif (matrix_vector_product_data_i_enable = '1' and matrix_vector_product_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            matrix_vector_product_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_product_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_vector_product_data_a_in_i_enable <= '1';
+            matrix_vector_product_data_a_in_j_enable <= '1';
+            matrix_vector_product_data_b_in_enable   <= '1';
+          elsif (matrix_vector_product_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            matrix_vector_product_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_product_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
+            matrix_vector_product_data_a_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   <= '0';
+            matrix_vector_product_data_a_in_i_enable <= '0';
+            matrix_vector_product_data_a_in_j_enable <= '0';
+            matrix_vector_product_data_b_in_enable   <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_vector_product_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_vector_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_product_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_vector_product_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_vector_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_product_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' or MATRIX_VECTOR_PRODUCT_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_vector_product_data_j_enable = '1' or matrix_vector_product_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_vector_product_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2183,66 +2318,68 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_VECTOR_PRODUCT_FIRST_RUN when MATRIX_VECTOR_PRODUCT_READY = '1';
+          exit MATRIX_VECTOR_PRODUCT_FIRST_RUN when matrix_vector_product_ready = '1';
+
         end loop MATRIX_VECTOR_PRODUCT_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_VECTOR_PRODUCT_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_VECTOR_PRODUCT_CASE 1                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_VECTOR_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        MATRIX_VECTOR_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        matrix_vector_product_data_a_in <= ZERO_DATA;
+        matrix_vector_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_VECTOR_PRODUCT_SECOND_RUN : loop
-          if (MATRIX_VECTOR_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_vector_product_data_i_enable = '1' and matrix_vector_product_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            matrix_vector_product_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_product_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_PRODUCT_DATA_I_ENABLE = '1' and MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_vector_product_data_a_in_i_enable <= '1';
+            matrix_vector_product_data_a_in_j_enable <= '1';
+            matrix_vector_product_data_b_in_enable   <= '1';
+          elsif (matrix_vector_product_data_i_enable = '1' and matrix_vector_product_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            matrix_vector_product_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_product_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   <= '1';
-          elsif (MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_vector_product_data_a_in_i_enable <= '1';
+            matrix_vector_product_data_a_in_j_enable <= '1';
+            matrix_vector_product_data_b_in_enable   <= '1';
+          elsif (matrix_vector_product_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            matrix_vector_product_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_vector_product_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
+            matrix_vector_product_data_a_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_VECTOR_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_VECTOR_PRODUCT_DATA_B_IN_ENABLE   <= '0';
+            matrix_vector_product_data_a_in_i_enable <= '0';
+            matrix_vector_product_data_a_in_j_enable <= '0';
+            matrix_vector_product_data_b_in_enable   <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_vector_product_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_vector_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_product_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_vector_product_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_vector_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_vector_product_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_VECTOR_PRODUCT_DATA_J_ENABLE = '1' or MATRIX_VECTOR_PRODUCT_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_VECTOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_vector_product_data_j_enable = '1' or matrix_vector_product_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_vector_product_size_a_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2250,35 +2387,34 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_VECTOR_PRODUCT_SECOND_RUN when MATRIX_VECTOR_PRODUCT_READY = '1';
+          exit MATRIX_VECTOR_PRODUCT_SECOND_RUN when matrix_vector_product_ready = '1';
+
         end loop MATRIX_VECTOR_PRODUCT_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_SUMMATION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_SUMMATION_TEST                                  ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_SUMMATION_LENGTH_IN <= FOUR_CONTROL;
+      matrix_summation_length_in <= FOUR_CONTROL;
 
-      MATRIX_SUMMATION_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_SUMMATION_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_summation_size_i_in <= FOUR_CONTROL;
+      matrix_summation_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_SUMMATION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_SUMMATION_CASE 0                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_SUMMATION_DATA_IN <= ZERO_DATA;
+        matrix_summation_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2286,55 +2422,56 @@ begin
         index_l_loop <= ZERO_CONTROL;
 
         MATRIX_SUMMATION_FIRST_RUN : loop
-          if (MATRIX_SUMMATION_DATA_I_ENABLE = '1' and MATRIX_SUMMATION_DATA_J_ENABLE = '1' and MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_summation_data_i_enable = '1' and matrix_summation_data_j_enable = '1' and matrix_summation_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_SUMMATION_DATA_I_ENABLE = '1' and MATRIX_SUMMATION_DATA_J_ENABLE = '1' and MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_summation_data_in_i_enable      <= '1';
+            matrix_summation_data_in_j_enable      <= '1';
+            matrix_summation_data_in_length_enable <= '1';
+          elsif (matrix_summation_data_i_enable = '1' and matrix_summation_data_j_enable = '1' and matrix_summation_data_length_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_SUMMATION_DATA_J_ENABLE = '1' and MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_summation_data_in_i_enable      <= '1';
+            matrix_summation_data_in_j_enable      <= '1';
+            matrix_summation_data_in_length_enable <= '1';
+          elsif (matrix_summation_data_j_enable = '1' and matrix_summation_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_summation_data_in_j_enable      <= '1';
+            matrix_summation_data_in_length_enable <= '1';
+          elsif (matrix_summation_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
+            matrix_summation_data_in_length_enable <= '1';
           else
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_I_ENABLE      <= '0';
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '0';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '0';
+            matrix_summation_data_in_i_enable      <= '0';
+            matrix_summation_data_in_j_enable      <= '0';
+            matrix_summation_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_SUMMATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_SUMMATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_summation_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_summation_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_summation_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_SUMMATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_SUMMATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_summation_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_summation_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_summation_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(MATRIX_SUMMATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_summation_data_length_enable = '1' and (unsigned(index_j_loop) < unsigned(matrix_summation_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' or MATRIX_SUMMATION_START = '1') and (unsigned(index_l_loop) < unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_summation_data_length_enable = '1' or matrix_summation_start = '1') and (unsigned(index_l_loop) < unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2342,19 +2479,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_SUMMATION_FIRST_RUN when MATRIX_SUMMATION_READY = '1';
+          exit MATRIX_SUMMATION_FIRST_RUN when matrix_summation_ready = '1';
+
         end loop MATRIX_SUMMATION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_SUMMATION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_SUMMATION_CASE 1                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_SUMMATION_DATA_IN <= ZERO_DATA;
+        matrix_summation_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2362,55 +2500,56 @@ begin
         index_l_loop <= ZERO_CONTROL;
 
         MATRIX_SUMMATION_SECOND_RUN : loop
-          if (MATRIX_SUMMATION_DATA_I_ENABLE = '1' and MATRIX_SUMMATION_DATA_J_ENABLE = '1' and MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_summation_data_i_enable = '1' and matrix_summation_data_j_enable = '1' and matrix_summation_data_length_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_SUMMATION_DATA_I_ENABLE = '1' and MATRIX_SUMMATION_DATA_J_ENABLE = '1' and MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_summation_data_in_i_enable      <= '1';
+            matrix_summation_data_in_j_enable      <= '1';
+            matrix_summation_data_in_length_enable <= '1';
+          elsif (matrix_summation_data_i_enable = '1' and matrix_summation_data_j_enable = '1' and matrix_summation_data_length_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_I_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_SUMMATION_DATA_J_ENABLE = '1' and MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_summation_data_in_i_enable      <= '1';
+            matrix_summation_data_in_j_enable      <= '1';
+            matrix_summation_data_in_length_enable <= '1';
+          elsif (matrix_summation_data_j_enable = '1' and matrix_summation_data_length_enable = '1' and unsigned(index_l_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '1';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
-          elsif (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_summation_data_in_j_enable      <= '1';
+            matrix_summation_data_in_length_enable <= '1';
+          elsif (matrix_summation_data_length_enable = '1' and unsigned(index_l_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_SUMMATION_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
+            matrix_summation_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_l_loop)));
 
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '1';
+            matrix_summation_data_in_length_enable <= '1';
           else
             -- CONTROL
-            MATRIX_SUMMATION_DATA_IN_I_ENABLE      <= '0';
-            MATRIX_SUMMATION_DATA_IN_J_ENABLE      <= '0';
-            MATRIX_SUMMATION_DATA_IN_LENGTH_ENABLE <= '0';
+            matrix_summation_data_in_i_enable      <= '0';
+            matrix_summation_data_in_j_enable      <= '0';
+            matrix_summation_data_in_length_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_SUMMATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_SUMMATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_summation_data_length_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_summation_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_summation_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_SUMMATION_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_SUMMATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_summation_data_length_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_summation_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_summation_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_l_loop <= ZERO_CONTROL;
-          elsif (MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(MATRIX_SUMMATION_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_summation_data_length_enable = '1' and (unsigned(index_j_loop) < unsigned(matrix_summation_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_l_loop) = unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_l_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_SUMMATION_DATA_LENGTH_ENABLE = '1' or MATRIX_SUMMATION_START = '1') and (unsigned(index_l_loop) < unsigned(MATRIX_SUMMATION_LENGTH_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_summation_data_length_enable = '1' or matrix_summation_start = '1') and (unsigned(index_l_loop) < unsigned(matrix_summation_length_in) - unsigned(ONE_CONTROL))) then
             index_l_loop <= std_logic_vector(unsigned(index_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2418,73 +2557,73 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_SUMMATION_SECOND_RUN when MATRIX_SUMMATION_READY = '1';
+          exit MATRIX_SUMMATION_SECOND_RUN when matrix_summation_ready = '1';
+
         end loop MATRIX_SUMMATION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_TRANSPOSE_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_MATRIX_TRANSPOSE_TEST                                  ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_TRANSPOSE_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_TRANSPOSE_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_transpose_size_i_in <= FOUR_CONTROL;
+      matrix_transpose_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_TRANSPOSE_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_TRANSPOSE_CASE 0                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_TRANSPOSE_DATA_IN <= ZERO_DATA;
+        matrix_transpose_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_TRANSPOSE_FIRST_RUN : loop
-          if (MATRIX_TRANSPOSE_DATA_I_ENABLE = '1' and MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_transpose_data_i_enable = '1' and matrix_transpose_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_TRANSPOSE_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_transpose_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_TRANSPOSE_DATA_I_ENABLE = '1' and MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_transpose_data_in_i_enable <= '1';
+            matrix_transpose_data_in_j_enable <= '1';
+          elsif (matrix_transpose_data_i_enable = '1' and matrix_transpose_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_TRANSPOSE_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_transpose_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_transpose_data_in_i_enable <= '1';
+            matrix_transpose_data_in_j_enable <= '1';
+          elsif (matrix_transpose_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_TRANSPOSE_DATA_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_transpose_data_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
+            matrix_transpose_data_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_I_ENABLE <= '0';
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '0';
+            matrix_transpose_data_in_i_enable <= '0';
+            matrix_transpose_data_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_transpose_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_transpose_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_transpose_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_transpose_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' or MATRIX_TRANSPOSE_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_transpose_data_j_enable = '1' or matrix_transpose_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_transpose_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2492,59 +2631,61 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_TRANSPOSE_FIRST_RUN when MATRIX_TRANSPOSE_READY = '1';
+          exit MATRIX_TRANSPOSE_FIRST_RUN when matrix_transpose_ready = '1';
+
         end loop MATRIX_TRANSPOSE_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_TRANSPOSE_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_MATRIX_TRANSPOSE_CASE 1                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_TRANSPOSE_DATA_IN <= ZERO_DATA;
+        matrix_transpose_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_TRANSPOSE_SECOND_RUN : loop
-          if (MATRIX_TRANSPOSE_DATA_I_ENABLE = '1' and MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_transpose_data_i_enable = '1' and matrix_transpose_data_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_TRANSPOSE_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_transpose_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_TRANSPOSE_DATA_I_ENABLE = '1' and MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_transpose_data_in_i_enable <= '1';
+            matrix_transpose_data_in_j_enable <= '1';
+          elsif (matrix_transpose_data_i_enable = '1' and matrix_transpose_data_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_TRANSPOSE_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_transpose_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-          elsif (MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_transpose_data_in_i_enable <= '1';
+            matrix_transpose_data_in_j_enable <= '1';
+          elsif (matrix_transpose_data_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_TRANSPOSE_DATA_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_transpose_data_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
+            matrix_transpose_data_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_TRANSPOSE_DATA_IN_I_ENABLE <= '0';
-            MATRIX_TRANSPOSE_DATA_IN_J_ENABLE <= '0';
+            matrix_transpose_data_in_i_enable <= '0';
+            matrix_transpose_data_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_transpose_data_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_transpose_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_transpose_data_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_transpose_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_TRANSPOSE_DATA_J_ENABLE = '1' or MATRIX_TRANSPOSE_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_transpose_data_j_enable = '1' or matrix_transpose_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_transpose_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2552,38 +2693,37 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_TRANSPOSE_SECOND_RUN when MATRIX_TRANSPOSE_READY = '1';
+          exit MATRIX_TRANSPOSE_SECOND_RUN when matrix_transpose_ready = '1';
+
         end loop MATRIX_TRANSPOSE_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_CONVOLUTION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_CONVOLUTION_TEST                                ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_CONVOLUTION_SIZE_A_I_IN <= FOUR_CONTROL;
-      TENSOR_CONVOLUTION_SIZE_A_J_IN <= FOUR_CONTROL;
-      TENSOR_CONVOLUTION_SIZE_A_K_IN <= FOUR_CONTROL;
-      TENSOR_CONVOLUTION_SIZE_B_I_IN <= FOUR_CONTROL;
-      TENSOR_CONVOLUTION_SIZE_B_J_IN <= FOUR_CONTROL;
-      TENSOR_CONVOLUTION_SIZE_B_K_IN <= FOUR_CONTROL;
+      tensor_convolution_size_a_i_in <= FOUR_CONTROL;
+      tensor_convolution_size_a_j_in <= FOUR_CONTROL;
+      tensor_convolution_size_a_k_in <= FOUR_CONTROL;
+      tensor_convolution_size_b_i_in <= FOUR_CONTROL;
+      tensor_convolution_size_b_j_in <= FOUR_CONTROL;
+      tensor_convolution_size_b_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_CONVOLUTION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_CONVOLUTION_CASE 0                              ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        TENSOR_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        tensor_convolution_data_a_in <= ZERO_DATA;
+        tensor_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2591,71 +2731,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_CONVOLUTION_FIRST_RUN : loop
-          if (TENSOR_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_convolution_data_i_enable = '1' and tensor_convolution_data_j_enable = '1' and tensor_convolution_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_convolution_data_a_in_i_enable <= '1';
+            tensor_convolution_data_a_in_j_enable <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_i_enable <= '1';
+            tensor_convolution_data_b_in_j_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
+          elsif (tensor_convolution_data_i_enable = '1' and tensor_convolution_data_j_enable = '1' and tensor_convolution_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_convolution_data_a_in_i_enable <= '1';
+            tensor_convolution_data_a_in_j_enable <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_i_enable <= '1';
+            tensor_convolution_data_b_in_j_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
+          elsif (tensor_convolution_data_j_enable = '1' and tensor_convolution_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_convolution_data_a_in_j_enable <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_j_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
+          elsif (tensor_convolution_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '0';
+            tensor_convolution_data_a_in_i_enable <= '0';
+            tensor_convolution_data_a_in_j_enable <= '0';
+            tensor_convolution_data_a_in_k_enable <= '0';
+            tensor_convolution_data_b_in_i_enable <= '0';
+            tensor_convolution_data_b_in_j_enable <= '0';
+            tensor_convolution_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_convolution_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_convolution_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_convolution_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' or TENSOR_CONVOLUTION_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_convolution_data_k_enable = '1' or tensor_convolution_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2663,20 +2804,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_CONVOLUTION_FIRST_RUN when TENSOR_CONVOLUTION_READY = '1';
+          exit TENSOR_CONVOLUTION_FIRST_RUN when tensor_convolution_ready = '1';
+
         end loop TENSOR_CONVOLUTION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_CONVOLUTION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_CONVOLUTION_CASE 1                              ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        TENSOR_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        tensor_convolution_data_a_in <= ZERO_DATA;
+        tensor_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2684,71 +2826,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_CONVOLUTION_SECOND_RUN : loop
-          if (TENSOR_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_convolution_data_i_enable = '1' and tensor_convolution_data_j_enable = '1' and tensor_convolution_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_convolution_data_a_in_i_enable <= '1';
+            tensor_convolution_data_a_in_j_enable <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_i_enable <= '1';
+            tensor_convolution_data_b_in_j_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
+          elsif (tensor_convolution_data_i_enable = '1' and tensor_convolution_data_j_enable = '1' and tensor_convolution_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_convolution_data_a_in_i_enable <= '1';
+            tensor_convolution_data_a_in_j_enable <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_i_enable <= '1';
+            tensor_convolution_data_b_in_j_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
+          elsif (tensor_convolution_data_j_enable = '1' and tensor_convolution_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_convolution_data_a_in_j_enable <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_j_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
+          elsif (tensor_convolution_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_CONVOLUTION_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_convolution_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '1';
+            tensor_convolution_data_a_in_k_enable <= '1';
+            tensor_convolution_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_CONVOLUTION_DATA_B_IN_K_ENABLE <= '0';
+            tensor_convolution_data_a_in_i_enable <= '0';
+            tensor_convolution_data_a_in_j_enable <= '0';
+            tensor_convolution_data_a_in_k_enable <= '0';
+            tensor_convolution_data_b_in_i_enable <= '0';
+            tensor_convolution_data_b_in_j_enable <= '0';
+            tensor_convolution_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_convolution_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_convolution_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_convolution_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_CONVOLUTION_DATA_K_ENABLE = '1' or TENSOR_CONVOLUTION_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_CONVOLUTION_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_convolution_data_k_enable = '1' or tensor_convolution_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_convolution_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2756,37 +2899,36 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_CONVOLUTION_SECOND_RUN when TENSOR_CONVOLUTION_READY = '1';
+          exit TENSOR_CONVOLUTION_SECOND_RUN when tensor_convolution_ready = '1';
+
         end loop TENSOR_CONVOLUTION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_MATRIX_CONVOLUTION_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_MATRIX_CONVOLUT_TEST                            ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_MATRIX_CONVOLUTION_SIZE_A_I_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_CONVOLUTION_SIZE_B_I_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_CONVOLUTION_SIZE_B_J_IN <= FOUR_CONTROL;
+      tensor_matrix_convolution_size_a_i_in <= FOUR_CONTROL;
+      tensor_matrix_convolution_size_a_j_in <= FOUR_CONTROL;
+      tensor_matrix_convolution_size_a_k_in <= FOUR_CONTROL;
+      tensor_matrix_convolution_size_b_i_in <= FOUR_CONTROL;
+      tensor_matrix_convolution_size_b_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_MATRIX_CONVOLUTION_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_MATRIX_CONVOLUTION_CASE 0                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        tensor_matrix_convolution_data_a_in <= ZERO_DATA;
+        tensor_matrix_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2794,66 +2936,67 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_MATRIX_CONVOLUTION_FIRST_RUN : loop
-          if (TENSOR_MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_matrix_convolution_data_i_enable = '1' and tensor_matrix_convolution_data_j_enable = '1' and tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_convolution_data_a_in_i_enable <= '1';
+            tensor_matrix_convolution_data_a_in_j_enable <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
+            tensor_matrix_convolution_data_b_in_i_enable <= '1';
+            tensor_matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_convolution_data_i_enable = '1' and tensor_matrix_convolution_data_j_enable = '1' and tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_convolution_data_a_in_i_enable <= '1';
+            tensor_matrix_convolution_data_a_in_j_enable <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
+            tensor_matrix_convolution_data_b_in_i_enable <= '1';
+            tensor_matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_convolution_data_j_enable = '1' and tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_matrix_convolution_data_a_in_j_enable <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
+            tensor_matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '0';
+            tensor_matrix_convolution_data_a_in_i_enable <= '0';
+            tensor_matrix_convolution_data_a_in_j_enable <= '0';
+            tensor_matrix_convolution_data_a_in_k_enable <= '0';
+            tensor_matrix_convolution_data_b_in_i_enable <= '0';
+            tensor_matrix_convolution_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_matrix_convolution_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_convolution_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_convolution_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_matrix_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' or TENSOR_MATRIX_CONVOLUTION_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_matrix_convolution_data_k_enable = '1' or tensor_matrix_convolution_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2861,20 +3004,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_MATRIX_CONVOLUTION_FIRST_RUN when TENSOR_MATRIX_CONVOLUTION_READY = '1';
+          exit TENSOR_MATRIX_CONVOLUTION_FIRST_RUN when tensor_matrix_convolution_ready = '1';
+
         end loop TENSOR_MATRIX_CONVOLUTION_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_MATRIX_CONVOLUTION_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_MATRIX_CONVOLUTION_CASE 1                       ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= ZERO_DATA;
-        TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= ZERO_DATA;
+        tensor_matrix_convolution_data_a_in <= ZERO_DATA;
+        tensor_matrix_convolution_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2882,66 +3026,67 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_MATRIX_CONVOLUTION_SECOND_RUN : loop
-          if (TENSOR_MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_matrix_convolution_data_i_enable = '1' and tensor_matrix_convolution_data_j_enable = '1' and tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_I_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_convolution_data_a_in_i_enable <= '1';
+            tensor_matrix_convolution_data_a_in_j_enable <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
+            tensor_matrix_convolution_data_b_in_i_enable <= '1';
+            tensor_matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_convolution_data_i_enable = '1' and tensor_matrix_convolution_data_j_enable = '1' and tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_J_ENABLE = '1' and TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_convolution_data_a_in_i_enable <= '1';
+            tensor_matrix_convolution_data_a_in_j_enable <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
+            tensor_matrix_convolution_data_b_in_i_enable <= '1';
+            tensor_matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_convolution_data_j_enable = '1' and tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_matrix_convolution_data_a_in_j_enable <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
+            tensor_matrix_convolution_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_convolution_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_convolution_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_convolution_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '1';
+            tensor_matrix_convolution_data_a_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_CONVOLUTION_DATA_B_IN_J_ENABLE <= '0';
+            tensor_matrix_convolution_data_a_in_i_enable <= '0';
+            tensor_matrix_convolution_data_a_in_j_enable <= '0';
+            tensor_matrix_convolution_data_a_in_k_enable <= '0';
+            tensor_matrix_convolution_data_b_in_i_enable <= '0';
+            tensor_matrix_convolution_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_matrix_convolution_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_convolution_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_matrix_convolution_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_convolution_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_matrix_convolution_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_MATRIX_CONVOLUTION_DATA_K_ENABLE = '1' or TENSOR_MATRIX_CONVOLUTION_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_MATRIX_CONVOLUTION_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_matrix_convolution_data_k_enable = '1' or tensor_matrix_convolution_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_matrix_convolution_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -2949,34 +3094,33 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_MATRIX_CONVOLUTION_SECOND_RUN when TENSOR_MATRIX_CONVOLUTION_READY = '1';
+          exit TENSOR_MATRIX_CONVOLUTION_SECOND_RUN when tensor_matrix_convolution_ready = '1';
+
         end loop TENSOR_MATRIX_CONVOLUTION_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_INVERSE_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_INVERSE_TEST                                    ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_INVERSE_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_INVERSE_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_INVERSE_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_inverse_size_i_in <= FOUR_CONTROL;
+      tensor_inverse_size_j_in <= FOUR_CONTROL;
+      tensor_inverse_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INVERSE_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INVERSE_CASE 0                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INVERSE_DATA_IN <= ZERO_DATA;
+        tensor_inverse_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -2984,55 +3128,56 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INVERSE_FIRST_RUN : loop
-          if (TENSOR_INVERSE_DATA_I_ENABLE = '1' and TENSOR_INVERSE_DATA_J_ENABLE = '1' and TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_inverse_data_i_enable = '1' and tensor_inverse_data_j_enable = '1' and tensor_inverse_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INVERSE_DATA_I_ENABLE = '1' and TENSOR_INVERSE_DATA_J_ENABLE = '1' and TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_inverse_data_in_i_enable <= '1';
+            tensor_inverse_data_in_j_enable <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
+          elsif (tensor_inverse_data_i_enable = '1' and tensor_inverse_data_j_enable = '1' and tensor_inverse_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INVERSE_DATA_J_ENABLE = '1' and TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_inverse_data_in_i_enable <= '1';
+            tensor_inverse_data_in_j_enable <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
+          elsif (tensor_inverse_data_j_enable = '1' and tensor_inverse_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_inverse_data_in_j_enable <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
+          elsif (tensor_inverse_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_I_ENABLE <= '0';
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '0';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '0';
+            tensor_inverse_data_in_i_enable <= '0';
+            tensor_inverse_data_in_j_enable <= '0';
+            tensor_inverse_data_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INVERSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_inverse_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_inverse_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INVERSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_inverse_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_inverse_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INVERSE_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_inverse_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_inverse_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INVERSE_DATA_K_ENABLE = '1' or TENSOR_INVERSE_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_inverse_data_k_enable = '1' or tensor_inverse_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3040,19 +3185,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INVERSE_FIRST_RUN when TENSOR_INVERSE_READY = '1';
+          exit TENSOR_INVERSE_FIRST_RUN when tensor_inverse_ready = '1';
+
         end loop TENSOR_INVERSE_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_INVERSE_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_INVERSE_CASE 1                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_INVERSE_DATA_IN <= ZERO_DATA;
+        tensor_inverse_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3060,55 +3206,56 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_INVERSE_SECOND_RUN : loop
-          if (TENSOR_INVERSE_DATA_I_ENABLE = '1' and TENSOR_INVERSE_DATA_J_ENABLE = '1' and TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_inverse_data_i_enable = '1' and tensor_inverse_data_j_enable = '1' and tensor_inverse_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INVERSE_DATA_I_ENABLE = '1' and TENSOR_INVERSE_DATA_J_ENABLE = '1' and TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_inverse_data_in_i_enable <= '1';
+            tensor_inverse_data_in_j_enable <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
+          elsif (tensor_inverse_data_i_enable = '1' and tensor_inverse_data_j_enable = '1' and tensor_inverse_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INVERSE_DATA_J_ENABLE = '1' and TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_inverse_data_in_i_enable <= '1';
+            tensor_inverse_data_in_j_enable <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
+          elsif (tensor_inverse_data_j_enable = '1' and tensor_inverse_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_INVERSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_inverse_data_in_j_enable <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
+          elsif (tensor_inverse_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_INVERSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_inverse_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '1';
+            tensor_inverse_data_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_INVERSE_DATA_IN_I_ENABLE <= '0';
-            TENSOR_INVERSE_DATA_IN_J_ENABLE <= '0';
-            TENSOR_INVERSE_DATA_IN_K_ENABLE <= '0';
+            tensor_inverse_data_in_i_enable <= '0';
+            tensor_inverse_data_in_j_enable <= '0';
+            tensor_inverse_data_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_INVERSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_inverse_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_inverse_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INVERSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_INVERSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_inverse_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_inverse_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_inverse_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_INVERSE_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_INVERSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_inverse_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_inverse_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_INVERSE_DATA_K_ENABLE = '1' or TENSOR_INVERSE_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_INVERSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_inverse_data_k_enable = '1' or tensor_inverse_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_inverse_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3116,38 +3263,37 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_INVERSE_SECOND_RUN when TENSOR_INVERSE_READY = '1';
+          exit TENSOR_INVERSE_SECOND_RUN when tensor_inverse_ready = '1';
+
         end loop TENSOR_INVERSE_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_PRODUCT_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_PRODUCT_TEST                                    ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_PRODUCT_SIZE_A_I_IN <= FOUR_CONTROL;
-      TENSOR_PRODUCT_SIZE_A_J_IN <= FOUR_CONTROL;
-      TENSOR_PRODUCT_SIZE_A_K_IN <= FOUR_CONTROL;
-      TENSOR_PRODUCT_SIZE_B_I_IN <= FOUR_CONTROL;
-      TENSOR_PRODUCT_SIZE_B_J_IN <= FOUR_CONTROL;
-      TENSOR_PRODUCT_SIZE_B_K_IN <= FOUR_CONTROL;
+      tensor_product_size_a_i_in <= FOUR_CONTROL;
+      tensor_product_size_a_j_in <= FOUR_CONTROL;
+      tensor_product_size_a_k_in <= FOUR_CONTROL;
+      tensor_product_size_b_i_in <= FOUR_CONTROL;
+      tensor_product_size_b_j_in <= FOUR_CONTROL;
+      tensor_product_size_b_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_PRODUCT_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_PRODUCT_CASE 0                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        TENSOR_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        tensor_product_data_a_in <= ZERO_DATA;
+        tensor_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3155,71 +3301,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_PRODUCT_FIRST_RUN : loop
-          if (TENSOR_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_product_data_i_enable = '1' and tensor_product_data_j_enable = '1' and tensor_product_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_product_data_a_in_i_enable <= '1';
+            tensor_product_data_a_in_j_enable <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_i_enable <= '1';
+            tensor_product_data_b_in_j_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
+          elsif (tensor_product_data_i_enable = '1' and tensor_product_data_j_enable = '1' and tensor_product_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_product_data_a_in_i_enable <= '1';
+            tensor_product_data_a_in_j_enable <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_i_enable <= '1';
+            tensor_product_data_b_in_j_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
+          elsif (tensor_product_data_j_enable = '1' and tensor_product_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_product_data_a_in_j_enable <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_j_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
+          elsif (tensor_product_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '0';
+            tensor_product_data_a_in_i_enable <= '0';
+            tensor_product_data_a_in_j_enable <= '0';
+            tensor_product_data_a_in_k_enable <= '0';
+            tensor_product_data_b_in_i_enable <= '0';
+            tensor_product_data_b_in_j_enable <= '0';
+            tensor_product_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_product_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_product_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_product_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_PRODUCT_DATA_K_ENABLE = '1' or TENSOR_PRODUCT_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_product_data_k_enable = '1' or tensor_product_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3227,20 +3374,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_PRODUCT_FIRST_RUN when TENSOR_PRODUCT_READY = '1';
+          exit TENSOR_PRODUCT_FIRST_RUN when tensor_product_ready = '1';
+
         end loop TENSOR_PRODUCT_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_PRODUCT_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_PRODUCT_CASE 1                                  ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        TENSOR_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        tensor_product_data_a_in <= ZERO_DATA;
+        tensor_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3248,71 +3396,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_PRODUCT_SECOND_RUN : loop
-          if (TENSOR_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_product_data_i_enable = '1' and tensor_product_data_j_enable = '1' and tensor_product_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_product_data_a_in_i_enable <= '1';
+            tensor_product_data_a_in_j_enable <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_i_enable <= '1';
+            tensor_product_data_b_in_j_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
+          elsif (tensor_product_data_i_enable = '1' and tensor_product_data_j_enable = '1' and tensor_product_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_product_data_a_in_i_enable <= '1';
+            tensor_product_data_a_in_j_enable <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_i_enable <= '1';
+            tensor_product_data_b_in_j_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
+          elsif (tensor_product_data_j_enable = '1' and tensor_product_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_product_data_a_in_j_enable <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_j_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
+          elsif (tensor_product_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_PRODUCT_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_product_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '1';
+            tensor_product_data_a_in_k_enable <= '1';
+            tensor_product_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_PRODUCT_DATA_B_IN_K_ENABLE <= '0';
+            tensor_product_data_a_in_i_enable <= '0';
+            tensor_product_data_a_in_j_enable <= '0';
+            tensor_product_data_a_in_k_enable <= '0';
+            tensor_product_data_b_in_i_enable <= '0';
+            tensor_product_data_b_in_j_enable <= '0';
+            tensor_product_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_product_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_product_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_product_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_PRODUCT_DATA_K_ENABLE = '1' or TENSOR_PRODUCT_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_PRODUCT_SIZE_B_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_product_data_k_enable = '1' or tensor_product_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_product_size_b_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3320,37 +3469,36 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_PRODUCT_SECOND_RUN when TENSOR_PRODUCT_READY = '1';
+          exit TENSOR_PRODUCT_SECOND_RUN when tensor_product_ready = '1';
+
         end loop TENSOR_PRODUCT_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_MATRIX_PRODUCT_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_MATRIX_PRODUCT_TEST                             ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_MATRIX_PRODUCT_SIZE_A_I_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_PRODUCT_SIZE_B_I_IN <= FOUR_CONTROL;
-      TENSOR_MATRIX_PRODUCT_SIZE_B_J_IN <= FOUR_CONTROL;
+      tensor_matrix_product_size_a_i_in <= FOUR_CONTROL;
+      tensor_matrix_product_size_a_j_in <= FOUR_CONTROL;
+      tensor_matrix_product_size_a_k_in <= FOUR_CONTROL;
+      tensor_matrix_product_size_b_i_in <= FOUR_CONTROL;
+      tensor_matrix_product_size_b_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_MATRIX_PRODUCT_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_MATRIX_PRODUCT_CASE 0                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_MATRIX_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        TENSOR_MATRIX_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        tensor_matrix_product_data_a_in <= ZERO_DATA;
+        tensor_matrix_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3358,66 +3506,67 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_MATRIX_PRODUCT_FIRST_RUN : loop
-          if (TENSOR_MATRIX_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_matrix_product_data_i_enable = '1' and tensor_matrix_product_data_j_enable = '1' and tensor_matrix_product_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_product_data_a_in_i_enable <= '1';
+            tensor_matrix_product_data_a_in_j_enable <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
+            tensor_matrix_product_data_b_in_i_enable <= '1';
+            tensor_matrix_product_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_product_data_i_enable = '1' and tensor_matrix_product_data_j_enable = '1' and tensor_matrix_product_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_product_data_a_in_i_enable <= '1';
+            tensor_matrix_product_data_a_in_j_enable <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
+            tensor_matrix_product_data_b_in_i_enable <= '1';
+            tensor_matrix_product_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_product_data_j_enable = '1' and tensor_matrix_product_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_matrix_product_data_a_in_j_enable <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
+            tensor_matrix_product_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_product_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '0';
+            tensor_matrix_product_data_a_in_i_enable <= '0';
+            tensor_matrix_product_data_a_in_j_enable <= '0';
+            tensor_matrix_product_data_a_in_k_enable <= '0';
+            tensor_matrix_product_data_b_in_i_enable <= '0';
+            tensor_matrix_product_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_matrix_product_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_product_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_product_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_matrix_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' or TENSOR_MATRIX_PRODUCT_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_matrix_product_data_k_enable = '1' or tensor_matrix_product_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3425,20 +3574,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_MATRIX_PRODUCT_FIRST_RUN when TENSOR_MATRIX_PRODUCT_READY = '1';
+          exit TENSOR_MATRIX_PRODUCT_FIRST_RUN when tensor_matrix_product_ready = '1';
+
         end loop TENSOR_MATRIX_PRODUCT_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_MATRIX_PRODUCT_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_MATRIX_PRODUCT_CASE 1                           ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_MATRIX_PRODUCT_DATA_A_IN <= ZERO_DATA;
-        TENSOR_MATRIX_PRODUCT_DATA_B_IN <= ZERO_DATA;
+        tensor_matrix_product_data_a_in <= ZERO_DATA;
+        tensor_matrix_product_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3446,66 +3596,67 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_MATRIX_PRODUCT_SECOND_RUN : loop
-          if (TENSOR_MATRIX_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_matrix_product_data_i_enable = '1' and tensor_matrix_product_data_j_enable = '1' and tensor_matrix_product_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_I_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_product_data_a_in_i_enable <= '1';
+            tensor_matrix_product_data_a_in_j_enable <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
+            tensor_matrix_product_data_b_in_i_enable <= '1';
+            tensor_matrix_product_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_product_data_i_enable = '1' and tensor_matrix_product_data_j_enable = '1' and tensor_matrix_product_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_J_ENABLE = '1' and TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_matrix_product_data_a_in_i_enable <= '1';
+            tensor_matrix_product_data_a_in_j_enable <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
+            tensor_matrix_product_data_b_in_i_enable <= '1';
+            tensor_matrix_product_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_product_data_j_enable = '1' and tensor_matrix_product_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '1';
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_matrix_product_data_a_in_j_enable <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
+            tensor_matrix_product_data_b_in_j_enable <= '1';
+          elsif (tensor_matrix_product_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            tensor_matrix_product_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_matrix_product_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '1';
+            tensor_matrix_product_data_a_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_MATRIX_PRODUCT_DATA_B_IN_J_ENABLE <= '0';
+            tensor_matrix_product_data_a_in_i_enable <= '0';
+            tensor_matrix_product_data_a_in_j_enable <= '0';
+            tensor_matrix_product_data_a_in_k_enable <= '0';
+            tensor_matrix_product_data_b_in_i_enable <= '0';
+            tensor_matrix_product_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_matrix_product_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_product_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_matrix_product_size_a_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_matrix_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_matrix_product_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_matrix_product_size_a_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_MATRIX_PRODUCT_DATA_K_ENABLE = '1' or TENSOR_MATRIX_PRODUCT_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_MATRIX_PRODUCT_SIZE_A_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_matrix_product_data_k_enable = '1' or tensor_matrix_product_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_matrix_product_size_a_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3513,34 +3664,33 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_MATRIX_PRODUCT_SECOND_RUN when TENSOR_MATRIX_PRODUCT_READY = '1';
+          exit TENSOR_MATRIX_PRODUCT_SECOND_RUN when tensor_matrix_product_ready = '1';
+
         end loop TENSOR_MATRIX_PRODUCT_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_TRANSPOSE_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_TENSOR_TRANSPOSE_TEST                                  ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_TRANSPOSE_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_TRANSPOSE_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_TRANSPOSE_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_transpose_size_i_in <= FOUR_CONTROL;
+      tensor_transpose_size_j_in <= FOUR_CONTROL;
+      tensor_transpose_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_TRANSPOSE_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_TRANSPOSE_CASE 0                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_TRANSPOSE_DATA_IN <= ZERO_DATA;
+        tensor_transpose_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3548,55 +3698,56 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_TRANSPOSE_FIRST_RUN : loop
-          if (TENSOR_TRANSPOSE_DATA_I_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_J_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_transpose_data_i_enable = '1' and tensor_transpose_data_j_enable = '1' and tensor_transpose_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_TRANSPOSE_DATA_I_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_J_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_transpose_data_in_i_enable <= '1';
+            tensor_transpose_data_in_j_enable <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
+          elsif (tensor_transpose_data_i_enable = '1' and tensor_transpose_data_j_enable = '1' and tensor_transpose_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_TRANSPOSE_DATA_J_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_transpose_data_in_i_enable <= '1';
+            tensor_transpose_data_in_j_enable <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
+          elsif (tensor_transpose_data_j_enable = '1' and tensor_transpose_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_transpose_data_in_j_enable <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
+          elsif (tensor_transpose_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_I_ENABLE <= '0';
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '0';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '0';
+            tensor_transpose_data_in_i_enable <= '0';
+            tensor_transpose_data_in_j_enable <= '0';
+            tensor_transpose_data_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_transpose_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_transpose_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_transpose_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_transpose_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_transpose_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_transpose_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' or TENSOR_TRANSPOSE_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_transpose_data_k_enable = '1' or tensor_transpose_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3604,19 +3755,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_TRANSPOSE_FIRST_RUN when TENSOR_TRANSPOSE_READY = '1';
+          exit TENSOR_TRANSPOSE_FIRST_RUN when tensor_transpose_ready = '1';
+
         end loop TENSOR_TRANSPOSE_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_TRANSPOSE_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_TENSOR_TRANSPOSE_CASE 1                                ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_TRANSPOSE_DATA_IN <= ZERO_DATA;
+        tensor_transpose_data_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -3624,55 +3776,56 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_TRANSPOSE_SECOND_RUN : loop
-          if (TENSOR_TRANSPOSE_DATA_I_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_J_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_transpose_data_i_enable = '1' and tensor_transpose_data_j_enable = '1' and tensor_transpose_data_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_TRANSPOSE_DATA_I_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_J_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_transpose_data_in_i_enable <= '1';
+            tensor_transpose_data_in_j_enable <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
+          elsif (tensor_transpose_data_i_enable = '1' and tensor_transpose_data_j_enable = '1' and tensor_transpose_data_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_I_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_TRANSPOSE_DATA_J_ENABLE = '1' and TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_transpose_data_in_i_enable <= '1';
+            tensor_transpose_data_in_j_enable <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
+          elsif (tensor_transpose_data_j_enable = '1' and tensor_transpose_data_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '1';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
-          elsif (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_transpose_data_in_j_enable <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
+          elsif (tensor_transpose_data_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_TRANSPOSE_DATA_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_transpose_data_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '1';
+            tensor_transpose_data_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_TRANSPOSE_DATA_IN_I_ENABLE <= '0';
-            TENSOR_TRANSPOSE_DATA_IN_J_ENABLE <= '0';
-            TENSOR_TRANSPOSE_DATA_IN_K_ENABLE <= '0';
+            tensor_transpose_data_in_i_enable <= '0';
+            tensor_transpose_data_in_j_enable <= '0';
+            tensor_transpose_data_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_transpose_data_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_transpose_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_TRANSPOSE_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_transpose_data_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_transpose_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_transpose_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_TRANSPOSE_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_transpose_data_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_transpose_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_TRANSPOSE_DATA_K_ENABLE = '1' or TENSOR_TRANSPOSE_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_TRANSPOSE_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_transpose_data_k_enable = '1' or tensor_transpose_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_transpose_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -3680,18 +3833,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_TRANSPOSE_SECOND_RUN when TENSOR_TRANSPOSE_READY = '1';
+          exit TENSOR_TRANSPOSE_SECOND_RUN when tensor_transpose_ready = '1';
+
         end loop TENSOR_TRANSPOSE_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
-    assert false
+    -- Signal completion of the test sequence.
+    a_end_of_test : assert false
       report "END OF TEST"
       severity failure;
 
-  end process main_test;
+  end process p_main_test;
 
-end architecture;
+end architecture model_algebra_stimulus_architecture;

@@ -39,404 +39,483 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+
+-- Coordinate NTM frame loading, memory access, controller updates and the final Y stream.
 
 entity accelerator_top is
   generic (
-    DATA_SIZE    : integer := 64;
-    CONTROL_SIZE : integer := 4;
-    SIZE_T : integer range 2 to 65535 := 3;
-    USE_LSTM : boolean := false
-    );
+    -- Data and control widths in bits.
+    DATA_SIZE    : integer                  := 64;
+    CONTROL_SIZE : integer                  := 4;
+    SIZE_T       : integer range 2 to 65535 := 3;
+    USE_LSTM     : boolean                  := false
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the top.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the top.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    W_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
-    W_IN_X_ENABLE : in std_logic;       -- for x in 0 to X-1
+    w_in_l_enable : in    std_logic; -- for l in 0 to L-1
+    w_in_x_enable : in    std_logic; -- for x in 0 to X-1
 
-    W_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
-    W_OUT_X_ENABLE : out std_logic;     -- for x in 0 to X-1
+    w_out_l_enable : out   std_logic; -- for l in 0 to L-1
+    w_out_x_enable : out   std_logic; -- for x in 0 to X-1
 
-    K_IN_I_ENABLE : in std_logic;       -- for i in 0 to R-1 (read heads flow)
-    K_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
-    K_IN_K_ENABLE : in std_logic;       -- for k in 0 to W-1
+    k_in_i_enable : in    std_logic; -- for i in 0 to R-1 (read heads flow)
+    k_in_l_enable : in    std_logic; -- for l in 0 to L-1
+    k_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-    K_OUT_I_ENABLE : out std_logic;     -- for i in 0 to R-1 (read heads flow)
-    K_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
-    K_OUT_K_ENABLE : out std_logic;     -- for k in 0 to W-1
+    k_out_i_enable : out   std_logic; -- for i in 0 to R-1 (read heads flow)
+    k_out_l_enable : out   std_logic; -- for l in 0 to L-1
+    k_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-    U_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
-    U_IN_P_ENABLE : in std_logic;       -- for p in 0 to L-1
+    u_in_l_enable : in    std_logic; -- for l in 0 to L-1
+    u_in_p_enable : in    std_logic; -- for p in 0 to L-1
 
-    U_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
-    U_OUT_P_ENABLE : out std_logic;     -- for p in 0 to L-1
+    u_out_l_enable : out   std_logic; -- for l in 0 to L-1
+    u_out_p_enable : out   std_logic; -- for p in 0 to L-1
 
-    V_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
-    V_IN_S_ENABLE : in std_logic;       -- for s in 0 to S-1
+    v_in_l_enable : in    std_logic; -- for l in 0 to L-1
+    v_in_s_enable : in    std_logic; -- for s in 0 to S-1
 
-    V_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
-    V_OUT_S_ENABLE : out std_logic;     -- for s in 0 to S-1
+    v_out_l_enable : out   std_logic; -- for l in 0 to L-1
+    v_out_s_enable : out   std_logic; -- for s in 0 to S-1
 
-    D_IN_I_ENABLE : in std_logic;       -- for i in 0 to R-1 (read heads flow)
-    D_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
-    D_IN_M_ENABLE : in std_logic;       -- for m in 0 to M-1
+    d_in_i_enable : in    std_logic; -- for i in 0 to R-1 (read heads flow)
+    d_in_l_enable : in    std_logic; -- for l in 0 to L-1
+    d_in_m_enable : in    std_logic; -- for m in 0 to M-1
 
-    D_OUT_I_ENABLE : out std_logic;     -- for i in 0 to R-1 (read heads flow)
-    D_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
-    D_OUT_M_ENABLE : out std_logic;     -- for m in 0 to M-1
+    d_out_i_enable : out   std_logic; -- for i in 0 to R-1 (read heads flow)
+    d_out_l_enable : out   std_logic; -- for l in 0 to L-1
+    d_out_m_enable : out   std_logic; -- for m in 0 to M-1
 
-    B_IN_ENABLE : in std_logic;         -- for l in 0 to L-1
+    b_in_enable : in    std_logic; -- for l in 0 to L-1
 
-    B_OUT_ENABLE : out std_logic;       -- for l in 0 to L-1
+    b_out_enable : out   std_logic; -- for l in 0 to L-1
 
-    X_IN_ENABLE : in std_logic;         -- for x in 0 to X-1
+    x_in_enable : in    std_logic; -- for x in 0 to X-1
 
-    X_OUT_ENABLE : out std_logic;       -- for x in 0 to X-1
+    x_out_enable : out   std_logic; -- for x in 0 to X-1
 
-    P_IN_I_ENABLE : in std_logic;       -- for i in 0 to R-1
-    P_IN_Y_ENABLE : in std_logic;       -- for y in 0 to Y-1
-    P_IN_K_ENABLE : in std_logic;       -- for k in 0 to W-1
+    p_in_i_enable : in    std_logic; -- for i in 0 to R-1
+    p_in_y_enable : in    std_logic; -- for y in 0 to Y-1
+    p_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-    P_OUT_I_ENABLE : out std_logic;     -- for i in 0 to R-1
-    P_OUT_Y_ENABLE : out std_logic;     -- for y in 0 to Y-1
-    P_OUT_K_ENABLE : out std_logic;     -- for k in 0 to W-1
+    p_out_i_enable : out   std_logic; -- for i in 0 to R-1
+    p_out_y_enable : out   std_logic; -- for y in 0 to Y-1
+    p_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-    Q_IN_Y_ENABLE : in std_logic;       -- for y in 0 to Y-1
-    Q_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
+    q_in_y_enable : in    std_logic; -- for y in 0 to Y-1
+    q_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-    Q_OUT_Y_ENABLE : out std_logic;     -- for y in 0 to Y-1
-    Q_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
+    q_out_y_enable : out   std_logic; -- for y in 0 to Y-1
+    q_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
-    Y_OUT_ENABLE : out std_logic;       -- for y in 0 to Y-1
+    y_out_enable : out   std_logic; -- for y in 0 to Y-1
 
     -- DATA
-    SIZE_X_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_Y_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Dimension limits for the top.
+    size_x_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_y_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_n_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    W_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    V_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the W channel.
+    w_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    v_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    X_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the X channel.
+    x_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    P_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    Q_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the P channel.
+    p_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    q_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    Y_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Output data for the Y channel.
+    y_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_top;
+
+-- Internal datapath and control for the top.
 
 architecture accelerator_top_architecture of accelerator_top is
 
   -- Each frame begins with zero hidden state, memory, cell state and attention.
   -- SIZE_T includes the reset step, as in model_top. USE_LSTM selects the shared-gate cell.
   -- Inputs are binary64 in row-major order. All six external extents are 1..4.
-  subtype word_t is std_logic_vector(63 downto 0);
-  type state_t is (
-    IDLE, LOAD_FRAME, LAUNCH_XI, WAIT_XI, LAUNCH_RHO,
-    WAIT_RHO, LAUNCH_ERASE, WAIT_ERASE, LAUNCH_WRITE, WAIT_WRITE,
-    LAUNCH_READ, WAIT_READ, LAUNCH_ADDR, WAIT_ADDR, LAUNCH_CTRL,
-    WAIT_CTRL, LAUNCH_OUT, WAIT_OUT
-  );
-  signal state : state_t;
-  signal valid_sizes : boolean;
-  signal active : std_logic_vector(8 downto 0);
-  signal last_x : natural range 0 to 3;
-  signal last_y : natural range 0 to 3;
-  signal last_w : natural range 0 to 3;
-  signal last_l : natural range 0 to 3;
-  signal last_r : natural range 0 to 3;
-  signal last_s : natural range 0 to 7;
-  signal last_m : natural range 0 to 15;
-  signal w0 : natural range 0 to 3;
-  signal w1 : natural range 0 to 3;
-  signal k0 : natural range 0 to 3;
-  signal k1 : natural range 0 to 3;
-  signal k2 : natural range 0 to 3;
-  signal u0 : natural range 0 to 3;
-  signal u1 : natural range 0 to 3;
-  signal v0 : natural range 0 to 3;
-  signal v1 : natural range 0 to 7;
-  signal d0 : natural range 0 to 3;
-  signal d1 : natural range 0 to 3;
-  signal d2 : natural range 0 to 15;
-  signal b0 : natural range 0 to 3;
-  signal x0 : natural range 0 to 3;
-  signal p0 : natural range 0 to 3;
-  signal p1 : natural range 0 to 3;
-  signal p2 : natural range 0 to 3;
-  signal q0 : natural range 0 to 3;
-  signal q1 : natural range 0 to 3;
-  signal last_n : natural range 0 to 3;
-  signal step_idx : natural range 0 to 65535;
-  signal ctrl_rst : std_logic;
-  signal dim_x : std_logic_vector(3 downto 0);
-  signal dim_y : std_logic_vector(3 downto 0);
-  signal dim_n : std_logic_vector(3 downto 0);
-  signal dim_w : std_logic_vector(3 downto 0);
-  signal dim_l : std_logic_vector(3 downto 0);
-  signal dim_r : std_logic_vector(3 downto 0);
-  signal dim_s : std_logic_vector(3 downto 0);
-  signal dim_m : std_logic_vector(3 downto 0);
-  type words_4 is array (0 to 3) of word_t;
-  signal b_ram, x_ram, hidden_ram : words_4;
-  type words_8 is array (0 to 7) of word_t;
-  signal xi_ram : words_8;
-  type words_16 is array (0 to 15) of word_t;
-  signal w_ram, u_ram, q_ram, reads_ram, memory_ram, weights_ram : words_16;
-  type words_32 is array (0 to 31) of word_t;
-  signal v_ram : words_32;
-  type words_64 is array (0 to 63) of word_t;
-  signal k_ram, p_ram, rho_ram : words_64;
-  type words_256 is array (0 to 255) of word_t;
-  signal d_ram : words_256;
 
-  signal sending_l : std_logic;
-  signal send_l0 : natural range 0 to 3;
-  signal sending_ll : std_logic;
-  signal send_ll0 : natural range 0 to 3;
-  signal send_ll1 : natural range 0 to 3;
-  signal sending_ls : std_logic;
-  signal send_ls0 : natural range 0 to 3;
-  signal send_ls1 : natural range 0 to 7;
-  signal sending_lx : std_logic;
-  signal send_lx0 : natural range 0 to 3;
-  signal send_lx1 : natural range 0 to 3;
-  signal sending_nw : std_logic;
-  signal send_nw0 : natural range 0 to 3;
-  signal send_nw1 : natural range 0 to 3;
-  signal sending_r : std_logic;
-  signal send_r0 : natural range 0 to 3;
-  signal sending_rl : std_logic;
-  signal send_rl0 : natural range 0 to 3;
-  signal send_rl1 : natural range 0 to 3;
-  signal sending_rlm : std_logic;
-  signal send_rlm0 : natural range 0 to 3;
-  signal send_rlm1 : natural range 0 to 3;
-  signal send_rlm2 : natural range 0 to 15;
-  signal sending_rlw : std_logic;
-  signal send_rlw0 : natural range 0 to 3;
-  signal send_rlw1 : natural range 0 to 3;
-  signal send_rlw2 : natural range 0 to 3;
-  signal sending_rm : std_logic;
-  signal send_rm0 : natural range 0 to 3;
-  signal send_rm1 : natural range 0 to 15;
-  signal sending_rml : std_logic;
-  signal send_rml0 : natural range 0 to 3;
-  signal send_rml1 : natural range 0 to 15;
-  signal send_rml2 : natural range 0 to 3;
-  signal sending_rn : std_logic;
-  signal send_rn0 : natural range 0 to 3;
-  signal send_rn1 : natural range 0 to 3;
-  signal sending_rw : std_logic;
-  signal send_rw0 : natural range 0 to 3;
-  signal send_rw1 : natural range 0 to 3;
-  signal sending_ryw : std_logic;
-  signal send_ryw0 : natural range 0 to 3;
-  signal send_ryw1 : natural range 0 to 3;
-  signal send_ryw2 : natural range 0 to 3;
-  signal sending_s : std_logic;
-  signal send_s0 : natural range 0 to 7;
-  signal sending_sl : std_logic;
-  signal send_sl0 : natural range 0 to 7;
-  signal send_sl1 : natural range 0 to 3;
-  signal sending_w : std_logic;
-  signal send_w0 : natural range 0 to 3;
-  signal sending_x : std_logic;
-  signal send_x0 : natural range 0 to 3;
-  signal sending_yl : std_logic;
-  signal send_yl0 : natural range 0 to 3;
-  signal send_yl1 : natural range 0 to 3;
-  signal recv_l0 : natural range 0 to 3;
-  signal recv_nw0 : natural range 0 to 3;
-  signal recv_nw1 : natural range 0 to 3;
-  signal recv_rm0 : natural range 0 to 3;
-  signal recv_rm1 : natural range 0 to 15;
-  signal recv_rn0 : natural range 0 to 3;
-  signal recv_rn1 : natural range 0 to 3;
-  signal recv_rw0 : natural range 0 to 3;
-  signal recv_rw1 : natural range 0 to 3;
-  signal recv_s0 : natural range 0 to 7;
-  signal start_xi, ready_xi, valid_xi : std_logic;
-  signal result_xi : std_logic_vector(63 downto 0);
-  signal xi_proj_word : std_logic_vector(63 downto 0);
-  signal xi_hidden_word : std_logic_vector(63 downto 0);
-  signal start_rho, ready_rho, valid_rho : std_logic;
-  signal result_rho : std_logic_vector(63 downto 0);
-  signal rho_decoder_word : std_logic_vector(63 downto 0);
-  signal rho_heads_word : std_logic_vector(63 downto 0);
-  signal start_erase, ready_erase, valid_erase : std_logic;
-  signal result_erase : std_logic_vector(63 downto 0);
-  signal erase_memory_word : std_logic_vector(63 downto 0);
+  subtype word_t is std_logic_vector(63 downto 0);
+
+  -- Legal phases of the top sequence.
+
+  type state_t is (
+    STATE_IDLE, STATE_LOAD_FRAME, STATE_LAUNCH_XI, STATE_WAIT_XI, STATE_LAUNCH_RHO,
+    STATE_WAIT_RHO, STATE_LAUNCH_ERASE, STATE_WAIT_ERASE, STATE_LAUNCH_WRITE, STATE_WAIT_WRITE,
+    STATE_LAUNCH_READ, STATE_WAIT_READ, STATE_LAUNCH_ADDR, STATE_WAIT_ADDR, STATE_LAUNCH_CTRL,
+    STATE_WAIT_CTRL, STATE_LAUNCH_OUT, STATE_WAIT_OUT
+  );
+
+  -- Indexed storage for words 4.
+
+  type words_4_t is array(0 to 3) of word_t;
+
+  -- Indexed storage for words 8.
+
+  type words_8_t is array(0 to 7) of word_t;
+
+  -- Indexed storage for words 16.
+
+  type words_16_t is array(0 to 15) of word_t;
+
+  -- Indexed storage for words 32.
+
+  type words_32_t is array(0 to 31) of word_t;
+
+  -- Indexed storage for words 64.
+
+  type words_64_t is array(0 to 63) of word_t;
+
+  -- Indexed storage for words 256.
+
+  type words_256_t is array(0 to 255) of word_t;
+
+  -- Current control phase and working data.
+  signal state       : state_t;
+  signal valid_sizes : boolean;
+  signal active      : std_logic_vector(8 downto 0);
+  signal last_x      : natural range 0 to 3;
+  signal last_y      : natural range 0 to 3;
+  signal last_w      : natural range 0 to 3;
+  signal last_l      : natural range 0 to 3;
+  signal last_r      : natural range 0 to 3;
+  signal last_s      : natural range 0 to 7;
+  signal last_m      : natural range 0 to 15;
+  signal w0          : natural range 0 to 3;
+  signal w1          : natural range 0 to 3;
+  signal k0          : natural range 0 to 3;
+  signal k1          : natural range 0 to 3;
+  signal k2          : natural range 0 to 3;
+  signal u0          : natural range 0 to 3;
+  signal u1          : natural range 0 to 3;
+  signal v0          : natural range 0 to 3;
+  signal v1          : natural range 0 to 7;
+  signal d0          : natural range 0 to 3;
+  signal d1          : natural range 0 to 3;
+  signal d2          : natural range 0 to 15;
+  signal b0          : natural range 0 to 3;
+  signal x0          : natural range 0 to 3;
+  signal p0          : natural range 0 to 3;
+  signal p1          : natural range 0 to 3;
+  signal p2          : natural range 0 to 3;
+  signal q0          : natural range 0 to 3;
+  signal q1          : natural range 0 to 3;
+  signal last_n      : natural range 0 to 3;
+  signal step_idx    : natural range 0 to 65535;
+  signal ctrl_rst    : std_logic;
+  signal dim_x       : std_logic_vector(3 downto 0);
+  signal dim_y       : std_logic_vector(3 downto 0);
+  signal dim_n       : std_logic_vector(3 downto 0);
+  signal dim_w       : std_logic_vector(3 downto 0);
+  signal dim_l       : std_logic_vector(3 downto 0);
+  signal dim_r       : std_logic_vector(3 downto 0);
+  signal dim_s       : std_logic_vector(3 downto 0);
+  signal dim_m       : std_logic_vector(3 downto 0);
+
+  -- Working values for b ram.
+  signal b_ram      : words_4_t;
+  signal x_ram      : words_4_t;
+  signal hidden_ram : words_4_t;
+
+  -- Local storage for xi ram.
+  signal xi_ram : words_8_t;
+
+  -- Working values for w ram.
+  signal w_ram       : words_16_t;
+  signal u_ram       : words_16_t;
+  signal q_ram       : words_16_t;
+  signal reads_ram   : words_16_t;
+  signal memory_ram  : words_16_t;
+  signal weights_ram : words_16_t;
+
+  -- Local storage for v ram.
+  signal v_ram : words_32_t;
+
+  -- Working values for k ram.
+  signal k_ram   : words_64_t;
+  signal p_ram   : words_64_t;
+  signal rho_ram : words_64_t;
+
+  -- Local storage for d ram.
+  signal d_ram : words_256_t;
+
+  -- Working values for sending l.
+  signal sending_l          : std_logic;
+  signal send_l0            : natural range 0 to 3;
+  signal sending_ll         : std_logic;
+  signal send_ll0           : natural range 0 to 3;
+  signal send_ll1           : natural range 0 to 3;
+  signal sending_ls         : std_logic;
+  signal send_ls0           : natural range 0 to 3;
+  signal send_ls1           : natural range 0 to 7;
+  signal sending_lx         : std_logic;
+  signal send_lx0           : natural range 0 to 3;
+  signal send_lx1           : natural range 0 to 3;
+  signal sending_nw         : std_logic;
+  signal send_nw0           : natural range 0 to 3;
+  signal send_nw1           : natural range 0 to 3;
+  signal sending_r          : std_logic;
+  signal send_r0            : natural range 0 to 3;
+  signal sending_rl         : std_logic;
+  signal send_rl0           : natural range 0 to 3;
+  signal send_rl1           : natural range 0 to 3;
+  signal sending_rlm        : std_logic;
+  signal send_rlm0          : natural range 0 to 3;
+  signal send_rlm1          : natural range 0 to 3;
+  signal send_rlm2          : natural range 0 to 15;
+  signal sending_rlw        : std_logic;
+  signal send_rlw0          : natural range 0 to 3;
+  signal send_rlw1          : natural range 0 to 3;
+  signal send_rlw2          : natural range 0 to 3;
+  signal sending_rm         : std_logic;
+  signal send_rm0           : natural range 0 to 3;
+  signal send_rm1           : natural range 0 to 15;
+  signal sending_rml        : std_logic;
+  signal send_rml0          : natural range 0 to 3;
+  signal send_rml1          : natural range 0 to 15;
+  signal send_rml2          : natural range 0 to 3;
+  signal sending_rn         : std_logic;
+  signal send_rn0           : natural range 0 to 3;
+  signal send_rn1           : natural range 0 to 3;
+  signal sending_rw         : std_logic;
+  signal send_rw0           : natural range 0 to 3;
+  signal send_rw1           : natural range 0 to 3;
+  signal sending_ryw        : std_logic;
+  signal send_ryw0          : natural range 0 to 3;
+  signal send_ryw1          : natural range 0 to 3;
+  signal send_ryw2          : natural range 0 to 3;
+  signal sending_s          : std_logic;
+  signal send_s0            : natural range 0 to 7;
+  signal sending_sl         : std_logic;
+  signal send_sl0           : natural range 0 to 7;
+  signal send_sl1           : natural range 0 to 3;
+  signal sending_w          : std_logic;
+  signal send_w0            : natural range 0 to 3;
+  signal sending_x          : std_logic;
+  signal send_x0            : natural range 0 to 3;
+  signal sending_yl         : std_logic;
+  signal send_yl0           : natural range 0 to 3;
+  signal send_yl1           : natural range 0 to 3;
+  signal recv_l0            : natural range 0 to 3;
+  signal recv_nw0           : natural range 0 to 3;
+  signal recv_nw1           : natural range 0 to 3;
+  signal recv_rm0           : natural range 0 to 3;
+  signal recv_rm1           : natural range 0 to 15;
+  signal recv_rn0           : natural range 0 to 3;
+  signal recv_rn1           : natural range 0 to 3;
+  signal recv_rw0           : natural range 0 to 3;
+  signal recv_rw1           : natural range 0 to 3;
+  signal recv_s0            : natural range 0 to 7;
+  signal start_xi           : std_logic;
+  signal ready_xi           : std_logic;
+  signal valid_xi           : std_logic;
+  signal result_xi          : std_logic_vector(63 downto 0);
+  signal xi_proj_word       : std_logic_vector(63 downto 0);
+  signal xi_hidden_word     : std_logic_vector(63 downto 0);
+  signal start_rho          : std_logic;
+  signal ready_rho          : std_logic;
+  signal valid_rho          : std_logic;
+  signal result_rho         : std_logic_vector(63 downto 0);
+  signal rho_decoder_word   : std_logic_vector(63 downto 0);
+  signal rho_heads_word     : std_logic_vector(63 downto 0);
+  signal start_erase        : std_logic;
+  signal ready_erase        : std_logic;
+  signal valid_erase        : std_logic;
+  signal result_erase       : std_logic_vector(63 downto 0);
+  signal erase_memory_word  : std_logic_vector(63 downto 0);
   signal erase_weights_word : std_logic_vector(63 downto 0);
-  signal erase_update_word : std_logic_vector(63 downto 0);
-  signal start_write, ready_write, valid_write : std_logic;
-  signal result_write : std_logic_vector(63 downto 0);
-  signal write_memory_word : std_logic_vector(63 downto 0);
+  signal erase_update_word  : std_logic_vector(63 downto 0);
+  signal start_write        : std_logic;
+  signal ready_write        : std_logic;
+  signal valid_write        : std_logic;
+  signal result_write       : std_logic_vector(63 downto 0);
+  signal write_memory_word  : std_logic_vector(63 downto 0);
   signal write_weights_word : std_logic_vector(63 downto 0);
-  signal write_update_word : std_logic_vector(63 downto 0);
-  signal start_read, ready_read, valid_read : std_logic;
-  signal result_read : std_logic_vector(63 downto 0);
-  signal read_memory_word : std_logic_vector(63 downto 0);
-  signal read_weights_word : std_logic_vector(63 downto 0);
-  signal start_addr, ready_addr, valid_addr : std_logic;
-  signal result_addr : std_logic_vector(63 downto 0);
-  signal addr_keys_word : std_logic_vector(63 downto 0);
-  signal addr_beta_word : std_logic_vector(63 downto 0);
-  signal addr_gate_word : std_logic_vector(63 downto 0);
-  signal addr_shift_word : std_logic_vector(63 downto 0);
-  signal addr_gamma_word : std_logic_vector(63 downto 0);
-  signal addr_memory_word : std_logic_vector(63 downto 0);
-  signal addr_weights_word : std_logic_vector(63 downto 0);
-  signal start_ctrl, ready_ctrl, valid_ctrl : std_logic;
-  signal result_ctrl : std_logic_vector(63 downto 0);
-  signal ctrl_w_word : std_logic_vector(63 downto 0);
-  signal ctrl_k_word : std_logic_vector(63 downto 0);
-  signal ctrl_u_word : std_logic_vector(63 downto 0);
-  signal ctrl_v_word : std_logic_vector(63 downto 0);
-  signal ctrl_d_word : std_logic_vector(63 downto 0);
-  signal ctrl_b_word : std_logic_vector(63 downto 0);
-  signal ctrl_x_word : std_logic_vector(63 downto 0);
-  signal ctrl_reads_word : std_logic_vector(63 downto 0);
-  signal ctrl_rho_word : std_logic_vector(63 downto 0);
-  signal ctrl_xi_word : std_logic_vector(63 downto 0);
-  signal ctrl_hidden_word : std_logic_vector(63 downto 0);
-  signal start_out, ready_out, valid_out : std_logic;
-  signal result_out : std_logic_vector(63 downto 0);
-  signal out_p_word : std_logic_vector(63 downto 0);
-  signal out_q_word : std_logic_vector(63 downto 0);
-  signal out_reads_word : std_logic_vector(63 downto 0);
-  signal out_hidden_word : std_logic_vector(63 downto 0);
+  signal write_update_word  : std_logic_vector(63 downto 0);
+  signal start_read         : std_logic;
+  signal ready_read         : std_logic;
+  signal valid_read         : std_logic;
+  signal result_read        : std_logic_vector(63 downto 0);
+  signal read_memory_word   : std_logic_vector(63 downto 0);
+  signal read_weights_word  : std_logic_vector(63 downto 0);
+  signal start_addr         : std_logic;
+  signal ready_addr         : std_logic;
+  signal valid_addr         : std_logic;
+  signal result_addr        : std_logic_vector(63 downto 0);
+  signal addr_keys_word     : std_logic_vector(63 downto 0);
+  signal addr_beta_word     : std_logic_vector(63 downto 0);
+  signal addr_gate_word     : std_logic_vector(63 downto 0);
+  signal addr_shift_word    : std_logic_vector(63 downto 0);
+  signal addr_gamma_word    : std_logic_vector(63 downto 0);
+  signal addr_memory_word   : std_logic_vector(63 downto 0);
+  signal addr_weights_word  : std_logic_vector(63 downto 0);
+  signal start_ctrl         : std_logic;
+  signal ready_ctrl         : std_logic;
+  signal valid_ctrl         : std_logic;
+  signal result_ctrl        : std_logic_vector(63 downto 0);
+  signal ctrl_w_word        : std_logic_vector(63 downto 0);
+  signal ctrl_k_word        : std_logic_vector(63 downto 0);
+  signal ctrl_u_word        : std_logic_vector(63 downto 0);
+  signal ctrl_v_word        : std_logic_vector(63 downto 0);
+  signal ctrl_d_word        : std_logic_vector(63 downto 0);
+  signal ctrl_b_word        : std_logic_vector(63 downto 0);
+  signal ctrl_x_word        : std_logic_vector(63 downto 0);
+  signal ctrl_reads_word    : std_logic_vector(63 downto 0);
+  signal ctrl_rho_word      : std_logic_vector(63 downto 0);
+  signal ctrl_xi_word       : std_logic_vector(63 downto 0);
+  signal ctrl_hidden_word   : std_logic_vector(63 downto 0);
+  signal start_out          : std_logic;
+  signal ready_out          : std_logic;
+  signal valid_out          : std_logic;
+  signal result_out         : std_logic_vector(63 downto 0);
+  signal out_p_word         : std_logic_vector(63 downto 0);
+  signal out_q_word         : std_logic_vector(63 downto 0);
+  signal out_reads_word     : std_logic_vector(63 downto 0);
+  signal out_hidden_word    : std_logic_vector(63 downto 0);
+
 begin
 
-  valid_sizes <= (unsigned(SIZE_X_IN) >= 1 and unsigned(SIZE_X_IN) <= 4) and
-                 (unsigned(SIZE_Y_IN) >= 1 and unsigned(SIZE_Y_IN) <= 4) and
-                 (unsigned(SIZE_N_IN) >= 1 and unsigned(SIZE_N_IN) <= 4) and
-                 (unsigned(SIZE_W_IN) >= 1 and unsigned(SIZE_W_IN) <= 4) and
-                 (unsigned(SIZE_L_IN) >= 1 and unsigned(SIZE_L_IN) <= 4) and
-                 (unsigned(SIZE_R_IN) >= 1 and unsigned(SIZE_R_IN) <= 4);
-  dim_x <= std_logic_vector(to_unsigned(last_x + 1, 4));
-  dim_y <= std_logic_vector(to_unsigned(last_y + 1, 4));
-  dim_n <= std_logic_vector(to_unsigned(last_n + 1, 4));
-  dim_w <= std_logic_vector(to_unsigned(last_w + 1, 4));
-  dim_l <= std_logic_vector(to_unsigned(last_l + 1, 4));
-  dim_r <= std_logic_vector(to_unsigned(last_r + 1, 4));
-  dim_s <= std_logic_vector(to_unsigned(last_s + 1, 4));
-  dim_m <= std_logic_vector(to_unsigned(last_m + 1, 4));
+  valid_sizes <= (unsigned(size_x_in) >= 1 and unsigned(size_x_in) <= 4) and
+                 (unsigned(size_y_in) >= 1 and unsigned(size_y_in) <= 4) and
+                 (unsigned(size_n_in) >= 1 and unsigned(size_n_in) <= 4) and
+                 (unsigned(size_w_in) >= 1 and unsigned(size_w_in) <= 4) and
+                 (unsigned(size_l_in) >= 1 and unsigned(size_l_in) <= 4) and
+                 (unsigned(size_r_in) >= 1 and unsigned(size_r_in) <= 4);
+  dim_x       <= std_logic_vector(to_unsigned(last_x + 1, 4));
+  dim_y       <= std_logic_vector(to_unsigned(last_y + 1, 4));
+  dim_n       <= std_logic_vector(to_unsigned(last_n + 1, 4));
+  dim_w       <= std_logic_vector(to_unsigned(last_w + 1, 4));
+  dim_l       <= std_logic_vector(to_unsigned(last_l + 1, 4));
+  dim_r       <= std_logic_vector(to_unsigned(last_r + 1, 4));
+  dim_s       <= std_logic_vector(to_unsigned(last_s + 1, 4));
+  dim_m       <= std_logic_vector(to_unsigned(last_m + 1, 4));
 
   -- A request stays asserted until its innermost enable transfers one word.
   -- Outer enables mark row and plane boundaries. Independent banks may stall.
-  W_OUT_L_ENABLE <= active(0) when w1 = 0 else '0';
-  W_OUT_X_ENABLE <= active(0);
-  K_OUT_I_ENABLE <= active(1) when k1 = 0 and k2 = 0 else '0';
-  K_OUT_L_ENABLE <= active(1) when k2 = 0 else '0';
-  K_OUT_K_ENABLE <= active(1);
-  U_OUT_L_ENABLE <= active(2) when u1 = 0 else '0';
-  U_OUT_P_ENABLE <= active(2);
-  V_OUT_L_ENABLE <= active(3) when v1 = 0 else '0';
-  V_OUT_S_ENABLE <= active(3);
-  D_OUT_I_ENABLE <= active(4) when d1 = 0 and d2 = 0 else '0';
-  D_OUT_L_ENABLE <= active(4) when d2 = 0 else '0';
-  D_OUT_M_ENABLE <= active(4);
-  B_OUT_ENABLE <= active(5);
-  X_OUT_ENABLE <= active(6);
-  P_OUT_I_ENABLE <= active(7) when p1 = 0 and p2 = 0 else '0';
-  P_OUT_Y_ENABLE <= active(7) when p2 = 0 else '0';
-  P_OUT_K_ENABLE <= active(7);
-  Q_OUT_Y_ENABLE <= active(8) when q1 = 0 else '0';
-  Q_OUT_L_ENABLE <= active(8);
+  w_out_l_enable <= active(0) when w1 = 0 else '0';
+  w_out_x_enable <= active(0);
+  k_out_i_enable <= active(1) when k1 = 0 and k2 = 0 else '0';
+  k_out_l_enable <= active(1) when k2 = 0 else '0';
+  k_out_k_enable <= active(1);
+  u_out_l_enable <= active(2) when u1 = 0 else '0';
+  u_out_p_enable <= active(2);
+  v_out_l_enable <= active(3) when v1 = 0 else '0';
+  v_out_s_enable <= active(3);
+  d_out_i_enable <= active(4) when d1 = 0 and d2 = 0 else '0';
+  d_out_l_enable <= active(4) when d2 = 0 else '0';
+  d_out_m_enable <= active(4);
+  b_out_enable   <= active(5);
+  x_out_enable   <= active(6);
+  p_out_i_enable <= active(7) when p1 = 0 and p2 = 0 else '0';
+  p_out_y_enable <= active(7) when p2 = 0 else '0';
+  p_out_k_enable <= active(7);
+  q_out_y_enable <= active(8) when q1 = 0 else '0';
+  q_out_l_enable <= active(8);
 
   -- Do not clear the operand RAMs on reset. Each frame overwrites every used word.
-  process(CLK)
+  p_load_operands : process (clk)
   begin
-    if rising_edge(CLK) then
-      if active(0) = '1' and W_IN_X_ENABLE = '1' and
-           (w1 /= 0 or W_IN_L_ENABLE = '1') then
-        w_ram(w0 * 4 + w1) <= W_IN;
+
+    if rising_edge(clk) then
+      if active(0) = '1' and w_in_x_enable = '1' and
+         (w1 /= 0 or w_in_l_enable = '1') then
+        w_ram(w0 * 4 + w1) <= w_in;
       end if;
-      if active(1) = '1' and K_IN_K_ENABLE = '1' and
-           (k1 /= 0 or k2 /= 0 or K_IN_I_ENABLE = '1') and
-           (k2 /= 0 or K_IN_L_ENABLE = '1') then
-        k_ram((k0 * 4 + k1) * 4 + k2) <= K_IN;
+      if active(1) = '1' and k_in_k_enable = '1' and
+         (k1 /= 0 or k2 /= 0 or k_in_i_enable = '1') and
+         (k2 /= 0 or k_in_l_enable = '1') then
+        k_ram((k0 * 4 + k1) * 4 + k2) <= k_in;
       end if;
-      if active(2) = '1' and U_IN_P_ENABLE = '1' and
-           (u1 /= 0 or U_IN_L_ENABLE = '1') then
-        u_ram(u0 * 4 + u1) <= U_IN;
+      if active(2) = '1' and u_in_p_enable = '1' and
+         (u1 /= 0 or u_in_l_enable = '1') then
+        u_ram(u0 * 4 + u1) <= u_in;
       end if;
-      if active(3) = '1' and V_IN_S_ENABLE = '1' and
-           (v1 /= 0 or V_IN_L_ENABLE = '1') then
-        v_ram(v0 * 8 + v1) <= V_IN;
+      if active(3) = '1' and v_in_s_enable = '1' and
+         (v1 /= 0 or v_in_l_enable = '1') then
+        v_ram(v0 * 8 + v1) <= v_in;
       end if;
-      if active(4) = '1' and D_IN_M_ENABLE = '1' and
-           (d1 /= 0 or d2 /= 0 or D_IN_I_ENABLE = '1') and
-           (d2 /= 0 or D_IN_L_ENABLE = '1') then
-        d_ram((d0 * 4 + d1) * 16 + d2) <= D_IN;
+      if active(4) = '1' and d_in_m_enable = '1' and
+         (d1 /= 0 or d2 /= 0 or d_in_i_enable = '1') and
+         (d2 /= 0 or d_in_l_enable = '1') then
+        d_ram((d0 * 4 + d1) * 16 + d2) <= d_in;
       end if;
-      if active(5) = '1' and B_IN_ENABLE = '1' then
-        b_ram(b0) <= B_IN;
+      if active(5) = '1' and b_in_enable = '1' then
+        b_ram(b0) <= b_in;
       end if;
-      if active(6) = '1' and X_IN_ENABLE = '1' then
-        x_ram(x0) <= X_IN;
+      if active(6) = '1' and x_in_enable = '1' then
+        x_ram(x0) <= x_in;
       end if;
-      if active(7) = '1' and P_IN_K_ENABLE = '1' and
-           (p1 /= 0 or p2 /= 0 or P_IN_I_ENABLE = '1') and
-           (p2 /= 0 or P_IN_Y_ENABLE = '1') then
-        p_ram((p0 * 4 + p1) * 4 + p2) <= P_IN;
+      if active(7) = '1' and p_in_k_enable = '1' and
+         (p1 /= 0 or p2 /= 0 or p_in_i_enable = '1') and
+         (p2 /= 0 or p_in_y_enable = '1') then
+        p_ram((p0 * 4 + p1) * 4 + p2) <= p_in;
       end if;
-      if active(8) = '1' and Q_IN_L_ENABLE = '1' and
-           (q1 /= 0 or Q_IN_Y_ENABLE = '1') then
-        q_ram(q0 * 4 + q1) <= Q_IN;
+      if active(8) = '1' and q_in_l_enable = '1' and
+         (q1 /= 0 or q_in_y_enable = '1') then
+        q_ram(q0 * 4 + q1) <= q_in;
       end if;
     end if;
-  end process;
 
-  process(CLK, RST)
+  end process p_load_operands;
+
+  -- Handle the track inputs.
+  p_track_inputs : process (clk, rst)
   begin
-    if RST = '0' then
+
+    if rst = '0' then
       active <= (others => '0');
-    elsif rising_edge(CLK) then
-      if state = IDLE and START = '1' and valid_sizes then
+    elsif rising_edge(clk) then
+      if state = STATE_IDLE and start = '1' and valid_sizes then
         active <= (others => '1');
-        w0 <= 0;
-        w1 <= 0;
-        k0 <= 0;
-        k1 <= 0;
-        k2 <= 0;
-        u0 <= 0;
-        u1 <= 0;
-        v0 <= 0;
-        v1 <= 0;
-        d0 <= 0;
-        d1 <= 0;
-        d2 <= 0;
-        b0 <= 0;
-        x0 <= 0;
-        p0 <= 0;
-        p1 <= 0;
-        p2 <= 0;
-        q0 <= 0;
-        q1 <= 0;
+        w0     <= 0;
+        w1     <= 0;
+        k0     <= 0;
+        k1     <= 0;
+        k2     <= 0;
+        u0     <= 0;
+        u1     <= 0;
+        v0     <= 0;
+        v1     <= 0;
+        d0     <= 0;
+        d1     <= 0;
+        d2     <= 0;
+        b0     <= 0;
+        x0     <= 0;
+        p0     <= 0;
+        p1     <= 0;
+        p2     <= 0;
+        q0     <= 0;
+        q1     <= 0;
       else
-        if active(0) = '1' and W_IN_X_ENABLE = '1' and
-           (w1 /= 0 or W_IN_L_ENABLE = '1') then
+        if active(0) = '1' and w_in_x_enable = '1' and
+           (w1 /= 0 or w_in_l_enable = '1') then
           if w1 = last_x then
             w1 <= 0;
             if w0 = last_l then
-              w0 <= 0;
+              w0        <= 0;
               active(0) <= '0';
             else
               w0 <= w0 + 1;
@@ -445,15 +524,15 @@ begin
             w1 <= w1 + 1;
           end if;
         end if;
-        if active(1) = '1' and K_IN_K_ENABLE = '1' and
-           (k1 /= 0 or k2 /= 0 or K_IN_I_ENABLE = '1') and
-           (k2 /= 0 or K_IN_L_ENABLE = '1') then
+        if active(1) = '1' and k_in_k_enable = '1' and
+           (k1 /= 0 or k2 /= 0 or k_in_i_enable = '1') and
+           (k2 /= 0 or k_in_l_enable = '1') then
           if k2 = last_w then
             k2 <= 0;
             if k1 = last_l then
               k1 <= 0;
               if k0 = last_r then
-                k0 <= 0;
+                k0        <= 0;
                 active(1) <= '0';
               else
                 k0 <= k0 + 1;
@@ -465,12 +544,12 @@ begin
             k2 <= k2 + 1;
           end if;
         end if;
-        if active(2) = '1' and U_IN_P_ENABLE = '1' and
-           (u1 /= 0 or U_IN_L_ENABLE = '1') then
+        if active(2) = '1' and u_in_p_enable = '1' and
+           (u1 /= 0 or u_in_l_enable = '1') then
           if u1 = last_l then
             u1 <= 0;
             if u0 = last_l then
-              u0 <= 0;
+              u0        <= 0;
               active(2) <= '0';
             else
               u0 <= u0 + 1;
@@ -479,12 +558,12 @@ begin
             u1 <= u1 + 1;
           end if;
         end if;
-        if active(3) = '1' and V_IN_S_ENABLE = '1' and
-           (v1 /= 0 or V_IN_L_ENABLE = '1') then
+        if active(3) = '1' and v_in_s_enable = '1' and
+           (v1 /= 0 or v_in_l_enable = '1') then
           if v1 = last_s then
             v1 <= 0;
             if v0 = last_l then
-              v0 <= 0;
+              v0        <= 0;
               active(3) <= '0';
             else
               v0 <= v0 + 1;
@@ -493,15 +572,15 @@ begin
             v1 <= v1 + 1;
           end if;
         end if;
-        if active(4) = '1' and D_IN_M_ENABLE = '1' and
-           (d1 /= 0 or d2 /= 0 or D_IN_I_ENABLE = '1') and
-           (d2 /= 0 or D_IN_L_ENABLE = '1') then
+        if active(4) = '1' and d_in_m_enable = '1' and
+           (d1 /= 0 or d2 /= 0 or d_in_i_enable = '1') and
+           (d2 /= 0 or d_in_l_enable = '1') then
           if d2 = last_m then
             d2 <= 0;
             if d1 = last_l then
               d1 <= 0;
               if d0 = last_r then
-                d0 <= 0;
+                d0        <= 0;
                 active(4) <= '0';
               else
                 d0 <= d0 + 1;
@@ -513,31 +592,31 @@ begin
             d2 <= d2 + 1;
           end if;
         end if;
-        if active(5) = '1' and B_IN_ENABLE = '1' then
+        if active(5) = '1' and b_in_enable = '1' then
           if b0 = last_l then
-            b0 <= 0;
+            b0        <= 0;
             active(5) <= '0';
           else
             b0 <= b0 + 1;
           end if;
         end if;
-        if active(6) = '1' and X_IN_ENABLE = '1' then
+        if active(6) = '1' and x_in_enable = '1' then
           if x0 = last_x then
-            x0 <= 0;
+            x0        <= 0;
             active(6) <= '0';
           else
             x0 <= x0 + 1;
           end if;
         end if;
-        if active(7) = '1' and P_IN_K_ENABLE = '1' and
-           (p1 /= 0 or p2 /= 0 or P_IN_I_ENABLE = '1') and
-           (p2 /= 0 or P_IN_Y_ENABLE = '1') then
+        if active(7) = '1' and p_in_k_enable = '1' and
+           (p1 /= 0 or p2 /= 0 or p_in_i_enable = '1') and
+           (p2 /= 0 or p_in_y_enable = '1') then
           if p2 = last_w then
             p2 <= 0;
             if p1 = last_y then
               p1 <= 0;
               if p0 = last_r then
-                p0 <= 0;
+                p0        <= 0;
                 active(7) <= '0';
               else
                 p0 <= p0 + 1;
@@ -549,12 +628,12 @@ begin
             p2 <= p2 + 1;
           end if;
         end if;
-        if active(8) = '1' and Q_IN_L_ENABLE = '1' and
-           (q1 /= 0 or Q_IN_Y_ENABLE = '1') then
+        if active(8) = '1' and q_in_l_enable = '1' and
+           (q1 /= 0 or q_in_y_enable = '1') then
           if q1 = last_l then
             q1 <= 0;
             if q0 = last_y then
-              q0 <= 0;
+              q0        <= 0;
               active(8) <= '0';
             else
               q0 <= q0 + 1;
@@ -565,345 +644,363 @@ begin
         end if;
       end if;
     end if;
-  end process;
+
+  end process p_track_inputs;
 
   -- Stream V and D in transposed order for the two dot products. The controller
   -- consumes their original order. No read uses a partially updated hidden vector.
-  start_xi <= '1' when state = LAUNCH_XI else '0';
-  xi_proj_word <= v_ram(send_sl1 * 8 + send_sl0);
+  start_xi       <= '1' when state = STATE_LAUNCH_XI else '0';
+  xi_proj_word   <= v_ram(send_sl1 * 8 + send_sl0);
   xi_hidden_word <= x"0000000000000000" when step_idx = 1 else hidden_ram(send_l0);
-  interface_vector : entity work.accelerator_interface_vector
+
+  -- Connect the interface vector to its local interface.
+  u_interface_vector : entity work.accelerator_interface_vector
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_xi,
-      READY => ready_xi,
-      U_IN_S_ENABLE => sending_sl,
-      U_IN_L_ENABLE => sending_sl,
+      clk            => clk,
+      rst            => rst,
+      start          => start_xi,
+      ready          => ready_xi,
+      U_IN_S_ENABLE  => sending_sl,
+      u_in_l_enable  => sending_sl,
       U_OUT_S_ENABLE => open,
-      U_OUT_L_ENABLE => open,
-      H_IN_ENABLE => sending_l,
-      H_OUT_ENABLE => open,
-      XI_OUT_ENABLE => valid_xi,
-      SIZE_S_IN => dim_s,
-      SIZE_L_IN => dim_l,
-      U_IN => xi_proj_word,
-      H_IN => xi_hidden_word,
-      XI_OUT => result_xi
+      u_out_l_enable => open,
+      H_IN_ENABLE    => sending_l,
+      H_OUT_ENABLE   => open,
+      XI_OUT_ENABLE  => valid_xi,
+      SIZE_S_IN      => dim_s,
+      size_l_in      => dim_l,
+      u_in           => xi_proj_word,
+      H_IN           => xi_hidden_word,
+      XI_OUT         => result_xi
     );
 
-  start_rho <= '1' when state = LAUNCH_RHO else '0';
+  start_rho        <= '1' when state = STATE_LAUNCH_RHO else '0';
   rho_decoder_word <= d_ram((send_rml0 * 4 + send_rml2) * 16 + send_rml1);
-  rho_heads_word <= x"0000000000000000" when step_idx = 1 else hidden_ram(send_rl1);
-  interface_matrix : entity work.accelerator_interface_matrix
+  rho_heads_word   <= x"0000000000000000" when step_idx = 1 else hidden_ram(send_rl1);
+
+  -- Connect the interface matrix to its local interface.
+  u_interface_matrix : entity work.accelerator_interface_matrix
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_rho,
-      READY => ready_rho,
-      U_IN_I_ENABLE => sending_rml,
-      U_IN_M_ENABLE => sending_rml,
-      U_IN_L_ENABLE => sending_rml,
-      U_OUT_I_ENABLE => open,
-      U_OUT_M_ENABLE => open,
-      U_OUT_L_ENABLE => open,
-      H_IN_I_ENABLE => sending_rl,
-      H_IN_L_ENABLE => sending_rl,
-      H_OUT_I_ENABLE => open,
-      H_OUT_L_ENABLE => open,
+      clk              => clk,
+      rst              => rst,
+      start            => start_rho,
+      ready            => ready_rho,
+      U_IN_I_ENABLE    => sending_rml,
+      U_IN_M_ENABLE    => sending_rml,
+      u_in_l_enable    => sending_rml,
+      U_OUT_I_ENABLE   => open,
+      U_OUT_M_ENABLE   => open,
+      u_out_l_enable   => open,
+      H_IN_I_ENABLE    => sending_rl,
+      H_IN_L_ENABLE    => sending_rl,
+      H_OUT_I_ENABLE   => open,
+      H_OUT_L_ENABLE   => open,
       RHO_OUT_I_ENABLE => open,
       RHO_OUT_M_ENABLE => valid_rho,
-      SIZE_M_IN => dim_m,
-      SIZE_R_IN => dim_r,
-      SIZE_L_IN => dim_l,
-      U_IN => rho_decoder_word,
-      H_IN => rho_heads_word,
-      RHO_OUT => result_rho
+      SIZE_M_IN        => dim_m,
+      size_r_in        => dim_r,
+      size_l_in        => dim_l,
+      u_in             => rho_decoder_word,
+      H_IN             => rho_heads_word,
+      RHO_OUT          => result_rho
     );
 
-  start_erase <= '1' when state = LAUNCH_ERASE else '0';
-  erase_memory_word <= x"0000000000000000" when step_idx = 1 else memory_ram(send_nw0 * 4 + send_nw1);
+  start_erase        <= '1' when state = STATE_LAUNCH_ERASE else '0';
+  erase_memory_word  <= x"0000000000000000" when step_idx = 1 else memory_ram(send_nw0 * 4 + send_nw1);
   erase_weights_word <= x"0000000000000000" when step_idx = 1 else weights_ram(send_rn0 * 4 + send_rn1);
-  erase_update_word <= xi_ram(send_w0 + last_w + 1);
-  erasing : entity work.accelerator_erasing
+  erase_update_word  <= xi_ram(send_w0 + last_w + 1);
+
+  -- Connect the erasing to its local interface.
+  u_erasing : entity work.accelerator_erasing
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_erase,
-      READY => ready_erase,
-      M_IN_J_ENABLE => sending_nw,
-      M_IN_K_ENABLE => sending_nw,
-      W_IN_I_ENABLE => sending_rn,
-      W_IN_J_ENABLE => sending_rn,
-      E_IN_ENABLE => sending_w,
+      clk            => clk,
+      rst            => rst,
+      start          => start_erase,
+      ready          => ready_erase,
+      M_IN_J_ENABLE  => sending_nw,
+      M_IN_K_ENABLE  => sending_nw,
+      W_IN_I_ENABLE  => sending_rn,
+      W_IN_J_ENABLE  => sending_rn,
+      E_IN_ENABLE    => sending_w,
       W_OUT_I_ENABLE => open,
       W_OUT_J_ENABLE => open,
-      E_OUT_ENABLE => open,
+      E_OUT_ENABLE   => open,
       M_OUT_J_ENABLE => open,
       M_OUT_K_ENABLE => valid_erase,
-      SIZE_R_IN => dim_r,
-      SIZE_N_IN => dim_n,
-      SIZE_W_IN => dim_w,
-      M_IN => erase_memory_word,
-      E_IN => erase_update_word,
-      W_IN => erase_weights_word,
-      M_OUT => result_erase
+      size_r_in      => dim_r,
+      size_n_in      => dim_n,
+      size_w_in      => dim_w,
+      M_IN           => erase_memory_word,
+      E_IN           => erase_update_word,
+      w_in           => erase_weights_word,
+      M_OUT          => result_erase
     );
 
-  start_write <= '1' when state = LAUNCH_WRITE else '0';
-  write_memory_word <= memory_ram(send_nw0 * 4 + send_nw1);
+  start_write        <= '1' when state = STATE_LAUNCH_WRITE else '0';
+  write_memory_word  <= memory_ram(send_nw0 * 4 + send_nw1);
   write_weights_word <= x"0000000000000000" when step_idx = 1 else weights_ram(send_rn0 * 4 + send_rn1);
-  write_update_word <= xi_ram(send_w0);
-  writing : entity work.accelerator_writing
+  write_update_word  <= xi_ram(send_w0);
+
+  -- Connect the writing to its local interface.
+  u_writing : entity work.accelerator_writing
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_write,
-      READY => ready_write,
-      M_IN_J_ENABLE => sending_nw,
-      M_IN_K_ENABLE => sending_nw,
-      W_IN_I_ENABLE => sending_rn,
-      W_IN_J_ENABLE => sending_rn,
-      A_IN_ENABLE => sending_w,
+      clk            => clk,
+      rst            => rst,
+      start          => start_write,
+      ready          => ready_write,
+      M_IN_J_ENABLE  => sending_nw,
+      M_IN_K_ENABLE  => sending_nw,
+      W_IN_I_ENABLE  => sending_rn,
+      W_IN_J_ENABLE  => sending_rn,
+      A_IN_ENABLE    => sending_w,
       W_OUT_I_ENABLE => open,
       W_OUT_J_ENABLE => open,
-      A_OUT_ENABLE => open,
+      A_OUT_ENABLE   => open,
       M_OUT_J_ENABLE => open,
       M_OUT_K_ENABLE => valid_write,
-      SIZE_R_IN => dim_r,
-      SIZE_N_IN => dim_n,
-      SIZE_W_IN => dim_w,
-      M_IN => write_memory_word,
-      A_IN => write_update_word,
-      W_IN => write_weights_word,
-      M_OUT => result_write
+      size_r_in      => dim_r,
+      size_n_in      => dim_n,
+      size_w_in      => dim_w,
+      M_IN           => write_memory_word,
+      A_IN           => write_update_word,
+      w_in           => write_weights_word,
+      M_OUT          => result_write
     );
 
-  start_read <= '1' when state = LAUNCH_READ else '0';
-  read_memory_word <= memory_ram(send_nw0 * 4 + send_nw1);
+  start_read        <= '1' when state = STATE_LAUNCH_READ else '0';
+  read_memory_word  <= memory_ram(send_nw0 * 4 + send_nw1);
   read_weights_word <= x"0000000000000000" when step_idx = 1 else weights_ram(send_rn0 * 4 + send_rn1);
-  reading : entity work.accelerator_reading
+
+  -- Connect the reading to its local interface.
+  u_reading : entity work.accelerator_reading
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_read,
-      READY => ready_read,
-      M_IN_J_ENABLE => sending_nw,
-      M_IN_K_ENABLE => sending_nw,
-      W_IN_I_ENABLE => sending_rn,
-      W_IN_J_ENABLE => sending_rn,
+      clk            => clk,
+      rst            => rst,
+      start          => start_read,
+      ready          => ready_read,
+      M_IN_J_ENABLE  => sending_nw,
+      M_IN_K_ENABLE  => sending_nw,
+      W_IN_I_ENABLE  => sending_rn,
+      W_IN_J_ENABLE  => sending_rn,
       M_OUT_J_ENABLE => open,
       M_OUT_K_ENABLE => open,
       W_OUT_I_ENABLE => open,
       W_OUT_J_ENABLE => open,
       R_OUT_I_ENABLE => open,
       R_OUT_K_ENABLE => valid_read,
-      SIZE_R_IN => dim_r,
-      SIZE_N_IN => dim_n,
-      SIZE_W_IN => dim_w,
-      W_IN => read_weights_word,
-      M_IN => read_memory_word,
-      R_OUT => result_read
+      size_r_in      => dim_r,
+      size_n_in      => dim_n,
+      size_w_in      => dim_w,
+      w_in           => read_weights_word,
+      M_IN           => read_memory_word,
+      R_OUT          => result_read
     );
 
-  start_addr <= '1' when state = LAUNCH_ADDR else '0';
-  addr_keys_word <= rho_ram(send_rw0 * 16 + last_n + 4 + send_rw1);
-  addr_beta_word <= rho_ram(send_r0 * 16 + last_n + 3);
-  addr_gate_word <= rho_ram(send_r0 * 16 + last_n + 2);
-  addr_shift_word <= rho_ram(send_rn0 * 16 + send_rn1 + 1);
-  addr_gamma_word <= rho_ram(send_r0 * 16 + 0);
-  addr_memory_word <= memory_ram(send_nw0 * 4 + send_nw1);
+  start_addr        <= '1' when state = STATE_LAUNCH_ADDR else '0';
+  addr_keys_word    <= rho_ram(send_rw0 * 16 + last_n + 4 + send_rw1);
+  addr_beta_word    <= rho_ram(send_r0 * 16 + last_n + 3);
+  addr_gate_word    <= rho_ram(send_r0 * 16 + last_n + 2);
+  addr_shift_word   <= rho_ram(send_rn0 * 16 + send_rn1 + 1);
+  addr_gamma_word   <= rho_ram(send_r0 * 16 + 0);
+  addr_memory_word  <= memory_ram(send_nw0 * 4 + send_nw1);
   addr_weights_word <= x"0000000000000000" when step_idx = 1 else weights_ram(send_rn0 * 4 + send_rn1);
-  addressing : entity work.accelerator_addressing
+
+  -- Connect the addressing to its local interface.
+  u_addressing : entity work.accelerator_addressing
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_addr,
-      READY => ready_addr,
-      K_IN_I_ENABLE => sending_rw,
-      K_IN_K_ENABLE => sending_rw,
-      BETA_IN_ENABLE => sending_r,
-      G_IN_ENABLE => sending_r,
-      S_IN_I_ENABLE => sending_rn,
-      S_IN_J_ENABLE => sending_rn,
-      GAMMA_IN_ENABLE => sending_r,
-      K_OUT_I_ENABLE => open,
-      K_OUT_K_ENABLE => open,
-      BETA_OUT_ENABLE => open,
-      G_OUT_ENABLE => open,
-      S_OUT_I_ENABLE => open,
-      S_OUT_J_ENABLE => open,
+      clk              => clk,
+      rst              => rst,
+      start            => start_addr,
+      ready            => ready_addr,
+      k_in_i_enable    => sending_rw,
+      k_in_k_enable    => sending_rw,
+      BETA_IN_ENABLE   => sending_r,
+      G_IN_ENABLE      => sending_r,
+      S_IN_I_ENABLE    => sending_rn,
+      S_IN_J_ENABLE    => sending_rn,
+      GAMMA_IN_ENABLE  => sending_r,
+      k_out_i_enable   => open,
+      k_out_k_enable   => open,
+      BETA_OUT_ENABLE  => open,
+      G_OUT_ENABLE     => open,
+      S_OUT_I_ENABLE   => open,
+      S_OUT_J_ENABLE   => open,
       GAMMA_OUT_ENABLE => open,
-      M_IN_J_ENABLE => sending_nw,
-      M_IN_K_ENABLE => sending_nw,
-      M_OUT_J_ENABLE => open,
-      M_OUT_K_ENABLE => open,
-      W_IN_I_ENABLE => sending_rn,
-      W_IN_J_ENABLE => sending_rn,
-      W_OUT_I_ENABLE => open,
-      W_OUT_J_ENABLE => valid_addr,
-      SIZE_R_IN => dim_r,
-      SIZE_N_IN => dim_n,
-      SIZE_W_IN => dim_w,
-      K_IN => addr_keys_word,
-      BETA_IN => addr_beta_word,
-      G_IN => addr_gate_word,
-      S_IN => addr_shift_word,
-      GAMMA_IN => addr_gamma_word,
-      M_IN => addr_memory_word,
-      W_IN => addr_weights_word,
-      W_OUT => result_addr
+      M_IN_J_ENABLE    => sending_nw,
+      M_IN_K_ENABLE    => sending_nw,
+      M_OUT_J_ENABLE   => open,
+      M_OUT_K_ENABLE   => open,
+      W_IN_I_ENABLE    => sending_rn,
+      W_IN_J_ENABLE    => sending_rn,
+      W_OUT_I_ENABLE   => open,
+      W_OUT_J_ENABLE   => valid_addr,
+      size_r_in        => dim_r,
+      size_n_in        => dim_n,
+      size_w_in        => dim_w,
+      k_in             => addr_keys_word,
+      BETA_IN          => addr_beta_word,
+      G_IN             => addr_gate_word,
+      S_IN             => addr_shift_word,
+      GAMMA_IN         => addr_gamma_word,
+      M_IN             => addr_memory_word,
+      w_in             => addr_weights_word,
+      W_OUT            => result_addr
     );
 
-  start_ctrl <= '1' when state = LAUNCH_CTRL else '0';
-  ctrl_w_word <= w_ram(send_lx0 * 4 + send_lx1);
-  ctrl_k_word <= k_ram((send_rlw0 * 4 + send_rlw1) * 4 + send_rlw2);
-  ctrl_u_word <= u_ram(send_ll0 * 4 + send_ll1);
-  ctrl_v_word <= v_ram(send_ls0 * 8 + send_ls1);
-  ctrl_d_word <= d_ram((send_rlm0 * 4 + send_rlm1) * 16 + send_rlm2);
-  ctrl_b_word <= b_ram(send_l0);
-  ctrl_x_word <= x_ram(send_x0);
-  ctrl_reads_word <= reads_ram(send_rw0 * 4 + send_rw1);
-  ctrl_rho_word <= rho_ram(send_rm0 * 16 + send_rm1);
-  ctrl_xi_word <= xi_ram(send_s0);
+  start_ctrl       <= '1' when state = STATE_LAUNCH_CTRL else '0';
+  ctrl_w_word      <= w_ram(send_lx0 * 4 + send_lx1);
+  ctrl_k_word      <= k_ram((send_rlw0 * 4 + send_rlw1) * 4 + send_rlw2);
+  ctrl_u_word      <= u_ram(send_ll0 * 4 + send_ll1);
+  ctrl_v_word      <= v_ram(send_ls0 * 8 + send_ls1);
+  ctrl_d_word      <= d_ram((send_rlm0 * 4 + send_rlm1) * 16 + send_rlm2);
+  ctrl_b_word      <= b_ram(send_l0);
+  ctrl_x_word      <= x_ram(send_x0);
+  ctrl_reads_word  <= reads_ram(send_rw0 * 4 + send_rw1);
+  ctrl_rho_word    <= rho_ram(send_rm0 * 16 + send_rm1);
+  ctrl_xi_word     <= xi_ram(send_s0);
   ctrl_hidden_word <= x"0000000000000000" when step_idx = 1 else hidden_ram(send_l0);
+
+  -- Connect the controller to its local interface.
   controller : entity work.accelerator_controller
     generic map (USE_LSTM => USE_LSTM)
     port map (
-      CLK => CLK,
-      RST => ctrl_rst,
-      START => start_ctrl,
-      READY => ready_ctrl,
-      W_IN_L_ENABLE => sending_lx,
-      W_IN_X_ENABLE => sending_lx,
-      W_OUT_L_ENABLE => open,
-      W_OUT_X_ENABLE => open,
-      K_IN_I_ENABLE => sending_rlw,
-      K_IN_L_ENABLE => sending_rlw,
-      K_IN_K_ENABLE => sending_rlw,
-      K_OUT_I_ENABLE => open,
-      K_OUT_L_ENABLE => open,
-      K_OUT_K_ENABLE => open,
-      D_IN_I_ENABLE => sending_rlm,
-      D_IN_L_ENABLE => sending_rlm,
-      D_IN_M_ENABLE => sending_rlm,
-      D_OUT_I_ENABLE => open,
-      D_OUT_L_ENABLE => open,
-      D_OUT_M_ENABLE => open,
-      U_IN_L_ENABLE => sending_ll,
-      U_IN_P_ENABLE => sending_ll,
-      U_OUT_L_ENABLE => open,
-      U_OUT_P_ENABLE => open,
-      V_IN_L_ENABLE => sending_ls,
-      V_IN_S_ENABLE => sending_ls,
-      V_OUT_L_ENABLE => open,
-      V_OUT_S_ENABLE => open,
-      B_IN_ENABLE => sending_l,
-      B_OUT_ENABLE => open,
-      X_IN_ENABLE => sending_x,
-      X_OUT_ENABLE => open,
-      R_IN_I_ENABLE => sending_rw,
-      R_IN_K_ENABLE => sending_rw,
-      R_OUT_I_ENABLE => open,
-      R_OUT_K_ENABLE => open,
-      RHO_IN_I_ENABLE => sending_rm,
-      RHO_IN_M_ENABLE => sending_rm,
+      clk              => clk,
+      rst              => ctrl_rst,
+      start            => start_ctrl,
+      ready            => ready_ctrl,
+      w_in_l_enable    => sending_lx,
+      w_in_x_enable    => sending_lx,
+      w_out_l_enable   => open,
+      w_out_x_enable   => open,
+      k_in_i_enable    => sending_rlw,
+      k_in_l_enable    => sending_rlw,
+      k_in_k_enable    => sending_rlw,
+      k_out_i_enable   => open,
+      k_out_l_enable   => open,
+      k_out_k_enable   => open,
+      d_in_i_enable    => sending_rlm,
+      d_in_l_enable    => sending_rlm,
+      d_in_m_enable    => sending_rlm,
+      d_out_i_enable   => open,
+      d_out_l_enable   => open,
+      d_out_m_enable   => open,
+      u_in_l_enable    => sending_ll,
+      u_in_p_enable    => sending_ll,
+      u_out_l_enable   => open,
+      u_out_p_enable   => open,
+      v_in_l_enable    => sending_ls,
+      v_in_s_enable    => sending_ls,
+      v_out_l_enable   => open,
+      v_out_s_enable   => open,
+      b_in_enable      => sending_l,
+      b_out_enable     => open,
+      x_in_enable      => sending_x,
+      x_out_enable     => open,
+      R_IN_I_ENABLE    => sending_rw,
+      R_IN_K_ENABLE    => sending_rw,
+      R_OUT_I_ENABLE   => open,
+      R_OUT_K_ENABLE   => open,
+      RHO_IN_I_ENABLE  => sending_rm,
+      RHO_IN_M_ENABLE  => sending_rm,
       RHO_OUT_I_ENABLE => open,
       RHO_OUT_M_ENABLE => open,
-      XI_IN_ENABLE => sending_s,
-      XI_OUT_ENABLE => open,
-      H_IN_ENABLE => sending_l,
-      H_OUT_ENABLE => valid_ctrl,
-      SIZE_X_IN => dim_x,
-      SIZE_W_IN => dim_w,
-      SIZE_L_IN => dim_l,
-      SIZE_R_IN => dim_r,
-      SIZE_S_IN => dim_s,
-      SIZE_M_IN => dim_m,
-      W_IN => ctrl_w_word,
-      D_IN => ctrl_d_word,
-      K_IN => ctrl_k_word,
-      U_IN => ctrl_u_word,
-      V_IN => ctrl_v_word,
-      B_IN => ctrl_b_word,
-      X_IN => ctrl_x_word,
-      R_IN => ctrl_reads_word,
-      RHO_IN => ctrl_rho_word,
-      XI_IN => ctrl_xi_word,
-      H_IN => ctrl_hidden_word,
-      H_OUT => result_ctrl
+      XI_IN_ENABLE     => sending_s,
+      XI_OUT_ENABLE    => open,
+      H_IN_ENABLE      => sending_l,
+      H_OUT_ENABLE     => valid_ctrl,
+      size_x_in        => dim_x,
+      size_w_in        => dim_w,
+      size_l_in        => dim_l,
+      size_r_in        => dim_r,
+      SIZE_S_IN        => dim_s,
+      SIZE_M_IN        => dim_m,
+      w_in             => ctrl_w_word,
+      d_in             => ctrl_d_word,
+      k_in             => ctrl_k_word,
+      u_in             => ctrl_u_word,
+      v_in             => ctrl_v_word,
+      b_in             => ctrl_b_word,
+      x_in             => ctrl_x_word,
+      R_IN             => ctrl_reads_word,
+      RHO_IN           => ctrl_rho_word,
+      XI_IN            => ctrl_xi_word,
+      H_IN             => ctrl_hidden_word,
+      H_OUT            => result_ctrl
     );
 
-  start_out <= '1' when state = LAUNCH_OUT else '0';
-  out_p_word <= p_ram((send_ryw0 * 4 + send_ryw1) * 4 + send_ryw2);
-  out_q_word <= q_ram(send_yl0 * 4 + send_yl1);
-  out_reads_word <= reads_ram(send_rw0 * 4 + send_rw1);
+  start_out       <= '1' when state = STATE_LAUNCH_OUT else '0';
+  out_p_word      <= p_ram((send_ryw0 * 4 + send_ryw1) * 4 + send_ryw2);
+  out_q_word      <= q_ram(send_yl0 * 4 + send_yl1);
+  out_reads_word  <= reads_ram(send_rw0 * 4 + send_rw1);
   out_hidden_word <= hidden_ram(send_l0);
-  output_vector : entity work.accelerator_output_vector
+
+  -- Connect the output vector to its local interface.
+  u_output_vector : entity work.accelerator_output_vector
     port map (
-      CLK => CLK,
-      RST => RST,
-      START => start_out,
-      READY => ready_out,
-      P_IN_I_ENABLE => sending_ryw,
-      P_IN_Y_ENABLE => sending_ryw,
-      P_IN_K_ENABLE => sending_ryw,
-      P_OUT_I_ENABLE => open,
-      P_OUT_Y_ENABLE => open,
-      P_OUT_K_ENABLE => open,
-      R_IN_I_ENABLE => sending_rw,
-      R_IN_K_ENABLE => sending_rw,
+      clk            => clk,
+      rst            => rst,
+      start          => start_out,
+      ready          => ready_out,
+      p_in_i_enable  => sending_ryw,
+      p_in_y_enable  => sending_ryw,
+      p_in_k_enable  => sending_ryw,
+      p_out_i_enable => open,
+      p_out_y_enable => open,
+      p_out_k_enable => open,
+      R_IN_I_ENABLE  => sending_rw,
+      R_IN_K_ENABLE  => sending_rw,
       R_OUT_I_ENABLE => open,
       R_OUT_K_ENABLE => open,
-      Q_IN_Y_ENABLE => sending_yl,
-      Q_IN_L_ENABLE => sending_yl,
-      Q_OUT_Y_ENABLE => open,
-      Q_OUT_L_ENABLE => open,
-      H_IN_ENABLE => sending_l,
-      H_OUT_ENABLE => open,
-      Y_OUT_ENABLE => valid_out,
-      SIZE_Y_IN => dim_y,
-      SIZE_L_IN => dim_l,
-      SIZE_W_IN => dim_w,
-      SIZE_R_IN => dim_r,
-      P_IN => out_p_word,
-      R_IN => out_reads_word,
-      Q_IN => out_q_word,
-      H_IN => out_hidden_word,
-      Y_OUT => result_out
+      q_in_y_enable  => sending_yl,
+      q_in_l_enable  => sending_yl,
+      q_out_y_enable => open,
+      q_out_l_enable => open,
+      H_IN_ENABLE    => sending_l,
+      H_OUT_ENABLE   => open,
+      y_out_enable   => valid_out,
+      size_y_in      => dim_y,
+      size_l_in      => dim_l,
+      size_w_in      => dim_w,
+      size_r_in      => dim_r,
+      p_in           => out_p_word,
+      R_IN           => out_reads_word,
+      q_in           => out_q_word,
+      H_IN           => out_hidden_word,
+      y_out          => result_out
     );
 
   -- A start edge arms each stream. Stop at its last element independently.
-  process(CLK, RST)
+  p_send_operands : process (clk, rst)
   begin
-    if RST = '0' then
-      sending_l <= '0';
-      sending_ll <= '0';
-      sending_ls <= '0';
-      sending_lx <= '0';
-      sending_nw <= '0';
-      sending_r <= '0';
-      sending_rl <= '0';
+
+    if rst = '0' then
+      sending_l   <= '0';
+      sending_ll  <= '0';
+      sending_ls  <= '0';
+      sending_lx  <= '0';
+      sending_nw  <= '0';
+      sending_r   <= '0';
+      sending_rl  <= '0';
       sending_rlm <= '0';
       sending_rlw <= '0';
-      sending_rm <= '0';
+      sending_rm  <= '0';
       sending_rml <= '0';
-      sending_rn <= '0';
-      sending_rw <= '0';
+      sending_rn  <= '0';
+      sending_rw  <= '0';
       sending_ryw <= '0';
-      sending_s <= '0';
-      sending_sl <= '0';
-      sending_w <= '0';
-      sending_x <= '0';
-      sending_yl <= '0';
-    elsif rising_edge(CLK) then
+      sending_s   <= '0';
+      sending_sl  <= '0';
+      sending_w   <= '0';
+      sending_x   <= '0';
+      sending_yl  <= '0';
+    elsif rising_edge(clk) then
       if start_xi = '1' or start_ctrl = '1' or start_out = '1' then
         sending_l <= '1';
-        send_l0 <= 0;
+        send_l0   <= 0;
       else
         if sending_l = '1' then
           if send_l0 = last_l then
-            send_l0 <= 0;
+            send_l0   <= 0;
             sending_l <= '0';
           else
             send_l0 <= send_l0 + 1;
@@ -912,14 +1009,14 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_ll <= '1';
-        send_ll0 <= 0;
-        send_ll1 <= 0;
+        send_ll0   <= 0;
+        send_ll1   <= 0;
       else
         if sending_ll = '1' then
           if send_ll1 = last_l then
             send_ll1 <= 0;
             if send_ll0 = last_l then
-              send_ll0 <= 0;
+              send_ll0   <= 0;
               sending_ll <= '0';
             else
               send_ll0 <= send_ll0 + 1;
@@ -931,14 +1028,14 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_ls <= '1';
-        send_ls0 <= 0;
-        send_ls1 <= 0;
+        send_ls0   <= 0;
+        send_ls1   <= 0;
       else
         if sending_ls = '1' then
           if send_ls1 = last_s then
             send_ls1 <= 0;
             if send_ls0 = last_l then
-              send_ls0 <= 0;
+              send_ls0   <= 0;
               sending_ls <= '0';
             else
               send_ls0 <= send_ls0 + 1;
@@ -950,14 +1047,14 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_lx <= '1';
-        send_lx0 <= 0;
-        send_lx1 <= 0;
+        send_lx0   <= 0;
+        send_lx1   <= 0;
       else
         if sending_lx = '1' then
           if send_lx1 = last_x then
             send_lx1 <= 0;
             if send_lx0 = last_l then
-              send_lx0 <= 0;
+              send_lx0   <= 0;
               sending_lx <= '0';
             else
               send_lx0 <= send_lx0 + 1;
@@ -969,14 +1066,14 @@ begin
       end if;
       if start_erase = '1' or start_write = '1' or start_read = '1' or start_addr = '1' then
         sending_nw <= '1';
-        send_nw0 <= 0;
-        send_nw1 <= 0;
+        send_nw0   <= 0;
+        send_nw1   <= 0;
       else
         if sending_nw = '1' then
           if send_nw1 = last_w then
             send_nw1 <= 0;
             if send_nw0 = last_n then
-              send_nw0 <= 0;
+              send_nw0   <= 0;
               sending_nw <= '0';
             else
               send_nw0 <= send_nw0 + 1;
@@ -988,11 +1085,11 @@ begin
       end if;
       if start_addr = '1' then
         sending_r <= '1';
-        send_r0 <= 0;
+        send_r0   <= 0;
       else
         if sending_r = '1' then
           if send_r0 = last_r then
-            send_r0 <= 0;
+            send_r0   <= 0;
             sending_r <= '0';
           else
             send_r0 <= send_r0 + 1;
@@ -1001,14 +1098,14 @@ begin
       end if;
       if start_rho = '1' then
         sending_rl <= '1';
-        send_rl0 <= 0;
-        send_rl1 <= 0;
+        send_rl0   <= 0;
+        send_rl1   <= 0;
       else
         if sending_rl = '1' then
           if send_rl1 = last_l then
             send_rl1 <= 0;
             if send_rl0 = last_r then
-              send_rl0 <= 0;
+              send_rl0   <= 0;
               sending_rl <= '0';
             else
               send_rl0 <= send_rl0 + 1;
@@ -1020,9 +1117,9 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_rlm <= '1';
-        send_rlm0 <= 0;
-        send_rlm1 <= 0;
-        send_rlm2 <= 0;
+        send_rlm0   <= 0;
+        send_rlm1   <= 0;
+        send_rlm2   <= 0;
       else
         if sending_rlm = '1' then
           if send_rlm2 = last_m then
@@ -1030,7 +1127,7 @@ begin
             if send_rlm1 = last_l then
               send_rlm1 <= 0;
               if send_rlm0 = last_r then
-                send_rlm0 <= 0;
+                send_rlm0   <= 0;
                 sending_rlm <= '0';
               else
                 send_rlm0 <= send_rlm0 + 1;
@@ -1045,9 +1142,9 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_rlw <= '1';
-        send_rlw0 <= 0;
-        send_rlw1 <= 0;
-        send_rlw2 <= 0;
+        send_rlw0   <= 0;
+        send_rlw1   <= 0;
+        send_rlw2   <= 0;
       else
         if sending_rlw = '1' then
           if send_rlw2 = last_w then
@@ -1055,7 +1152,7 @@ begin
             if send_rlw1 = last_l then
               send_rlw1 <= 0;
               if send_rlw0 = last_r then
-                send_rlw0 <= 0;
+                send_rlw0   <= 0;
                 sending_rlw <= '0';
               else
                 send_rlw0 <= send_rlw0 + 1;
@@ -1070,14 +1167,14 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_rm <= '1';
-        send_rm0 <= 0;
-        send_rm1 <= 0;
+        send_rm0   <= 0;
+        send_rm1   <= 0;
       else
         if sending_rm = '1' then
           if send_rm1 = last_m then
             send_rm1 <= 0;
             if send_rm0 = last_r then
-              send_rm0 <= 0;
+              send_rm0   <= 0;
               sending_rm <= '0';
             else
               send_rm0 <= send_rm0 + 1;
@@ -1089,9 +1186,9 @@ begin
       end if;
       if start_rho = '1' then
         sending_rml <= '1';
-        send_rml0 <= 0;
-        send_rml1 <= 0;
-        send_rml2 <= 0;
+        send_rml0   <= 0;
+        send_rml1   <= 0;
+        send_rml2   <= 0;
       else
         if sending_rml = '1' then
           if send_rml2 = last_l then
@@ -1099,7 +1196,7 @@ begin
             if send_rml1 = last_m then
               send_rml1 <= 0;
               if send_rml0 = last_r then
-                send_rml0 <= 0;
+                send_rml0   <= 0;
                 sending_rml <= '0';
               else
                 send_rml0 <= send_rml0 + 1;
@@ -1114,14 +1211,14 @@ begin
       end if;
       if start_erase = '1' or start_write = '1' or start_read = '1' or start_addr = '1' then
         sending_rn <= '1';
-        send_rn0 <= 0;
-        send_rn1 <= 0;
+        send_rn0   <= 0;
+        send_rn1   <= 0;
       else
         if sending_rn = '1' then
           if send_rn1 = last_n then
             send_rn1 <= 0;
             if send_rn0 = last_r then
-              send_rn0 <= 0;
+              send_rn0   <= 0;
               sending_rn <= '0';
             else
               send_rn0 <= send_rn0 + 1;
@@ -1133,14 +1230,14 @@ begin
       end if;
       if start_addr = '1' or start_ctrl = '1' or start_out = '1' then
         sending_rw <= '1';
-        send_rw0 <= 0;
-        send_rw1 <= 0;
+        send_rw0   <= 0;
+        send_rw1   <= 0;
       else
         if sending_rw = '1' then
           if send_rw1 = last_w then
             send_rw1 <= 0;
             if send_rw0 = last_r then
-              send_rw0 <= 0;
+              send_rw0   <= 0;
               sending_rw <= '0';
             else
               send_rw0 <= send_rw0 + 1;
@@ -1152,9 +1249,9 @@ begin
       end if;
       if start_out = '1' then
         sending_ryw <= '1';
-        send_ryw0 <= 0;
-        send_ryw1 <= 0;
-        send_ryw2 <= 0;
+        send_ryw0   <= 0;
+        send_ryw1   <= 0;
+        send_ryw2   <= 0;
       else
         if sending_ryw = '1' then
           if send_ryw2 = last_w then
@@ -1162,7 +1259,7 @@ begin
             if send_ryw1 = last_y then
               send_ryw1 <= 0;
               if send_ryw0 = last_r then
-                send_ryw0 <= 0;
+                send_ryw0   <= 0;
                 sending_ryw <= '0';
               else
                 send_ryw0 <= send_ryw0 + 1;
@@ -1177,11 +1274,11 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_s <= '1';
-        send_s0 <= 0;
+        send_s0   <= 0;
       else
         if sending_s = '1' then
           if send_s0 = last_s then
-            send_s0 <= 0;
+            send_s0   <= 0;
             sending_s <= '0';
           else
             send_s0 <= send_s0 + 1;
@@ -1190,14 +1287,14 @@ begin
       end if;
       if start_xi = '1' then
         sending_sl <= '1';
-        send_sl0 <= 0;
-        send_sl1 <= 0;
+        send_sl0   <= 0;
+        send_sl1   <= 0;
       else
         if sending_sl = '1' then
           if send_sl1 = last_l then
             send_sl1 <= 0;
             if send_sl0 = last_s then
-              send_sl0 <= 0;
+              send_sl0   <= 0;
               sending_sl <= '0';
             else
               send_sl0 <= send_sl0 + 1;
@@ -1209,11 +1306,11 @@ begin
       end if;
       if start_erase = '1' or start_write = '1' then
         sending_w <= '1';
-        send_w0 <= 0;
+        send_w0   <= 0;
       else
         if sending_w = '1' then
           if send_w0 = last_w then
-            send_w0 <= 0;
+            send_w0   <= 0;
             sending_w <= '0';
           else
             send_w0 <= send_w0 + 1;
@@ -1222,11 +1319,11 @@ begin
       end if;
       if start_ctrl = '1' then
         sending_x <= '1';
-        send_x0 <= 0;
+        send_x0   <= 0;
       else
         if sending_x = '1' then
           if send_x0 = last_x then
-            send_x0 <= 0;
+            send_x0   <= 0;
             sending_x <= '0';
           else
             send_x0 <= send_x0 + 1;
@@ -1235,14 +1332,14 @@ begin
       end if;
       if start_out = '1' then
         sending_yl <= '1';
-        send_yl0 <= 0;
-        send_yl1 <= 0;
+        send_yl0   <= 0;
+        send_yl1   <= 0;
       else
         if sending_yl = '1' then
           if send_yl1 = last_l then
             send_yl1 <= 0;
             if send_yl0 = last_y then
-              send_yl0 <= 0;
+              send_yl0   <= 0;
               sending_yl <= '0';
             else
               send_yl0 <= send_yl0 + 1;
@@ -1253,12 +1350,14 @@ begin
         end if;
       end if;
     end if;
-  end process;
+
+  end process p_send_operands;
 
   -- Consume the final data word on the same rising edge as READY.
-  process(CLK)
+  p_capture_results : process (clk)
   begin
-    if rising_edge(CLK) then
+
+    if rising_edge(clk) then
       if start_ctrl = '1' then
         recv_l0 <= 0;
       else
@@ -1355,105 +1454,148 @@ begin
         end if;
       end if;
     end if;
-  end process;
 
-  process(CLK, RST)
+  end process p_capture_results;
+
+  -- Handle the sequence frame.
+  p_sequence_frame : process (clk, rst)
   begin
-    if RST = '0' then
-      state <= IDLE;
-      READY <= '0';
-      Y_OUT_ENABLE <= '0';
-      Y_OUT <= x"0000000000000000";
-      ctrl_rst <= '0';
-      step_idx <= 1;
-    elsif rising_edge(CLK) then
-      READY <= '0';
-      Y_OUT_ENABLE <= '0';
+
+    if rst = '0' then
+      state        <= STATE_IDLE;
+      ready        <= '0';
+      y_out_enable <= '0';
+      y_out        <= x"0000000000000000";
+      ctrl_rst     <= '0';
+      step_idx     <= 1;
+    elsif rising_edge(clk) then
+      ready        <= '0';
+      y_out_enable <= '0';
+
       case state is
-        when IDLE =>
-          if START = '1' and valid_sizes then
+
+        when STATE_IDLE =>
+
+          if start = '1' and valid_sizes then
             ctrl_rst <= '0';
             step_idx <= 1;
-            last_x <= to_integer(unsigned(SIZE_X_IN)) - 1;
-            last_y <= to_integer(unsigned(SIZE_Y_IN)) - 1;
-            last_n <= to_integer(unsigned(SIZE_N_IN)) - 1;
-            last_w <= to_integer(unsigned(SIZE_W_IN)) - 1;
-            last_l <= to_integer(unsigned(SIZE_L_IN)) - 1;
-            last_r <= to_integer(unsigned(SIZE_R_IN)) - 1;
-            last_s <= to_integer(unsigned(SIZE_W_IN)) * 2 - 1;
-            last_m <= to_integer(unsigned(SIZE_N_IN)) + to_integer(unsigned(SIZE_W_IN)) + 2;
-            state <= LOAD_FRAME;
+            last_x   <= to_integer(unsigned(size_x_in)) - 1;
+            last_y   <= to_integer(unsigned(size_y_in)) - 1;
+            last_n   <= to_integer(unsigned(size_n_in)) - 1;
+            last_w   <= to_integer(unsigned(size_w_in)) - 1;
+            last_l   <= to_integer(unsigned(size_l_in)) - 1;
+            last_r   <= to_integer(unsigned(size_r_in)) - 1;
+            last_s   <= to_integer(unsigned(size_w_in)) * 2 - 1;
+            last_m   <= to_integer(unsigned(size_n_in)) + to_integer(unsigned(size_w_in)) + 2;
+            state    <= STATE_LOAD_FRAME;
           end if;
-        when LOAD_FRAME =>
+
+        when STATE_LOAD_FRAME =>
+
           if active = "000000000" then
             ctrl_rst <= '1';
-            state <= LAUNCH_XI;
+            state    <= STATE_LAUNCH_XI;
           end if;
-        when LAUNCH_XI =>
-          state <= WAIT_XI;
-        when WAIT_XI =>
+
+        when STATE_LAUNCH_XI =>
+
+          state <= STATE_WAIT_XI;
+
+        when STATE_WAIT_XI =>
+
           if ready_xi = '1' then
-            state <= LAUNCH_RHO;
+            state <= STATE_LAUNCH_RHO;
           end if;
-        when LAUNCH_RHO =>
-          state <= WAIT_RHO;
-        when WAIT_RHO =>
+
+        when STATE_LAUNCH_RHO =>
+
+          state <= STATE_WAIT_RHO;
+
+        when STATE_WAIT_RHO =>
+
           if ready_rho = '1' then
-            state <= LAUNCH_ERASE;
+            state <= STATE_LAUNCH_ERASE;
           end if;
-        when LAUNCH_ERASE =>
-          state <= WAIT_ERASE;
-        when WAIT_ERASE =>
+
+        when STATE_LAUNCH_ERASE =>
+
+          state <= STATE_WAIT_ERASE;
+
+        when STATE_WAIT_ERASE =>
+
           if ready_erase = '1' then
-            state <= LAUNCH_WRITE;
+            state <= STATE_LAUNCH_WRITE;
           end if;
-        when LAUNCH_WRITE =>
-          state <= WAIT_WRITE;
-        when WAIT_WRITE =>
+
+        when STATE_LAUNCH_WRITE =>
+
+          state <= STATE_WAIT_WRITE;
+
+        when STATE_WAIT_WRITE =>
+
           if ready_write = '1' then
-            state <= LAUNCH_READ;
+            state <= STATE_LAUNCH_READ;
           end if;
-        when LAUNCH_READ =>
-          state <= WAIT_READ;
-        when WAIT_READ =>
+
+        when STATE_LAUNCH_READ =>
+
+          state <= STATE_WAIT_READ;
+
+        when STATE_WAIT_READ =>
+
           if ready_read = '1' then
             -- New attention is only used on the following time step.
             if step_idx < SIZE_T - 1 then
-              state <= LAUNCH_ADDR;
+              state <= STATE_LAUNCH_ADDR;
             else
-              state <= LAUNCH_CTRL;
+              state <= STATE_LAUNCH_CTRL;
             end if;
           end if;
-        when LAUNCH_ADDR =>
-          state <= WAIT_ADDR;
-        when WAIT_ADDR =>
+
+        when STATE_LAUNCH_ADDR =>
+
+          state <= STATE_WAIT_ADDR;
+
+        when STATE_WAIT_ADDR =>
+
           if ready_addr = '1' then
-            state <= LAUNCH_CTRL;
+            state <= STATE_LAUNCH_CTRL;
           end if;
-        when LAUNCH_CTRL =>
-          state <= WAIT_CTRL;
-        when WAIT_CTRL =>
+
+        when STATE_LAUNCH_CTRL =>
+
+          state <= STATE_WAIT_CTRL;
+
+        when STATE_WAIT_CTRL =>
+
           if ready_ctrl = '1' then
             if step_idx < SIZE_T - 1 then
               step_idx <= step_idx + 1;
-              state <= LAUNCH_XI;
+              state    <= STATE_LAUNCH_XI;
             else
-              state <= LAUNCH_OUT;
+              state <= STATE_LAUNCH_OUT;
             end if;
           end if;
-        when LAUNCH_OUT =>
-          state <= WAIT_OUT;
-        when WAIT_OUT =>
+
+        when STATE_LAUNCH_OUT =>
+
+          state <= STATE_WAIT_OUT;
+
+        when STATE_WAIT_OUT =>
+
           if valid_out = '1' then
-            Y_OUT_ENABLE <= '1';
-            Y_OUT <= result_out;
+            y_out_enable <= '1';
+            y_out        <= result_out;
           end if;
           if ready_out = '1' then
-            READY <= '1';
-            state <= IDLE;
+            ready <= '1';
+            state <= STATE_IDLE;
           end if;
-      end case;
-    end if;
-  end process;
 
-end architecture;
+      end case;
+
+    end if;
+
+  end process p_sequence_frame;
+
+end architecture accelerator_top_architecture;

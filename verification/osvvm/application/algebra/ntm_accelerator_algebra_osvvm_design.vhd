@@ -1,20 +1,31 @@
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.ntm_accelerator_vectors.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.ntm_accelerator_vectors_pkg.all;
 
 -- Bind the shared procedures fixture to typed transactions.
+-- Bind the algebra osvvm stimulus and response signals to the design under test.
+
 entity ntm_accelerator_algebra_osvvm_design is
   port (
-    clk, rst_n, start : in std_logic;
-    request : in request_t;
-    ready : out std_logic;
-    actual : out sample_t
+    -- Clock, reset and transfer signals for the NTM accelerator algebra OSVVM design.
+    clk     : in    std_logic;
+    rst_n   : in    std_logic;
+    start   : in    std_logic;
+    request : in    request_t;
+    ready   : out   std_logic;
+    actual  : out   sample_t
   );
-end entity;
+end entity ntm_accelerator_algebra_osvvm_design;
+
+-- Simulation logic for the NTM accelerator algebra OSVVM design.
 
 architecture sim of ntm_accelerator_algebra_osvvm_design is
+
 begin
-  fixture : entity work.ntm_accelerator_algebra_design
+
+  -- Connect test vectors to the design fixture.
+  u_fixture : entity work.ntm_accelerator_algebra_design
     port map (clk, rst_n, start, request.op, request.a, request.b, ready, actual.result, actual.flag);
-end architecture;
+
+end architecture sim;

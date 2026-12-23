@@ -39,167 +39,233 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+
+-- Control the scalar float adder operation through the START and READY handshake.
 
 entity accelerator_scalar_float_adder is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
-  port(
+  );
+  port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar float adder.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar float adder.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    OPERATION : in std_logic;
+    -- Operation selector for the scalar float adder.
+    operation : in    std_logic;
 
     -- DATA
-    DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input operands for the scalar float adder.
+    data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    DATA_OUT     : out std_logic_vector(DATA_SIZE-1 downto 0);
-    OVERFLOW_OUT : out std_logic
-    );
-end accelerator_scalar_float_adder;
+    -- Result and status from the scalar float adder.
+    data_out     : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    overflow_out : out   std_logic
+  );
+end entity accelerator_scalar_float_adder;
+
+-- Internal datapath and control for the scalar float adder.
 
 architecture accelerator_scalar_float_adder_architecture of accelerator_scalar_float_adder is
 
+  -- Unsigned exponent field of a binary64 operand.
 
   subtype field_t is unsigned(10 downto 0);
-  function effective(e : field_t) return natural is
-  begin
-    if e = 0 then return 1; end if;
-    return to_integer(e);
-  end function;
-
-  function implicit_bit(e : field_t) return std_logic is
-  begin
-    if e = 0 then return '0'; end if;
-    return '1';
-  end function;
 
   -- Binary64 add/subtract with guard, round and sticky bits.
-  type state_t is (idle, order_mag, align_exp, combine, normalize, pack, write_result, finish);
-  signal state : state_t;
-  signal result_q : unsigned(62 downto 0);
-  signal a, b : unsigned(63 downto 0);
-  signal large_sig, small_sig, magnitude : unsigned(56 downto 0);
-  signal exponent, distance_q : natural range 0 to 4095;
-  signal negative, subtract : std_logic;
-begin
-  process(CLK, RST)
-    variable ea, eb, field : field_t;
-    variable ma, mb : unsigned(56 downto 0);
-    variable rounded : unsigned(62 downto 0);
+
+  type state_t is (STATE_IDLE, STATE_ORDER_MAG, STATE_ALIGN_EXP, STATE_COMBINE, STATE_NORMALIZE, STATE_PACK, STATE_WRITE_RESULT, STATE_FINISH);
+
+  -- Current control phase and working data.
+  signal state      : state_t;
+  signal result_q   : unsigned(62 downto 0);
+  signal a          : unsigned(63 downto 0);
+  signal b          : unsigned(63 downto 0);
+  signal large_sig  : unsigned(56 downto 0);
+  signal small_sig  : unsigned(56 downto 0);
+  signal magnitude  : unsigned(56 downto 0);
+  signal exponent   : natural range 0 to 4095;
+  signal distance_q : natural range 0 to 4095;
+  signal negative   : std_logic;
+  signal subtract   : std_logic;
+
+  -- Decode the exponent, mapping zero to the first exponent bin.
+
+  function effective (
+    -- Encoded exponent field.
+    e : field_t
+  ) return natural is
   begin
-    if RST = '0' then
-      state <= idle;
-      READY <= '0';
-      DATA_OUT <= (others => '0');
-      OVERFLOW_OUT <= '0';
-    elsif rising_edge(CLK) then
-      READY <= '0';
+
+    if e = 0 then return 1; end if;
+
+    return to_integer(e);
+
+  end function;
+
+  -- Return the implicit leading bit for the encoded exponent.
+
+  function implicit_bit (
+    -- Encoded exponent field.
+    e : field_t
+  ) return std_logic is
+  begin
+
+    if e = 0 then return '0'; end if;
+
+    return '1';
+
+  end function;
+
+begin
+
+  -- Sequence the scalar float adder operations.
+  p_control : process (clk, rst)
+
+    -- Working values for ea.
+    variable ea      : field_t;
+    variable eb      : field_t;
+    variable field   : field_t;
+    variable ma      : unsigned(56 downto 0);
+    variable mb      : unsigned(56 downto 0);
+    variable rounded : unsigned(62 downto 0);
+
+  begin
+
+    if rst = '0' then
+      state        <= STATE_IDLE;
+      ready        <= '0';
+      data_out     <= (others => '0');
+      overflow_out <= '0';
+    elsif rising_edge(clk) then
+      ready <= '0';
+
       case state is
-        when idle =>
-          if START = '1' then
-            a <= unsigned(DATA_A_IN);
-            b <= unsigned((DATA_B_IN(63) xor OPERATION) & DATA_B_IN(62 downto 0));
-            OVERFLOW_OUT <= '0';
-            state <= order_mag;
+
+        when STATE_IDLE =>
+
+          if start = '1' then
+            a            <= unsigned(data_a_in);
+            b            <= unsigned((data_b_in(63) xor operation) & data_b_in(62 downto 0));
+            overflow_out <= '0';
+            state        <= STATE_ORDER_MAG;
           end if;
-        when order_mag =>
-          ea := a(62 downto 52);
-          eb := b(62 downto 52);
-          ma := '0' & implicit_bit(ea) & a(51 downto 0) & "000";
-          mb := '0' & implicit_bit(eb) & b(51 downto 0) & "000";
+
+        when STATE_ORDER_MAG =>
+
+          ea       := a(62 downto 52);
+          eb       := b(62 downto 52);
+          ma       := '0' & implicit_bit(ea) & a(51 downto 0) & "000";
+          mb       := '0' & implicit_bit(eb) & b(51 downto 0) & "000";
           subtract <= a(63) xor b(63);
           if ea = 2047 or eb = 2047 then
             if (ea = 2047 and a(51 downto 0) /= 0) or (eb = 2047 and b(51 downto 0) /= 0) or
                (ea = 2047 and eb = 2047 and a(63) /= b(63)) then
-              DATA_OUT <= x"7FF8000000000000";
+              data_out <= x"7FF8000000000000";
             elsif ea = 2047 then
-              DATA_OUT <= std_logic_vector(a);
+              data_out <= std_logic_vector(a);
             else
-              DATA_OUT <= std_logic_vector(b);
+              data_out <= std_logic_vector(b);
             end if;
-            state <= finish;
+            state <= STATE_FINISH;
           else
             if a(62 downto 0) >= b(62 downto 0) then
-              large_sig <= ma;
-              small_sig <= mb;
-              negative <= a(63);
-              exponent <= effective(ea);
+              large_sig  <= ma;
+              small_sig  <= mb;
+              negative   <= a(63);
+              exponent   <= effective(ea);
               distance_q <= effective(ea) - effective(eb);
             else
-              large_sig <= mb;
-              small_sig <= ma;
-              negative <= b(63);
-              exponent <= effective(eb);
+              large_sig  <= mb;
+              small_sig  <= ma;
+              negative   <= b(63);
+              exponent   <= effective(eb);
               distance_q <= effective(eb) - effective(ea);
             end if;
-            state <= align_exp;
+            state <= STATE_ALIGN_EXP;
           end if;
-        when align_exp =>
+
+        when STATE_ALIGN_EXP =>
+
           if distance_q = 0 or small_sig = 0 then
-            state <= combine;
+            state <= STATE_COMBINE;
           elsif distance_q >= 56 then
             small_sig <= to_unsigned(1, 57);
-            state <= combine;
+            state     <= STATE_COMBINE;
           elsif distance_q >= 8 then
-            small_sig <= x"00" & small_sig(56 downto 9) & (or small_sig(8 downto 0));
+            small_sig  <= x"00" & small_sig(56 downto 9) & (or small_sig(8 downto 0));
             distance_q <= distance_q - 8;
           else
-            small_sig <= '0' & small_sig(56 downto 2) & (or small_sig(1 downto 0));
+            small_sig  <= '0' & small_sig(56 downto 2) & (or small_sig(1 downto 0));
             distance_q <= distance_q - 1;
           end if;
-        when combine =>
+
+        when STATE_COMBINE =>
+
           if subtract = '1' then
             magnitude <= large_sig - small_sig;
           else
             magnitude <= large_sig + small_sig;
           end if;
-          state <= normalize;
-        when normalize =>
+          state <= STATE_NORMALIZE;
+
+        when STATE_NORMALIZE =>
+
           if magnitude = 0 then
-            DATA_OUT <= (63 => negative and not subtract, others => '0');
-            state <= finish;
+            data_out <= (63 => negative and not subtract, others => '0');
+            state    <= STATE_FINISH;
           elsif magnitude(56) = '1' then
             magnitude <= '0' & magnitude(56 downto 2) & (or magnitude(1 downto 0));
-            exponent <= exponent + 1;
-            state <= pack;
+            exponent  <= exponent + 1;
+            state     <= STATE_PACK;
           elsif magnitude(55) = '0' and exponent > 1 then
             magnitude <= shift_left(magnitude, 1);
-            exponent <= exponent - 1;
+            exponent  <= exponent - 1;
           else
-            state <= pack;
+            state <= STATE_PACK;
           end if;
-        when pack =>
+
+        when STATE_PACK =>
+
           field := to_unsigned(exponent mod 2048, 11);
           if magnitude(55) = '0' then field := (others => '0'); end if;
-          rounded := field & magnitude(54 downto 3);
+          rounded                           := field & magnitude(54 downto 3);
           if magnitude(2) = '1' and (magnitude(3) = '1' or magnitude(1 downto 0) /= 0) then
             rounded := rounded + 1;
           end if;
           result_q <= rounded;
-          state <= write_result;
-        when write_result =>
-          if exponent >= 2047 or result_q(62 downto 52) = 2047 then
-            DATA_OUT <= negative & "11111111111" & x"0000000000000";
-            OVERFLOW_OUT <= '1';
-          else
-            DATA_OUT <= negative & std_logic_vector(result_q);
-          end if;
-          state <= finish;
+          state    <= STATE_WRITE_RESULT;
 
-        when finish =>
-          READY <= '1';
-          state <= idle;
+        when STATE_WRITE_RESULT =>
+
+          if exponent >= 2047 or result_q(62 downto 52) = 2047 then
+            data_out     <= negative & "11111111111" & x"0000000000000";
+            overflow_out <= '1';
+          else
+            data_out <= negative & std_logic_vector(result_q);
+          end if;
+          state <= STATE_FINISH;
+
+        when STATE_FINISH =>
+
+          ready <= '1';
+          state <= STATE_IDLE;
+
       end case;
+
     end if;
-  end process;
-end architecture;
+
+  end process p_control;
+
+end architecture accelerator_scalar_float_adder_architecture;

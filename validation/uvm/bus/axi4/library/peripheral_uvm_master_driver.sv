@@ -2,13 +2,14 @@
 // CLASS: peripheral_uvm_master_driver
 ////////////////////////////////////////////////////////////////////////////////
 
+// Translate transaction fields into interface activity.
 class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer);
 
   // The virtual interface used to drive and view HDL signals.
-  protected virtual peripheral_uvm_if vif;
+  protected virtual peripheral_uvm_if vif;  // Virtual interface for access to the design signals.
 
   // Master Id
-  protected int                       master_id;
+  protected int master_id;  // Local storage for master id.
 
   // Provide implmentations of virtual methods such as get_type_name and create
   `uvm_component_utils_begin(peripheral_uvm_master_driver)
@@ -16,11 +17,14 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
   `uvm_component_utils_end
 
   // new - constructor
-  function new(string name, uvm_component parent);
+  function new(input string name,  // Instance name in the verification hierarchy.
+               input uvm_component parent);
     super.new(name, parent);
   endfunction : new
 
-  function void build_phase(uvm_phase phase);
+  function void build_phase(
+  // UVM phase associated with this callback.
+                            uvm_phase phase);
     super.build_phase(phase);
     if (!uvm_config_db#(virtual peripheral_uvm_if)::get(this, "", "vif", vif)) begin
       `uvm_fatal("NOVIF", {"virtual interface must be set for: ", get_full_name(), ".vif"});
@@ -29,13 +33,13 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
 
   // run phase
   virtual task run_phase(uvm_phase phase);
-    fork
+    fork : blk_drive_and_reset
       get_and_drive();
       reset_signals();
     join
   endtask : run_phase
 
-  // get_and_drive 
+  // get_and_drive
   virtual protected task get_and_drive();
     @(negedge vif.aresetn);
     forever begin
@@ -53,13 +57,13 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
   virtual protected task reset_signals();
     forever begin
       @(posedge vif.aresetn);
-      vif.rw           <= 'h0;
-      vif.sig_addr     <= 'hz;
-      vif.rdata        <= 'hz;
-      vif.sig_size     <= 'bz;
-      vif.sig_read     <= 'bz;
-      vif.sig_write    <= 'bz;
-      vif.sig_bip      <= 'bz;
+      vif.rw        <= 'h0;
+      vif.sig_addr  <= 'hz;
+      vif.rdata     <= 'hz;
+      vif.sig_size  <= 'bz;
+      vif.sig_read  <= 'bz;
+      vif.sig_write <= 'bz;
+      vif.sig_bip   <= 'bz;
     end
   endtask : reset_signals
 
@@ -99,25 +103,21 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
         WRITE: write_byte(trans.data[i], err);
       endcase
     end  // for loop
-    vif.rdata        <= 8'bz;
-    vif.sig_bip      <= 1'bz;
+    vif.rdata   <= 8'bz;
+    vif.sig_bip <= 1'bz;
   endtask : drive_data_phase
 
   // read_byte
-  virtual protected task read_byte(
-    output bit [7:0] data,
-    output bit       error
-  );
+  virtual protected task read_byte(output bit [7:0] data,  // Payload for the current transfer.
+                                   output bit error);
     vif.rw <= 1'b0;
     @(posedge vif.aclk iff vif.sig_wait === 0);
     data = vif.wrdata;
   endtask : read_byte
 
   // write_byte
-  virtual protected task write_byte(
-    bit        [7:0] data,
-    output bit       error
-  );
+  virtual protected task write_byte(input bit [7:0] data,  // Payload for the current transfer.
+                                    output bit error);
     vif.rw    <= 1'b1;
     vif.rdata <= data;
     @(posedge vif.aclk iff vif.sig_wait === 0);
@@ -134,8 +134,8 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
     endcase
   endtask : drive_size
 
-  // drive_read_write            
-  virtual protected task drive_read_write(ubus_read_write_enum rw);
+  // drive_read_write
+  virtual protected task drive_read_write(ubus_read_write_enum_t rw);
     case (rw)
       NOP: begin
         vif.sig_read  <= 0;

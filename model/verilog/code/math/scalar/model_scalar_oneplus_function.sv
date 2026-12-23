@@ -37,21 +37,25 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar oneplus function operation through the START and READY handshake.
 module model_scalar_oneplus_function #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar oneplus function.
+  input      start,
+  output reg ready,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  // Input data for the current operation.
+  input      [DATA_SIZE-1:0] data_in,
+  output reg [DATA_SIZE-1:0] data_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -61,10 +65,11 @@ module model_scalar_oneplus_function #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the oneplus control sequence.
   typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } oneplus_ctrl_fsm;
+    STATE_STARTER,
+    STATE_ENDER
+  } oneplus_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -75,44 +80,45 @@ module model_scalar_oneplus_function #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  oneplus_ctrl_fsm oneplus_ctrl_fsm_int = STARTER_STATE;
+  oneplus_ctrl_fsm_t oneplus_ctrl_fsm_int = STATE_STARTER;
 
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the scalar oneplus function.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY    <= 1'b0;
+      ready <= 1'b0;
 
     end else begin
 
       case (oneplus_ctrl_fsm_int)
-        STARTER_STATE: begin
+        STATE_STARTER: begin
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // FSM Control
-            oneplus_ctrl_fsm_int <= ENDER_STATE;
+            oneplus_ctrl_fsm_int <= STATE_ENDER;
           end
 
         end
-        ENDER_STATE: begin
+        STATE_ENDER: begin
 
           // Data Outputs
-          DATA_OUT             <= function_scalar_oneplus(DATA_IN);
+          data_out <= function_scalar_oneplus(data_in);
 
           // Control Outputs
-          READY                <= 1'b1;
+          ready <= 1'b1;
 
           // FSM Control
-          oneplus_ctrl_fsm_int <= STARTER_STATE;
+          oneplus_ctrl_fsm_int <= STATE_STARTER;
 
         end
         default: begin
           // FSM Control
-          oneplus_ctrl_fsm_int <= STARTER_STATE;
+          oneplus_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

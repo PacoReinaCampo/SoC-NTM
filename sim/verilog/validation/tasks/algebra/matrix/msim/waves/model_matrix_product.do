@@ -6,25 +6,25 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX PRODUCT TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/CLK
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/RST
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/START
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/SIZE_A_I_IN
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/SIZE_A_J_IN
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/SIZE_B_I_IN
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/SIZE_B_J_IN
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_A_IN_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_A_IN_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_A_IN
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_B_IN_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_B_IN_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_B_IN
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/READY
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_OUT_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_OUT_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/DATA_OUT
+add wave -noupdate /model_algebra_testbench/matrix_product/clk
+add wave -noupdate /model_algebra_testbench/matrix_product/rst
+add wave -noupdate /model_algebra_testbench/matrix_product/start
+add wave -noupdate /model_algebra_testbench/matrix_product/size_a_i_in
+add wave -noupdate /model_algebra_testbench/matrix_product/size_a_j_in
+add wave -noupdate /model_algebra_testbench/matrix_product/size_b_i_in
+add wave -noupdate /model_algebra_testbench/matrix_product/size_b_j_in
+add wave -noupdate /model_algebra_testbench/matrix_product/data_a_in_i_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_a_in_j_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_a_in
+add wave -noupdate /model_algebra_testbench/matrix_product/data_b_in_i_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_b_in_j_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_b_in
+add wave -noupdate /model_algebra_testbench/matrix_product/data_i_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_j_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/ready
+add wave -noupdate /model_algebra_testbench/matrix_product/data_out_i_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_out_j_enable
+add wave -noupdate /model_algebra_testbench/matrix_product/data_out
 
 add wave -noupdate /model_algebra_testbench/model_matrix_product_test/matrix_product/product_ctrl_fsm_int
 

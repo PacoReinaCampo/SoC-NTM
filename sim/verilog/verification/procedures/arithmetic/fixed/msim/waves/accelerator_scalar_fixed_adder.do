@@ -6,15 +6,15 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR SCALAR FIXED ADDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/CLK
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/RST
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/START
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/OPERATION
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/DATA_A_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/DATA_B_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/READY
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/DATA_OUT
-add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/OVERFLOW_OUT
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/clk
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/rst
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/start
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/operation
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/data_a_in
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/data_b_in
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/ready
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/data_out
+add wave -noupdate /accelerator_fixed_testbench/scalar_fixed_adder/overflow_out
 
 add wave -noupdate /accelerator_fixed_testbench/accelerator_scalar_fixed_adder_test/scalar_fixed_adder/adder_ctrl_fsm_int
 

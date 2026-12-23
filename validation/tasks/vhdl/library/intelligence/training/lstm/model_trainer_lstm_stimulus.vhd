@@ -39,10 +39,11 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_math_vhdl_pkg.all;
 
-use work.model_math_vhdl_pkg.all;
+-- Supply clock, reset and input transactions to the model trainer lstm tests.
 
 entity model_trainer_lstm_stimulus is
   generic (
@@ -50,108 +51,116 @@ entity model_trainer_lstm_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the trainer LSTM stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     -- CONTROL
-    ACCELERATOR_TRAINER_LSTM_START : out std_logic;
-    ACCELERATOR_TRAINER_LSTM_READY : in  std_logic;
+    -- Interface values for accelerator trainer LSTM start.
+    accelerator_trainer_lstm_start : out   std_logic;
+    accelerator_trainer_lstm_ready : in    std_logic;
 
-    ACCELERATOR_TRAINER_LSTM_W_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_W_IN_X_ENABLE : out std_logic;  -- for x out 0 to X-1
+    accelerator_trainer_lstm_w_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_w_in_x_enable : out   std_logic; -- for x out 0 to X-1
 
-    ACCELERATOR_TRAINER_LSTM_W_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_W_OUT_X_ENABLE : in std_logic;  -- for x out 0 to X-1
+    accelerator_trainer_lstm_w_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_w_out_x_enable : in    std_logic; -- for x out 0 to X-1
 
-    ACCELERATOR_TRAINER_LSTM_K_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_K_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_K_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+    accelerator_trainer_lstm_k_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_k_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_k_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-    ACCELERATOR_TRAINER_LSTM_K_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_K_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_K_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+    accelerator_trainer_lstm_k_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_k_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_k_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-    ACCELERATOR_TRAINER_LSTM_D_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_D_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_D_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+    accelerator_trainer_lstm_d_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_d_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_d_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-    ACCELERATOR_TRAINER_LSTM_D_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_D_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_D_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+    accelerator_trainer_lstm_d_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_d_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_d_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-    ACCELERATOR_TRAINER_LSTM_U_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_U_IN_P_ENABLE : out std_logic;  -- for p out 0 to L-1
+    accelerator_trainer_lstm_u_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_u_in_p_enable : out   std_logic; -- for p out 0 to L-1
 
-    ACCELERATOR_TRAINER_LSTM_U_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_U_OUT_P_ENABLE : in std_logic;  -- for p out 0 to L-1
+    accelerator_trainer_lstm_u_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_u_out_p_enable : in    std_logic; -- for p out 0 to L-1
 
-    ACCELERATOR_TRAINER_LSTM_V_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_V_IN_S_ENABLE : out std_logic;  -- for s out 0 to S-1
+    accelerator_trainer_lstm_v_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_v_in_s_enable : out   std_logic; -- for s out 0 to S-1
 
-    ACCELERATOR_TRAINER_LSTM_V_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    ACCELERATOR_TRAINER_LSTM_V_OUT_S_ENABLE : in std_logic;  -- for s out 0 to S-1
+    accelerator_trainer_lstm_v_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    accelerator_trainer_lstm_v_out_s_enable : in    std_logic; -- for s out 0 to S-1
 
-    ACCELERATOR_TRAINER_LSTM_B_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+    accelerator_trainer_lstm_b_in_enable : out   std_logic; -- for l out 0 to L-1
 
-    ACCELERATOR_TRAINER_LSTM_B_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+    accelerator_trainer_lstm_b_out_enable : in    std_logic; -- for l out 0 to L-1
 
-    ACCELERATOR_TRAINER_LSTM_X_IN_ENABLE : out std_logic;  -- for x out 0 to X-1
+    accelerator_trainer_lstm_x_in_enable : out   std_logic; -- for x out 0 to X-1
 
-    ACCELERATOR_TRAINER_LSTM_X_OUT_ENABLE : in std_logic;  -- for x out 0 to X-1
+    accelerator_trainer_lstm_x_out_enable : in    std_logic; -- for x out 0 to X-1
 
-    ACCELERATOR_TRAINER_LSTM_R_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_R_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+    accelerator_trainer_lstm_r_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_r_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-    ACCELERATOR_TRAINER_LSTM_R_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_R_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+    accelerator_trainer_lstm_r_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_r_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-    ACCELERATOR_TRAINER_LSTM_RHO_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_RHO_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+    accelerator_trainer_lstm_rho_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_rho_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-    ACCELERATOR_TRAINER_LSTM_RHO_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    ACCELERATOR_TRAINER_LSTM_RHO_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+    accelerator_trainer_lstm_rho_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    accelerator_trainer_lstm_rho_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-    ACCELERATOR_TRAINER_LSTM_XI_IN_ENABLE : out std_logic;  -- for s out 0 to S-1
+    accelerator_trainer_lstm_xi_in_enable : out   std_logic; -- for s out 0 to S-1
 
-    ACCELERATOR_TRAINER_LSTM_XI_OUT_ENABLE : in std_logic;  -- for s out 0 to S-1
+    accelerator_trainer_lstm_xi_out_enable : in    std_logic; -- for s out 0 to S-1
 
-    ACCELERATOR_TRAINER_LSTM_H_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+    accelerator_trainer_lstm_h_in_enable : out   std_logic; -- for l out 0 to L-1
 
-    ACCELERATOR_TRAINER_LSTM_H_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+    accelerator_trainer_lstm_h_out_enable : in    std_logic; -- for l out 0 to L-1
 
     -- DATA
-    ACCELERATOR_TRAINER_LSTM_SIZE_X_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_SIZE_W_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_SIZE_L_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_SIZE_R_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_SIZE_S_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_SIZE_M_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Interface values for accelerator trainer LSTM size x in.
+    accelerator_trainer_lstm_size_x_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_size_w_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_size_l_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_size_r_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_size_s_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_size_m_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    ACCELERATOR_TRAINER_LSTM_W_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_D_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_K_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_U_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_V_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for accelerator trainer LSTM w in.
+    accelerator_trainer_lstm_w_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_d_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_k_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_u_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_v_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    ACCELERATOR_TRAINER_LSTM_X_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_R_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_RHO_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_XI_IN  : out std_logic_vector(DATA_SIZE-1 downto 0);
-    ACCELERATOR_TRAINER_LSTM_H_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for accelerator trainer LSTM x in.
+    accelerator_trainer_lstm_x_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_r_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_rho_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_xi_in  : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    accelerator_trainer_lstm_h_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    ACCELERATOR_TRAINER_LSTM_H_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Interface value for accelerator trainer LSTM h output.
+    accelerator_trainer_lstm_h_out : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_trainer_lstm_stimulus;
+
+-- Simulation logic for the trainer LSTM stimulus.
 
 architecture model_trainer_lstm_stimulus_architecture of model_trainer_lstm_stimulus is
 
@@ -163,8 +172,10 @@ architecture model_trainer_lstm_stimulus_architecture of model_trainer_lstm_stim
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
@@ -173,10 +184,12 @@ architecture model_trainer_lstm_stimulus_architecture of model_trainer_lstm_stim
   ------------------------------------------------------------------------------
 
   -- GLOBAL
+  -- Clock and reset for the trainer LSTM stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -186,32 +199,37 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
 
-  CLK <= clk_int;
+  end process p_clk;
+
+  clk <= clk_int;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
 
-  RST <= rst_int;
+  end process p_rst;
+
+  rst <= rst_int;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -220,10 +238,11 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
 
-  ------------------------------------------------------------------------------
-  -- STIMULUS
-  ------------------------------------------------------------------------------
+  end process p_start;
 
-end architecture;
+------------------------------------------------------------------------------
+-- STIMULUS
+------------------------------------------------------------------------------
+
+end architecture model_trainer_lstm_stimulus_architecture;

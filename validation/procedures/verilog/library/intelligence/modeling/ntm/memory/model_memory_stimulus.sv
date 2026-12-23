@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the memory stimulus operation through the START and READY handshake.
 module model_memory_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,43 +52,54 @@ module model_memory_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the memory stimulus.
+  output clk,
+  output rst,
 
   // MEMORY STIMULUS
   // CONTROL
-  output ACCELERATOR_MEMORY_START,
-  input  ACCELERATOR_MEMORY_READY,
+  // Request and completion signals for the accelerator memory.
+  output accelerator_memory_start,
+  input  accelerator_memory_ready,
 
-  output ACCELERATOR_MEMORY_K_IN_ENABLE,
-  output ACCELERATOR_MEMORY_S_IN_ENABLE,
+  // Enable transfers on the accelerator memory k in path.
+  output accelerator_memory_k_in_enable,
+  output accelerator_memory_s_in_enable,
 
-  input ACCELERATOR_MEMORY_K_OUT_ENABLE,
-  input ACCELERATOR_MEMORY_S_OUT_ENABLE,
+  // Enable transfers on the accelerator memory k output path.
+  input accelerator_memory_k_out_enable,
+  input accelerator_memory_s_out_enable,
 
-  output ACCELERATOR_MEMORY_M_IN_J_ENABLE,
-  output ACCELERATOR_MEMORY_M_IN_K_ENABLE,
+  // Enable transfers on the accelerator memory m input j path.
+  output accelerator_memory_m_in_j_enable,
+  output accelerator_memory_m_in_k_enable,
 
-  input ACCELERATOR_MEMORY_M_OUT_J_ENABLE,
-  input ACCELERATOR_MEMORY_M_OUT_K_ENABLE,
+  // Enable transfers on the accelerator memory m output j path.
+  input accelerator_memory_m_out_j_enable,
+  input accelerator_memory_m_out_k_enable,
 
-  output ACCELERATOR_MEMORY_W_IN_ENABLE,
-  input  ACCELERATOR_MEMORY_W_OUT_ENABLE,
+  // Enable transfers on the accelerator memory w in path.
+  output accelerator_memory_w_in_enable,
+  input  accelerator_memory_w_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_SIZE_N_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_SIZE_W_IN,
+  // Operand dimensions for the accelerator memory.
+  output [DATA_SIZE-1:0] accelerator_memory_size_n_in,
+  output [DATA_SIZE-1:0] accelerator_memory_size_w_in,
 
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_K_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_BETA_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_G_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_S_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_GAMMA_IN,
+  // Interface values for accelerator memory k in.
+  output [DATA_SIZE-1:0] accelerator_memory_k_in,
+  output [DATA_SIZE-1:0] accelerator_memory_beta_in,
+  output [DATA_SIZE-1:0] accelerator_memory_g_in,
+  output [DATA_SIZE-1:0] accelerator_memory_s_in,
+  output [DATA_SIZE-1:0] accelerator_memory_gamma_in,
 
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_M_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_MEMORY_W_IN,
+  // Interface values for accelerator memory m in.
+  output [DATA_SIZE-1:0] accelerator_memory_m_in,
+  output [DATA_SIZE-1:0] accelerator_memory_w_in,
 
-  input [DATA_SIZE-1:0] ACCELERATOR_MEMORY_W_OUT
+  // Interface value for accelerator memory w output.
+  input [DATA_SIZE-1:0] accelerator_memory_w_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

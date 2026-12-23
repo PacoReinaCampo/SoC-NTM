@@ -39,13 +39,13 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_standard_lstm_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
-use work.model_standard_lstm_pkg.all;
+-- Supply clock, reset and input transactions to the model standard lstm tests.
 
 entity model_standard_lstm_stimulus is
   generic (
@@ -53,108 +53,116 @@ entity model_standard_lstm_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the standard LSTM stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     -- CONTROL
-    STANDARD_LSTM_START : out std_logic;
-    STANDARD_LSTM_READY : in  std_logic;
+    -- Interface values for standard LSTM start.
+    standard_lstm_start : out   std_logic;
+    standard_lstm_ready : in    std_logic;
 
-    STANDARD_LSTM_W_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_W_IN_X_ENABLE : out std_logic;  -- for x out 0 to X-1
+    standard_lstm_w_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    standard_lstm_w_in_x_enable : out   std_logic; -- for x out 0 to X-1
 
-    STANDARD_LSTM_W_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_W_OUT_X_ENABLE : in std_logic;  -- for x out 0 to X-1
+    standard_lstm_w_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    standard_lstm_w_out_x_enable : in    std_logic; -- for x out 0 to X-1
 
-    STANDARD_LSTM_K_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_K_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_K_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+    standard_lstm_k_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_k_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    standard_lstm_k_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-    STANDARD_LSTM_K_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_K_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_K_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+    standard_lstm_k_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_k_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    standard_lstm_k_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-    STANDARD_LSTM_D_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_D_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_D_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+    standard_lstm_d_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_d_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    standard_lstm_d_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-    STANDARD_LSTM_D_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_D_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_D_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+    standard_lstm_d_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_d_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    standard_lstm_d_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-    STANDARD_LSTM_U_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_U_IN_P_ENABLE : out std_logic;  -- for p out 0 to L-1
+    standard_lstm_u_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    standard_lstm_u_in_p_enable : out   std_logic; -- for p out 0 to L-1
 
-    STANDARD_LSTM_U_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_U_OUT_P_ENABLE : in std_logic;  -- for p out 0 to L-1
+    standard_lstm_u_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    standard_lstm_u_out_p_enable : in    std_logic; -- for p out 0 to L-1
 
-    STANDARD_LSTM_V_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_V_IN_S_ENABLE : out std_logic;  -- for s out 0 to S-1
+    standard_lstm_v_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    standard_lstm_v_in_s_enable : out   std_logic; -- for s out 0 to S-1
 
-    STANDARD_LSTM_V_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    STANDARD_LSTM_V_OUT_S_ENABLE : in std_logic;  -- for s out 0 to S-1
+    standard_lstm_v_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    standard_lstm_v_out_s_enable : in    std_logic; -- for s out 0 to S-1
 
-    STANDARD_LSTM_B_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+    standard_lstm_b_in_enable : out   std_logic; -- for l out 0 to L-1
 
-    STANDARD_LSTM_B_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+    standard_lstm_b_out_enable : in    std_logic; -- for l out 0 to L-1
 
-    STANDARD_LSTM_X_IN_ENABLE : out std_logic;  -- for x out 0 to X-1
+    standard_lstm_x_in_enable : out   std_logic; -- for x out 0 to X-1
 
-    STANDARD_LSTM_X_OUT_ENABLE : in std_logic;  -- for x out 0 to X-1
+    standard_lstm_x_out_enable : in    std_logic; -- for x out 0 to X-1
 
-    STANDARD_LSTM_R_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_R_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+    standard_lstm_r_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_r_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-    STANDARD_LSTM_R_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_R_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+    standard_lstm_r_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_r_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-    STANDARD_LSTM_RHO_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_RHO_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+    standard_lstm_rho_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_rho_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-    STANDARD_LSTM_RHO_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    STANDARD_LSTM_RHO_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+    standard_lstm_rho_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    standard_lstm_rho_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-    STANDARD_LSTM_XI_IN_ENABLE : out std_logic;  -- for s out 0 to S-1
+    standard_lstm_xi_in_enable : out   std_logic; -- for s out 0 to S-1
 
-    STANDARD_LSTM_XI_OUT_ENABLE : in std_logic;  -- for s out 0 to S-1
+    standard_lstm_xi_out_enable : in    std_logic; -- for s out 0 to S-1
 
-    STANDARD_LSTM_H_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+    standard_lstm_h_in_enable : out   std_logic; -- for l out 0 to L-1
 
-    STANDARD_LSTM_H_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+    standard_lstm_h_out_enable : in    std_logic; -- for l out 0 to L-1
 
     -- DATA
-    STANDARD_LSTM_SIZE_X_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    STANDARD_LSTM_SIZE_W_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    STANDARD_LSTM_SIZE_L_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    STANDARD_LSTM_SIZE_R_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    STANDARD_LSTM_SIZE_S_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    STANDARD_LSTM_SIZE_M_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Interface values for standard LSTM size x in.
+    standard_lstm_size_x_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    standard_lstm_size_w_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    standard_lstm_size_l_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    standard_lstm_size_r_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    standard_lstm_size_s_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    standard_lstm_size_m_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    STANDARD_LSTM_W_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_D_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_K_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_U_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_V_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for standard LSTM w in.
+    standard_lstm_w_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_d_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_k_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_u_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_v_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    STANDARD_LSTM_X_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_R_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_RHO_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_XI_IN  : out std_logic_vector(DATA_SIZE-1 downto 0);
-    STANDARD_LSTM_H_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for standard LSTM x in.
+    standard_lstm_x_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_r_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_rho_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_xi_in  : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    standard_lstm_h_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    STANDARD_LSTM_H_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Interface value for standard LSTM h output.
+    standard_lstm_h_out : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_standard_lstm_stimulus;
+
+-- Simulation logic for the standard LSTM stimulus.
 
 architecture model_standard_lstm_stimulus_architecture of model_standard_lstm_stimulus is
 
@@ -166,8 +174,10 @@ architecture model_standard_lstm_stimulus_architecture of model_standard_lstm_st
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
@@ -176,15 +186,18 @@ architecture model_standard_lstm_stimulus_architecture of model_standard_lstm_st
   ------------------------------------------------------------------------------
 
   -- LOOP
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for i loop.
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
   -- GLOBAL
+  -- Clock and reset for the standard LSTM stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -194,32 +207,37 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
 
-  CLK <= clk_int;
+  end process p_clk;
+
+  clk <= clk_int;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
 
-  RST <= rst_int;
+  end process p_rst;
+
+  rst <= rst_int;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -228,52 +246,52 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
+
+  end process p_start;
 
   -- VECTOR-FUNCTIONALITY
-  STANDARD_LSTM_START <= start_int;
+  standard_lstm_start <= start_int;
 
   ------------------------------------------------------------------------------
   -- STIMULUS
   ------------------------------------------------------------------------------
 
-  main_test : process
+  -- Run the test sequence and check its completion.
+  p_main_test : process
   begin
 
     if (STIMULUS_MODEL_STANDARD_LSTM_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_STANDARD_LSTM_TEST                                     ";
       -------------------------------------------------------------------
 
       -- DATA
-      STANDARD_LSTM_SIZE_X_IN <= FOUR_CONTROL;
-      STANDARD_LSTM_SIZE_W_IN <= FOUR_CONTROL;
-      STANDARD_LSTM_SIZE_L_IN <= FOUR_CONTROL;
-      STANDARD_LSTM_SIZE_R_IN <= FOUR_CONTROL;
-      STANDARD_LSTM_SIZE_S_IN <= FOUR_CONTROL;
-      STANDARD_LSTM_SIZE_M_IN <= FOUR_CONTROL;
+      standard_lstm_size_x_in <= FOUR_CONTROL;
+      standard_lstm_size_w_in <= FOUR_CONTROL;
+      standard_lstm_size_l_in <= FOUR_CONTROL;
+      standard_lstm_size_r_in <= FOUR_CONTROL;
+      standard_lstm_size_s_in <= FOUR_CONTROL;
+      standard_lstm_size_m_in <= FOUR_CONTROL;
 
       if (STIMULUS_MODEL_STANDARD_LSTM_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_STANDARD_LSTM_CASE 0                                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        STANDARD_LSTM_W_IN <= ZERO_DATA;
-        STANDARD_LSTM_D_IN <= ZERO_DATA;
-        STANDARD_LSTM_K_IN <= ZERO_DATA;
-        STANDARD_LSTM_U_IN <= ZERO_DATA;
-        STANDARD_LSTM_V_IN <= ZERO_DATA;
-        STANDARD_LSTM_B_IN <= ZERO_DATA;
+        standard_lstm_w_in <= ZERO_DATA;
+        standard_lstm_d_in <= ZERO_DATA;
+        standard_lstm_k_in <= ZERO_DATA;
+        standard_lstm_u_in <= ZERO_DATA;
+        standard_lstm_v_in <= ZERO_DATA;
+        standard_lstm_b_in <= ZERO_DATA;
 
-        STANDARD_LSTM_X_IN   <= ZERO_DATA;
-        STANDARD_LSTM_R_IN   <= ZERO_DATA;
-        STANDARD_LSTM_RHO_IN <= ZERO_DATA;
-        STANDARD_LSTM_XI_IN  <= ZERO_DATA;
-        STANDARD_LSTM_H_IN   <= ZERO_DATA;
+        standard_lstm_x_in   <= ZERO_DATA;
+        standard_lstm_r_in   <= ZERO_DATA;
+        standard_lstm_rho_in <= ZERO_DATA;
+        standard_lstm_xi_in  <= ZERO_DATA;
+        standard_lstm_h_in   <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -281,384 +299,385 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         STANDARD_LSTM_FIRST_RUN : loop
-          if (STANDARD_LSTM_W_OUT_L_ENABLE = '1' and STANDARD_LSTM_W_OUT_X_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (standard_lstm_w_out_l_enable = '1' and standard_lstm_w_out_x_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_W_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_w_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_W_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_W_IN_X_ENABLE <= '1';
-          elsif (STANDARD_LSTM_W_OUT_L_ENABLE = '1' and STANDARD_LSTM_W_OUT_X_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_w_in_l_enable <= '1';
+            standard_lstm_w_in_x_enable <= '1';
+          elsif (standard_lstm_w_out_l_enable = '1' and standard_lstm_w_out_x_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_W_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_w_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_W_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_W_IN_X_ENABLE <= '1';
-          elsif (STANDARD_LSTM_W_OUT_X_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_w_in_l_enable <= '1';
+            standard_lstm_w_in_x_enable <= '1';
+          elsif (standard_lstm_w_out_x_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_W_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_w_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_W_IN_X_ENABLE <= '1';
+            standard_lstm_w_in_x_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_W_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_W_IN_X_ENABLE <= '0';
+            standard_lstm_w_in_l_enable <= '0';
+            standard_lstm_w_in_x_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_K_OUT_I_ENABLE = '1' and STANDARD_LSTM_K_OUT_L_ENABLE = '1' and STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_k_out_i_enable = '1' and standard_lstm_k_out_l_enable = '1' and standard_lstm_k_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_K_OUT_I_ENABLE = '1' and STANDARD_LSTM_K_OUT_L_ENABLE = '1' and STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_k_in_i_enable <= '1';
+            standard_lstm_k_in_l_enable <= '1';
+            standard_lstm_k_in_k_enable <= '1';
+          elsif (standard_lstm_k_out_i_enable = '1' and standard_lstm_k_out_l_enable = '1' and standard_lstm_k_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_K_OUT_L_ENABLE = '1' and STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_k_in_i_enable <= '1';
+            standard_lstm_k_in_l_enable <= '1';
+            standard_lstm_k_in_k_enable <= '1';
+          elsif (standard_lstm_k_out_l_enable = '1' and standard_lstm_k_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_k_in_l_enable <= '1';
+            standard_lstm_k_in_k_enable <= '1';
+          elsif (standard_lstm_k_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
+            standard_lstm_k_in_k_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_K_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_K_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '0';
+            standard_lstm_k_in_i_enable <= '0';
+            standard_lstm_k_in_l_enable <= '0';
+            standard_lstm_k_in_k_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_D_OUT_I_ENABLE = '1' and STANDARD_LSTM_D_OUT_L_ENABLE = '1' and STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_d_out_i_enable = '1' and standard_lstm_d_out_l_enable = '1' and standard_lstm_d_out_m_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_D_OUT_I_ENABLE = '1' and STANDARD_LSTM_D_OUT_L_ENABLE = '1' and STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_d_in_i_enable <= '1';
+            standard_lstm_d_in_l_enable <= '1';
+            standard_lstm_d_in_m_enable <= '1';
+          elsif (standard_lstm_d_out_i_enable = '1' and standard_lstm_d_out_l_enable = '1' and standard_lstm_d_out_m_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_D_OUT_L_ENABLE = '1' and STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_d_in_i_enable <= '1';
+            standard_lstm_d_in_l_enable <= '1';
+            standard_lstm_d_in_m_enable <= '1';
+          elsif (standard_lstm_d_out_l_enable = '1' and standard_lstm_d_out_m_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_d_in_l_enable <= '1';
+            standard_lstm_d_in_m_enable <= '1';
+          elsif (standard_lstm_d_out_m_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
+            standard_lstm_d_in_m_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_D_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_D_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '0';
+            standard_lstm_d_in_i_enable <= '0';
+            standard_lstm_d_in_l_enable <= '0';
+            standard_lstm_d_in_m_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_U_OUT_L_ENABLE = '1' and STANDARD_LSTM_U_OUT_P_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_u_out_l_enable = '1' and standard_lstm_u_out_p_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_U_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_u_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_U_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_U_IN_P_ENABLE <= '1';
-          elsif (STANDARD_LSTM_U_OUT_L_ENABLE = '1' and STANDARD_LSTM_U_OUT_P_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_u_in_l_enable <= '1';
+            standard_lstm_u_in_p_enable <= '1';
+          elsif (standard_lstm_u_out_l_enable = '1' and standard_lstm_u_out_p_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_U_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_u_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_U_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_U_IN_P_ENABLE <= '1';
-          elsif (STANDARD_LSTM_U_OUT_P_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_u_in_l_enable <= '1';
+            standard_lstm_u_in_p_enable <= '1';
+          elsif (standard_lstm_u_out_p_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_U_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_u_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_U_IN_P_ENABLE <= '1';
+            standard_lstm_u_in_p_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_U_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_U_IN_P_ENABLE <= '0';
+            standard_lstm_u_in_l_enable <= '0';
+            standard_lstm_u_in_p_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_V_OUT_L_ENABLE = '1' and STANDARD_LSTM_V_OUT_S_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_v_out_l_enable = '1' and standard_lstm_v_out_s_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_V_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_v_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_V_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_V_IN_S_ENABLE <= '1';
-          elsif (STANDARD_LSTM_V_OUT_L_ENABLE = '1' and STANDARD_LSTM_V_OUT_S_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_v_in_l_enable <= '1';
+            standard_lstm_v_in_s_enable <= '1';
+          elsif (standard_lstm_v_out_l_enable = '1' and standard_lstm_v_out_s_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_V_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_v_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_V_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_V_IN_S_ENABLE <= '1';
-          elsif (STANDARD_LSTM_V_OUT_S_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_v_in_l_enable <= '1';
+            standard_lstm_v_in_s_enable <= '1';
+          elsif (standard_lstm_v_out_s_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_V_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_v_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_V_IN_S_ENABLE <= '1';
+            standard_lstm_v_in_s_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_V_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_V_IN_S_ENABLE <= '0';
+            standard_lstm_v_in_l_enable <= '0';
+            standard_lstm_v_in_s_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_R_OUT_I_ENABLE = '1' and STANDARD_LSTM_R_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_r_out_i_enable = '1' and standard_lstm_r_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_R_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_r_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_R_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_R_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_R_OUT_I_ENABLE = '1' and STANDARD_LSTM_R_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_r_in_i_enable <= '1';
+            standard_lstm_r_in_k_enable <= '1';
+          elsif (standard_lstm_r_out_i_enable = '1' and standard_lstm_r_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_R_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_r_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_R_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_R_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_R_OUT_K_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_r_in_i_enable <= '1';
+            standard_lstm_r_in_k_enable <= '1';
+          elsif (standard_lstm_r_out_k_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_R_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_r_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_R_IN_K_ENABLE <= '1';
+            standard_lstm_r_in_k_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_R_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_R_IN_K_ENABLE <= '0';
+            standard_lstm_r_in_i_enable <= '0';
+            standard_lstm_r_in_k_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_RHO_OUT_I_ENABLE = '1' and STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_rho_out_i_enable = '1' and standard_lstm_rho_out_m_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_RHO_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_rho_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_RHO_OUT_I_ENABLE = '1' and STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_rho_in_i_enable <= '1';
+            standard_lstm_rho_in_m_enable <= '1';
+          elsif (standard_lstm_rho_out_i_enable = '1' and standard_lstm_rho_out_m_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_RHO_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_rho_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_rho_in_i_enable <= '1';
+            standard_lstm_rho_in_m_enable <= '1';
+          elsif (standard_lstm_rho_out_m_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_RHO_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_rho_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '1';
+            standard_lstm_rho_in_m_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '0';
+            standard_lstm_rho_in_i_enable <= '0';
+            standard_lstm_rho_in_m_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_B_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_b_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_B_IN_ENABLE <= '1';
+            standard_lstm_b_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-          elsif ((STANDARD_LSTM_B_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+            standard_lstm_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+          elsif ((standard_lstm_b_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_B_IN_ENABLE <= '1';
+            standard_lstm_b_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            standard_lstm_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
           else
             -- CONTROL
-            STANDARD_LSTM_B_IN_ENABLE <= '0';
+            standard_lstm_b_in_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_X_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_x_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_X_IN_ENABLE <= '1';
+            standard_lstm_x_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_X_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-          elsif ((STANDARD_LSTM_X_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+            standard_lstm_x_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+          elsif ((standard_lstm_x_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_X_IN_ENABLE <= '1';
+            standard_lstm_x_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_X_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            standard_lstm_x_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
           else
             -- CONTROL
-            STANDARD_LSTM_X_IN_ENABLE <= '0';
+            standard_lstm_x_in_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_XI_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_xi_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_XI_IN_ENABLE <= '1';
+            standard_lstm_xi_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_XI_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-          elsif ((STANDARD_LSTM_XI_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+            standard_lstm_xi_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+          elsif ((standard_lstm_xi_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_XI_IN_ENABLE <= '1';
+            standard_lstm_xi_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_XI_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            standard_lstm_xi_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
           else
             -- CONTROL
-            STANDARD_LSTM_XI_IN_ENABLE <= '0';
+            standard_lstm_xi_in_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_H_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_h_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_H_IN_ENABLE <= '1';
+            standard_lstm_h_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_H_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            standard_lstm_h_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_H_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_h_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_H_IN_ENABLE <= '1';
+            standard_lstm_h_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_H_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            standard_lstm_h_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            STANDARD_LSTM_H_IN_ENABLE <= '0';
+            standard_lstm_h_in_enable <= '0';
           end if;
 
           -- LOOP
-          if (STANDARD_LSTM_W_OUT_X_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_w_out_x_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_W_OUT_X_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_w_out_x_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_W_OUT_X_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_w_out_x_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_k_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_k_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_k_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_K_OUT_K_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_k_loop) < unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_k_out_k_enable = '1' or standard_lstm_start = '1') and (unsigned(index_k_loop) < unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_d_out_m_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_d_out_m_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_d_out_m_enable = '1' and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_D_OUT_M_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_k_loop) < unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_d_out_m_enable = '1' or standard_lstm_start = '1') and (unsigned(index_k_loop) < unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_U_OUT_P_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_u_out_p_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_U_OUT_P_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_u_out_p_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_U_OUT_P_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_u_out_p_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_V_OUT_S_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_v_out_s_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_V_OUT_S_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_v_out_s_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_V_OUT_S_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_v_out_s_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_R_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_r_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_R_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_r_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_R_OUT_K_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_r_out_k_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_rho_out_m_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_rho_out_m_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_rho_out_m_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_B_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_b_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_B_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_b_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_X_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_x_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_X_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_x_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_XI_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_xi_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_XI_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_xi_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_H_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_h_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_H_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_h_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -666,30 +685,31 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit STANDARD_LSTM_FIRST_RUN when STANDARD_LSTM_READY = '1';
+          exit STANDARD_LSTM_FIRST_RUN when standard_lstm_ready = '1';
+
         end loop STANDARD_LSTM_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_MODEL_STANDARD_LSTM_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_STANDARD_LSTM_CASE 1                                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        STANDARD_LSTM_W_IN <= ZERO_DATA;
-        STANDARD_LSTM_D_IN <= ZERO_DATA;
-        STANDARD_LSTM_K_IN <= ZERO_DATA;
-        STANDARD_LSTM_U_IN <= ZERO_DATA;
-        STANDARD_LSTM_V_IN <= ZERO_DATA;
-        STANDARD_LSTM_B_IN <= ZERO_DATA;
+        standard_lstm_w_in <= ZERO_DATA;
+        standard_lstm_d_in <= ZERO_DATA;
+        standard_lstm_k_in <= ZERO_DATA;
+        standard_lstm_u_in <= ZERO_DATA;
+        standard_lstm_v_in <= ZERO_DATA;
+        standard_lstm_b_in <= ZERO_DATA;
 
-        STANDARD_LSTM_X_IN   <= ZERO_DATA;
-        STANDARD_LSTM_R_IN   <= ZERO_DATA;
-        STANDARD_LSTM_RHO_IN <= ZERO_DATA;
-        STANDARD_LSTM_XI_IN  <= ZERO_DATA;
-        STANDARD_LSTM_H_IN   <= ZERO_DATA;
+        standard_lstm_x_in   <= ZERO_DATA;
+        standard_lstm_r_in   <= ZERO_DATA;
+        standard_lstm_rho_in <= ZERO_DATA;
+        standard_lstm_xi_in  <= ZERO_DATA;
+        standard_lstm_h_in   <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -697,384 +717,385 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         STANDARD_LSTM_SECOND_RUN : loop
-          if (STANDARD_LSTM_W_OUT_L_ENABLE = '1' and STANDARD_LSTM_W_OUT_X_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (standard_lstm_w_out_l_enable = '1' and standard_lstm_w_out_x_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_W_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_w_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_W_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_W_IN_X_ENABLE <= '1';
-          elsif (STANDARD_LSTM_W_OUT_L_ENABLE = '1' and STANDARD_LSTM_W_OUT_X_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_w_in_l_enable <= '1';
+            standard_lstm_w_in_x_enable <= '1';
+          elsif (standard_lstm_w_out_l_enable = '1' and standard_lstm_w_out_x_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_W_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_w_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_W_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_W_IN_X_ENABLE <= '1';
-          elsif (STANDARD_LSTM_W_OUT_X_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_w_in_l_enable <= '1';
+            standard_lstm_w_in_x_enable <= '1';
+          elsif (standard_lstm_w_out_x_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_W_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_w_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_W_IN_X_ENABLE <= '1';
+            standard_lstm_w_in_x_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_W_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_W_IN_X_ENABLE <= '0';
+            standard_lstm_w_in_l_enable <= '0';
+            standard_lstm_w_in_x_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_K_OUT_I_ENABLE = '1' and STANDARD_LSTM_K_OUT_L_ENABLE = '1' and STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_k_out_i_enable = '1' and standard_lstm_k_out_l_enable = '1' and standard_lstm_k_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_K_OUT_I_ENABLE = '1' and STANDARD_LSTM_K_OUT_L_ENABLE = '1' and STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_k_in_i_enable <= '1';
+            standard_lstm_k_in_l_enable <= '1';
+            standard_lstm_k_in_k_enable <= '1';
+          elsif (standard_lstm_k_out_i_enable = '1' and standard_lstm_k_out_l_enable = '1' and standard_lstm_k_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_K_OUT_L_ENABLE = '1' and STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_k_in_i_enable <= '1';
+            standard_lstm_k_in_l_enable <= '1';
+            standard_lstm_k_in_k_enable <= '1';
+          elsif (standard_lstm_k_out_l_enable = '1' and standard_lstm_k_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_k_in_l_enable <= '1';
+            standard_lstm_k_in_k_enable <= '1';
+          elsif (standard_lstm_k_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_K_IN_K_ENABLE <= '1';
+            standard_lstm_k_in_k_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_K_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_K_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_K_IN_K_ENABLE <= '0';
+            standard_lstm_k_in_i_enable <= '0';
+            standard_lstm_k_in_l_enable <= '0';
+            standard_lstm_k_in_k_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_D_OUT_I_ENABLE = '1' and STANDARD_LSTM_D_OUT_L_ENABLE = '1' and STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_d_out_i_enable = '1' and standard_lstm_d_out_l_enable = '1' and standard_lstm_d_out_m_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_D_OUT_I_ENABLE = '1' and STANDARD_LSTM_D_OUT_L_ENABLE = '1' and STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_d_in_i_enable <= '1';
+            standard_lstm_d_in_l_enable <= '1';
+            standard_lstm_d_in_m_enable <= '1';
+          elsif (standard_lstm_d_out_i_enable = '1' and standard_lstm_d_out_l_enable = '1' and standard_lstm_d_out_m_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_D_OUT_L_ENABLE = '1' and STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_d_in_i_enable <= '1';
+            standard_lstm_d_in_l_enable <= '1';
+            standard_lstm_d_in_m_enable <= '1';
+          elsif (standard_lstm_d_out_l_enable = '1' and standard_lstm_d_out_m_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_d_in_l_enable <= '1';
+            standard_lstm_d_in_m_enable <= '1';
+          elsif (standard_lstm_d_out_m_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            standard_lstm_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_D_IN_M_ENABLE <= '1';
+            standard_lstm_d_in_m_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_D_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_D_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_D_IN_M_ENABLE <= '0';
+            standard_lstm_d_in_i_enable <= '0';
+            standard_lstm_d_in_l_enable <= '0';
+            standard_lstm_d_in_m_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_U_OUT_L_ENABLE = '1' and STANDARD_LSTM_U_OUT_P_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_u_out_l_enable = '1' and standard_lstm_u_out_p_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_U_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_u_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_U_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_U_IN_P_ENABLE <= '1';
-          elsif (STANDARD_LSTM_U_OUT_L_ENABLE = '1' and STANDARD_LSTM_U_OUT_P_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_u_in_l_enable <= '1';
+            standard_lstm_u_in_p_enable <= '1';
+          elsif (standard_lstm_u_out_l_enable = '1' and standard_lstm_u_out_p_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_U_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_u_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_U_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_U_IN_P_ENABLE <= '1';
-          elsif (STANDARD_LSTM_U_OUT_P_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_u_in_l_enable <= '1';
+            standard_lstm_u_in_p_enable <= '1';
+          elsif (standard_lstm_u_out_p_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_U_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_u_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_U_IN_P_ENABLE <= '1';
+            standard_lstm_u_in_p_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_U_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_U_IN_P_ENABLE <= '0';
+            standard_lstm_u_in_l_enable <= '0';
+            standard_lstm_u_in_p_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_V_OUT_L_ENABLE = '1' and STANDARD_LSTM_V_OUT_S_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_v_out_l_enable = '1' and standard_lstm_v_out_s_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_V_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_v_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_V_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_V_IN_S_ENABLE <= '1';
-          elsif (STANDARD_LSTM_V_OUT_L_ENABLE = '1' and STANDARD_LSTM_V_OUT_S_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_v_in_l_enable <= '1';
+            standard_lstm_v_in_s_enable <= '1';
+          elsif (standard_lstm_v_out_l_enable = '1' and standard_lstm_v_out_s_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_V_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_v_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_V_IN_L_ENABLE <= '1';
-            STANDARD_LSTM_V_IN_S_ENABLE <= '1';
-          elsif (STANDARD_LSTM_V_OUT_S_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_v_in_l_enable <= '1';
+            standard_lstm_v_in_s_enable <= '1';
+          elsif (standard_lstm_v_out_s_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_V_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_v_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_V_IN_S_ENABLE <= '1';
+            standard_lstm_v_in_s_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_V_IN_L_ENABLE <= '0';
-            STANDARD_LSTM_V_IN_S_ENABLE <= '0';
+            standard_lstm_v_in_l_enable <= '0';
+            standard_lstm_v_in_s_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_R_OUT_I_ENABLE = '1' and STANDARD_LSTM_R_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_r_out_i_enable = '1' and standard_lstm_r_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_R_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_r_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_R_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_R_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_R_OUT_I_ENABLE = '1' and STANDARD_LSTM_R_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_r_in_i_enable <= '1';
+            standard_lstm_r_in_k_enable <= '1';
+          elsif (standard_lstm_r_out_i_enable = '1' and standard_lstm_r_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_R_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_r_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_R_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_R_IN_K_ENABLE <= '1';
-          elsif (STANDARD_LSTM_R_OUT_K_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_r_in_i_enable <= '1';
+            standard_lstm_r_in_k_enable <= '1';
+          elsif (standard_lstm_r_out_k_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_R_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_r_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_R_IN_K_ENABLE <= '1';
+            standard_lstm_r_in_k_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_R_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_R_IN_K_ENABLE <= '0';
+            standard_lstm_r_in_i_enable <= '0';
+            standard_lstm_r_in_k_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_RHO_OUT_I_ENABLE = '1' and STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+          if (standard_lstm_rho_out_i_enable = '1' and standard_lstm_rho_out_m_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_RHO_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_rho_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_RHO_OUT_I_ENABLE = '1' and STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            standard_lstm_rho_in_i_enable <= '1';
+            standard_lstm_rho_in_m_enable <= '1';
+          elsif (standard_lstm_rho_out_i_enable = '1' and standard_lstm_rho_out_m_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_RHO_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_rho_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_I_ENABLE <= '1';
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '1';
-          elsif (STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            standard_lstm_rho_in_i_enable <= '1';
+            standard_lstm_rho_in_m_enable <= '1';
+          elsif (standard_lstm_rho_out_m_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            STANDARD_LSTM_RHO_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            standard_lstm_rho_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '1';
+            standard_lstm_rho_in_m_enable <= '1';
           else
             -- CONTROL
-            STANDARD_LSTM_RHO_IN_I_ENABLE <= '0';
-            STANDARD_LSTM_RHO_IN_M_ENABLE <= '0';
+            standard_lstm_rho_in_i_enable <= '0';
+            standard_lstm_rho_in_m_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_B_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_b_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_B_IN_ENABLE <= '1';
+            standard_lstm_b_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-          elsif ((STANDARD_LSTM_B_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+            standard_lstm_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+          elsif ((standard_lstm_b_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_B_IN_ENABLE <= '1';
+            standard_lstm_b_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            standard_lstm_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
           else
             -- CONTROL
-            STANDARD_LSTM_B_IN_ENABLE <= '0';
+            standard_lstm_b_in_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_X_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_x_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_X_IN_ENABLE <= '1';
+            standard_lstm_x_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_X_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-          elsif ((STANDARD_LSTM_X_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+            standard_lstm_x_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+          elsif ((standard_lstm_x_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_X_IN_ENABLE <= '1';
+            standard_lstm_x_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_X_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            standard_lstm_x_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
           else
             -- CONTROL
-            STANDARD_LSTM_X_IN_ENABLE <= '0';
+            standard_lstm_x_in_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_XI_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_xi_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_XI_IN_ENABLE <= '1';
+            standard_lstm_xi_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_XI_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-          elsif ((STANDARD_LSTM_XI_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+            standard_lstm_xi_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+          elsif ((standard_lstm_xi_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_XI_IN_ENABLE <= '1';
+            standard_lstm_xi_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_XI_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            standard_lstm_xi_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
           else
             -- CONTROL
-            STANDARD_LSTM_XI_IN_ENABLE <= '0';
+            standard_lstm_xi_in_enable <= '0';
           end if;
 
-          if (STANDARD_LSTM_H_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_h_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_H_IN_ENABLE <= '1';
+            standard_lstm_h_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_H_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            standard_lstm_h_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_H_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_h_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            STANDARD_LSTM_H_IN_ENABLE <= '1';
+            standard_lstm_h_in_enable <= '1';
 
             -- DATA
-            STANDARD_LSTM_H_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            standard_lstm_h_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            STANDARD_LSTM_H_IN_ENABLE <= '0';
+            standard_lstm_h_in_enable <= '0';
           end if;
 
           -- LOOP
-          if (STANDARD_LSTM_W_OUT_X_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_w_out_x_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_W_OUT_X_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_w_out_x_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_W_OUT_X_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_w_out_x_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_k_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_k_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_K_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_k_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_K_OUT_K_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_k_loop) < unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_k_out_k_enable = '1' or standard_lstm_start = '1') and (unsigned(index_k_loop) < unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_d_out_m_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_d_out_m_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_D_OUT_M_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_d_out_m_enable = '1' and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_D_OUT_M_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_k_loop) < unsigned(STANDARD_LSTM_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_d_out_m_enable = '1' or standard_lstm_start = '1') and (unsigned(index_k_loop) < unsigned(standard_lstm_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_U_OUT_P_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_u_out_p_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_U_OUT_P_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_u_out_p_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_U_OUT_P_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_u_out_p_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_V_OUT_S_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_v_out_s_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_V_OUT_S_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_v_out_s_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_V_OUT_S_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_v_out_s_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_R_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_r_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_R_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_r_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_R_OUT_K_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_r_out_k_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_rho_out_m_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif (standard_lstm_rho_out_m_enable = '1' and (unsigned(index_i_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_RHO_OUT_M_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_j_loop) < unsigned(STANDARD_LSTM_SIZE_R_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_rho_out_m_enable = '1' or standard_lstm_start = '1') and (unsigned(index_j_loop) < unsigned(standard_lstm_size_r_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_B_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_b_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_B_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_b_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_X_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_x_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_X_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_x_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_x_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_XI_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_xi_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_XI_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_xi_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_s_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (STANDARD_LSTM_H_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (standard_lstm_h_out_enable = '1' and (unsigned(index_i_loop) = unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
-          elsif ((STANDARD_LSTM_H_OUT_ENABLE = '1' or STANDARD_LSTM_START = '1') and (unsigned(index_i_loop) < unsigned(STANDARD_LSTM_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((standard_lstm_h_out_enable = '1' or standard_lstm_start = '1') and (unsigned(index_i_loop) < unsigned(standard_lstm_size_l_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1082,18 +1103,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit STANDARD_LSTM_SECOND_RUN when STANDARD_LSTM_READY = '1';
+          exit STANDARD_LSTM_SECOND_RUN when standard_lstm_ready = '1';
+
         end loop STANDARD_LSTM_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
-    assert false
+    -- Signal completion of the test sequence.
+    a_end_of_test : assert false
       report "END OF TEST"
       severity failure;
 
-  end process main_test;
+  end process p_main_test;
 
-end architecture;
+end architecture model_standard_lstm_stimulus_architecture;

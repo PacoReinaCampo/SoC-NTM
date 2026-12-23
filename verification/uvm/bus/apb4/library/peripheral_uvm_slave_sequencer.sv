@@ -2,6 +2,7 @@
 // CLASS: peripheral_uvm_slave_sequencer
 ////////////////////////////////////////////////////////////////////////////////
 
+// Arbitrate requests between sequences and the driver.
 class peripheral_uvm_slave_sequencer extends uvm_sequencer #(peripheral_uvm_transfer);
 
   // TLM port to peek the address phase from the slave monitor
@@ -10,7 +11,8 @@ class peripheral_uvm_slave_sequencer extends uvm_sequencer #(peripheral_uvm_tran
   // Provide implementations of virtual methods such as get_type_name and create
   `uvm_component_utils(peripheral_uvm_slave_sequencer)
 
-  function new(string name, uvm_component parent);
+  function new(input string name,  // Instance name in the verification hierarchy.
+               input uvm_component parent);
     super.new(name, parent);
     addr_ph_port = new("addr_ph_port", this);
   endfunction : new

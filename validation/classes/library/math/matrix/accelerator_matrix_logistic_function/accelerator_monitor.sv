@@ -37,17 +37,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Sample interface activity for downstream checking.
 class accelerator_monitor;
+  // Virtual interface for access to the design signals.
   virtual peripheral_design_if vif;
-  mailbox        monitor_to_scoreboard;
+  mailbox                      monitor_to_scoreboard;
 
-  function new(mailbox monitor_to_scoreboard, virtual peripheral_design_if vif);
+  function new(input mailbox monitor_to_scoreboard,  // Transactions observed by the monitor.
+               input virtual peripheral_design_if vif);
     this.vif                   = vif;
     this.monitor_to_scoreboard = monitor_to_scoreboard;
   endfunction
 
+  // Execute the component activity for the test.
   task run;
     forever begin
+      // Transaction sampled by the monitor.
       accelerator_transaction monitor_transaction;
       wait (!vif.rst);
       @(posedge vif.clk);

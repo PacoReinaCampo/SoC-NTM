@@ -39,11 +39,12 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_fixed_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_fixed_pkg.all;
+-- Supply clock, reset and input transactions to the accelerator fixed tests.
 
 entity accelerator_fixed_stimulus is
   generic (
@@ -51,17 +52,18 @@ entity accelerator_fixed_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the fixed stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     ------------------------------------------------------------------------------
     -- STIMULUS SCALAR FIXED
@@ -69,38 +71,45 @@ entity accelerator_fixed_stimulus is
 
     -- SCALAR FIXED ADDER
     -- CONTROL
-    SCALAR_FIXED_ADDER_START : out std_logic;
-    SCALAR_FIXED_ADDER_READY : in  std_logic;
+    -- Interface values for scalar fixed adder start.
+    scalar_fixed_adder_start : out   std_logic;
+    scalar_fixed_adder_ready : in    std_logic;
 
-    SCALAR_FIXED_ADDER_OPERATION : out std_logic;
+    -- Interface value for scalar fixed adder operation.
+    scalar_fixed_adder_operation : out   std_logic;
 
     -- DATA
-    SCALAR_FIXED_ADDER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_ADDER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_ADDER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_ADDER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for scalar fixed adder data a in.
+    scalar_fixed_adder_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_adder_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_adder_overflow_out : in    std_logic;
 
     -- SCALAR FIXED MULTIPLIER
     -- CONTROL
-    SCALAR_FIXED_MULTIPLIER_START : out std_logic;
-    SCALAR_FIXED_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for scalar fixed multiplier start.
+    scalar_fixed_multiplier_start : out   std_logic;
+    scalar_fixed_multiplier_ready : in    std_logic;
 
     -- DATA
-    SCALAR_FIXED_MULTIPLIER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_MULTIPLIER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_MULTIPLIER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_MULTIPLIER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for scalar fixed multiplier data a in.
+    scalar_fixed_multiplier_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_multiplier_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_multiplier_overflow_out : in    std_logic;
 
     -- SCALAR FIXED DIVIDER
     -- CONTROL
-    SCALAR_FIXED_DIVIDER_START : out std_logic;
-    SCALAR_FIXED_DIVIDER_READY : in  std_logic;
+    -- Interface values for scalar fixed divider start.
+    scalar_fixed_divider_start : out   std_logic;
+    scalar_fixed_divider_ready : in    std_logic;
 
     -- DATA
-    SCALAR_FIXED_DIVIDER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_DIVIDER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_DIVIDER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    SCALAR_FIXED_DIVIDER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for scalar fixed divider data a in.
+    scalar_fixed_divider_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_divider_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_divider_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    scalar_fixed_divider_overflow_out : in    std_logic;
 
     ------------------------------------------------------------------------------
     -- STIMULUS VECTOR FIXED
@@ -108,56 +117,69 @@ entity accelerator_fixed_stimulus is
 
     -- VECTOR FIXED ADDER
     -- CONTROL
-    VECTOR_FIXED_ADDER_START : out std_logic;
-    VECTOR_FIXED_ADDER_READY : in  std_logic;
+    -- Interface values for vector fixed adder start.
+    vector_fixed_adder_start : out   std_logic;
+    vector_fixed_adder_ready : in    std_logic;
 
-    VECTOR_FIXED_ADDER_OPERATION : out std_logic;
+    -- Interface value for vector fixed adder operation.
+    vector_fixed_adder_operation : out   std_logic;
 
-    VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector fixed adder data a in path.
+    vector_fixed_adder_data_a_in_enable : out   std_logic;
+    vector_fixed_adder_data_b_in_enable : out   std_logic;
 
-    VECTOR_FIXED_ADDER_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector fixed adder data output path.
+    vector_fixed_adder_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_FIXED_ADDER_SIZE_IN      : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_FIXED_ADDER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_ADDER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_ADDER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_ADDER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for vector fixed adder size in.
+    vector_fixed_adder_size_in      : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_fixed_adder_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_adder_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_adder_overflow_out : in    std_logic;
 
     -- VECTOR FIXED MULTIPLIER
     -- CONTROL
-    VECTOR_FIXED_MULTIPLIER_START : out std_logic;
-    VECTOR_FIXED_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for vector fixed multiplier start.
+    vector_fixed_multiplier_start : out   std_logic;
+    vector_fixed_multiplier_ready : in    std_logic;
 
-    VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector fixed multiplier data a in path.
+    vector_fixed_multiplier_data_a_in_enable : out   std_logic;
+    vector_fixed_multiplier_data_b_in_enable : out   std_logic;
 
-    VECTOR_FIXED_MULTIPLIER_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector fixed multiplier data output path.
+    vector_fixed_multiplier_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_FIXED_MULTIPLIER_SIZE_IN      : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_FIXED_MULTIPLIER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_MULTIPLIER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_MULTIPLIER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_MULTIPLIER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for vector fixed multiplier size in.
+    vector_fixed_multiplier_size_in      : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_fixed_multiplier_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_multiplier_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_multiplier_overflow_out : in    std_logic;
 
     -- VECTOR FIXED DIVIDER
     -- CONTROL
-    VECTOR_FIXED_DIVIDER_START : out std_logic;
-    VECTOR_FIXED_DIVIDER_READY : in  std_logic;
+    -- Interface values for vector fixed divider start.
+    vector_fixed_divider_start : out   std_logic;
+    vector_fixed_divider_ready : in    std_logic;
 
-    VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE : out std_logic;
-    VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE : out std_logic;
+    -- Enable transfers on the vector fixed divider data a in path.
+    vector_fixed_divider_data_a_in_enable : out   std_logic;
+    vector_fixed_divider_data_b_in_enable : out   std_logic;
 
-    VECTOR_FIXED_DIVIDER_DATA_OUT_ENABLE : in std_logic;
+    -- Enable transfers on the vector fixed divider data output path.
+    vector_fixed_divider_data_out_enable : in    std_logic;
 
     -- DATA
-    VECTOR_FIXED_DIVIDER_SIZE_IN      : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    VECTOR_FIXED_DIVIDER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_DIVIDER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_DIVIDER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    VECTOR_FIXED_DIVIDER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for vector fixed divider size in.
+    vector_fixed_divider_size_in      : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    vector_fixed_divider_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_divider_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_divider_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    vector_fixed_divider_overflow_out : in    std_logic;
 
     ------------------------------------------------------------------------------
     -- STIMULUS MATRIX FIXED
@@ -165,68 +187,81 @@ entity accelerator_fixed_stimulus is
 
     -- MATRIX FIXED ADDER
     -- CONTROL
-    MATRIX_FIXED_ADDER_START : out std_logic;
-    MATRIX_FIXED_ADDER_READY : in  std_logic;
+    -- Interface values for matrix fixed adder start.
+    matrix_fixed_adder_start : out   std_logic;
+    matrix_fixed_adder_ready : in    std_logic;
 
-    MATRIX_FIXED_ADDER_OPERATION : out std_logic;
+    -- Interface value for matrix fixed adder operation.
+    matrix_fixed_adder_operation : out   std_logic;
 
-    MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix fixed adder data a input i path.
+    matrix_fixed_adder_data_a_in_i_enable : out   std_logic;
+    matrix_fixed_adder_data_a_in_j_enable : out   std_logic;
+    matrix_fixed_adder_data_b_in_i_enable : out   std_logic;
+    matrix_fixed_adder_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_FIXED_ADDER_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix fixed adder data output i path.
+    matrix_fixed_adder_data_out_i_enable : in    std_logic;
+    matrix_fixed_adder_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_FIXED_ADDER_SIZE_I_IN    : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_FIXED_ADDER_SIZE_J_IN    : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_FIXED_ADDER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_ADDER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_ADDER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_ADDER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for matrix fixed adder size i in.
+    matrix_fixed_adder_size_i_in    : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_fixed_adder_size_j_in    : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_fixed_adder_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_adder_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_adder_overflow_out : in    std_logic;
 
     -- MATRIX FIXED MULTIPLIER
     -- CONTROL
-    MATRIX_FIXED_MULTIPLIER_START : out std_logic;
-    MATRIX_FIXED_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for matrix fixed multiplier start.
+    matrix_fixed_multiplier_start : out   std_logic;
+    matrix_fixed_multiplier_ready : in    std_logic;
 
-    MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix fixed multiplier data a input i path.
+    matrix_fixed_multiplier_data_a_in_i_enable : out   std_logic;
+    matrix_fixed_multiplier_data_a_in_j_enable : out   std_logic;
+    matrix_fixed_multiplier_data_b_in_i_enable : out   std_logic;
+    matrix_fixed_multiplier_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix fixed multiplier data output i path.
+    matrix_fixed_multiplier_data_out_i_enable : in    std_logic;
+    matrix_fixed_multiplier_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_FIXED_MULTIPLIER_SIZE_I_IN    : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_FIXED_MULTIPLIER_SIZE_J_IN    : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_FIXED_MULTIPLIER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_MULTIPLIER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_MULTIPLIER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_MULTIPLIER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for matrix fixed multiplier size i in.
+    matrix_fixed_multiplier_size_i_in    : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_fixed_multiplier_size_j_in    : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_fixed_multiplier_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_multiplier_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_multiplier_overflow_out : in    std_logic;
 
     -- MATRIX FIXED DIVIDER
     -- CONTROL
-    MATRIX_FIXED_DIVIDER_START : out std_logic;
-    MATRIX_FIXED_DIVIDER_READY : in  std_logic;
+    -- Interface values for matrix fixed divider start.
+    matrix_fixed_divider_start : out   std_logic;
+    matrix_fixed_divider_ready : in    std_logic;
 
-    MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE : out std_logic;
-    MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE : out std_logic;
-    MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE : out std_logic;
-    MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE : out std_logic;
+    -- Enable transfers on the matrix fixed divider data a input i path.
+    matrix_fixed_divider_data_a_in_i_enable : out   std_logic;
+    matrix_fixed_divider_data_a_in_j_enable : out   std_logic;
+    matrix_fixed_divider_data_b_in_i_enable : out   std_logic;
+    matrix_fixed_divider_data_b_in_j_enable : out   std_logic;
 
-    MATRIX_FIXED_DIVIDER_DATA_OUT_I_ENABLE : in std_logic;
-    MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE : in std_logic;
+    -- Enable transfers on the matrix fixed divider data output i path.
+    matrix_fixed_divider_data_out_i_enable : in    std_logic;
+    matrix_fixed_divider_data_out_j_enable : in    std_logic;
 
     -- DATA
-    MATRIX_FIXED_DIVIDER_SIZE_I_IN    : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_FIXED_DIVIDER_SIZE_J_IN    : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    MATRIX_FIXED_DIVIDER_DATA_A_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_DIVIDER_DATA_B_IN    : out std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_DIVIDER_DATA_OUT     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    MATRIX_FIXED_DIVIDER_OVERFLOW_OUT : in  std_logic;
+    -- Interface values for matrix fixed divider size i in.
+    matrix_fixed_divider_size_i_in    : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_fixed_divider_size_j_in    : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    matrix_fixed_divider_data_a_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_divider_data_b_in    : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_divider_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    matrix_fixed_divider_overflow_out : in    std_logic;
 
     ------------------------------------------------------------------------------
     -- STIMULUS TENSOR
@@ -234,85 +269,103 @@ entity accelerator_fixed_stimulus is
 
     -- TENSOR ADDER
     -- CONTROL
-    TENSOR_FIXED_ADDER_START : out std_logic;
-    TENSOR_FIXED_ADDER_READY : in  std_logic;
+    -- Interface values for tensor fixed adder start.
+    tensor_fixed_adder_start : out   std_logic;
+    tensor_fixed_adder_ready : in    std_logic;
 
-    TENSOR_FIXED_ADDER_OPERATION : out std_logic;
+    -- Interface value for tensor fixed adder operation.
+    tensor_fixed_adder_operation : out   std_logic;
 
-    TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor fixed adder data a input i path.
+    tensor_fixed_adder_data_a_in_i_enable : out   std_logic;
+    tensor_fixed_adder_data_a_in_j_enable : out   std_logic;
+    tensor_fixed_adder_data_a_in_k_enable : out   std_logic;
+    tensor_fixed_adder_data_b_in_i_enable : out   std_logic;
+    tensor_fixed_adder_data_b_in_j_enable : out   std_logic;
+    tensor_fixed_adder_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_FIXED_ADDER_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor fixed adder data output i path.
+    tensor_fixed_adder_data_out_i_enable : in    std_logic;
+    tensor_fixed_adder_data_out_j_enable : in    std_logic;
+    tensor_fixed_adder_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_FIXED_ADDER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_ADDER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_ADDER_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_ADDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_FIXED_ADDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor fixed adder size i in.
+    tensor_fixed_adder_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_adder_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_adder_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_adder_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_fixed_adder_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    TENSOR_FIXED_ADDER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_FIXED_ADDER_OVERFLOW_OUT : in std_logic;
+    -- Interface values for tensor fixed adder data output.
+    tensor_fixed_adder_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_fixed_adder_overflow_out : in    std_logic;
 
     -- TENSOR MULTIPLIER
     -- CONTROL
-    TENSOR_FIXED_MULTIPLIER_START : out std_logic;
-    TENSOR_FIXED_MULTIPLIER_READY : in  std_logic;
+    -- Interface values for tensor fixed multiplier start.
+    tensor_fixed_multiplier_start : out   std_logic;
+    tensor_fixed_multiplier_ready : in    std_logic;
 
-    TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor fixed multiplier data a input i path.
+    tensor_fixed_multiplier_data_a_in_i_enable : out   std_logic;
+    tensor_fixed_multiplier_data_a_in_j_enable : out   std_logic;
+    tensor_fixed_multiplier_data_a_in_k_enable : out   std_logic;
+    tensor_fixed_multiplier_data_b_in_i_enable : out   std_logic;
+    tensor_fixed_multiplier_data_b_in_j_enable : out   std_logic;
+    tensor_fixed_multiplier_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor fixed multiplier data output i path.
+    tensor_fixed_multiplier_data_out_i_enable : in    std_logic;
+    tensor_fixed_multiplier_data_out_j_enable : in    std_logic;
+    tensor_fixed_multiplier_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_FIXED_MULTIPLIER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_MULTIPLIER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_MULTIPLIER_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_MULTIPLIER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_FIXED_MULTIPLIER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor fixed multiplier size i in.
+    tensor_fixed_multiplier_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_multiplier_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_multiplier_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_multiplier_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_fixed_multiplier_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    TENSOR_FIXED_MULTIPLIER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_FIXED_MULTIPLIER_OVERFLOW_OUT : in std_logic;
+    -- Interface values for tensor fixed multiplier data output.
+    tensor_fixed_multiplier_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_fixed_multiplier_overflow_out : in    std_logic;
 
     -- TENSOR DIVIDER
     -- CONTROL
-    TENSOR_FIXED_DIVIDER_START : out std_logic;
-    TENSOR_FIXED_DIVIDER_READY : in  std_logic;
+    -- Interface values for tensor fixed divider start.
+    tensor_fixed_divider_start : out   std_logic;
+    tensor_fixed_divider_ready : in    std_logic;
 
-    TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE : out std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE : out std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE : out std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE : out std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE : out std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE : out std_logic;
+    -- Enable transfers on the tensor fixed divider data a input i path.
+    tensor_fixed_divider_data_a_in_i_enable : out   std_logic;
+    tensor_fixed_divider_data_a_in_j_enable : out   std_logic;
+    tensor_fixed_divider_data_a_in_k_enable : out   std_logic;
+    tensor_fixed_divider_data_b_in_i_enable : out   std_logic;
+    tensor_fixed_divider_data_b_in_j_enable : out   std_logic;
+    tensor_fixed_divider_data_b_in_k_enable : out   std_logic;
 
-    TENSOR_FIXED_DIVIDER_DATA_OUT_I_ENABLE : in std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE : in std_logic;
-    TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE : in std_logic;
+    -- Enable transfers on the tensor fixed divider data output i path.
+    tensor_fixed_divider_data_out_i_enable : in    std_logic;
+    tensor_fixed_divider_data_out_j_enable : in    std_logic;
+    tensor_fixed_divider_data_out_k_enable : in    std_logic;
 
     -- DATA
-    TENSOR_FIXED_DIVIDER_SIZE_I_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_DIVIDER_SIZE_J_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_DIVIDER_SIZE_K_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    TENSOR_FIXED_DIVIDER_DATA_A_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_FIXED_DIVIDER_DATA_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for tensor fixed divider size i in.
+    tensor_fixed_divider_size_i_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_divider_size_j_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_divider_size_k_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    tensor_fixed_divider_data_a_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_fixed_divider_data_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    TENSOR_FIXED_DIVIDER_DATA_OUT     : in std_logic_vector(DATA_SIZE-1 downto 0);
-    TENSOR_FIXED_DIVIDER_OVERFLOW_OUT : in std_logic
-    );
-end entity;
+    -- Interface values for tensor fixed divider data output.
+    tensor_fixed_divider_data_out     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    tensor_fixed_divider_overflow_out : in    std_logic
+  );
+end entity accelerator_fixed_stimulus;
+
+-- Simulation logic for the fixed stimulus.
 
 architecture accelerator_fixed_stimulus_architecture of accelerator_fixed_stimulus is
 
@@ -324,8 +377,10 @@ architecture accelerator_fixed_stimulus_architecture of accelerator_fixed_stimul
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
@@ -334,15 +389,18 @@ architecture accelerator_fixed_stimulus_architecture of accelerator_fixed_stimul
   ------------------------------------------------------------------------------
 
   -- LOOP
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for i loop.
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
   -- GLOBAL
+  -- Clock and reset for the fixed stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -352,32 +410,37 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
 
-  CLK <= clk_int;
+  end process p_clk;
+
+  clk <= clk_int;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
 
-  RST <= rst_int;
+  end process p_rst;
+
+  rst <= rst_int;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -386,33 +449,35 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
+
+  end process p_start;
 
   -- SCALAR-FUNCTIONALITY
-  SCALAR_FIXED_ADDER_START      <= start_int;
-  SCALAR_FIXED_MULTIPLIER_START <= start_int;
-  SCALAR_FIXED_DIVIDER_START    <= start_int;
+  scalar_fixed_adder_start      <= start_int;
+  scalar_fixed_multiplier_start <= start_int;
+  scalar_fixed_divider_start    <= start_int;
 
   -- VECTOR-FUNCTIONALITY
-  VECTOR_FIXED_ADDER_START      <= start_int;
-  VECTOR_FIXED_MULTIPLIER_START <= start_int;
-  VECTOR_FIXED_DIVIDER_START    <= start_int;
+  vector_fixed_adder_start      <= start_int;
+  vector_fixed_multiplier_start <= start_int;
+  vector_fixed_divider_start    <= start_int;
 
   -- MATRIX-FUNCTIONALITY
-  MATRIX_FIXED_ADDER_START      <= start_int;
-  MATRIX_FIXED_MULTIPLIER_START <= start_int;
-  MATRIX_FIXED_DIVIDER_START    <= start_int;
+  matrix_fixed_adder_start      <= start_int;
+  matrix_fixed_multiplier_start <= start_int;
+  matrix_fixed_divider_start    <= start_int;
 
   -- TENSOR-FUNCTIONALITY
-  TENSOR_FIXED_ADDER_START      <= start_int;
-  TENSOR_FIXED_MULTIPLIER_START <= start_int;
-  TENSOR_FIXED_DIVIDER_START    <= start_int;
+  tensor_fixed_adder_start      <= start_int;
+  tensor_fixed_multiplier_start <= start_int;
+  tensor_fixed_divider_start    <= start_int;
 
   ------------------------------------------------------------------------------
   -- STIMULUS
   ------------------------------------------------------------------------------
 
-  main_test : process
+  -- Run the test sequence and check its completion.
+  p_main_test : process
   begin
 
     -------------------------------------------------------------------
@@ -420,96 +485,84 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_SCALAR_FIXED_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_ADDER_TEST                          ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      SCALAR_FIXED_ADDER_OPERATION <= '0';
+      scalar_fixed_adder_operation <= '0';
 
       if (STIMULUS_ACCELERATOR_SCALAR_FIXED_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_ADDER_CASE 0                        ";
         -------------------------------------------------------------------
 
-        SCALAR_FIXED_ADDER_DATA_A_IN <= SCALAR_SAMPLE_A;
-        SCALAR_FIXED_ADDER_DATA_B_IN <= SCALAR_SAMPLE_B;
+        scalar_fixed_adder_data_a_in <= SCALAR_SAMPLE_A;
+        scalar_fixed_adder_data_b_in <= SCALAR_SAMPLE_B;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_FIXED_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_ADDER_CASE 1                        ";
         -------------------------------------------------------------------
 
-        SCALAR_FIXED_ADDER_DATA_A_IN <= SCALAR_SAMPLE_B;
-        SCALAR_FIXED_ADDER_DATA_B_IN <= SCALAR_SAMPLE_A;
+        scalar_fixed_adder_data_a_in <= SCALAR_SAMPLE_B;
+        scalar_fixed_adder_data_b_in <= SCALAR_SAMPLE_A;
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_SCALAR_FIXED_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_MULTIPLIER_TEST                     ";
       -------------------------------------------------------------------
 
       if (STIMULUS_ACCELERATOR_SCALAR_FIXED_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_MULTIPLIER_CASE 0                   ";
         -------------------------------------------------------------------
 
-        SCALAR_FIXED_MULTIPLIER_DATA_A_IN <= SCALAR_SAMPLE_A;
-        SCALAR_FIXED_MULTIPLIER_DATA_B_IN <= SCALAR_SAMPLE_B;
+        scalar_fixed_multiplier_data_a_in <= SCALAR_SAMPLE_A;
+        scalar_fixed_multiplier_data_b_in <= SCALAR_SAMPLE_B;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_FIXED_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_MULTIPLIER_CASE 1                   ";
         -------------------------------------------------------------------
 
-        SCALAR_FIXED_MULTIPLIER_DATA_A_IN <= SCALAR_SAMPLE_B;
-        SCALAR_FIXED_MULTIPLIER_DATA_B_IN <= SCALAR_SAMPLE_A;
+        scalar_fixed_multiplier_data_a_in <= SCALAR_SAMPLE_B;
+        scalar_fixed_multiplier_data_b_in <= SCALAR_SAMPLE_A;
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_SCALAR_FIXED_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_DIVIDER_TEST                        ";
       -------------------------------------------------------------------
 
       if (STIMULUS_ACCELERATOR_SCALAR_FIXED_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_DIVIDER_CASE 0                      ";
         -------------------------------------------------------------------
 
-        SCALAR_FIXED_DIVIDER_DATA_A_IN <= SCALAR_SAMPLE_A;
-        SCALAR_FIXED_DIVIDER_DATA_B_IN <= SCALAR_SAMPLE_B;
+        scalar_fixed_divider_data_a_in <= SCALAR_SAMPLE_A;
+        scalar_fixed_divider_data_b_in <= SCALAR_SAMPLE_B;
       end if;
 
       if (STIMULUS_ACCELERATOR_SCALAR_FIXED_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_SCALAR_FIXED_DIVIDER_CASE 1                      ";
         -------------------------------------------------------------------
 
-        SCALAR_FIXED_DIVIDER_DATA_A_IN <= SCALAR_SAMPLE_B;
-        SCALAR_FIXED_DIVIDER_DATA_B_IN <= SCALAR_SAMPLE_A;
+        scalar_fixed_divider_data_a_in <= SCALAR_SAMPLE_B;
+        scalar_fixed_divider_data_b_in <= SCALAR_SAMPLE_A;
       end if;
 
       wait for WORKING;
-
     end if;
 
     -------------------------------------------------------------------
@@ -517,351 +570,357 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_VECTOR_FIXED_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_ADDER_TEST                          ";
       -------------------------------------------------------------------
 
       -- OPERATION
-      VECTOR_FIXED_ADDER_OPERATION <= '0';
+      vector_fixed_adder_operation <= '0';
 
       -- DATA
-      VECTOR_FIXED_ADDER_SIZE_IN <= FOUR_CONTROL;
+      vector_fixed_adder_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_FIXED_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_ADDER_CASE 0                        ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_FIXED_ADDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_FIXED_ADDER_DATA_B_IN <= ZERO_DATA;
+        vector_fixed_adder_data_a_in <= ZERO_DATA;
+        vector_fixed_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_FIXED_ADDER_FIRST_RUN : loop
-          if (VECTOR_FIXED_ADDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_FIXED_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_fixed_adder_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_fixed_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_adder_data_a_in_enable <= '1';
+            vector_fixed_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_ADDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_ADDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_FIXED_ADDER_DATA_OUT_ENABLE = '1' or VECTOR_FIXED_ADDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_FIXED_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_fixed_adder_data_out_enable = '1' or vector_fixed_adder_start = '1') and (unsigned(index_i_loop) < unsigned(vector_fixed_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_adder_data_a_in_enable <= '1';
+            vector_fixed_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_ADDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_ADDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE <= '0';
+            vector_fixed_adder_data_a_in_enable <= '0';
+            vector_fixed_adder_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_FIXED_ADDER_FIRST_RUN when VECTOR_FIXED_ADDER_READY = '1';
+          exit VECTOR_FIXED_ADDER_FIRST_RUN when vector_fixed_adder_ready = '1';
+
         end loop VECTOR_FIXED_ADDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_FIXED_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_ADDER_CASE 1                        ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_FIXED_ADDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_FIXED_ADDER_DATA_B_IN <= ZERO_DATA;
+        vector_fixed_adder_data_a_in <= ZERO_DATA;
+        vector_fixed_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_FIXED_ADDER_SECOND_RUN : loop
-          if (VECTOR_FIXED_ADDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_FIXED_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_fixed_adder_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_fixed_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_adder_data_a_in_enable <= '1';
+            vector_fixed_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_ADDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_ADDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_FIXED_ADDER_DATA_OUT_ENABLE = '1' or VECTOR_FIXED_ADDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_FIXED_ADDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_fixed_adder_data_out_enable = '1' or vector_fixed_adder_start = '1') and (unsigned(index_i_loop) < unsigned(vector_fixed_adder_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_adder_data_a_in_enable <= '1';
+            vector_fixed_adder_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_ADDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_ADDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_adder_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_FIXED_ADDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_FIXED_ADDER_DATA_B_IN_ENABLE <= '0';
+            vector_fixed_adder_data_a_in_enable <= '0';
+            vector_fixed_adder_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_FIXED_ADDER_SECOND_RUN when VECTOR_FIXED_ADDER_READY = '1';
+          exit VECTOR_FIXED_ADDER_SECOND_RUN when vector_fixed_adder_ready = '1';
+
         end loop VECTOR_FIXED_ADDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_FIXED_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_MULTIPLIER_TEST                     ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_FIXED_MULTIPLIER_SIZE_IN <= FOUR_CONTROL;
+      vector_fixed_multiplier_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_FIXED_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_MULTIPLIER_CASE 0                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_FIXED_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_FIXED_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        vector_fixed_multiplier_data_a_in <= ZERO_DATA;
+        vector_fixed_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_FIXED_MULTIPLIER_FIRST_RUN : loop
-          if (VECTOR_FIXED_MULTIPLIER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_FIXED_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_fixed_multiplier_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_fixed_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_multiplier_data_a_in_enable <= '1';
+            vector_fixed_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_FIXED_MULTIPLIER_DATA_OUT_ENABLE = '1' or VECTOR_FIXED_MULTIPLIER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_FIXED_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_fixed_multiplier_data_out_enable = '1' or vector_fixed_multiplier_start = '1') and (unsigned(index_i_loop) < unsigned(vector_fixed_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_multiplier_data_a_in_enable <= '1';
+            vector_fixed_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE <= '0';
+            vector_fixed_multiplier_data_a_in_enable <= '0';
+            vector_fixed_multiplier_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_FIXED_MULTIPLIER_FIRST_RUN when VECTOR_FIXED_MULTIPLIER_READY = '1';
+          exit VECTOR_FIXED_MULTIPLIER_FIRST_RUN when vector_fixed_multiplier_ready = '1';
+
         end loop VECTOR_FIXED_MULTIPLIER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_FIXED_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_MULTIPLIER_CASE 1                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_FIXED_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_FIXED_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        vector_fixed_multiplier_data_a_in <= ZERO_DATA;
+        vector_fixed_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_FIXED_MULTIPLIER_SECOND_RUN : loop
-          if (VECTOR_FIXED_MULTIPLIER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_FIXED_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_fixed_multiplier_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_fixed_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_multiplier_data_a_in_enable <= '1';
+            vector_fixed_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_FIXED_MULTIPLIER_DATA_OUT_ENABLE = '1' or VECTOR_FIXED_MULTIPLIER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_FIXED_MULTIPLIER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_fixed_multiplier_data_out_enable = '1' or vector_fixed_multiplier_start = '1') and (unsigned(index_i_loop) < unsigned(vector_fixed_multiplier_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_multiplier_data_a_in_enable <= '1';
+            vector_fixed_multiplier_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_multiplier_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_FIXED_MULTIPLIER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_FIXED_MULTIPLIER_DATA_B_IN_ENABLE <= '0';
+            vector_fixed_multiplier_data_a_in_enable <= '0';
+            vector_fixed_multiplier_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_FIXED_MULTIPLIER_SECOND_RUN when VECTOR_FIXED_MULTIPLIER_READY = '1';
+          exit VECTOR_FIXED_MULTIPLIER_SECOND_RUN when vector_fixed_multiplier_ready = '1';
+
         end loop VECTOR_FIXED_MULTIPLIER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_VECTOR_FIXED_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_DIVIDER_TEST                        ";
       -------------------------------------------------------------------
 
       -- DATA
-      VECTOR_FIXED_DIVIDER_SIZE_IN <= FOUR_CONTROL;
+      vector_fixed_divider_size_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_VECTOR_FIXED_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_DIVIDER_CASE 0                      ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_FIXED_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_FIXED_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        vector_fixed_divider_data_a_in <= ZERO_DATA;
+        vector_fixed_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_FIXED_DIVIDER_FIRST_RUN : loop
-          if (VECTOR_FIXED_DIVIDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_FIXED_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_fixed_divider_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_fixed_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_divider_data_a_in_enable <= '1';
+            vector_fixed_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_FIXED_DIVIDER_DATA_OUT_ENABLE = '1' or VECTOR_FIXED_DIVIDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_FIXED_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_fixed_divider_data_out_enable = '1' or vector_fixed_divider_start = '1') and (unsigned(index_i_loop) < unsigned(vector_fixed_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_divider_data_a_in_enable <= '1';
+            vector_fixed_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_a_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE <= '0';
+            vector_fixed_divider_data_a_in_enable <= '0';
+            vector_fixed_divider_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_FIXED_DIVIDER_FIRST_RUN when VECTOR_FIXED_DIVIDER_READY = '1';
+          exit VECTOR_FIXED_DIVIDER_FIRST_RUN when vector_fixed_divider_ready = '1';
+
         end loop VECTOR_FIXED_DIVIDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_VECTOR_FIXED_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_VECTOR_FIXED_DIVIDER_CASE 1                      ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        VECTOR_FIXED_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        VECTOR_FIXED_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        vector_fixed_divider_data_a_in <= ZERO_DATA;
+        vector_fixed_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
 
         VECTOR_FIXED_DIVIDER_SECOND_RUN : loop
-          if (VECTOR_FIXED_DIVIDER_DATA_OUT_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(VECTOR_FIXED_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+
+          if (vector_fixed_divider_data_out_enable = '1' and (unsigned(index_i_loop) = unsigned(vector_fixed_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_divider_data_a_in_enable <= '1';
+            vector_fixed_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= ZERO_CONTROL;
-          elsif ((VECTOR_FIXED_DIVIDER_DATA_OUT_ENABLE = '1' or VECTOR_FIXED_DIVIDER_START = '1') and (unsigned(index_i_loop) < unsigned(VECTOR_FIXED_DIVIDER_SIZE_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((vector_fixed_divider_data_out_enable = '1' or vector_fixed_divider_start = '1') and (unsigned(index_i_loop) < unsigned(vector_fixed_divider_size_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE <= '1';
-            VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE <= '1';
+            vector_fixed_divider_data_a_in_enable <= '1';
+            vector_fixed_divider_data_b_in_enable <= '1';
 
             -- DATA
-            VECTOR_FIXED_DIVIDER_DATA_A_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
-            VECTOR_FIXED_DIVIDER_DATA_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_a_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_i_loop)));
+            vector_fixed_divider_data_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_i_loop)));
 
             -- LOOP
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
           else
             -- CONTROL
-            VECTOR_FIXED_DIVIDER_DATA_A_IN_ENABLE <= '0';
-            VECTOR_FIXED_DIVIDER_DATA_B_IN_ENABLE <= '0';
+            vector_fixed_divider_data_a_in_enable <= '0';
+            vector_fixed_divider_data_b_in_enable <= '0';
           end if;
 
           -- GLOBAL
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit VECTOR_FIXED_DIVIDER_SECOND_RUN when VECTOR_FIXED_DIVIDER_READY = '1';
+          exit VECTOR_FIXED_DIVIDER_SECOND_RUN when vector_fixed_divider_ready = '1';
+
         end loop VECTOR_FIXED_DIVIDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     -------------------------------------------------------------------
@@ -869,78 +928,77 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_MATRIX_FIXED_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_ADDER_TEST                          ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      MATRIX_FIXED_ADDER_OPERATION <= '0';
+      matrix_fixed_adder_operation <= '0';
 
       -- DATA
-      MATRIX_FIXED_ADDER_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_FIXED_ADDER_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_fixed_adder_size_i_in <= FOUR_CONTROL;
+      matrix_fixed_adder_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_FIXED_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_ADDER_CASE 0                        ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_FIXED_ADDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_FIXED_ADDER_DATA_B_IN <= ZERO_DATA;
+        matrix_fixed_adder_data_a_in <= ZERO_DATA;
+        matrix_fixed_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_FIXED_ADDER_FIRST_RUN : loop
-          if (MATRIX_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_fixed_adder_data_out_i_enable = '1' and matrix_fixed_adder_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_ADDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_ADDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_fixed_adder_data_a_in_i_enable <= '1';
+            matrix_fixed_adder_data_a_in_j_enable <= '1';
+            matrix_fixed_adder_data_b_in_i_enable <= '1';
+            matrix_fixed_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_adder_data_out_i_enable = '1' and matrix_fixed_adder_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_ADDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_ADDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_fixed_adder_data_a_in_i_enable <= '1';
+            matrix_fixed_adder_data_a_in_j_enable <= '1';
+            matrix_fixed_adder_data_b_in_i_enable <= '1';
+            matrix_fixed_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_adder_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_ADDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_ADDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_fixed_adder_data_a_in_j_enable <= '1';
+            matrix_fixed_adder_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_fixed_adder_data_a_in_i_enable <= '0';
+            matrix_fixed_adder_data_a_in_j_enable <= '0';
+            matrix_fixed_adder_data_b_in_i_enable <= '0';
+            matrix_fixed_adder_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_fixed_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_fixed_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' or MATRIX_FIXED_ADDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_fixed_adder_data_out_j_enable = '1' or matrix_fixed_adder_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_fixed_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -948,70 +1006,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_FIXED_ADDER_FIRST_RUN when MATRIX_FIXED_ADDER_READY = '1';
+          exit MATRIX_FIXED_ADDER_FIRST_RUN when matrix_fixed_adder_ready = '1';
+
         end loop MATRIX_FIXED_ADDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_FIXED_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_ADDER_CASE 1                        ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_FIXED_ADDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_FIXED_ADDER_DATA_B_IN <= ZERO_DATA;
+        matrix_fixed_adder_data_a_in <= ZERO_DATA;
+        matrix_fixed_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_FIXED_ADDER_SECOND_RUN : loop
-          if (MATRIX_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_fixed_adder_data_out_i_enable = '1' and matrix_fixed_adder_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_ADDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_ADDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_fixed_adder_data_a_in_i_enable <= '1';
+            matrix_fixed_adder_data_a_in_j_enable <= '1';
+            matrix_fixed_adder_data_b_in_i_enable <= '1';
+            matrix_fixed_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_adder_data_out_i_enable = '1' and matrix_fixed_adder_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_ADDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_ADDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_fixed_adder_data_a_in_i_enable <= '1';
+            matrix_fixed_adder_data_a_in_j_enable <= '1';
+            matrix_fixed_adder_data_b_in_i_enable <= '1';
+            matrix_fixed_adder_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_adder_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_ADDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_ADDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_adder_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_fixed_adder_data_a_in_j_enable <= '1';
+            matrix_fixed_adder_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_fixed_adder_data_a_in_i_enable <= '0';
+            matrix_fixed_adder_data_a_in_j_enable <= '0';
+            matrix_fixed_adder_data_b_in_i_enable <= '0';
+            matrix_fixed_adder_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_fixed_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_fixed_adder_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' or MATRIX_FIXED_ADDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_fixed_adder_data_out_j_enable = '1' or matrix_fixed_adder_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_fixed_adder_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1019,84 +1079,84 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_FIXED_ADDER_SECOND_RUN when MATRIX_FIXED_ADDER_READY = '1';
+          exit MATRIX_FIXED_ADDER_SECOND_RUN when matrix_fixed_adder_ready = '1';
+
         end loop MATRIX_FIXED_ADDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_FIXED_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_MULTIPLIER_TEST                     ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_FIXED_MULTIPLIER_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_FIXED_MULTIPLIER_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_fixed_multiplier_size_i_in <= FOUR_CONTROL;
+      matrix_fixed_multiplier_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_FIXED_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_MULTIPLIER_CASE 0                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        matrix_fixed_multiplier_data_a_in <= ZERO_DATA;
+        matrix_fixed_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_FIXED_MULTIPLIER_FIRST_RUN : loop
-          if (MATRIX_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_fixed_multiplier_data_out_i_enable = '1' and matrix_fixed_multiplier_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_fixed_multiplier_data_a_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_multiplier_data_out_i_enable = '1' and matrix_fixed_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_fixed_multiplier_data_a_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_fixed_multiplier_data_a_in_i_enable <= '0';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '0';
+            matrix_fixed_multiplier_data_b_in_i_enable <= '0';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_fixed_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_fixed_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' or MATRIX_FIXED_MULTIPLIER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_fixed_multiplier_data_out_j_enable = '1' or matrix_fixed_multiplier_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1104,70 +1164,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_FIXED_MULTIPLIER_FIRST_RUN when MATRIX_FIXED_MULTIPLIER_READY = '1';
+          exit MATRIX_FIXED_MULTIPLIER_FIRST_RUN when matrix_fixed_multiplier_ready = '1';
+
         end loop MATRIX_FIXED_MULTIPLIER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_FIXED_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_MULTIPLIER_CASE 1                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        matrix_fixed_multiplier_data_a_in <= ZERO_DATA;
+        matrix_fixed_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_FIXED_MULTIPLIER_SECOND_RUN : loop
-          if (MATRIX_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_fixed_multiplier_data_out_i_enable = '1' and matrix_fixed_multiplier_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_fixed_multiplier_data_a_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_multiplier_data_out_i_enable = '1' and matrix_fixed_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_fixed_multiplier_data_a_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_i_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_multiplier_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_multiplier_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '1';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_fixed_multiplier_data_a_in_i_enable <= '0';
+            matrix_fixed_multiplier_data_a_in_j_enable <= '0';
+            matrix_fixed_multiplier_data_b_in_i_enable <= '0';
+            matrix_fixed_multiplier_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_fixed_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_fixed_multiplier_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' or MATRIX_FIXED_MULTIPLIER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_fixed_multiplier_data_out_j_enable = '1' or matrix_fixed_multiplier_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1175,84 +1237,84 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_FIXED_MULTIPLIER_SECOND_RUN when MATRIX_FIXED_MULTIPLIER_READY = '1';
+          exit MATRIX_FIXED_MULTIPLIER_SECOND_RUN when matrix_fixed_multiplier_ready = '1';
+
         end loop MATRIX_FIXED_MULTIPLIER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_MATRIX_FIXED_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_DIVIDER_TEST                        ";
       -------------------------------------------------------------------
 
       -- DATA
-      MATRIX_FIXED_DIVIDER_SIZE_I_IN <= FOUR_CONTROL;
-      MATRIX_FIXED_DIVIDER_SIZE_J_IN <= FOUR_CONTROL;
+      matrix_fixed_divider_size_i_in <= FOUR_CONTROL;
+      matrix_fixed_divider_size_j_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_MATRIX_FIXED_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_DIVIDER_CASE 0                      ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_FIXED_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_FIXED_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        matrix_fixed_divider_data_a_in <= ZERO_DATA;
+        matrix_fixed_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_FIXED_DIVIDER_FIRST_RUN : loop
-          if (MATRIX_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_fixed_divider_data_out_i_enable = '1' and matrix_fixed_divider_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_fixed_divider_data_a_in_i_enable <= '1';
+            matrix_fixed_divider_data_a_in_j_enable <= '1';
+            matrix_fixed_divider_data_b_in_i_enable <= '1';
+            matrix_fixed_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_divider_data_out_i_enable = '1' and matrix_fixed_divider_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_fixed_divider_data_a_in_i_enable <= '1';
+            matrix_fixed_divider_data_a_in_j_enable <= '1';
+            matrix_fixed_divider_data_b_in_i_enable <= '1';
+            matrix_fixed_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_divider_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_a_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_b_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_fixed_divider_data_a_in_j_enable <= '1';
+            matrix_fixed_divider_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_fixed_divider_data_a_in_i_enable <= '0';
+            matrix_fixed_divider_data_a_in_j_enable <= '0';
+            matrix_fixed_divider_data_b_in_i_enable <= '0';
+            matrix_fixed_divider_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_fixed_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_fixed_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' or MATRIX_FIXED_DIVIDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_fixed_divider_data_out_j_enable = '1' or matrix_fixed_divider_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_fixed_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1260,70 +1322,72 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_FIXED_DIVIDER_FIRST_RUN when MATRIX_FIXED_DIVIDER_READY = '1';
+          exit MATRIX_FIXED_DIVIDER_FIRST_RUN when matrix_fixed_divider_ready = '1';
+
         end loop MATRIX_FIXED_DIVIDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_MATRIX_FIXED_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_MATRIX_FIXED_DIVIDER_CASE 1                      ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        MATRIX_FIXED_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        MATRIX_FIXED_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        matrix_fixed_divider_data_a_in <= ZERO_DATA;
+        matrix_fixed_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
         index_j_loop <= ZERO_CONTROL;
 
         MATRIX_FIXED_DIVIDER_SECOND_RUN : loop
-          if (MATRIX_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (matrix_fixed_divider_data_out_i_enable = '1' and matrix_fixed_divider_data_out_j_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
+            matrix_fixed_divider_data_a_in_i_enable <= '1';
+            matrix_fixed_divider_data_a_in_j_enable <= '1';
+            matrix_fixed_divider_data_b_in_i_enable <= '1';
+            matrix_fixed_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_divider_data_out_i_enable = '1' and matrix_fixed_divider_data_out_j_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-          elsif (MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
+            matrix_fixed_divider_data_a_in_i_enable <= '1';
+            matrix_fixed_divider_data_a_in_j_enable <= '1';
+            matrix_fixed_divider_data_b_in_i_enable <= '1';
+            matrix_fixed_divider_data_b_in_j_enable <= '1';
+          elsif (matrix_fixed_divider_data_out_j_enable = '1' and unsigned(index_j_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            MATRIX_FIXED_DIVIDER_DATA_A_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
-            MATRIX_FIXED_DIVIDER_DATA_B_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_a_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
+            matrix_fixed_divider_data_b_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)));
 
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
+            matrix_fixed_divider_data_a_in_j_enable <= '1';
+            matrix_fixed_divider_data_b_in_j_enable <= '1';
           else
             -- CONTROL
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            MATRIX_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
+            matrix_fixed_divider_data_a_in_i_enable <= '0';
+            matrix_fixed_divider_data_a_in_j_enable <= '0';
+            matrix_fixed_divider_data_b_in_i_enable <= '0';
+            matrix_fixed_divider_data_b_in_j_enable <= '0';
           end if;
 
           -- LOOP
-          if (MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(MATRIX_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          if (matrix_fixed_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) = unsigned(matrix_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
-          elsif (MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(MATRIX_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(MATRIX_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif (matrix_fixed_divider_data_out_j_enable = '1' and (unsigned(index_i_loop) < unsigned(matrix_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(matrix_fixed_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
-          elsif ((MATRIX_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' or MATRIX_FIXED_DIVIDER_START = '1') and (unsigned(index_j_loop) < unsigned(MATRIX_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((matrix_fixed_divider_data_out_j_enable = '1' or matrix_fixed_divider_start = '1') and (unsigned(index_j_loop) < unsigned(matrix_fixed_divider_size_j_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1331,12 +1395,13 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit MATRIX_FIXED_DIVIDER_SECOND_RUN when MATRIX_FIXED_DIVIDER_READY = '1';
+          exit MATRIX_FIXED_DIVIDER_SECOND_RUN when matrix_fixed_divider_ready = '1';
+
         end loop MATRIX_FIXED_DIVIDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     -------------------------------------------------------------------
@@ -1344,29 +1409,27 @@ begin
     -------------------------------------------------------------------
 
     if (STIMULUS_ACCELERATOR_TENSOR_FIXED_ADDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_ADDER_TEST                          ";
       -------------------------------------------------------------------
 
       -- CONTROL
-      TENSOR_FIXED_ADDER_OPERATION <= '0';
+      tensor_fixed_adder_operation <= '0';
 
       -- DATA
-      TENSOR_FIXED_ADDER_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_FIXED_ADDER_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_FIXED_ADDER_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_fixed_adder_size_i_in <= FOUR_CONTROL;
+      tensor_fixed_adder_size_j_in <= FOUR_CONTROL;
+      tensor_fixed_adder_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_FIXED_ADDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_ADDER_CASE 0                        ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_FIXED_ADDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_FIXED_ADDER_DATA_B_IN <= ZERO_DATA;
+        tensor_fixed_adder_data_a_in <= ZERO_DATA;
+        tensor_fixed_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1374,71 +1437,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_FIXED_ADDER_FIRST_RUN : loop
-          if (TENSOR_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_fixed_adder_data_out_i_enable = '1' and tensor_fixed_adder_data_out_j_enable = '1' and tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_adder_data_a_in_i_enable <= '1';
+            tensor_fixed_adder_data_a_in_j_enable <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_i_enable <= '1';
+            tensor_fixed_adder_data_b_in_j_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_adder_data_out_i_enable = '1' and tensor_fixed_adder_data_out_j_enable = '1' and tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_adder_data_a_in_i_enable <= '1';
+            tensor_fixed_adder_data_a_in_j_enable <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_i_enable <= '1';
+            tensor_fixed_adder_data_b_in_j_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_adder_data_out_j_enable = '1' and tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_fixed_adder_data_a_in_j_enable <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_j_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_fixed_adder_data_a_in_i_enable <= '0';
+            tensor_fixed_adder_data_a_in_j_enable <= '0';
+            tensor_fixed_adder_data_a_in_k_enable <= '0';
+            tensor_fixed_adder_data_b_in_i_enable <= '0';
+            tensor_fixed_adder_data_b_in_j_enable <= '0';
+            tensor_fixed_adder_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_fixed_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_adder_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_fixed_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' or TENSOR_FIXED_ADDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_fixed_adder_data_out_k_enable = '1' or tensor_fixed_adder_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1446,20 +1510,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_FIXED_ADDER_FIRST_RUN when TENSOR_FIXED_ADDER_READY = '1';
+          exit TENSOR_FIXED_ADDER_FIRST_RUN when tensor_fixed_adder_ready = '1';
+
         end loop TENSOR_FIXED_ADDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_FIXED_ADDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_ADDER_CASE 1                        ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_FIXED_ADDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_FIXED_ADDER_DATA_B_IN <= ZERO_DATA;
+        tensor_fixed_adder_data_a_in <= ZERO_DATA;
+        tensor_fixed_adder_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1467,71 +1532,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_FIXED_ADDER_SECOND_RUN : loop
-          if (TENSOR_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_fixed_adder_data_out_i_enable = '1' and tensor_fixed_adder_data_out_j_enable = '1' and tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_adder_data_a_in_i_enable <= '1';
+            tensor_fixed_adder_data_a_in_j_enable <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_i_enable <= '1';
+            tensor_fixed_adder_data_b_in_j_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_adder_data_out_i_enable = '1' and tensor_fixed_adder_data_out_j_enable = '1' and tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_adder_data_a_in_i_enable <= '1';
+            tensor_fixed_adder_data_a_in_j_enable <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_i_enable <= '1';
+            tensor_fixed_adder_data_b_in_j_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_adder_data_out_j_enable = '1' and tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_fixed_adder_data_a_in_j_enable <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_j_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_adder_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_ADDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_ADDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_adder_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_fixed_adder_data_a_in_k_enable <= '1';
+            tensor_fixed_adder_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_FIXED_ADDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_ADDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_fixed_adder_data_a_in_i_enable <= '0';
+            tensor_fixed_adder_data_a_in_j_enable <= '0';
+            tensor_fixed_adder_data_a_in_k_enable <= '0';
+            tensor_fixed_adder_data_b_in_i_enable <= '0';
+            tensor_fixed_adder_data_b_in_j_enable <= '0';
+            tensor_fixed_adder_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_fixed_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_FIXED_ADDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_adder_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_fixed_adder_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_FIXED_ADDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_adder_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_fixed_adder_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_FIXED_ADDER_DATA_OUT_K_ENABLE = '1' or TENSOR_FIXED_ADDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_FIXED_ADDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_fixed_adder_data_out_k_enable = '1' or tensor_fixed_adder_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_fixed_adder_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1539,35 +1605,34 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_FIXED_ADDER_SECOND_RUN when TENSOR_FIXED_ADDER_READY = '1';
+          exit TENSOR_FIXED_ADDER_SECOND_RUN when tensor_fixed_adder_ready = '1';
+
         end loop TENSOR_FIXED_ADDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_FIXED_MULTIPLIER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_MULTIPLIER_TEST                     ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_FIXED_MULTIPLIER_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_FIXED_MULTIPLIER_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_FIXED_MULTIPLIER_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_fixed_multiplier_size_i_in <= FOUR_CONTROL;
+      tensor_fixed_multiplier_size_j_in <= FOUR_CONTROL;
+      tensor_fixed_multiplier_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_FIXED_MULTIPLIER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_MULTIPLIER_CASE 0                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        tensor_fixed_multiplier_data_a_in <= ZERO_DATA;
+        tensor_fixed_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1575,71 +1640,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_FIXED_MULTIPLIER_FIRST_RUN : loop
-          if (TENSOR_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_fixed_multiplier_data_out_i_enable = '1' and tensor_fixed_multiplier_data_out_j_enable = '1' and tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_multiplier_data_a_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_multiplier_data_out_i_enable = '1' and tensor_fixed_multiplier_data_out_j_enable = '1' and tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_multiplier_data_a_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_multiplier_data_out_j_enable = '1' and tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_fixed_multiplier_data_a_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_fixed_multiplier_data_a_in_i_enable <= '0';
+            tensor_fixed_multiplier_data_a_in_j_enable <= '0';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '0';
+            tensor_fixed_multiplier_data_b_in_i_enable <= '0';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '0';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_fixed_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_multiplier_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' or TENSOR_FIXED_MULTIPLIER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_fixed_multiplier_data_out_k_enable = '1' or tensor_fixed_multiplier_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1647,20 +1713,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_FIXED_MULTIPLIER_FIRST_RUN when TENSOR_FIXED_MULTIPLIER_READY = '1';
+          exit TENSOR_FIXED_MULTIPLIER_FIRST_RUN when tensor_fixed_multiplier_ready = '1';
+
         end loop TENSOR_FIXED_MULTIPLIER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_FIXED_MULTIPLIER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_MULTIPLIER_CASE 1                   ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= ZERO_DATA;
+        tensor_fixed_multiplier_data_a_in <= ZERO_DATA;
+        tensor_fixed_multiplier_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1668,71 +1735,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_FIXED_MULTIPLIER_SECOND_RUN : loop
-          if (TENSOR_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_fixed_multiplier_data_out_i_enable = '1' and tensor_fixed_multiplier_data_out_j_enable = '1' and tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_multiplier_data_a_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_multiplier_data_out_i_enable = '1' and tensor_fixed_multiplier_data_out_j_enable = '1' and tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_multiplier_data_a_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_i_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_multiplier_data_out_j_enable = '1' and tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_fixed_multiplier_data_a_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_multiplier_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_multiplier_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '1';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_MULTIPLIER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_fixed_multiplier_data_a_in_i_enable <= '0';
+            tensor_fixed_multiplier_data_a_in_j_enable <= '0';
+            tensor_fixed_multiplier_data_a_in_k_enable <= '0';
+            tensor_fixed_multiplier_data_b_in_i_enable <= '0';
+            tensor_fixed_multiplier_data_b_in_j_enable <= '0';
+            tensor_fixed_multiplier_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_fixed_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_multiplier_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_fixed_multiplier_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_multiplier_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_fixed_multiplier_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_FIXED_MULTIPLIER_DATA_OUT_K_ENABLE = '1' or TENSOR_FIXED_MULTIPLIER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_FIXED_MULTIPLIER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_fixed_multiplier_data_out_k_enable = '1' or tensor_fixed_multiplier_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_fixed_multiplier_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1740,35 +1808,34 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_FIXED_MULTIPLIER_SECOND_RUN when TENSOR_FIXED_MULTIPLIER_READY = '1';
+          exit TENSOR_FIXED_MULTIPLIER_SECOND_RUN when tensor_fixed_multiplier_ready = '1';
+
         end loop TENSOR_FIXED_MULTIPLIER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
     if (STIMULUS_ACCELERATOR_TENSOR_FIXED_DIVIDER_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_DIVIDER_TEST                        ";
       -------------------------------------------------------------------
 
       -- DATA
-      TENSOR_FIXED_DIVIDER_SIZE_I_IN <= FOUR_CONTROL;
-      TENSOR_FIXED_DIVIDER_SIZE_J_IN <= FOUR_CONTROL;
-      TENSOR_FIXED_DIVIDER_SIZE_K_IN <= FOUR_CONTROL;
+      tensor_fixed_divider_size_i_in <= FOUR_CONTROL;
+      tensor_fixed_divider_size_j_in <= FOUR_CONTROL;
+      tensor_fixed_divider_size_k_in <= FOUR_CONTROL;
 
       if (STIMULUS_ACCELERATOR_TENSOR_FIXED_DIVIDER_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_DIVIDER_CASE 0                      ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_FIXED_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_FIXED_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        tensor_fixed_divider_data_a_in <= ZERO_DATA;
+        tensor_fixed_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1776,71 +1843,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_FIXED_DIVIDER_FIRST_RUN : loop
-          if (TENSOR_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_fixed_divider_data_out_i_enable = '1' and tensor_fixed_divider_data_out_j_enable = '1' and tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_divider_data_a_in_i_enable <= '1';
+            tensor_fixed_divider_data_a_in_j_enable <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_i_enable <= '1';
+            tensor_fixed_divider_data_b_in_j_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_divider_data_out_i_enable = '1' and tensor_fixed_divider_data_out_j_enable = '1' and tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_divider_data_a_in_i_enable <= '1';
+            tensor_fixed_divider_data_a_in_j_enable <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_i_enable <= '1';
+            tensor_fixed_divider_data_b_in_j_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_divider_data_out_j_enable = '1' and tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_fixed_divider_data_a_in_j_enable <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_j_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_fixed_divider_data_a_in_i_enable <= '0';
+            tensor_fixed_divider_data_a_in_j_enable <= '0';
+            tensor_fixed_divider_data_a_in_k_enable <= '0';
+            tensor_fixed_divider_data_b_in_i_enable <= '0';
+            tensor_fixed_divider_data_b_in_j_enable <= '0';
+            tensor_fixed_divider_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_fixed_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_divider_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_fixed_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' or TENSOR_FIXED_DIVIDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_fixed_divider_data_out_k_enable = '1' or tensor_fixed_divider_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1848,20 +1916,21 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_FIXED_DIVIDER_FIRST_RUN when TENSOR_FIXED_DIVIDER_READY = '1';
+          exit TENSOR_FIXED_DIVIDER_FIRST_RUN when tensor_fixed_divider_ready = '1';
+
         end loop TENSOR_FIXED_DIVIDER_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_ACCELERATOR_TENSOR_FIXED_DIVIDER_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_ACCELERATOR_TENSOR_FIXED_DIVIDER_CASE 1                      ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        TENSOR_FIXED_DIVIDER_DATA_A_IN <= ZERO_DATA;
-        TENSOR_FIXED_DIVIDER_DATA_B_IN <= ZERO_DATA;
+        tensor_fixed_divider_data_a_in <= ZERO_DATA;
+        tensor_fixed_divider_data_b_in <= ZERO_DATA;
 
         -- LOOP
         index_i_loop <= ZERO_CONTROL;
@@ -1869,71 +1938,72 @@ begin
         index_k_loop <= ZERO_CONTROL;
 
         TENSOR_FIXED_DIVIDER_SECOND_RUN : loop
-          if (TENSOR_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (tensor_fixed_divider_data_out_i_enable = '1' and tensor_fixed_divider_data_out_j_enable = '1' and tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_I_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_divider_data_a_in_i_enable <= '1';
+            tensor_fixed_divider_data_a_in_j_enable <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_i_enable <= '1';
+            tensor_fixed_divider_data_b_in_j_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_divider_data_out_i_enable = '1' and tensor_fixed_divider_data_out_j_enable = '1' and tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_j_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_J_ENABLE = '1' and TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
+            tensor_fixed_divider_data_a_in_i_enable <= '1';
+            tensor_fixed_divider_data_a_in_j_enable <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_i_enable <= '1';
+            tensor_fixed_divider_data_b_in_j_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_divider_data_out_j_enable = '1' and tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
+            tensor_fixed_divider_data_a_in_j_enable <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_j_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
+          elsif (tensor_fixed_divider_data_out_k_enable = '1' and unsigned(index_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            TENSOR_FIXED_DIVIDER_DATA_A_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
-            TENSOR_FIXED_DIVIDER_DATA_B_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_a_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
+            tensor_fixed_divider_data_b_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop)));
 
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '1';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '1';
+            tensor_fixed_divider_data_a_in_k_enable <= '1';
+            tensor_fixed_divider_data_b_in_k_enable <= '1';
           else
             -- CONTROL
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_A_IN_K_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_I_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_J_ENABLE <= '0';
-            TENSOR_FIXED_DIVIDER_DATA_B_IN_K_ENABLE <= '0';
+            tensor_fixed_divider_data_a_in_i_enable <= '0';
+            tensor_fixed_divider_data_a_in_j_enable <= '0';
+            tensor_fixed_divider_data_a_in_k_enable <= '0';
+            tensor_fixed_divider_data_b_in_i_enable <= '0';
+            tensor_fixed_divider_data_b_in_j_enable <= '0';
+            tensor_fixed_divider_data_b_in_k_enable <= '0';
           end if;
 
           -- LOOP
-          if (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if (tensor_fixed_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) = unsigned(tensor_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_i_loop) < unsigned(TENSOR_FIXED_DIVIDER_SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_divider_data_out_k_enable = '1' and (unsigned(index_i_loop) < unsigned(tensor_fixed_divider_size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(tensor_fixed_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
-          elsif (TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' and (unsigned(index_j_loop) < unsigned(TENSOR_FIXED_DIVIDER_SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif (tensor_fixed_divider_data_out_k_enable = '1' and (unsigned(index_j_loop) < unsigned(tensor_fixed_divider_size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
-          elsif ((TENSOR_FIXED_DIVIDER_DATA_OUT_K_ENABLE = '1' or TENSOR_FIXED_DIVIDER_START = '1') and (unsigned(index_k_loop) < unsigned(TENSOR_FIXED_DIVIDER_SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((tensor_fixed_divider_data_out_k_enable = '1' or tensor_fixed_divider_start = '1') and (unsigned(index_k_loop) < unsigned(tensor_fixed_divider_size_k_in) - unsigned(ONE_CONTROL))) then
             index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1941,18 +2011,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit TENSOR_FIXED_DIVIDER_SECOND_RUN when TENSOR_FIXED_DIVIDER_READY = '1';
+          exit TENSOR_FIXED_DIVIDER_SECOND_RUN when tensor_fixed_divider_ready = '1';
+
         end loop TENSOR_FIXED_DIVIDER_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
-    assert false
+    -- Signal completion of the test sequence.
+    a_end_of_test : assert false
       report "END OF TEST"
       severity failure;
 
-  end process main_test;
+  end process p_main_test;
 
-end architecture;
+end architecture accelerator_fixed_stimulus_architecture;

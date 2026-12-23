@@ -6,12 +6,12 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR SCALAR LOGISTIC TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/CLK
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/RST
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/START
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/DATA_IN
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/READY
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/DATA_OUT
+add wave -noupdate /accelerator_function_testbench/scalar_logistic_function/clk
+add wave -noupdate /accelerator_function_testbench/scalar_logistic_function/rst
+add wave -noupdate /accelerator_function_testbench/scalar_logistic_function/start
+add wave -noupdate /accelerator_function_testbench/scalar_logistic_function/data_in
+add wave -noupdate /accelerator_function_testbench/scalar_logistic_function/ready
+add wave -noupdate /accelerator_function_testbench/scalar_logistic_function/data_out
 
 add wave -noupdate /accelerator_function_testbench/accelerator_scalar_logistic_function_test/scalar_logistic_function/controller_ctrl_fsm_int
 

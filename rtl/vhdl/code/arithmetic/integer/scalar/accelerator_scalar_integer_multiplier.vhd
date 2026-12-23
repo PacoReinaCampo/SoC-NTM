@@ -39,33 +39,41 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
+-- Control the scalar integer multiplier operation through the START and READY handshake.
 
 entity accelerator_scalar_integer_multiplier is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar integer multiplier.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar integer multiplier.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- DATA
-    DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input operands for the scalar integer multiplier.
+    data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    DATA_OUT     : out std_logic_vector(DATA_SIZE-1 downto 0);
-    OVERFLOW_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Result and status from the scalar integer multiplier.
+    data_out     : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    overflow_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_scalar_integer_multiplier;
+
+-- Internal datapath and control for the scalar integer multiplier.
 
 architecture accelerator_scalar_integer_multiplier_architecture of accelerator_scalar_integer_multiplier is
 
@@ -73,10 +81,12 @@ architecture accelerator_scalar_integer_multiplier_architecture of accelerator_s
   -- Types
   ------------------------------------------------------------------------------
 
-  type multiplier_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    ENDER_STATE                         -- STEP 1
-    );
+  -- Legal phases of the multiplier control sequence.
+
+  type multiplier_ctrl_fsm_t is (
+    STATE_STARTER, -- STEP 0
+    STATE_ENDER    -- STEP 1
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -87,13 +97,13 @@ architecture accelerator_scalar_integer_multiplier_architecture of accelerator_s
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal multiplier_ctrl_fsm_int : multiplier_ctrl_fsm;
+  signal multiplier_ctrl_fsm_int : multiplier_ctrl_fsm_t;
 
   -- Data Internal
-  signal multiplier_int : std_logic_vector(2*DATA_SIZE-1 downto 0);
+  signal multiplier_int : std_logic_vector(2 * DATA_SIZE - 1 downto 0);
 
   -- Control Internal
-  signal index_loop : std_logic_vector(DATA_SIZE-1 downto 0);
+  signal index_loop : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -104,74 +114,77 @@ begin
   -- DATA_OUT = DATA_A_IN · DATA_B_IN
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the scalar integer multiplier operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT     <= ZERO_SDATA;
-      OVERFLOW_OUT <= ZERO_SDATA;
+      data_out     <= ZERO_SDATA;
+      overflow_out <= ZERO_SDATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
       -- Data Internal
-      multiplier_int <= std_logic_vector(to_signed(0, 2*DATA_SIZE));
+      multiplier_int <= std_logic_vector(to_signed(0, 2 * DATA_SIZE));
 
       -- Control Internal
       index_loop <= ZERO_SDATA;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case multiplier_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER => -- STEP 0
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- Data Internal
-            multiplier_int <= std_logic_vector(to_signed(0, 2*DATA_SIZE));
+            multiplier_int <= std_logic_vector(to_signed(0, 2 * DATA_SIZE));
 
             -- Control Internal
             index_loop <= ZERO_SDATA;
 
             -- FSM Control
-            multiplier_ctrl_fsm_int <= ENDER_STATE;
+            multiplier_ctrl_fsm_int <= STATE_ENDER;
           end if;
 
-        when ENDER_STATE =>             -- STEP 1
+        when STATE_ENDER => -- STEP 1
 
-          if (DATA_B_IN(DATA_SIZE-1) = '1') then
-            if (signed(index_loop) = signed(DATA_B_IN)) then
+          if (data_b_in(DATA_SIZE - 1) = '1') then
+            if (signed(index_loop) = signed(data_b_in)) then
               -- Data Outputs
-              DATA_OUT     <= multiplier_int(DATA_SIZE-1 downto 0);
-              OVERFLOW_OUT <= multiplier_int(2*DATA_SIZE-1 downto DATA_SIZE);
+              data_out     <= multiplier_int(DATA_SIZE - 1 downto 0);
+              overflow_out <= multiplier_int(2 * DATA_SIZE - 1 downto DATA_SIZE);
 
               -- Control Outputs
-              READY <= '1';
+              ready <= '1';
 
               -- FSM Control
-              multiplier_ctrl_fsm_int <= STARTER_STATE;
+              multiplier_ctrl_fsm_int <= STATE_STARTER;
             else
               -- Data Internal
-              multiplier_int <= std_logic_vector(signed(multiplier_int) - (signed(ZERO_SDATA) & signed(DATA_A_IN)));
+              multiplier_int <= std_logic_vector(signed(multiplier_int) - (signed(ZERO_SDATA) & signed(data_a_in)));
 
               -- Control Internal
               index_loop <= std_logic_vector(signed(index_loop) - signed(ONE_SDATA));
             end if;
-          elsif (DATA_B_IN(DATA_SIZE-1) = '0') then
-            if (signed(index_loop) = signed(DATA_B_IN)) then
+          elsif (data_b_in(DATA_SIZE - 1) = '0') then
+            if (signed(index_loop) = signed(data_b_in)) then
               -- Data Outputs
-              DATA_OUT     <= multiplier_int(DATA_SIZE-1 downto 0);
-              OVERFLOW_OUT <= multiplier_int(2*DATA_SIZE-1 downto DATA_SIZE);
+              data_out     <= multiplier_int(DATA_SIZE - 1 downto 0);
+              overflow_out <= multiplier_int(2 * DATA_SIZE - 1 downto DATA_SIZE);
 
               -- Control Outputs
-              READY <= '1';
+              ready <= '1';
 
               -- FSM Control
-              multiplier_ctrl_fsm_int <= STARTER_STATE;
+              multiplier_ctrl_fsm_int <= STATE_STARTER;
             else
               -- Data Internal
-              multiplier_int <= std_logic_vector(signed(multiplier_int) + (signed(ZERO_SDATA) & signed(DATA_A_IN)));
+              multiplier_int <= std_logic_vector(signed(multiplier_int) + (signed(ZERO_SDATA) & signed(data_a_in)));
 
               -- Control Internal
               index_loop <= std_logic_vector(signed(index_loop) + signed(ONE_SDATA));
@@ -179,10 +192,14 @@ begin
           end if;
 
         when others =>
-          -- FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end architecture;
+          -- FSM Control
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture accelerator_scalar_integer_multiplier_architecture;

@@ -37,30 +37,37 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the matrix logarithm function operation through the START and READY handshake.
 module model_matrix_logarithm_function #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the matrix logarithm function.
+  input      start,
+  output reg ready,
 
-  input DATA_IN_I_ENABLE,
-  input DATA_IN_J_ENABLE,
+  // Transfer strobes for the data input.
+  input data_in_i_enable,
+  input data_in_j_enable,
 
-  output reg DATA_OUT_I_ENABLE,
-  output reg DATA_OUT_J_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_i_enable,
+  output reg data_out_j_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_I_IN,
-  input [CONTROL_SIZE-1:0] SIZE_J_IN,
-  input [   DATA_SIZE-1:0] DATA_IN,
+  // Dimension limits for the matrix logarithm function.
+  input [CONTROL_SIZE-1:0] size_i_in,
+  input [CONTROL_SIZE-1:0] size_j_in,
+  input [   DATA_SIZE-1:0] data_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  // Result from the matrix logarithm function.
+  output reg [DATA_SIZE-1:0] data_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -70,13 +77,14 @@ module model_matrix_logarithm_function #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the logarithm control sequence.
   typedef enum logic [2:0] {
-    STARTER_STATE,
-    INPUT_I_STATE,
-    INPUT_J_STATE,
-    ENDER_I_STATE,
-    ENDER_J_STATE
-  } logarithm_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT_I,
+    STATE_INPUT_J,
+    STATE_ENDER_I,
+    STATE_ENDER_J
+  } logarithm_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -87,22 +95,26 @@ module model_matrix_logarithm_function #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  logarithm_ctrl_fsm                    logarithm_ctrl_fsm_int = STARTER_STATE;
+  logarithm_ctrl_fsm_t logarithm_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  reg                [CONTROL_SIZE-1:0] index_i_loop;
-  reg                [CONTROL_SIZE-1:0] index_j_loop;
+  reg [CONTROL_SIZE-1:0] index_i_loop;
+  reg [CONTROL_SIZE-1:0] index_j_loop;
 
   // SCALAR LOGARITHM
   // CONTROL
-  reg                                   start_scalar_logarithm_function;
-  wire                                  ready_scalar_logarithm_function;
+  // Request a new operation from the scalar logarithm function.
+  reg  start_scalar_logarithm_function;
+  // Completion indication from the scalar logarithm function.
+  wire ready_scalar_logarithm_function;
 
   // DATA
-  reg                [   DATA_SIZE-1:0] data_in_scalar_logarithm_function;
-  reg                [   DATA_SIZE-1:0] data_b_in_scalar_logarithm_function;
+  // Working values for data input scalar logarithm function.
+  reg [DATA_SIZE-1:0] data_in_scalar_logarithm_function;
+  reg [DATA_SIZE-1:0] data_b_in_scalar_logarithm_function;
 
-  wire               [   DATA_SIZE-1:0] data_out_scalar_logarithm_function;
+  // Result from the scalar logarithm function.
+  wire [DATA_SIZE-1:0] data_out_scalar_logarithm_function;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -111,22 +123,23 @@ module model_matrix_logarithm_function #(
   // DATA_OUT = logarithm(DATA_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the matrix logarithm function.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                          <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY                             <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_OUT_I_ENABLE                 <= 1'b0;
-      DATA_OUT_J_ENABLE                 <= 1'b0;
+      data_out_i_enable <= 1'b0;
+      data_out_j_enable <= 1'b0;
 
       // Control Internal
-      start_scalar_logarithm_function   <= 1'b0;
+      start_scalar_logarithm_function <= 1'b0;
 
-      index_i_loop                      <= ZERO_CONTROL;
-      index_j_loop                      <= ZERO_CONTROL;
+      index_i_loop <= ZERO_CONTROL;
+      index_j_loop <= ZERO_CONTROL;
 
       // Data Internal
       data_in_scalar_logarithm_function <= ZERO_DATA;
@@ -134,104 +147,104 @@ module model_matrix_logarithm_function #(
     end else begin
 
       case (logarithm_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_OUT_I_ENABLE      <= 1'b1;
-            DATA_OUT_J_ENABLE      <= 1'b1;
+            data_out_i_enable <= 1'b1;
+            data_out_j_enable <= 1'b1;
 
             // Assignations
-            index_i_loop           <= ZERO_CONTROL;
-            index_j_loop           <= ZERO_CONTROL;
+            index_i_loop <= ZERO_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
 
             // FSM Control
-            logarithm_ctrl_fsm_int <= INPUT_I_STATE;
+            logarithm_ctrl_fsm_int <= STATE_INPUT_I;
           end else begin
             // Control Outputs
-            DATA_OUT_I_ENABLE <= 1'b0;
-            DATA_OUT_J_ENABLE <= 1'b0;
+            data_out_i_enable <= 1'b0;
+            data_out_j_enable <= 1'b0;
           end
 
         end
-        INPUT_I_STATE: begin  // STEP 1
+        STATE_INPUT_I: begin  // STEP 1
 
-          if ((DATA_IN_I_ENABLE == 1'b1) && (DATA_IN_J_ENABLE == 1'b1)) begin
+          if ((data_in_i_enable == 1'b1) && (data_in_j_enable == 1'b1)) begin
             // Data Inputs
-            data_in_scalar_logarithm_function <= DATA_IN;
+            data_in_scalar_logarithm_function <= data_in;
 
             // Control Internal
-            start_scalar_logarithm_function   <= 1'b1;
+            start_scalar_logarithm_function <= 1'b1;
 
             // FSM Control
-            if (index_j_loop == SIZE_J_IN - ONE_CONTROL) begin
-              logarithm_ctrl_fsm_int <= ENDER_I_STATE;
+            if (index_j_loop == size_j_in - ONE_CONTROL) begin
+              logarithm_ctrl_fsm_int <= STATE_ENDER_I;
             end else begin
-              logarithm_ctrl_fsm_int <= ENDER_J_STATE;
+              logarithm_ctrl_fsm_int <= STATE_ENDER_J;
             end
           end
 
           // Control Outputs
-          DATA_OUT_I_ENABLE <= 1'b0;
-          DATA_OUT_J_ENABLE <= 1'b0;
+          data_out_i_enable <= 1'b0;
+          data_out_j_enable <= 1'b0;
 
         end
-        INPUT_J_STATE: begin  // STEP 2
+        STATE_INPUT_J: begin  // STEP 2
 
-          if (DATA_IN_J_ENABLE == 1'b1) begin
+          if (data_in_j_enable == 1'b1) begin
             // Data Inputs
-            data_in_scalar_logarithm_function <= DATA_IN;
+            data_in_scalar_logarithm_function <= data_in;
 
             // Control Internal
-            start_scalar_logarithm_function   <= 1'b1;
+            start_scalar_logarithm_function <= 1'b1;
 
             // FSM Control
-            if (index_j_loop == SIZE_J_IN - ONE_CONTROL) begin
-              logarithm_ctrl_fsm_int <= ENDER_I_STATE;
+            if (index_j_loop == size_j_in - ONE_CONTROL) begin
+              logarithm_ctrl_fsm_int <= STATE_ENDER_I;
             end else begin
-              logarithm_ctrl_fsm_int <= ENDER_J_STATE;
+              logarithm_ctrl_fsm_int <= STATE_ENDER_J;
             end
           end
 
           // Control Outputs
-          DATA_OUT_J_ENABLE <= 1'b0;
+          data_out_j_enable <= 1'b0;
 
         end
-        ENDER_I_STATE: begin  // STEP 3
+        STATE_ENDER_I: begin  // STEP 3
 
           if (ready_scalar_logarithm_function == 1'b1) begin
-            if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL)) begin
+            if ((index_i_loop == size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL)) begin
               // Data Outputs
-              DATA_OUT               <= data_out_scalar_logarithm_function;
+              data_out <= data_out_scalar_logarithm_function;
 
               // Control Outputs
-              DATA_OUT_I_ENABLE      <= 1'b1;
-              DATA_OUT_J_ENABLE      <= 1'b1;
+              data_out_i_enable <= 1'b1;
+              data_out_j_enable <= 1'b1;
 
-              READY                  <= 1'b1;
+              ready <= 1'b1;
 
               // Control Internal
-              index_i_loop           <= ZERO_CONTROL;
-              index_j_loop           <= ZERO_CONTROL;
+              index_i_loop <= ZERO_CONTROL;
+              index_j_loop <= ZERO_CONTROL;
 
               // FSM Control
-              logarithm_ctrl_fsm_int <= STARTER_STATE;
-            end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL)) begin
+              logarithm_ctrl_fsm_int <= STATE_STARTER;
+            end else if ((index_i_loop < size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL)) begin
               // Data Outputs
-              DATA_OUT               <= data_out_scalar_logarithm_function;
+              data_out <= data_out_scalar_logarithm_function;
 
               // Control Outputs
-              DATA_OUT_I_ENABLE      <= 1'b1;
-              DATA_OUT_J_ENABLE      <= 1'b1;
+              data_out_i_enable <= 1'b1;
+              data_out_j_enable <= 1'b1;
 
               // Control Internal
-              index_i_loop           <= index_i_loop + ONE_CONTROL;
-              index_j_loop           <= ZERO_CONTROL;
+              index_i_loop <= index_i_loop + ONE_CONTROL;
+              index_j_loop <= ZERO_CONTROL;
 
               // FSM Control
-              logarithm_ctrl_fsm_int <= INPUT_I_STATE;
+              logarithm_ctrl_fsm_int <= STATE_INPUT_I;
             end
           end else begin
             // Control Internal
@@ -239,21 +252,21 @@ module model_matrix_logarithm_function #(
           end
 
         end
-        ENDER_J_STATE: begin  // STEP 3
+        STATE_ENDER_J: begin  // STEP 3
 
           if (ready_scalar_logarithm_function == 1'b1) begin
-            if (index_j_loop < SIZE_J_IN - ONE_CONTROL) begin
+            if (index_j_loop < size_j_in - ONE_CONTROL) begin
               // Data Outputs
-              DATA_OUT               <= data_out_scalar_logarithm_function;
+              data_out <= data_out_scalar_logarithm_function;
 
               // Control Outputs
-              DATA_OUT_J_ENABLE      <= 1'b1;
+              data_out_j_enable <= 1'b1;
 
               // Control Internal
-              index_j_loop           <= index_j_loop + ONE_CONTROL;
+              index_j_loop <= index_j_loop + ONE_CONTROL;
 
               // FSM Control
-              logarithm_ctrl_fsm_int <= INPUT_J_STATE;
+              logarithm_ctrl_fsm_int <= STATE_INPUT_J;
             end
           end else begin
             // Control Internal
@@ -263,7 +276,7 @@ module model_matrix_logarithm_function #(
         end
         default: begin
           // FSM Control
-          logarithm_ctrl_fsm_int <= STARTER_STATE;
+          logarithm_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -275,16 +288,16 @@ module model_matrix_logarithm_function #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_logarithm_function (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_logarithm_function),
-    .READY(ready_scalar_logarithm_function),
+    .start(start_scalar_logarithm_function),
+    .ready(ready_scalar_logarithm_function),
 
     // DATA
-    .DATA_IN (data_in_scalar_logarithm_function),
-    .DATA_OUT(data_out_scalar_logarithm_function)
+    .data_in (data_in_scalar_logarithm_function),
+    .data_out(data_out_scalar_logarithm_function)
   );
 
 endmodule

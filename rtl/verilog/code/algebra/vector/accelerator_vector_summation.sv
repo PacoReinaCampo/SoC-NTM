@@ -37,31 +37,38 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the vector summation operation through the START and READY handshake.
 module accelerator_vector_summation #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the vector summation.
+  input      start,
+  output reg ready,
 
-  input DATA_IN_LENGTH_ENABLE,
-  input DATA_IN_ENABLE,
+  // Enable transfers on the data input length path.
+  input data_in_length_enable,
+  input data_in_enable,
 
-  output reg DATA_LENGTH_ENABLE,
-  output reg DATA_ENABLE,
+  // Enable transfers on the data length path.
+  output reg data_length_enable,
+  output reg data_enable,
 
-  output reg DATA_OUT_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_enable,
 
   // DATA
-  input      [CONTROL_SIZE-1:0] SIZE_IN,
-  input      [CONTROL_SIZE-1:0] LENGTH_IN,
-  input      [   DATA_SIZE-1:0] DATA_IN,
-  output reg [   DATA_SIZE-1:0] DATA_OUT
+  // Number of elements in the input.
+  input      [CONTROL_SIZE-1:0] size_in,
+  input      [CONTROL_SIZE-1:0] length_in,
+  input      [   DATA_SIZE-1:0] data_in,
+  output reg [   DATA_SIZE-1:0] data_out
 );
 
   import accelerator_arithmetic_verilog_pkg::*;
@@ -73,14 +80,14 @@ module accelerator_vector_summation #(
 
   // Finite State Machine
   typedef enum logic [2:0] {
-    STARTER_STATE,
-    INPUT_STATE,
-    INPUT_LENGTH_STATE,
-    ENDER_STATE,
-    ENDER_LENGTH_STATE,
-    CLEAN_STATE,
-    SCALAR_ADDER_STATE
-  } summation_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT,
+    STATE_INPUT_LENGTH,
+    STATE_ENDER,
+    STATE_ENDER_LENGTH,
+    STATE_CLEAN,
+    STATE_SCALAR_ADDER
+  } summation_ctrl_fsm_t;
 
   // Buffer
 
@@ -93,28 +100,34 @@ module accelerator_vector_summation #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  summation_ctrl_fsm                    summation_ctrl_fsm_int = STARTER_STATE;
+  summation_ctrl_fsm_t summation_ctrl_fsm_int = STATE_STARTER;
 
   // Buffer
-  vector_buffer                         vector_int;
+  // Local storage for vector internal.
+  vector_buffer_t vector_int;
 
   // Control Internal
-  reg                [CONTROL_SIZE-1:0] index_loop;
-  reg                [CONTROL_SIZE-1:0] index_l_loop;
+  reg [CONTROL_SIZE-1:0] index_loop;
+  reg [CONTROL_SIZE-1:0] index_l_loop;
 
   // SCALAR ADDER
   // CONTROL
-  reg                                   start_scalar_float_adder;
-  wire                                  ready_scalar_float_adder;
+  // Request a new operation from the scalar float adder.
+  reg  start_scalar_float_adder;
+  // Completion indication from the scalar float adder.
+  wire ready_scalar_float_adder;
 
-  reg                                   operation_scalar_float_adder;
+  // Operation selector for the scalar float adder.
+  reg operation_scalar_float_adder;
 
   // DATA
-  reg                [   DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  reg                [   DATA_SIZE-1:0] data_b_in_scalar_float_adder;
+  // Input operands for the scalar float adder.
+  reg [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
+  reg [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
 
-  wire               [   DATA_SIZE-1:0] data_out_scalar_float_adder;
-  wire                                  overflow_out_scalar_float_adder;
+  // Result and status from the scalar float adder.
+  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  wire                 overflow_out_scalar_float_adder;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -123,26 +136,27 @@ module accelerator_vector_summation #(
   // DATA_OUT = summation(DATA_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the vector summation.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                     <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY                        <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_ENABLE                  <= 1'b0;
-      DATA_LENGTH_ENABLE           <= 1'b0;
+      data_enable        <= 1'b0;
+      data_length_enable <= 1'b0;
 
-      DATA_OUT_ENABLE              <= 1'b0;
+      data_out_enable <= 1'b0;
 
       // Control Internal
-      start_scalar_float_adder     <= 1'b0;
+      start_scalar_float_adder <= 1'b0;
 
       operation_scalar_float_adder <= 1'b0;
 
-      index_loop                   <= ZERO_CONTROL;
-      index_l_loop                 <= ZERO_CONTROL;
+      index_loop   <= ZERO_CONTROL;
+      index_l_loop <= ZERO_CONTROL;
 
       // Data Internal
       data_a_in_scalar_float_adder <= ZERO_DATA;
@@ -150,102 +164,102 @@ module accelerator_vector_summation #(
 
     end else begin
       case (summation_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY           <= 1'b0;
+          ready <= 1'b0;
 
-          DATA_OUT_ENABLE <= 1'b0;
+          data_out_enable <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_ENABLE            <= 1'b1;
-            DATA_LENGTH_ENABLE     <= 1'b1;
+            data_enable        <= 1'b1;
+            data_length_enable <= 1'b1;
 
             // Control Internal
-            index_loop             <= ZERO_CONTROL;
-            index_l_loop           <= ZERO_CONTROL;
+            index_loop   <= ZERO_CONTROL;
+            index_l_loop <= ZERO_CONTROL;
 
             // FSM Control
-            summation_ctrl_fsm_int <= INPUT_STATE;
+            summation_ctrl_fsm_int <= STATE_INPUT;
           end else begin
             // Control Outputs
-            DATA_ENABLE        <= 1'b0;
-            DATA_LENGTH_ENABLE <= 1'b0;
+            data_enable        <= 1'b0;
+            data_length_enable <= 1'b0;
           end
 
         end
-        INPUT_STATE: begin  // STEP 1
+        STATE_INPUT: begin  // STEP 1
 
-          if ((DATA_IN_ENABLE == 1'b1) && (DATA_IN_LENGTH_ENABLE == 1'b1)) begin
+          if ((data_in_enable == 1'b1) && (data_in_length_enable == 1'b1)) begin
             // Data Inputs
-            vector_int[index_loop] <= DATA_IN;
+            vector_int[index_loop] <= data_in;
 
             // FSM Control
-            summation_ctrl_fsm_int <= ENDER_LENGTH_STATE;
+            summation_ctrl_fsm_int <= STATE_ENDER_LENGTH;
           end
 
           // Control Outputs
-          DATA_ENABLE        <= 1'b0;
-          DATA_LENGTH_ENABLE <= 1'b0;
+          data_enable        <= 1'b0;
+          data_length_enable <= 1'b0;
 
         end
-        INPUT_LENGTH_STATE: begin  // STEP 2
+        STATE_INPUT_LENGTH: begin  // STEP 2
 
-          if (DATA_IN_LENGTH_ENABLE == 1'b1) begin
+          if (data_in_length_enable == 1'b1) begin
             // Data Inputs
-            vector_int[index_loop] <= DATA_IN;
+            vector_int[index_loop] <= data_in;
 
             // FSM Control
-            if (index_l_loop == LENGTH_IN - ONE_CONTROL) begin
-              summation_ctrl_fsm_int <= ENDER_STATE;
+            if (index_l_loop == length_in - ONE_CONTROL) begin
+              summation_ctrl_fsm_int <= STATE_ENDER;
             end else begin
-              summation_ctrl_fsm_int <= ENDER_LENGTH_STATE;
+              summation_ctrl_fsm_int <= STATE_ENDER_LENGTH;
             end
           end
 
           // Control Outputs
-          DATA_ENABLE        <= 1'b0;
-          DATA_LENGTH_ENABLE <= 1'b0;
+          data_enable        <= 1'b0;
+          data_length_enable <= 1'b0;
 
         end
-        ENDER_STATE: begin  // STEP 3
+        STATE_ENDER: begin  // STEP 3
 
-          if ((index_loop == SIZE_IN - ONE_CONTROL) && (index_l_loop == LENGTH_IN - ONE_CONTROL)) begin
+          if ((index_loop == size_in - ONE_CONTROL) && (index_l_loop == length_in - ONE_CONTROL)) begin
             // Control Internal
-            index_loop             <= ZERO_CONTROL;
-            index_l_loop           <= ZERO_CONTROL;
+            index_loop   <= ZERO_CONTROL;
+            index_l_loop <= ZERO_CONTROL;
 
             // FSM Control
-            summation_ctrl_fsm_int <= CLEAN_STATE;
-          end else if ((index_loop < SIZE_IN - ONE_CONTROL) && (index_l_loop == LENGTH_IN - ONE_CONTROL)) begin
+            summation_ctrl_fsm_int <= STATE_CLEAN;
+          end else if ((index_loop < size_in - ONE_CONTROL) && (index_l_loop == length_in - ONE_CONTROL)) begin
             // Control Outputs
-            DATA_ENABLE            <= 1'b1;
-            DATA_LENGTH_ENABLE     <= 1'b1;
+            data_enable        <= 1'b1;
+            data_length_enable <= 1'b1;
 
             // Control Internal
-            index_loop             <= index_loop + ONE_CONTROL;
-            index_l_loop           <= ZERO_CONTROL;
+            index_loop   <= index_loop + ONE_CONTROL;
+            index_l_loop <= ZERO_CONTROL;
 
             // FSM Control
-            summation_ctrl_fsm_int <= INPUT_STATE;
+            summation_ctrl_fsm_int <= STATE_INPUT;
           end
 
         end
-        ENDER_LENGTH_STATE: begin  // STEP 4
+        STATE_ENDER_LENGTH: begin  // STEP 4
 
-          if (index_l_loop < LENGTH_IN - ONE_CONTROL) begin
+          if (index_l_loop < length_in - ONE_CONTROL) begin
             // Control Outputs
-            DATA_LENGTH_ENABLE     <= 1'b1;
+            data_length_enable <= 1'b1;
 
             // Control Internal
-            index_l_loop           <= index_l_loop + ONE_CONTROL;
+            index_l_loop <= index_l_loop + ONE_CONTROL;
 
             // FSM Control
-            summation_ctrl_fsm_int <= INPUT_LENGTH_STATE;
+            summation_ctrl_fsm_int <= STATE_INPUT_LENGTH;
           end
 
         end
-        CLEAN_STATE: begin  // STEP 5
+        STATE_CLEAN: begin  // STEP 5
 
           // Data Inputs
           data_a_in_scalar_float_adder <= vector_int[index_loop];
@@ -257,45 +271,45 @@ module accelerator_vector_summation #(
           end
 
           // Control Outputs
-          DATA_ENABLE                  <= 1'b0;
-          DATA_LENGTH_ENABLE           <= 1'b0;
+          data_enable        <= 1'b0;
+          data_length_enable <= 1'b0;
 
-          DATA_OUT_ENABLE              <= 1'b0;
+          data_out_enable <= 1'b0;
 
           // Control Internal
-          start_scalar_float_adder     <= 1'b1;
+          start_scalar_float_adder <= 1'b1;
 
           operation_scalar_float_adder <= 1'b0;
 
           // FSM Control
-          summation_ctrl_fsm_int       <= SCALAR_ADDER_STATE;
+          summation_ctrl_fsm_int <= STATE_SCALAR_ADDER;
 
         end
-        SCALAR_ADDER_STATE: begin  // STEP 7
+        STATE_SCALAR_ADDER: begin  // STEP 7
 
           if (ready_scalar_float_adder == 1'b1) begin
-            if ((index_loop == SIZE_IN - ONE_CONTROL)) begin
+            if ((index_loop == size_in - ONE_CONTROL)) begin
               // Control Outputs
-              READY                  <= 1'b1;
+              ready <= 1'b1;
 
               // Control Internal
-              index_loop             <= ZERO_CONTROL;
+              index_loop <= ZERO_CONTROL;
 
               // FSM Control
-              summation_ctrl_fsm_int <= STARTER_STATE;
-            end else if ((index_loop < SIZE_IN - ONE_CONTROL)) begin
+              summation_ctrl_fsm_int <= STATE_STARTER;
+            end else if ((index_loop < size_in - ONE_CONTROL)) begin
               // Control Internal
-              index_loop             <= index_loop + ONE_CONTROL;
+              index_loop <= index_loop + ONE_CONTROL;
 
               // FSM Control
-              summation_ctrl_fsm_int <= CLEAN_STATE;
+              summation_ctrl_fsm_int <= STATE_CLEAN;
             end
 
             // Data Outputs
-            DATA_OUT        <= data_out_scalar_float_adder;
+            data_out <= data_out_scalar_float_adder;
 
             // Control Outputs
-            DATA_OUT_ENABLE <= 1'b1;
+            data_out_enable <= 1'b1;
           end else begin
             // Control Internal
             start_scalar_float_adder <= 1'b0;
@@ -304,7 +318,7 @@ module accelerator_vector_summation #(
         end
         default: begin
           // FSM Control
-          summation_ctrl_fsm_int <= STARTER_STATE;
+          summation_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -316,21 +330,21 @@ module accelerator_vector_summation #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+    .start(start_scalar_float_adder),
+    .ready(ready_scalar_float_adder),
 
-    .OPERATION(operation_scalar_float_adder),
+    .operation(operation_scalar_float_adder),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
+    .data_a_in(data_a_in_scalar_float_adder),
+    .data_b_in(data_b_in_scalar_float_adder),
 
-    .DATA_OUT    (data_out_scalar_float_adder),
-    .OVERFLOW_OUT(overflow_out_scalar_float_adder)
+    .data_out    (data_out_scalar_float_adder),
+    .overflow_out(overflow_out_scalar_float_adder)
   );
 
 endmodule

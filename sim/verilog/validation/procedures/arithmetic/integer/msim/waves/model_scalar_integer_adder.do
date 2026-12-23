@@ -6,15 +6,15 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR SCALAR INTEGER ADDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/CLK
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/RST
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/START
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/OPERATION
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/DATA_A_IN
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/DATA_B_IN
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/READY
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/DATA_OUT
-add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/OVERFLOW_OUT
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/clk
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/rst
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/start
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/operation
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/data_a_in
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/data_b_in
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/ready
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/data_out
+add wave -noupdate /model_integer_testbench/scalar_integer_adder/overflow_out
 
 add wave -noupdate /model_integer_testbench/model_scalar_integer_adder_test/scalar_integer_adder/adder_ctrl_fsm_int
 

@@ -37,19 +37,25 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Connect verification components and their transaction channels.
 class accelerator_environment;
+  // Agent and scoreboard for the test.
   accelerator_agent      agent;
   accelerator_scoreboard scoreboard;
 
-  mailbox               monitor_to_scoreboard;
-  function new(virtual peripheral_design_if vif);
+  // Mailbox for observed results.
+  mailbox monitor_to_scoreboard;
+  function new(
+  // Virtual interface for access to the design signals.
+               virtual peripheral_design_if vif);
     monitor_to_scoreboard = new();
     agent                 = new(vif, monitor_to_scoreboard);
     scoreboard            = new(monitor_to_scoreboard);
   endfunction
 
+  // Execute the component activity for the test.
   task run();
-    fork
+    fork : blk_environment_workers
       agent.run();
       scoreboard.run();
     join_any

@@ -6,20 +6,20 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR FIXED ADDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/CLK
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/RST
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/START
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/OPERATION
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/SIZE_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/DATA_A_IN_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/DATA_A_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/DATA_B_IN_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/DATA_B_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/READY
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/DATA_OUT_ENABLE
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/clk
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/rst
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/start
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/operation
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/size_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/data_a_in_enable
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/data_a_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/data_b_in_enable
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/data_b_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/ready
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/data_out_enable
 add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/index_loop
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/DATA_OUT
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/OVERFLOW_OUT
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/data_out
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_adder/overflow_out
 
 add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_adder_test/vector_fixed_adder/adder_ctrl_fsm_int
 

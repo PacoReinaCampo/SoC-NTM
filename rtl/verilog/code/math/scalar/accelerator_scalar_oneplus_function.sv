@@ -37,21 +37,25 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar oneplus function operation through the START and READY handshake.
 module accelerator_scalar_oneplus_function #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar oneplus function.
+  input      start,
+  output reg ready,
 
   // DATA
-  input      [DATA_SIZE-1:0] DATA_IN,
-  output reg [DATA_SIZE-1:0] DATA_OUT
+  // Input data for the current operation.
+  input      [DATA_SIZE-1:0] data_in,
+  output reg [DATA_SIZE-1:0] data_out
 );
 
   import accelerator_arithmetic_verilog_pkg::*;
@@ -61,12 +65,13 @@ module accelerator_scalar_oneplus_function #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the controller control sequence.
   typedef enum logic [1:0] {
-    STARTER_STATE,
-    SCALAR_EXPONENTIATOR_STATE,
-    SCALAR_LOGARITHM_STATE,
-    SCALAR_ADDER_STATE
-  } controller_ctrl_fsm;
+    STATE_STARTER,
+    STATE_SCALAR_EXPONENTIATOR,
+    STATE_SCALAR_LOGARITHM,
+    STATE_SCALAR_ADDER
+  } controller_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -77,37 +82,50 @@ module accelerator_scalar_oneplus_function #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  controller_ctrl_fsm                 controller_ctrl_fsm_int = STARTER_STATE;
+  controller_ctrl_fsm_t controller_ctrl_fsm_int = STATE_STARTER;
 
   // SCALAR ADDER
   // CONTROL
-  reg                                 start_scalar_float_adder;
-  wire                                ready_scalar_float_adder;
+  // Request a new operation from the scalar float adder.
+  reg  start_scalar_float_adder;
+  // Completion indication from the scalar float adder.
+  wire ready_scalar_float_adder;
 
-  reg                                 operation_scalar_float_adder;
+  // Operation selector for the scalar float adder.
+  reg operation_scalar_float_adder;
 
   // DATA
-  reg                 [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  reg                 [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
-  wire                [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  // Input operands for the scalar float adder.
+  reg  [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
+  reg  [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
+  // Result from the scalar float adder.
+  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
 
   // SCALAR EXPONENTIATOR
   // CONTROL
-  reg                                 start_scalar_exponentiator_function;
-  wire                                ready_scalar_exponentiator_function;
+  // Request a new operation from the scalar exponentiator function.
+  reg  start_scalar_exponentiator_function;
+  // Completion indication from the scalar exponentiator function.
+  wire ready_scalar_exponentiator_function;
 
   // DATA
-  reg                 [DATA_SIZE-1:0] data_in_scalar_exponentiator_function;
-  wire                [DATA_SIZE-1:0] data_out_scalar_exponentiator_function;
+  // Local storage for data input scalar exponentiator function.
+  reg  [DATA_SIZE-1:0] data_in_scalar_exponentiator_function;
+  // Result from the scalar exponentiator function.
+  wire [DATA_SIZE-1:0] data_out_scalar_exponentiator_function;
 
   // SCALAR LOGARITHM
   // CONTROL
-  reg                                 start_scalar_logarithm_function;
-  wire                                ready_scalar_logarithm_function;
+  // Request a new operation from the scalar logarithm function.
+  reg  start_scalar_logarithm_function;
+  // Completion indication from the scalar logarithm function.
+  wire ready_scalar_logarithm_function;
 
   // DATA
-  reg                 [DATA_SIZE-1:0] data_in_scalar_logarithm_function;
-  wire                [DATA_SIZE-1:0] data_out_scalar_logarithm_function;
+  // Local storage for data input scalar logarithm function.
+  reg  [DATA_SIZE-1:0] data_in_scalar_logarithm_function;
+  // Result from the scalar logarithm function.
+  wire [DATA_SIZE-1:0] data_out_scalar_logarithm_function;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -116,69 +134,70 @@ module accelerator_scalar_oneplus_function #(
   // DATA_OUT = 1 + logarithm(1 + (exponentiation(DATA_IN)))
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the scalar oneplus function.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                              <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY                                 <= 1'b0;
+      ready <= 1'b0;
 
       // Control Internal
-      start_scalar_float_adder              <= 1'b0;
+      start_scalar_float_adder <= 1'b0;
 
-      operation_scalar_float_adder          <= 1'b0;
+      operation_scalar_float_adder <= 1'b0;
 
-      start_scalar_exponentiator_function   <= 1'b0;
-      start_scalar_logarithm_function       <= 1'b0;
+      start_scalar_exponentiator_function <= 1'b0;
+      start_scalar_logarithm_function     <= 1'b0;
 
       // Data Internal
-      data_a_in_scalar_float_adder          <= ZERO_DATA;
-      data_b_in_scalar_float_adder          <= ZERO_DATA;
+      data_a_in_scalar_float_adder <= ZERO_DATA;
+      data_b_in_scalar_float_adder <= ZERO_DATA;
 
       data_in_scalar_exponentiator_function <= ZERO_DATA;
       data_in_scalar_logarithm_function     <= ZERO_DATA;
 
     end else begin
       case (controller_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Internal
-            start_scalar_exponentiator_function   <= 1'b1;
+            start_scalar_exponentiator_function <= 1'b1;
 
             // Data Input
-            data_in_scalar_exponentiator_function <= DATA_IN;
+            data_in_scalar_exponentiator_function <= data_in;
 
             // FSM Control
-            controller_ctrl_fsm_int               <= SCALAR_EXPONENTIATOR_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_EXPONENTIATOR;
           end
 
         end
-        SCALAR_EXPONENTIATOR_STATE: begin  // STEP 1
+        STATE_SCALAR_EXPONENTIATOR: begin  // STEP 1
 
           if (ready_scalar_exponentiator_function == 1'b1) begin
             // Control Internal
-            start_scalar_logarithm_function   <= 1'b1;
+            start_scalar_logarithm_function <= 1'b1;
 
             // Data Internal
             data_in_scalar_logarithm_function <= data_out_scalar_exponentiator_function;
 
             // FSM Control
-            controller_ctrl_fsm_int           <= SCALAR_LOGARITHM_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_LOGARITHM;
           end else begin
             // Control Internal
             start_scalar_exponentiator_function <= 1'b0;
           end
 
         end
-        SCALAR_LOGARITHM_STATE: begin  // STEP 3
+        STATE_SCALAR_LOGARITHM: begin  // STEP 3
 
           if (ready_scalar_logarithm_function == 1'b1) begin
             // Control Internal
-            start_scalar_float_adder     <= 1'b1;
+            start_scalar_float_adder <= 1'b1;
 
             operation_scalar_float_adder <= 1'b0;
 
@@ -187,24 +206,24 @@ module accelerator_scalar_oneplus_function #(
             data_b_in_scalar_float_adder <= data_out_scalar_logarithm_function;
 
             // FSM Control
-            controller_ctrl_fsm_int      <= SCALAR_ADDER_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_ADDER;
           end else begin
             // Control Internal
             start_scalar_logarithm_function <= 1'b0;
           end
 
         end
-        SCALAR_ADDER_STATE: begin  // STEP 4
+        STATE_SCALAR_ADDER: begin  // STEP 4
 
           if (ready_scalar_float_adder == 1'b1) begin
             // Data Outputs
-            DATA_OUT                <= data_out_scalar_float_adder;
+            data_out <= data_out_scalar_float_adder;
 
             // Control Outputs
-            READY                   <= 1'b1;
+            ready <= 1'b1;
 
             // FSM Control
-            controller_ctrl_fsm_int <= STARTER_STATE;
+            controller_ctrl_fsm_int <= STATE_STARTER;
           end else begin
             // Control Internal
             start_scalar_float_adder <= 1'b0;
@@ -213,7 +232,7 @@ module accelerator_scalar_oneplus_function #(
         end
         default: begin
           // FSM Control
-          controller_ctrl_fsm_int <= STARTER_STATE;
+          controller_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -225,19 +244,19 @@ module accelerator_scalar_oneplus_function #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+    .start(start_scalar_float_adder),
+    .ready(ready_scalar_float_adder),
 
-    .OPERATION(operation_scalar_float_adder),
+    .operation(operation_scalar_float_adder),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
-    .DATA_OUT (data_out_scalar_float_adder)
+    .data_a_in(data_a_in_scalar_float_adder),
+    .data_b_in(data_b_in_scalar_float_adder),
+    .data_out (data_out_scalar_float_adder)
   );
 
   // SCALAR EXPONENTIATOR
@@ -246,16 +265,16 @@ module accelerator_scalar_oneplus_function #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_exponentiator_function (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_exponentiator_function),
-    .READY(ready_scalar_exponentiator_function),
+    .start(start_scalar_exponentiator_function),
+    .ready(ready_scalar_exponentiator_function),
 
     // DATA
-    .DATA_IN (data_in_scalar_exponentiator_function),
-    .DATA_OUT(data_out_scalar_exponentiator_function)
+    .data_in (data_in_scalar_exponentiator_function),
+    .data_out(data_out_scalar_exponentiator_function)
   );
 
   // SCALAR LOGARITHM
@@ -264,16 +283,16 @@ module accelerator_scalar_oneplus_function #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_logarithm_function (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_logarithm_function),
-    .READY(ready_scalar_logarithm_function),
+    .start(start_scalar_logarithm_function),
+    .ready(ready_scalar_logarithm_function),
 
     // DATA
-    .DATA_IN (data_in_scalar_logarithm_function),
-    .DATA_OUT(data_out_scalar_logarithm_function)
+    .data_in (data_in_scalar_logarithm_function),
+    .data_out(data_out_scalar_logarithm_function)
   );
 
 endmodule

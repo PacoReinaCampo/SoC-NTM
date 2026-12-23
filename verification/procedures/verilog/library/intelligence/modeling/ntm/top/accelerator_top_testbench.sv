@@ -39,5 +39,6 @@
 
 // Run the same frame scoreboard as the procedures simulation target.
 module accelerator_top_testbench;
-  ntm_accelerator_intelligence_procedures_testbench suite();
+  // Connect the suite to its local interface.
+  ntm_accelerator_intelligence_procedures_testbench u_suite ();
 endmodule

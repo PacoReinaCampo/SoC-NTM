@@ -6,19 +6,19 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR FLOAT MULTIPLIER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/CLK
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/RST
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/START
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/SIZE_IN
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/DATA_A_IN_ENABLE
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/DATA_A_IN
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/DATA_B_IN_ENABLE
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/DATA_B_IN
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/READY
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/DATA_OUT_ENABLE
+add wave -noupdate /model_float_testbench/vector_float_multiplier/clk
+add wave -noupdate /model_float_testbench/vector_float_multiplier/rst
+add wave -noupdate /model_float_testbench/vector_float_multiplier/start
+add wave -noupdate /model_float_testbench/vector_float_multiplier/size_in
+add wave -noupdate /model_float_testbench/vector_float_multiplier/data_a_in_enable
+add wave -noupdate /model_float_testbench/vector_float_multiplier/data_a_in
+add wave -noupdate /model_float_testbench/vector_float_multiplier/data_b_in_enable
+add wave -noupdate /model_float_testbench/vector_float_multiplier/data_b_in
+add wave -noupdate /model_float_testbench/vector_float_multiplier/ready
+add wave -noupdate /model_float_testbench/vector_float_multiplier/data_out_enable
 add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/index_loop
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/DATA_OUT
-add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/OVERFLOW_OUT
+add wave -noupdate /model_float_testbench/vector_float_multiplier/data_out
+add wave -noupdate /model_float_testbench/vector_float_multiplier/overflow_out
 
 add wave -noupdate /model_float_testbench/model_vector_float_multiplier_test/vector_float_multiplier/multiplier_ctrl_fsm_int
 

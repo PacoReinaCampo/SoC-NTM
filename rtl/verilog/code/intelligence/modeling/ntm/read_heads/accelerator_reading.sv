@@ -37,147 +37,180 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Reduce weighted memory rows over the slot dimension for each read head.
 module accelerator_reading #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the reading.
+  input      start,
+  output reg ready,
 
-  input M_IN_J_ENABLE,
-  input M_IN_K_ENABLE,
+  // Transfer strobes for the M input.
+  input m_in_j_enable,
+  input m_in_k_enable,
 
-  input W_IN_I_ENABLE,
-  input W_IN_J_ENABLE,
+  // Transfer strobes for the W input.
+  input w_in_i_enable,
+  input w_in_j_enable,
 
-  output wire M_OUT_J_ENABLE,
-  output wire M_OUT_K_ENABLE,
+  // Transfer strobes for the M output.
+  output wire m_out_j_enable,
+  output wire m_out_k_enable,
 
-  output wire W_OUT_I_ENABLE,
-  output wire W_OUT_J_ENABLE,
+  // Transfer strobes for the W output.
+  output wire w_out_i_enable,
+  output wire w_out_j_enable,
 
-  output reg R_OUT_I_ENABLE,
-  output reg R_OUT_K_ENABLE,
+  // Transfer strobes for the R output.
+  output reg r_out_i_enable,
+  output reg r_out_k_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_R_IN,
-  input [CONTROL_SIZE-1:0] SIZE_N_IN,
-  input [CONTROL_SIZE-1:0] SIZE_W_IN,
+  // Dimension limits for the reading.
+  input [CONTROL_SIZE-1:0] size_r_in,
+  input [CONTROL_SIZE-1:0] size_n_in,
+  input [CONTROL_SIZE-1:0] size_w_in,
 
-  input [DATA_SIZE-1:0] W_IN,
-  input [DATA_SIZE-1:0] M_IN,
+  // Input data for the W channel.
+  input [DATA_SIZE-1:0] w_in,
+  input [DATA_SIZE-1:0] m_in,
 
-  output reg [DATA_SIZE-1:0] R_OUT
+  // Output data for the R channel.
+  output reg [DATA_SIZE-1:0] r_out
 );
 
   // Read each head independently using the updated memory and the previous weights.
   typedef enum logic [2:0] {
-    IDLE, LOAD_INPUTS, READ_MAC, NEXT_SLOT, PUBLISH,
-    WAIT_MUL, WAIT_ADD
+    STATE_IDLE,
+    STATE_LOAD_INPUTS,
+    STATE_READ_MAC,
+    STATE_NEXT_SLOT,
+    STATE_PUBLISH,
+    STATE_WAIT_MUL,
+    STATE_WAIT_ADD
   } state_t;
-  state_t state, resume_state;
-  reg [1:0] active;
-  reg [1:0] last_n;
-  reg [1:0] last_r;
-  reg [1:0] last_w;
-  reg [1:0] load_memory0;
-  reg [1:0] load_memory1;
-  reg [1:0] load_weights0;
-  reg [1:0] load_weights1;
-  reg [1:0] head_idx, row_idx, key_idx;
-  reg [63:0] memory_ram [0:15];
-  reg [63:0] weights_ram [0:15];
+  // Current control phase and working data.
+  state_t        state;
+  state_t        resume_state;
+  // Working values for active.
+  reg     [ 1:0] active;
+  reg     [ 1:0] last_n;
+  reg     [ 1:0] last_r;
+  reg     [ 1:0] last_w;
+  reg     [ 1:0] load_memory0;
+  reg     [ 1:0] load_memory1;
+  reg     [ 1:0] load_weights0;
+  reg     [ 1:0] load_weights1;
+  reg     [ 1:0] head_idx;
+  reg     [ 1:0] row_idx;
+  reg     [ 1:0] key_idx;
+  reg     [63:0] memory_ram    [0:15];
+  reg     [63:0] weights_ram   [0:15];
 
-  reg [63:0] acc, left_arg, right_arg;
-  reg launch_add, launch_mul, accumulate;
-  wire sum_ready, product_ready;
-  wire [63:0] sum, product;
+  // Working values for acc.
+  reg  [63:0] acc;
+  reg  [63:0] left_arg;
+  reg  [63:0] right_arg;
+  reg         launch_add;
+  reg         launch_mul;
+  reg         accumulate;
+  // Working values for sum ready.
+  wire        sum_ready;
+  wire        product_ready;
+  wire [63:0] sum;
+  wire [63:0] product;
 
-  accelerator_scalar_float_adder add_unit (
-    .CLK(CLK),
-    .RST(RST),
-    .START(launch_add),
-    .READY(sum_ready),
-    .OPERATION(1'b0),
-    .DATA_A_IN(left_arg),
-    .DATA_B_IN(right_arg),
-    .DATA_OUT(sum),
-    .OVERFLOW_OUT()
+  // Connect the add unit to its local interface.
+  accelerator_scalar_float_adder u_add_unit (
+    .clk         (clk),
+    .rst         (rst),
+    .start       (launch_add),
+    .ready       (sum_ready),
+    .operation   (1'b0),
+    .data_a_in   (left_arg),
+    .data_b_in   (right_arg),
+    .data_out    (sum),
+    .overflow_out()
   );
 
-  accelerator_scalar_float_multiplier mul_unit (
-    .CLK(CLK),
-    .RST(RST),
-    .START(launch_mul),
-    .READY(product_ready),
-    .DATA_A_IN(left_arg),
-    .DATA_B_IN(right_arg),
-    .DATA_OUT(product),
-    .OVERFLOW_OUT()
+  // Connect the mul unit to its local interface.
+  accelerator_scalar_float_multiplier u_mul_unit (
+    .clk         (clk),
+    .rst         (rst),
+    .start       (launch_mul),
+    .ready       (product_ready),
+    .data_a_in   (left_arg),
+    .data_b_in   (right_arg),
+    .data_out    (product),
+    .overflow_out()
   );
 
   // Each bank accepts one word on its innermost enable. Outer enables mark boundaries.
-  assign M_OUT_J_ENABLE = (load_memory1 == 0 ? active[0] : 0);
-  assign M_OUT_K_ENABLE = active[0];
-  assign W_OUT_I_ENABLE = (load_weights1 == 0 ? active[1] : 0);
-  assign W_OUT_J_ENABLE = active[1];
+  assign m_out_j_enable = (load_memory1 == 0 ? active[0] : 0);
+  assign m_out_k_enable = active[0];
+  assign w_out_i_enable = (load_weights1 == 0 ? active[1] : 0);
+  assign w_out_j_enable = active[1];
 
-  always @(posedge CLK) begin
-    if (active[0] && M_IN_K_ENABLE && (load_memory1 != 0 || M_IN_J_ENABLE)) begin
-      memory_ram[{load_memory0, load_memory1}] <= M_IN;
+  // Capture incoming values for subsequent processing.
+  always @(posedge clk) begin : p_store_inputs
+    if (active[0] && m_in_k_enable && (load_memory1 != 0 || m_in_j_enable)) begin
+      memory_ram[{load_memory0, load_memory1}] <= m_in;
     end
-    if (active[1] && W_IN_J_ENABLE && (load_weights1 != 0 || W_IN_I_ENABLE)) begin
-      weights_ram[{load_weights0, load_weights1}] <= W_IN;
+    if (active[1] && w_in_j_enable && (load_weights1 != 0 || w_in_i_enable)) begin
+      weights_ram[{load_weights0, load_weights1}] <= w_in;
     end
   end
 
-  always @(posedge CLK or negedge RST) begin
-    if (!RST) begin
-      state <= IDLE;
-      active <= 0;
-      READY <= 0;
-      launch_mul <= 0;
-      launch_add <= 0;
-      accumulate <= 0;
-      R_OUT_I_ENABLE <= 0;
-      R_OUT_K_ENABLE <= 0;
-      R_OUT <= 64'h0000000000000000;
+  // Sequence the reading operations.
+  always @(posedge clk or negedge rst) begin : p_control
+    if (!rst) begin
+      state          <= STATE_IDLE;
+      active         <= 0;
+      ready          <= 0;
+      launch_mul     <= 0;
+      launch_add     <= 0;
+      accumulate     <= 0;
+      r_out_i_enable <= 0;
+      r_out_k_enable <= 0;
+      r_out          <= 64'h0000000000000000;
     end else begin
-      READY <= 0;
-      launch_mul <= 0;
-      launch_add <= 0;
-      R_OUT_I_ENABLE <= 0;
-      R_OUT_K_ENABLE <= 0;
+      ready          <= 0;
+      launch_mul     <= 0;
+      launch_add     <= 0;
+      r_out_i_enable <= 0;
+      r_out_k_enable <= 0;
       case (state)
-        IDLE: begin
-          if (START) begin
-            last_n <= 2'(SIZE_N_IN - 4'd1);
-            last_r <= 2'(SIZE_R_IN - 4'd1);
-            last_w <= 2'(SIZE_W_IN - 4'd1);
-            active <= 2'b11;
-            load_memory0 <= 0;
-            load_memory1 <= 0;
+        STATE_IDLE: begin
+          if (start) begin
+            last_n        <= 2'(size_n_in - 4'd1);
+            last_r        <= 2'(size_r_in - 4'd1);
+            last_w        <= 2'(size_w_in - 4'd1);
+            active        <= 2'b11;
+            load_memory0  <= 0;
+            load_memory1  <= 0;
             load_weights0 <= 0;
             load_weights1 <= 0;
-            head_idx <= 0;
-            row_idx <= 0;
-            key_idx <= 0;
-            acc <= 64'h0000000000000000;
-            state <= LOAD_INPUTS;
+            head_idx      <= 0;
+            row_idx       <= 0;
+            key_idx       <= 0;
+            acc           <= 64'h0000000000000000;
+            state         <= STATE_LOAD_INPUTS;
           end
         end
-        LOAD_INPUTS: begin
-          if (active[0] && M_IN_K_ENABLE && (load_memory1 != 0 || M_IN_J_ENABLE)) begin
+        STATE_LOAD_INPUTS: begin
+          if (active[0] && m_in_k_enable && (load_memory1 != 0 || m_in_j_enable)) begin
             if (load_memory1 == last_w) begin
               load_memory1 <= 0;
               if (load_memory0 == last_n) begin
                 load_memory0 <= 0;
-                active[0] <= 0;
+                active[0]    <= 0;
               end else begin
                 load_memory0 <= load_memory0 + 1;
               end
@@ -185,12 +218,12 @@ module accelerator_reading #(
               load_memory1 <= load_memory1 + 1;
             end
           end
-          if (active[1] && W_IN_J_ENABLE && (load_weights1 != 0 || W_IN_I_ENABLE)) begin
+          if (active[1] && w_in_j_enable && (load_weights1 != 0 || w_in_i_enable)) begin
             if (load_weights1 == last_n) begin
               load_weights1 <= 0;
               if (load_weights0 == last_r) begin
                 load_weights0 <= 0;
-                active[1] <= 0;
+                active[1]     <= 0;
               end else begin
                 load_weights0 <= load_weights0 + 1;
               end
@@ -199,68 +232,68 @@ module accelerator_reading #(
             end
           end
           if (active == 0) begin
-            state <= READ_MAC;
+            state <= STATE_READ_MAC;
           end
         end
-        READ_MAC: begin
-          left_arg <= weights_ram[{head_idx, row_idx}];
-          right_arg <= memory_ram[{row_idx, key_idx}];
-          launch_mul <= 1;
-          resume_state <= NEXT_SLOT;
-          state <= WAIT_MUL;
-          accumulate <= 1;
+        STATE_READ_MAC: begin
+          left_arg     <= weights_ram[{head_idx, row_idx}];
+          right_arg    <= memory_ram[{row_idx, key_idx}];
+          launch_mul   <= 1;
+          resume_state <= STATE_NEXT_SLOT;
+          state        <= STATE_WAIT_MUL;
+          accumulate   <= 1;
         end
-        NEXT_SLOT: begin
+        STATE_NEXT_SLOT: begin
           if (row_idx == last_n) begin
             row_idx <= 0;
-            state <= PUBLISH;
+            state   <= STATE_PUBLISH;
           end else begin
             row_idx <= row_idx + 1;
-            state <= READ_MAC;
+            state   <= STATE_READ_MAC;
           end
         end
-        PUBLISH: begin
-          acc <= 64'h0000000000000000;
-          R_OUT <= acc;
-          R_OUT_K_ENABLE <= 1;
+        STATE_PUBLISH: begin
+          acc            <= 64'h0000000000000000;
+          r_out          <= acc;
+          r_out_k_enable <= 1;
           if (key_idx == 0) begin
-            R_OUT_I_ENABLE <= 1;
+            r_out_i_enable <= 1;
           end
           if (key_idx == last_w) begin
             key_idx <= 0;
             if (head_idx == last_r) begin
-              READY <= 1;
-              state <= IDLE;
+              ready <= 1;
+              state <= STATE_IDLE;
             end else begin
               head_idx <= head_idx + 1;
-              state <= READ_MAC;
+              state    <= STATE_READ_MAC;
             end
           end else begin
             key_idx <= key_idx + 1;
-            state <= READ_MAC;
+            state   <= STATE_READ_MAC;
           end
         end
-        WAIT_MUL: begin
+        STATE_WAIT_MUL: begin
           if (product_ready) begin
             if (accumulate) begin
               accumulate <= 0;
-              left_arg <= acc;
-              right_arg <= product;
+              left_arg   <= acc;
+              right_arg  <= product;
               launch_add <= 1;
-              state <= WAIT_ADD;
+              state      <= STATE_WAIT_ADD;
             end else begin
-              acc <= product;
+              acc   <= product;
               state <= resume_state;
             end
           end
         end
-        WAIT_ADD: begin
+        STATE_WAIT_ADD: begin
           if (sum_ready) begin
-            acc <= sum;
+            acc   <= sum;
             state <= resume_state;
           end
         end
-        default: state <= IDLE;
+        default: state <= STATE_IDLE;
       endcase
     end
   end

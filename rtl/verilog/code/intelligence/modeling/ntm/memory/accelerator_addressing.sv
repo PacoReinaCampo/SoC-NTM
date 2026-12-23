@@ -37,237 +37,353 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Compute memory access weights for each head from its key and previous slot weights.
 module accelerator_addressing #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the addressing.
+  input      start,
+  output reg ready,
 
-  input K_IN_I_ENABLE,
-  input K_IN_K_ENABLE,
+  // Transfer strobes for the K input.
+  input k_in_i_enable,
+  input k_in_k_enable,
 
-  input BETA_IN_ENABLE,
+  // Enable transfers on the beta in path.
+  input beta_in_enable,
 
-  input G_IN_ENABLE,
+  // Transfer strobes for the G input.
+  input g_in_enable,
 
-  input S_IN_I_ENABLE,
-  input S_IN_J_ENABLE,
+  // Transfer strobes for the S input.
+  input s_in_i_enable,
+  input s_in_j_enable,
 
-  input GAMMA_IN_ENABLE,
+  // Enable transfers on the gamma in path.
+  input gamma_in_enable,
 
-  output wire K_OUT_I_ENABLE,
-  output wire K_OUT_K_ENABLE,
+  // Transfer strobes for the K output.
+  output wire k_out_i_enable,
+  output wire k_out_k_enable,
 
-  output wire BETA_OUT_ENABLE,
+  // Enable transfers on the beta output path.
+  output wire beta_out_enable,
 
-  output wire G_OUT_ENABLE,
+  // Transfer strobes for the G output.
+  output wire g_out_enable,
 
-  output wire S_OUT_I_ENABLE,
-  output wire S_OUT_J_ENABLE,
+  // Transfer strobes for the S output.
+  output wire s_out_i_enable,
+  output wire s_out_j_enable,
 
-  output wire GAMMA_OUT_ENABLE,
+  // Enable transfers on the gamma output path.
+  output wire gamma_out_enable,
 
-  input M_IN_J_ENABLE,
-  input M_IN_K_ENABLE,
+  // Transfer strobes for the M input.
+  input m_in_j_enable,
+  input m_in_k_enable,
 
-  output wire M_OUT_J_ENABLE,
-  output wire M_OUT_K_ENABLE,
+  // Transfer strobes for the M output.
+  output wire m_out_j_enable,
+  output wire m_out_k_enable,
 
-  input W_IN_I_ENABLE,
-  input W_IN_J_ENABLE,
+  // Transfer strobes for the W input.
+  input w_in_i_enable,
+  input w_in_j_enable,
 
-  output reg W_OUT_I_ENABLE,
-  output reg W_OUT_J_ENABLE,
+  // Transfer strobes for the W output.
+  output reg w_out_i_enable,
+  output reg w_out_j_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_R_IN,
-  input [CONTROL_SIZE-1:0] SIZE_N_IN,
-  input [CONTROL_SIZE-1:0] SIZE_W_IN,
+  // Dimension limits for the addressing.
+  input [CONTROL_SIZE-1:0] size_r_in,
+  input [CONTROL_SIZE-1:0] size_n_in,
+  input [CONTROL_SIZE-1:0] size_w_in,
 
-  input [DATA_SIZE-1:0] K_IN,
-  input [DATA_SIZE-1:0] BETA_IN,
-  input [DATA_SIZE-1:0] G_IN,
-  input [DATA_SIZE-1:0] S_IN,
-  input [DATA_SIZE-1:0] GAMMA_IN,
+  // Input data for the K channel.
+  input [DATA_SIZE-1:0] k_in,
+  input [DATA_SIZE-1:0] beta_in,
+  input [DATA_SIZE-1:0] g_in,
+  input [DATA_SIZE-1:0] s_in,
+  input [DATA_SIZE-1:0] gamma_in,
 
-  input [DATA_SIZE-1:0] M_IN,
+  // Input data for the M channel.
+  input [DATA_SIZE-1:0] m_in,
 
-  input      [DATA_SIZE-1:0] W_IN,
-  output reg [DATA_SIZE-1:0] W_OUT
+  // Input data for the W channel.
+  input      [DATA_SIZE-1:0] w_in,
+  output reg [DATA_SIZE-1:0] w_out
 );
 
   // RHO = [gamma, shift[0:N], g, beta, key[0:W]].
   // Cosine similarity, stable softmax, interpolation, causal convolution,
   // sharpening and normalization are computed separately for each head.
   typedef enum logic [6:0] {
-    IDLE, LOAD_INPUTS, BEGIN_HEAD, UNIFORM, BEGIN_SLOT,
-    DOT_MAC, DOT_NEXT, DOT_SAVE, KEY_MAC, KEY_NEXT,
-    KEY_SAVE, ROW_MAC, ROW_NEXT, ROW_SAVE, SQRT_SEED,
-    SQRT_SQUARE, SQRT_SCALE, SQRT_ERROR, SQRT_HALF, SQRT_REFINE,
-    SQRT_CHECK, SCALE_SCORE, SAVE_SCORE, COMPARE_PEAK, NEXT_SCORE,
-    SUBTRACT_PEAK, SOFTMAX_EXP, SOFTMAX_SUM, NEXT_EXP, SOFTMAX_INVERSE,
-    BLEND_SCALE, BLEND_GAIN, BLEND_INIT, BLEND_PREVIOUS, BLEND_CONTENT,
-    BLEND_NEXT, SHIFT_MAC, SHIFT_NEXT, SHARPEN, NORMALIZE_LOG,
-    LOG_DOWN, LOG_UP, ADJUST_LOG, LOG_DIVISOR, LOG_NUMERATOR,
-    LOG_DIVIDE, LOG_SQUARED, LOG_PREPARE, LOG_HORNER, LOG_COEFFICIENT,
-    LOG_TERM, LOG_RESTORE, LOG_POWER, POWER_EXP, SUM_WEIGHTS,
-    NEXT_WEIGHT, NORMALIZE_WEIGHTS, SAVE_GAIN, SCALE_WEIGHT, PUBLISH,
-    INV_INIT, INV_NORMALIZE, INV_DOUBLE, INV_HALF, INV_ADJUST,
-    REFINE, CORRECTION, NEW_ESTIMATE, CHECK_ESTIMATE, INV_RETURN,
-    EXP_INIT, REDUCE_ARG, POLYNOMIAL, COEFFICIENT, SQUARE_EXP,
-    NEXT_SQUARE, WAIT_MUL, WAIT_ADD
+    STATE_IDLE,
+    STATE_LOAD_INPUTS,
+    STATE_BEGIN_HEAD,
+    STATE_UNIFORM,
+    STATE_BEGIN_SLOT,
+    STATE_DOT_MAC,
+    STATE_DOT_NEXT,
+    STATE_DOT_SAVE,
+    STATE_KEY_MAC,
+    STATE_KEY_NEXT,
+    STATE_KEY_SAVE,
+    STATE_ROW_MAC,
+    STATE_ROW_NEXT,
+    STATE_ROW_SAVE,
+    STATE_SQRT_SEED,
+    STATE_SQRT_SQUARE,
+    STATE_SQRT_SCALE,
+    STATE_SQRT_ERROR,
+    STATE_SQRT_HALF,
+    STATE_SQRT_REFINE,
+    STATE_SQRT_CHECK,
+    STATE_SCALE_SCORE,
+    STATE_SAVE_SCORE,
+    STATE_COMPARE_PEAK,
+    STATE_NEXT_SCORE,
+    STATE_SUBTRACT_PEAK,
+    STATE_SOFTMAX_EXP,
+    STATE_SOFTMAX_SUM,
+    STATE_NEXT_EXP,
+    STATE_SOFTMAX_INVERSE,
+    STATE_BLEND_SCALE,
+    STATE_BLEND_GAIN,
+    STATE_BLEND_INIT,
+    STATE_BLEND_PREVIOUS,
+    STATE_BLEND_CONTENT,
+    STATE_BLEND_NEXT,
+    STATE_SHIFT_MAC,
+    STATE_SHIFT_NEXT,
+    STATE_SHARPEN,
+    STATE_NORMALIZE_LOG,
+    STATE_LOG_DOWN,
+    STATE_LOG_UP,
+    STATE_ADJUST_LOG,
+    STATE_LOG_DIVISOR,
+    STATE_LOG_NUMERATOR,
+    STATE_LOG_DIVIDE,
+    STATE_LOG_SQUARED,
+    STATE_LOG_PREPARE,
+    STATE_LOG_HORNER,
+    STATE_LOG_COEFFICIENT,
+    STATE_LOG_TERM,
+    STATE_LOG_RESTORE,
+    STATE_LOG_POWER,
+    STATE_POWER_EXP,
+    STATE_SUM_WEIGHTS,
+    STATE_NEXT_WEIGHT,
+    STATE_NORMALIZE_WEIGHTS,
+    STATE_SAVE_GAIN,
+    STATE_SCALE_WEIGHT,
+    STATE_PUBLISH,
+    STATE_INV_INIT,
+    STATE_INV_NORMALIZE,
+    STATE_INV_DOUBLE,
+    STATE_INV_HALF,
+    STATE_INV_ADJUST,
+    STATE_REFINE,
+    STATE_CORRECTION,
+    STATE_NEW_ESTIMATE,
+    STATE_CHECK_ESTIMATE,
+    STATE_INV_RETURN,
+    STATE_EXP_INIT,
+    STATE_REDUCE_ARG,
+    STATE_POLYNOMIAL,
+    STATE_COEFFICIENT,
+    STATE_SQUARE_EXP,
+    STATE_NEXT_SQUARE,
+    STATE_WAIT_MUL,
+    STATE_WAIT_ADD
   } state_t;
-  state_t state, resume_state;
-  reg [6:0] active;
-  reg [1:0] last_n;
-  reg [1:0] last_r;
-  reg [1:0] last_w;
-  reg [1:0] load_keys0;
-  reg [1:0] load_keys1;
-  reg [1:0] load_beta0;
-  reg [1:0] load_gate0;
-  reg [1:0] load_shift0;
-  reg [1:0] load_shift1;
-  reg [1:0] load_gamma0;
-  reg [1:0] load_memory0;
-  reg [1:0] load_memory1;
-  reg [1:0] load_weights0;
-  reg [1:0] load_weights1;
-  reg [1:0] head_idx, row_idx, col_idx, key_idx;
-  reg [63:0] dot, norm_key, norm_row, inv_norm, peak, total, scalar, factor, reciprocal, reduced, log_offset, log_ratio, log_square;
-  reg [4:0] power_idx;
-  state_t after_inv, after_exp;
-  reg have_peak;
-  reg [63:0] beta_ram [0:3];
-  reg [63:0] gate_ram [0:3];
-  reg [63:0] gamma_ram [0:3];
-  reg [63:0] score_ram [0:3];
-  reg [63:0] blend_ram [0:3];
-  reg [63:0] weight_ram [0:3];
-  reg [63:0] keys_ram [0:15];
-  reg [63:0] shift_ram [0:15];
-  reg [63:0] memory_ram [0:15];
-  reg [63:0] weights_ram [0:15];
+  // Current control phase and working data.
+  state_t        state;
+  state_t        resume_state;
+  // Working values for active.
+  reg     [ 6:0] active;
+  reg     [ 1:0] last_n;
+  reg     [ 1:0] last_r;
+  reg     [ 1:0] last_w;
+  reg     [ 1:0] load_keys0;
+  reg     [ 1:0] load_keys1;
+  reg     [ 1:0] load_beta0;
+  reg     [ 1:0] load_gate0;
+  reg     [ 1:0] load_shift0;
+  reg     [ 1:0] load_shift1;
+  reg     [ 1:0] load_gamma0;
+  reg     [ 1:0] load_memory0;
+  reg     [ 1:0] load_memory1;
+  reg     [ 1:0] load_weights0;
+  reg     [ 1:0] load_weights1;
+  reg     [ 1:0] head_idx;
+  reg     [ 1:0] row_idx;
+  reg     [ 1:0] col_idx;
+  reg     [ 1:0] key_idx;
+  reg     [63:0] dot;
+  reg     [63:0] norm_key;
+  reg     [63:0] norm_row;
+  reg     [63:0] inv_norm;
+  reg     [63:0] peak;
+  reg     [63:0] total;
+  reg     [63:0] scalar;
+  reg     [63:0] factor;
+  reg     [63:0] reciprocal;
+  reg     [63:0] reduced;
+  reg     [63:0] log_offset;
+  reg     [63:0] log_ratio;
+  reg     [63:0] log_square;
+  reg     [ 4:0] power_idx;
+  // Working values for after inv.
+  state_t        after_inv;
+  state_t        after_exp;
+  // Working values for have peak.
+  reg            have_peak;
+  reg     [63:0] beta_ram      [ 0:3];
+  reg     [63:0] gate_ram      [ 0:3];
+  reg     [63:0] gamma_ram     [ 0:3];
+  reg     [63:0] score_ram     [ 0:3];
+  reg     [63:0] blend_ram     [ 0:3];
+  reg     [63:0] weight_ram    [ 0:3];
+  reg     [63:0] keys_ram      [0:15];
+  reg     [63:0] shift_ram     [0:15];
+  reg     [63:0] memory_ram    [0:15];
+  reg     [63:0] weights_ram   [0:15];
 
-  reg [63:0] acc, left_arg, right_arg;
-  reg launch_add, launch_mul, accumulate;
-  wire sum_ready, product_ready;
-  wire [63:0] sum, product;
+  // Working values for acc.
+  reg  [63:0] acc;
+  reg  [63:0] left_arg;
+  reg  [63:0] right_arg;
+  reg         launch_add;
+  reg         launch_mul;
+  reg         accumulate;
+  // Working values for sum ready.
+  wire        sum_ready;
+  wire        product_ready;
+  wire [63:0] sum;
+  wire [63:0] product;
 
-  accelerator_scalar_float_adder add_unit (
-    .CLK(CLK),
-    .RST(RST),
-    .START(launch_add),
-    .READY(sum_ready),
-    .OPERATION(1'b0),
-    .DATA_A_IN(left_arg),
-    .DATA_B_IN(right_arg),
-    .DATA_OUT(sum),
-    .OVERFLOW_OUT()
+  // Connect the add unit to its local interface.
+  accelerator_scalar_float_adder u_add_unit (
+    .clk         (clk),
+    .rst         (rst),
+    .start       (launch_add),
+    .ready       (sum_ready),
+    .operation   (1'b0),
+    .data_a_in   (left_arg),
+    .data_b_in   (right_arg),
+    .data_out    (sum),
+    .overflow_out()
   );
 
-  accelerator_scalar_float_multiplier mul_unit (
-    .CLK(CLK),
-    .RST(RST),
-    .START(launch_mul),
-    .READY(product_ready),
-    .DATA_A_IN(left_arg),
-    .DATA_B_IN(right_arg),
-    .DATA_OUT(product),
-    .OVERFLOW_OUT()
+  // Connect the mul unit to its local interface.
+  accelerator_scalar_float_multiplier u_mul_unit (
+    .clk         (clk),
+    .rst         (rst),
+    .start       (launch_mul),
+    .ready       (product_ready),
+    .data_a_in   (left_arg),
+    .data_b_in   (right_arg),
+    .data_out    (product),
+    .overflow_out()
   );
 
   // Each bank accepts one word on its innermost enable. Outer enables mark boundaries.
-  assign K_OUT_I_ENABLE = (load_keys1 == 0 ? active[0] : 0);
-  assign K_OUT_K_ENABLE = active[0];
-  assign BETA_OUT_ENABLE = active[1];
-  assign G_OUT_ENABLE = active[2];
-  assign S_OUT_I_ENABLE = (load_shift1 == 0 ? active[3] : 0);
-  assign S_OUT_J_ENABLE = active[3];
-  assign GAMMA_OUT_ENABLE = active[4];
-  assign M_OUT_J_ENABLE = (load_memory1 == 0 ? active[5] : 0);
-  assign M_OUT_K_ENABLE = active[5];
+  assign k_out_i_enable   = (load_keys1 == 0 ? active[0] : 0);
+  assign k_out_k_enable   = active[0];
+  assign beta_out_enable  = active[1];
+  assign g_out_enable     = active[2];
+  assign s_out_i_enable   = (load_shift1 == 0 ? active[3] : 0);
+  assign s_out_j_enable   = active[3];
+  assign gamma_out_enable = active[4];
+  assign m_out_j_enable   = (load_memory1 == 0 ? active[5] : 0);
+  assign m_out_k_enable   = active[5];
 
-  always @(posedge CLK) begin
-    if (active[0] && K_IN_K_ENABLE && (load_keys1 != 0 || K_IN_I_ENABLE)) begin
-      keys_ram[{load_keys0, load_keys1}] <= K_IN;
+  // Capture incoming values for subsequent processing.
+  always @(posedge clk) begin : p_store_inputs
+    if (active[0] && k_in_k_enable && (load_keys1 != 0 || k_in_i_enable)) begin
+      keys_ram[{load_keys0, load_keys1}] <= k_in;
     end
-    if (active[1] && BETA_IN_ENABLE) begin
-      beta_ram[load_beta0] <= BETA_IN;
+    if (active[1] && beta_in_enable) begin
+      beta_ram[load_beta0] <= beta_in;
     end
-    if (active[2] && G_IN_ENABLE) begin
-      gate_ram[load_gate0] <= G_IN;
+    if (active[2] && g_in_enable) begin
+      gate_ram[load_gate0] <= g_in;
     end
-    if (active[3] && S_IN_J_ENABLE && (load_shift1 != 0 || S_IN_I_ENABLE)) begin
-      shift_ram[{load_shift0, load_shift1}] <= S_IN;
+    if (active[3] && s_in_j_enable && (load_shift1 != 0 || s_in_i_enable)) begin
+      shift_ram[{load_shift0, load_shift1}] <= s_in;
     end
-    if (active[4] && GAMMA_IN_ENABLE) begin
-      gamma_ram[load_gamma0] <= GAMMA_IN;
+    if (active[4] && gamma_in_enable) begin
+      gamma_ram[load_gamma0] <= gamma_in;
     end
-    if (active[5] && M_IN_K_ENABLE && (load_memory1 != 0 || M_IN_J_ENABLE)) begin
-      memory_ram[{load_memory0, load_memory1}] <= M_IN;
+    if (active[5] && m_in_k_enable && (load_memory1 != 0 || m_in_j_enable)) begin
+      memory_ram[{load_memory0, load_memory1}] <= m_in;
     end
-    if (active[6] && W_IN_J_ENABLE && (load_weights1 != 0 || W_IN_I_ENABLE)) begin
-      weights_ram[{load_weights0, load_weights1}] <= W_IN;
+    if (active[6] && w_in_j_enable && (load_weights1 != 0 || w_in_i_enable)) begin
+      weights_ram[{load_weights0, load_weights1}] <= w_in;
     end
   end
 
-  always @(posedge CLK or negedge RST) begin
-    if (!RST) begin
-      state <= IDLE;
-      active <= 0;
-      READY <= 0;
-      launch_mul <= 0;
-      launch_add <= 0;
-      accumulate <= 0;
-      W_OUT_I_ENABLE <= 0;
-      W_OUT_J_ENABLE <= 0;
-      W_OUT <= 64'h0000000000000000;
+  // Sequence the addressing operations.
+  always @(posedge clk or negedge rst) begin : p_control
+    if (!rst) begin
+      state          <= STATE_IDLE;
+      active         <= 0;
+      ready          <= 0;
+      launch_mul     <= 0;
+      launch_add     <= 0;
+      accumulate     <= 0;
+      w_out_i_enable <= 0;
+      w_out_j_enable <= 0;
+      w_out          <= 64'h0000000000000000;
     end else begin
-      READY <= 0;
-      launch_mul <= 0;
-      launch_add <= 0;
-      W_OUT_I_ENABLE <= 0;
-      W_OUT_J_ENABLE <= 0;
+      ready          <= 0;
+      launch_mul     <= 0;
+      launch_add     <= 0;
+      w_out_i_enable <= 0;
+      w_out_j_enable <= 0;
       case (state)
-        IDLE: begin
-          if (START) begin
-            last_n <= 2'(SIZE_N_IN - 4'd1);
-            last_r <= 2'(SIZE_R_IN - 4'd1);
-            last_w <= 2'(SIZE_W_IN - 4'd1);
-            active <= 7'b1111111;
-            load_keys0 <= 0;
-            load_keys1 <= 0;
-            load_beta0 <= 0;
-            load_gate0 <= 0;
-            load_shift0 <= 0;
-            load_shift1 <= 0;
-            load_gamma0 <= 0;
-            load_memory0 <= 0;
-            load_memory1 <= 0;
+        STATE_IDLE: begin
+          if (start) begin
+            last_n        <= 2'(size_n_in - 4'd1);
+            last_r        <= 2'(size_r_in - 4'd1);
+            last_w        <= 2'(size_w_in - 4'd1);
+            active        <= 7'b1111111;
+            load_keys0    <= 0;
+            load_keys1    <= 0;
+            load_beta0    <= 0;
+            load_gate0    <= 0;
+            load_shift0   <= 0;
+            load_shift1   <= 0;
+            load_gamma0   <= 0;
+            load_memory0  <= 0;
+            load_memory1  <= 0;
             load_weights0 <= 0;
             load_weights1 <= 0;
-            head_idx <= 0;
-            row_idx <= 0;
-            col_idx <= 0;
-            key_idx <= 0;
-            acc <= 64'h0000000000000000;
-            state <= LOAD_INPUTS;
+            head_idx      <= 0;
+            row_idx       <= 0;
+            col_idx       <= 0;
+            key_idx       <= 0;
+            acc           <= 64'h0000000000000000;
+            state         <= STATE_LOAD_INPUTS;
           end
         end
-        LOAD_INPUTS: begin
-          if (active[0] && K_IN_K_ENABLE && (load_keys1 != 0 || K_IN_I_ENABLE)) begin
+        STATE_LOAD_INPUTS: begin
+          if (active[0] && k_in_k_enable && (load_keys1 != 0 || k_in_i_enable)) begin
             if (load_keys1 == last_w) begin
               load_keys1 <= 0;
               if (load_keys0 == last_r) begin
                 load_keys0 <= 0;
-                active[0] <= 0;
+                active[0]  <= 0;
               end else begin
                 load_keys0 <= load_keys0 + 1;
               end
@@ -275,28 +391,28 @@ module accelerator_addressing #(
               load_keys1 <= load_keys1 + 1;
             end
           end
-          if (active[1] && BETA_IN_ENABLE) begin
+          if (active[1] && beta_in_enable) begin
             if (load_beta0 == last_r) begin
               load_beta0 <= 0;
-              active[1] <= 0;
+              active[1]  <= 0;
             end else begin
               load_beta0 <= load_beta0 + 1;
             end
           end
-          if (active[2] && G_IN_ENABLE) begin
+          if (active[2] && g_in_enable) begin
             if (load_gate0 == last_r) begin
               load_gate0 <= 0;
-              active[2] <= 0;
+              active[2]  <= 0;
             end else begin
               load_gate0 <= load_gate0 + 1;
             end
           end
-          if (active[3] && S_IN_J_ENABLE && (load_shift1 != 0 || S_IN_I_ENABLE)) begin
+          if (active[3] && s_in_j_enable && (load_shift1 != 0 || s_in_i_enable)) begin
             if (load_shift1 == last_n) begin
               load_shift1 <= 0;
               if (load_shift0 == last_r) begin
                 load_shift0 <= 0;
-                active[3] <= 0;
+                active[3]   <= 0;
               end else begin
                 load_shift0 <= load_shift0 + 1;
               end
@@ -304,20 +420,20 @@ module accelerator_addressing #(
               load_shift1 <= load_shift1 + 1;
             end
           end
-          if (active[4] && GAMMA_IN_ENABLE) begin
+          if (active[4] && gamma_in_enable) begin
             if (load_gamma0 == last_r) begin
               load_gamma0 <= 0;
-              active[4] <= 0;
+              active[4]   <= 0;
             end else begin
               load_gamma0 <= load_gamma0 + 1;
             end
           end
-          if (active[5] && M_IN_K_ENABLE && (load_memory1 != 0 || M_IN_J_ENABLE)) begin
+          if (active[5] && m_in_k_enable && (load_memory1 != 0 || m_in_j_enable)) begin
             if (load_memory1 == last_w) begin
               load_memory1 <= 0;
               if (load_memory0 == last_n) begin
                 load_memory0 <= 0;
-                active[5] <= 0;
+                active[5]    <= 0;
               end else begin
                 load_memory0 <= load_memory0 + 1;
               end
@@ -325,12 +441,12 @@ module accelerator_addressing #(
               load_memory1 <= load_memory1 + 1;
             end
           end
-          if (active[6] && W_IN_J_ENABLE && (load_weights1 != 0 || W_IN_I_ENABLE)) begin
+          if (active[6] && w_in_j_enable && (load_weights1 != 0 || w_in_i_enable)) begin
             if (load_weights1 == last_n) begin
               load_weights1 <= 0;
               if (load_weights0 == last_r) begin
                 load_weights0 <= 0;
-                active[6] <= 0;
+                active[6]     <= 0;
               end else begin
                 load_weights0 <= load_weights0 + 1;
               end
@@ -339,708 +455,708 @@ module accelerator_addressing #(
             end
           end
           if (active == 0) begin
-            state <= BEGIN_HEAD;
+            state <= STATE_BEGIN_HEAD;
           end
         end
-        BEGIN_HEAD: begin
+        STATE_BEGIN_HEAD: begin
           have_peak <= 0;
-          total <= 64'h0000000000000000;
+          total     <= 64'h0000000000000000;
           // gamma=0 gives equal weights even for zero keys and empty memory.
           if (gamma_ram[head_idx][62:0] == 0) begin
-            state <= UNIFORM;
+            state <= STATE_UNIFORM;
           end else begin
-            state <= BEGIN_SLOT;
+            state <= STATE_BEGIN_SLOT;
           end
         end
-        UNIFORM: begin
+        STATE_UNIFORM: begin
           case (last_n)
-            0: acc <= 64'h3ff0000000000000;
-            1: acc <= 64'h3fe0000000000000;
-            2: acc <= 64'h3fd5555555555555;
+            0:       acc <= 64'h3ff0000000000000;
+            1:       acc <= 64'h3fe0000000000000;
+            2:       acc <= 64'h3fd5555555555555;
             default: acc <= 64'h3fd0000000000000;
           endcase
-          state <= PUBLISH;
+          state <= STATE_PUBLISH;
         end
-        BEGIN_SLOT: begin
-          acc <= 64'h0000000000000000;
-          state <= DOT_MAC;
+        STATE_BEGIN_SLOT: begin
+          acc   <= 64'h0000000000000000;
+          state <= STATE_DOT_MAC;
         end
-        DOT_MAC: begin
-          left_arg <= keys_ram[{head_idx, key_idx}];
-          right_arg <= memory_ram[{row_idx, key_idx}];
-          launch_mul <= 1;
-          resume_state <= DOT_NEXT;
-          state <= WAIT_MUL;
-          accumulate <= 1;
+        STATE_DOT_MAC: begin
+          left_arg     <= keys_ram[{head_idx, key_idx}];
+          right_arg    <= memory_ram[{row_idx, key_idx}];
+          launch_mul   <= 1;
+          resume_state <= STATE_DOT_NEXT;
+          state        <= STATE_WAIT_MUL;
+          accumulate   <= 1;
         end
-        DOT_NEXT: begin
+        STATE_DOT_NEXT: begin
           if (key_idx == last_w) begin
             key_idx <= 0;
-            state <= DOT_SAVE;
+            state   <= STATE_DOT_SAVE;
           end else begin
             key_idx <= key_idx + 1;
-            state <= DOT_MAC;
+            state   <= STATE_DOT_MAC;
           end
         end
-        DOT_SAVE: begin
-          dot <= acc;
-          acc <= 64'h0000000000000000;
-          state <= KEY_MAC;
+        STATE_DOT_SAVE: begin
+          dot   <= acc;
+          acc   <= 64'h0000000000000000;
+          state <= STATE_KEY_MAC;
         end
-        KEY_MAC: begin
-          left_arg <= keys_ram[{head_idx, key_idx}];
-          right_arg <= keys_ram[{head_idx, key_idx}];
-          launch_mul <= 1;
-          resume_state <= KEY_NEXT;
-          state <= WAIT_MUL;
-          accumulate <= 1;
+        STATE_KEY_MAC: begin
+          left_arg     <= keys_ram[{head_idx, key_idx}];
+          right_arg    <= keys_ram[{head_idx, key_idx}];
+          launch_mul   <= 1;
+          resume_state <= STATE_KEY_NEXT;
+          state        <= STATE_WAIT_MUL;
+          accumulate   <= 1;
         end
-        KEY_NEXT: begin
+        STATE_KEY_NEXT: begin
           if (key_idx == last_w) begin
             key_idx <= 0;
-            state <= KEY_SAVE;
+            state   <= STATE_KEY_SAVE;
           end else begin
             key_idx <= key_idx + 1;
-            state <= KEY_MAC;
+            state   <= STATE_KEY_MAC;
           end
         end
-        KEY_SAVE: begin
+        STATE_KEY_SAVE: begin
           norm_key <= acc;
-          acc <= 64'h0000000000000000;
-          state <= ROW_MAC;
+          acc      <= 64'h0000000000000000;
+          state    <= STATE_ROW_MAC;
         end
-        ROW_MAC: begin
-          left_arg <= memory_ram[{row_idx, key_idx}];
-          right_arg <= memory_ram[{row_idx, key_idx}];
-          launch_mul <= 1;
-          resume_state <= ROW_NEXT;
-          state <= WAIT_MUL;
-          accumulate <= 1;
+        STATE_ROW_MAC: begin
+          left_arg     <= memory_ram[{row_idx, key_idx}];
+          right_arg    <= memory_ram[{row_idx, key_idx}];
+          launch_mul   <= 1;
+          resume_state <= STATE_ROW_NEXT;
+          state        <= STATE_WAIT_MUL;
+          accumulate   <= 1;
         end
-        ROW_NEXT: begin
+        STATE_ROW_NEXT: begin
           if (key_idx == last_w) begin
             key_idx <= 0;
-            state <= ROW_SAVE;
+            state   <= STATE_ROW_SAVE;
           end else begin
             key_idx <= key_idx + 1;
-            state <= ROW_MAC;
+            state   <= STATE_ROW_MAC;
           end
         end
-        ROW_SAVE: begin
+        STATE_ROW_SAVE: begin
           if (acc[62:0] == 0 || norm_key[62:0] == 0 || dot[62:0] == 0) begin
-            acc <= 64'h0000000000000000;
-            state <= SAVE_SCORE;
+            acc   <= 64'h0000000000000000;
+            state <= STATE_SAVE_SCORE;
           end else begin
-            left_arg <= acc;
-            right_arg <= norm_key;
-            launch_mul <= 1;
-            resume_state <= SQRT_SEED;
-            state <= WAIT_MUL;
+            left_arg     <= acc;
+            right_arg    <= norm_key;
+            launch_mul   <= 1;
+            resume_state <= STATE_SQRT_SEED;
+            state        <= STATE_WAIT_MUL;
           end
         end
-        SQRT_SEED: begin
+        STATE_SQRT_SEED: begin
           // Inverse square root seed followed by six Newton refinements.
-          norm_row <= acc;
-          inv_norm <= 64'h5fe6eb50c7b537a9 - (acc >> 1);
+          norm_row  <= acc;
+          inv_norm  <= 64'h5fe6eb50c7b537a9 - (acc >> 1);
           power_idx <= 0;
-          state <= SQRT_SQUARE;
+          state     <= STATE_SQRT_SQUARE;
         end
-        SQRT_SQUARE: begin
-          left_arg <= inv_norm;
-          right_arg <= inv_norm;
-          launch_mul <= 1;
-          resume_state <= SQRT_SCALE;
-          state <= WAIT_MUL;
+        STATE_SQRT_SQUARE: begin
+          left_arg     <= inv_norm;
+          right_arg    <= inv_norm;
+          launch_mul   <= 1;
+          resume_state <= STATE_SQRT_SCALE;
+          state        <= STATE_WAIT_MUL;
         end
-        SQRT_SCALE: begin
-          left_arg <= acc;
-          right_arg <= norm_row;
-          launch_mul <= 1;
-          resume_state <= SQRT_ERROR;
-          state <= WAIT_MUL;
+        STATE_SQRT_SCALE: begin
+          left_arg     <= acc;
+          right_arg    <= norm_row;
+          launch_mul   <= 1;
+          resume_state <= STATE_SQRT_ERROR;
+          state        <= STATE_WAIT_MUL;
         end
-        SQRT_ERROR: begin
-          left_arg <= 64'h4008000000000000;
-          right_arg <= {~acc[63], acc[62:0]};
-          launch_add <= 1;
-          resume_state <= SQRT_HALF;
-          state <= WAIT_ADD;
+        STATE_SQRT_ERROR: begin
+          left_arg     <= 64'h4008000000000000;
+          right_arg    <= {~acc[63], acc[62:0]};
+          launch_add   <= 1;
+          resume_state <= STATE_SQRT_HALF;
+          state        <= STATE_WAIT_ADD;
         end
-        SQRT_HALF: begin
-          left_arg <= acc;
-          right_arg <= 64'h3fe0000000000000;
-          launch_mul <= 1;
-          resume_state <= SQRT_REFINE;
-          state <= WAIT_MUL;
+        STATE_SQRT_HALF: begin
+          left_arg     <= acc;
+          right_arg    <= 64'h3fe0000000000000;
+          launch_mul   <= 1;
+          resume_state <= STATE_SQRT_REFINE;
+          state        <= STATE_WAIT_MUL;
         end
-        SQRT_REFINE: begin
-          left_arg <= acc;
-          right_arg <= inv_norm;
-          launch_mul <= 1;
-          resume_state <= SQRT_CHECK;
-          state <= WAIT_MUL;
+        STATE_SQRT_REFINE: begin
+          left_arg     <= acc;
+          right_arg    <= inv_norm;
+          launch_mul   <= 1;
+          resume_state <= STATE_SQRT_CHECK;
+          state        <= STATE_WAIT_MUL;
         end
-        SQRT_CHECK: begin
+        STATE_SQRT_CHECK: begin
           if (power_idx == 5) begin
-            left_arg <= acc;
-            right_arg <= dot;
-            launch_mul <= 1;
-            resume_state <= SCALE_SCORE;
-            state <= WAIT_MUL;
+            left_arg     <= acc;
+            right_arg    <= dot;
+            launch_mul   <= 1;
+            resume_state <= STATE_SCALE_SCORE;
+            state        <= STATE_WAIT_MUL;
           end else begin
-            inv_norm <= acc;
+            inv_norm  <= acc;
             power_idx <= power_idx + 1;
-            state <= SQRT_SQUARE;
+            state     <= STATE_SQRT_SQUARE;
           end
         end
-        SCALE_SCORE: begin
-          left_arg <= acc;
-          right_arg <= beta_ram[head_idx];
-          launch_mul <= 1;
-          resume_state <= SAVE_SCORE;
-          state <= WAIT_MUL;
+        STATE_SCALE_SCORE: begin
+          left_arg     <= acc;
+          right_arg    <= beta_ram[head_idx];
+          launch_mul   <= 1;
+          resume_state <= STATE_SAVE_SCORE;
+          state        <= STATE_WAIT_MUL;
         end
-        SAVE_SCORE: begin
+        STATE_SAVE_SCORE: begin
           score_ram[row_idx] <= acc;
           if (have_peak == 0) begin
-            peak <= acc;
+            peak      <= acc;
             have_peak <= 1;
-            state <= NEXT_SCORE;
+            state     <= STATE_NEXT_SCORE;
           end else begin
-            left_arg <= acc;
-            right_arg <= {~peak[63], peak[62:0]};
-            launch_add <= 1;
-            resume_state <= COMPARE_PEAK;
-            state <= WAIT_ADD;
+            left_arg     <= acc;
+            right_arg    <= {~peak[63], peak[62:0]};
+            launch_add   <= 1;
+            resume_state <= STATE_COMPARE_PEAK;
+            state        <= STATE_WAIT_ADD;
           end
         end
-        COMPARE_PEAK: begin
+        STATE_COMPARE_PEAK: begin
           if (acc[63] == 0) begin
             peak <= score_ram[row_idx];
           end
-          state <= NEXT_SCORE;
+          state <= STATE_NEXT_SCORE;
         end
-        NEXT_SCORE: begin
+        STATE_NEXT_SCORE: begin
           if (row_idx == last_n) begin
             row_idx <= 0;
-            state <= SUBTRACT_PEAK;
+            state   <= STATE_SUBTRACT_PEAK;
           end else begin
             row_idx <= row_idx + 1;
-            state <= BEGIN_SLOT;
+            state   <= STATE_BEGIN_SLOT;
           end
         end
-        SUBTRACT_PEAK: begin
-          left_arg <= score_ram[row_idx];
-          right_arg <= {~peak[63], peak[62:0]};
-          launch_add <= 1;
-          resume_state <= SOFTMAX_EXP;
-          state <= WAIT_ADD;
+        STATE_SUBTRACT_PEAK: begin
+          left_arg     <= score_ram[row_idx];
+          right_arg    <= {~peak[63], peak[62:0]};
+          launch_add   <= 1;
+          resume_state <= STATE_SOFTMAX_EXP;
+          state        <= STATE_WAIT_ADD;
         end
-        SOFTMAX_EXP: begin
-          after_exp <= SOFTMAX_SUM;
-          state <= EXP_INIT;
+        STATE_SOFTMAX_EXP: begin
+          after_exp <= STATE_SOFTMAX_SUM;
+          state     <= STATE_EXP_INIT;
         end
-        SOFTMAX_SUM: begin
+        STATE_SOFTMAX_SUM: begin
           score_ram[row_idx] <= acc;
-          left_arg <= total;
-          right_arg <= acc;
-          launch_add <= 1;
-          resume_state <= NEXT_EXP;
-          state <= WAIT_ADD;
+          left_arg           <= total;
+          right_arg          <= acc;
+          launch_add         <= 1;
+          resume_state       <= STATE_NEXT_EXP;
+          state              <= STATE_WAIT_ADD;
         end
-        NEXT_EXP: begin
+        STATE_NEXT_EXP: begin
           total <= acc;
           if (row_idx == last_n) begin
             row_idx <= 0;
-            state <= SOFTMAX_INVERSE;
+            state   <= STATE_SOFTMAX_INVERSE;
           end else begin
             row_idx <= row_idx + 1;
-            state <= SUBTRACT_PEAK;
+            state   <= STATE_SUBTRACT_PEAK;
           end
         end
-        SOFTMAX_INVERSE: begin
-          factor <= total;
-          after_inv <= BLEND_SCALE;
-          state <= INV_INIT;
+        STATE_SOFTMAX_INVERSE: begin
+          factor    <= total;
+          after_inv <= STATE_BLEND_SCALE;
+          state     <= STATE_INV_INIT;
         end
-        BLEND_SCALE: begin
-          left_arg <= acc;
-          right_arg <= gate_ram[head_idx];
-          launch_mul <= 1;
-          resume_state <= BLEND_GAIN;
-          state <= WAIT_MUL;
+        STATE_BLEND_SCALE: begin
+          left_arg     <= acc;
+          right_arg    <= gate_ram[head_idx];
+          launch_mul   <= 1;
+          resume_state <= STATE_BLEND_GAIN;
+          state        <= STATE_WAIT_MUL;
         end
-        BLEND_GAIN: begin
-          scalar <= acc;
-          left_arg <= 64'h3ff0000000000000;
-          right_arg <= {~gate_ram[head_idx][63], gate_ram[head_idx][62:0]};
-          launch_add <= 1;
-          resume_state <= BLEND_INIT;
-          state <= WAIT_ADD;
+        STATE_BLEND_GAIN: begin
+          scalar       <= acc;
+          left_arg     <= 64'h3ff0000000000000;
+          right_arg    <= {~gate_ram[head_idx][63], gate_ram[head_idx][62:0]};
+          launch_add   <= 1;
+          resume_state <= STATE_BLEND_INIT;
+          state        <= STATE_WAIT_ADD;
         end
-        BLEND_INIT: begin
+        STATE_BLEND_INIT: begin
           factor <= acc;
-          state <= BLEND_PREVIOUS;
+          state  <= STATE_BLEND_PREVIOUS;
         end
-        BLEND_PREVIOUS: begin
-          left_arg <= weights_ram[{head_idx, row_idx}];
-          right_arg <= factor;
-          launch_mul <= 1;
-          resume_state <= BLEND_CONTENT;
-          state <= WAIT_MUL;
+        STATE_BLEND_PREVIOUS: begin
+          left_arg     <= weights_ram[{head_idx, row_idx}];
+          right_arg    <= factor;
+          launch_mul   <= 1;
+          resume_state <= STATE_BLEND_CONTENT;
+          state        <= STATE_WAIT_MUL;
         end
-        BLEND_CONTENT: begin
-          left_arg <= scalar;
-          right_arg <= score_ram[row_idx];
-          launch_mul <= 1;
-          resume_state <= BLEND_NEXT;
-          state <= WAIT_MUL;
-          accumulate <= 1;
+        STATE_BLEND_CONTENT: begin
+          left_arg     <= scalar;
+          right_arg    <= score_ram[row_idx];
+          launch_mul   <= 1;
+          resume_state <= STATE_BLEND_NEXT;
+          state        <= STATE_WAIT_MUL;
+          accumulate   <= 1;
         end
-        BLEND_NEXT: begin
+        STATE_BLEND_NEXT: begin
           blend_ram[row_idx] <= acc;
-          acc <= 64'h0000000000000000;
-          total <= 64'h0000000000000000;
+          acc                <= 64'h0000000000000000;
+          total              <= 64'h0000000000000000;
           if (row_idx == last_n) begin
             row_idx <= 0;
-            state <= SHIFT_MAC;
+            state   <= STATE_SHIFT_MAC;
           end else begin
             row_idx <= row_idx + 1;
-            state <= BLEND_PREVIOUS;
+            state   <= STATE_BLEND_PREVIOUS;
           end
         end
-        SHIFT_MAC: begin
-          left_arg <= blend_ram[col_idx];
-          right_arg <= shift_ram[{head_idx, (row_idx - col_idx)}];
-          launch_mul <= 1;
-          resume_state <= SHIFT_NEXT;
-          state <= WAIT_MUL;
-          accumulate <= 1;
+        STATE_SHIFT_MAC: begin
+          left_arg     <= blend_ram[col_idx];
+          right_arg    <= shift_ram[{head_idx, (row_idx-col_idx)}];
+          launch_mul   <= 1;
+          resume_state <= STATE_SHIFT_NEXT;
+          state        <= STATE_WAIT_MUL;
+          accumulate   <= 1;
         end
-        SHIFT_NEXT: begin
+        STATE_SHIFT_NEXT: begin
           if (col_idx == row_idx) begin
             col_idx <= 0;
-            state <= SHARPEN;
+            state   <= STATE_SHARPEN;
           end else begin
             col_idx <= col_idx + 1;
-            state <= SHIFT_MAC;
+            state   <= STATE_SHIFT_MAC;
           end
         end
-        SHARPEN: begin
+        STATE_SHARPEN: begin
           // For positive bases, x**gamma = exp(gamma * log(x)).
           if (acc[62:0] == 0 || gamma_ram[head_idx] == 64'h3ff0000000000000) begin
-            state <= SUM_WEIGHTS;
+            state <= STATE_SUM_WEIGHTS;
           end else begin
             if (gamma_ram[head_idx] == 64'h4000000000000000) begin
-              left_arg <= acc;
-              right_arg <= acc;
-              launch_mul <= 1;
-              resume_state <= SUM_WEIGHTS;
-              state <= WAIT_MUL;
+              left_arg     <= acc;
+              right_arg    <= acc;
+              launch_mul   <= 1;
+              resume_state <= STATE_SUM_WEIGHTS;
+              state        <= STATE_WAIT_MUL;
             end else begin
               if (acc[63]) begin
-                acc <= 64'h0000000000000000;
-                state <= SUM_WEIGHTS;
+                acc   <= 64'h0000000000000000;
+                state <= STATE_SUM_WEIGHTS;
               end else begin
                 log_offset <= 64'h0000000000000000;
-                state <= NORMALIZE_LOG;
+                state      <= STATE_NORMALIZE_LOG;
               end
             end
           end
         end
-        NORMALIZE_LOG: begin
+        STATE_NORMALIZE_LOG: begin
           // A non-finite intermediate cannot be normalized by repeated scaling.
           if (acc[62:52] == 11'h7ff) begin
-            acc <= 64'h0000000000000000;
-            state <= SUM_WEIGHTS;
+            acc   <= 64'h0000000000000000;
+            state <= STATE_SUM_WEIGHTS;
           end else begin
             // Reduce to [1,2), then use log(x) = 2 atanh((x-1)/(x+1)).
             if (acc[62:0] < 63'h3ff0000000000000) begin
-              left_arg <= acc;
-              right_arg <= 64'h4000000000000000;
-              launch_mul <= 1;
-              resume_state <= LOG_DOWN;
-              state <= WAIT_MUL;
+              left_arg     <= acc;
+              right_arg    <= 64'h4000000000000000;
+              launch_mul   <= 1;
+              resume_state <= STATE_LOG_DOWN;
+              state        <= STATE_WAIT_MUL;
             end else begin
               if (acc[62:0] >= 63'h4000000000000000) begin
-                left_arg <= acc;
-                right_arg <= 64'h3fe0000000000000;
-                launch_mul <= 1;
-                resume_state <= LOG_UP;
-                state <= WAIT_MUL;
+                left_arg     <= acc;
+                right_arg    <= 64'h3fe0000000000000;
+                launch_mul   <= 1;
+                resume_state <= STATE_LOG_UP;
+                state        <= STATE_WAIT_MUL;
               end else begin
-                scalar <= acc;
-                left_arg <= acc;
-                right_arg <= 64'h3ff0000000000000;
-                launch_add <= 1;
-                resume_state <= LOG_DIVISOR;
-                state <= WAIT_ADD;
+                scalar       <= acc;
+                left_arg     <= acc;
+                right_arg    <= 64'h3ff0000000000000;
+                launch_add   <= 1;
+                resume_state <= STATE_LOG_DIVISOR;
+                state        <= STATE_WAIT_ADD;
               end
             end
           end
         end
-        LOG_DOWN: begin
-          scalar <= acc;
-          left_arg <= log_offset;
-          right_arg <= 64'hbfe62e42fefa39ef;
-          launch_add <= 1;
-          resume_state <= ADJUST_LOG;
-          state <= WAIT_ADD;
+        STATE_LOG_DOWN: begin
+          scalar       <= acc;
+          left_arg     <= log_offset;
+          right_arg    <= 64'hbfe62e42fefa39ef;
+          launch_add   <= 1;
+          resume_state <= STATE_ADJUST_LOG;
+          state        <= STATE_WAIT_ADD;
         end
-        LOG_UP: begin
-          scalar <= acc;
-          left_arg <= log_offset;
-          right_arg <= 64'h3fe62e42fefa39ef;
-          launch_add <= 1;
-          resume_state <= ADJUST_LOG;
-          state <= WAIT_ADD;
+        STATE_LOG_UP: begin
+          scalar       <= acc;
+          left_arg     <= log_offset;
+          right_arg    <= 64'h3fe62e42fefa39ef;
+          launch_add   <= 1;
+          resume_state <= STATE_ADJUST_LOG;
+          state        <= STATE_WAIT_ADD;
         end
-        ADJUST_LOG: begin
+        STATE_ADJUST_LOG: begin
           log_offset <= acc;
-          acc <= scalar;
-          state <= NORMALIZE_LOG;
+          acc        <= scalar;
+          state      <= STATE_NORMALIZE_LOG;
         end
-        LOG_DIVISOR: begin
-          factor <= acc;
-          after_inv <= LOG_NUMERATOR;
-          state <= INV_INIT;
+        STATE_LOG_DIVISOR: begin
+          factor    <= acc;
+          after_inv <= STATE_LOG_NUMERATOR;
+          state     <= STATE_INV_INIT;
         end
-        LOG_NUMERATOR: begin
-          factor <= acc;
-          left_arg <= scalar;
-          right_arg <= 64'hbff0000000000000;
-          launch_add <= 1;
-          resume_state <= LOG_DIVIDE;
-          state <= WAIT_ADD;
+        STATE_LOG_NUMERATOR: begin
+          factor       <= acc;
+          left_arg     <= scalar;
+          right_arg    <= 64'hbff0000000000000;
+          launch_add   <= 1;
+          resume_state <= STATE_LOG_DIVIDE;
+          state        <= STATE_WAIT_ADD;
         end
-        LOG_DIVIDE: begin
-          left_arg <= acc;
-          right_arg <= factor;
-          launch_mul <= 1;
-          resume_state <= LOG_SQUARED;
-          state <= WAIT_MUL;
+        STATE_LOG_DIVIDE: begin
+          left_arg     <= acc;
+          right_arg    <= factor;
+          launch_mul   <= 1;
+          resume_state <= STATE_LOG_SQUARED;
+          state        <= STATE_WAIT_MUL;
         end
-        LOG_SQUARED: begin
-          log_ratio <= acc;
-          left_arg <= acc;
-          right_arg <= acc;
-          launch_mul <= 1;
-          resume_state <= LOG_PREPARE;
-          state <= WAIT_MUL;
+        STATE_LOG_SQUARED: begin
+          log_ratio    <= acc;
+          left_arg     <= acc;
+          right_arg    <= acc;
+          launch_mul   <= 1;
+          resume_state <= STATE_LOG_PREPARE;
+          state        <= STATE_WAIT_MUL;
         end
-        LOG_PREPARE: begin
+        STATE_LOG_PREPARE: begin
           log_square <= acc;
-          acc <= 64'h3fad41d41d41d41d;
-          power_idx <= 16;
-          state <= LOG_HORNER;
+          acc        <= 64'h3fad41d41d41d41d;
+          power_idx  <= 16;
+          state      <= STATE_LOG_HORNER;
         end
-        LOG_HORNER: begin
-          left_arg <= acc;
-          right_arg <= log_square;
-          launch_mul <= 1;
-          resume_state <= LOG_COEFFICIENT;
-          state <= WAIT_MUL;
+        STATE_LOG_HORNER: begin
+          left_arg     <= acc;
+          right_arg    <= log_square;
+          launch_mul   <= 1;
+          resume_state <= STATE_LOG_COEFFICIENT;
+          state        <= STATE_WAIT_MUL;
         end
-        LOG_COEFFICIENT: begin
+        STATE_LOG_COEFFICIENT: begin
           left_arg <= acc;
           case (power_idx)
-            16: right_arg <= 64'h3faf07c1f07c1f08;
-            15: right_arg <= 64'h3fb0842108421084;
-            14: right_arg <= 64'h3fb1a7b9611a7b96;
-            13: right_arg <= 64'h3fb2f684bda12f68;
-            12: right_arg <= 64'h3fb47ae147ae147b;
-            11: right_arg <= 64'h3fb642c8590b2164;
-            10: right_arg <= 64'h3fb8618618618618;
-            9: right_arg <= 64'h3fbaf286bca1af28;
-            8: right_arg <= 64'h3fbe1e1e1e1e1e1e;
-            7: right_arg <= 64'h3fc1111111111111;
-            6: right_arg <= 64'h3fc3b13b13b13b14;
-            5: right_arg <= 64'h3fc745d1745d1746;
-            4: right_arg <= 64'h3fcc71c71c71c71c;
-            3: right_arg <= 64'h3fd2492492492492;
-            2: right_arg <= 64'h3fd999999999999a;
-            1: right_arg <= 64'h3fe5555555555555;
-            0: right_arg <= 64'h4000000000000000;
+            16:      right_arg <= 64'h3faf07c1f07c1f08;
+            15:      right_arg <= 64'h3fb0842108421084;
+            14:      right_arg <= 64'h3fb1a7b9611a7b96;
+            13:      right_arg <= 64'h3fb2f684bda12f68;
+            12:      right_arg <= 64'h3fb47ae147ae147b;
+            11:      right_arg <= 64'h3fb642c8590b2164;
+            10:      right_arg <= 64'h3fb8618618618618;
+            9:       right_arg <= 64'h3fbaf286bca1af28;
+            8:       right_arg <= 64'h3fbe1e1e1e1e1e1e;
+            7:       right_arg <= 64'h3fc1111111111111;
+            6:       right_arg <= 64'h3fc3b13b13b13b14;
+            5:       right_arg <= 64'h3fc745d1745d1746;
+            4:       right_arg <= 64'h3fcc71c71c71c71c;
+            3:       right_arg <= 64'h3fd2492492492492;
+            2:       right_arg <= 64'h3fd999999999999a;
+            1:       right_arg <= 64'h3fe5555555555555;
+            0:       right_arg <= 64'h4000000000000000;
             default: right_arg <= 64'h4000000000000000;
           endcase
           launch_add <= 1;
-          state <= WAIT_ADD;
+          state      <= STATE_WAIT_ADD;
           if (power_idx == 0) begin
-            resume_state <= LOG_TERM;
+            resume_state <= STATE_LOG_TERM;
           end else begin
-            power_idx <= power_idx - 1;
-            resume_state <= LOG_HORNER;
+            power_idx    <= power_idx - 1;
+            resume_state <= STATE_LOG_HORNER;
           end
         end
-        LOG_TERM: begin
-          left_arg <= acc;
-          right_arg <= log_ratio;
-          launch_mul <= 1;
-          resume_state <= LOG_RESTORE;
-          state <= WAIT_MUL;
+        STATE_LOG_TERM: begin
+          left_arg     <= acc;
+          right_arg    <= log_ratio;
+          launch_mul   <= 1;
+          resume_state <= STATE_LOG_RESTORE;
+          state        <= STATE_WAIT_MUL;
         end
-        LOG_RESTORE: begin
-          left_arg <= acc;
-          right_arg <= log_offset;
-          launch_add <= 1;
-          resume_state <= LOG_POWER;
-          state <= WAIT_ADD;
+        STATE_LOG_RESTORE: begin
+          left_arg     <= acc;
+          right_arg    <= log_offset;
+          launch_add   <= 1;
+          resume_state <= STATE_LOG_POWER;
+          state        <= STATE_WAIT_ADD;
         end
-        LOG_POWER: begin
-          left_arg <= acc;
-          right_arg <= gamma_ram[head_idx];
-          launch_mul <= 1;
-          resume_state <= POWER_EXP;
-          state <= WAIT_MUL;
+        STATE_LOG_POWER: begin
+          left_arg     <= acc;
+          right_arg    <= gamma_ram[head_idx];
+          launch_mul   <= 1;
+          resume_state <= STATE_POWER_EXP;
+          state        <= STATE_WAIT_MUL;
         end
-        POWER_EXP: begin
-          after_exp <= SUM_WEIGHTS;
-          state <= EXP_INIT;
+        STATE_POWER_EXP: begin
+          after_exp <= STATE_SUM_WEIGHTS;
+          state     <= STATE_EXP_INIT;
         end
-        SUM_WEIGHTS: begin
+        STATE_SUM_WEIGHTS: begin
           weight_ram[row_idx] <= acc;
-          left_arg <= total;
-          right_arg <= acc;
-          launch_add <= 1;
-          resume_state <= NEXT_WEIGHT;
-          state <= WAIT_ADD;
+          left_arg            <= total;
+          right_arg           <= acc;
+          launch_add          <= 1;
+          resume_state        <= STATE_NEXT_WEIGHT;
+          state               <= STATE_WAIT_ADD;
         end
-        NEXT_WEIGHT: begin
+        STATE_NEXT_WEIGHT: begin
           total <= acc;
-          acc <= 64'h0000000000000000;
+          acc   <= 64'h0000000000000000;
           if (row_idx == last_n) begin
             row_idx <= 0;
-            state <= NORMALIZE_WEIGHTS;
+            state   <= STATE_NORMALIZE_WEIGHTS;
           end else begin
             row_idx <= row_idx + 1;
-            state <= SHIFT_MAC;
+            state   <= STATE_SHIFT_MAC;
           end
         end
-        NORMALIZE_WEIGHTS: begin
+        STATE_NORMALIZE_WEIGHTS: begin
           if (total[62:0] == 0) begin
             scalar <= 64'h0000000000000000;
-            state <= SCALE_WEIGHT;
+            state  <= STATE_SCALE_WEIGHT;
           end else begin
-            factor <= total;
-            after_inv <= SAVE_GAIN;
-            state <= INV_INIT;
+            factor    <= total;
+            after_inv <= STATE_SAVE_GAIN;
+            state     <= STATE_INV_INIT;
           end
         end
-        SAVE_GAIN: begin
+        STATE_SAVE_GAIN: begin
           scalar <= acc;
-          state <= SCALE_WEIGHT;
+          state  <= STATE_SCALE_WEIGHT;
         end
-        SCALE_WEIGHT: begin
-          left_arg <= scalar;
-          right_arg <= weight_ram[row_idx];
-          launch_mul <= 1;
-          resume_state <= PUBLISH;
-          state <= WAIT_MUL;
+        STATE_SCALE_WEIGHT: begin
+          left_arg     <= scalar;
+          right_arg    <= weight_ram[row_idx];
+          launch_mul   <= 1;
+          resume_state <= STATE_PUBLISH;
+          state        <= STATE_WAIT_MUL;
         end
-        PUBLISH: begin
-          W_OUT_J_ENABLE <= 1;
+        STATE_PUBLISH: begin
+          w_out_j_enable <= 1;
           if (row_idx == 0) begin
-            W_OUT_I_ENABLE <= 1;
+            w_out_i_enable <= 1;
           end
-          W_OUT <= acc;
+          w_out <= acc;
           if (row_idx == last_n) begin
             row_idx <= 0;
             if (head_idx == last_r) begin
-              READY <= 1;
-              state <= IDLE;
+              ready <= 1;
+              state <= STATE_IDLE;
             end else begin
               head_idx <= head_idx + 1;
-              state <= BEGIN_HEAD;
+              state    <= STATE_BEGIN_HEAD;
             end
           end else begin
             row_idx <= row_idx + 1;
             if (gamma_ram[head_idx][62:0] == 0) begin
-              state <= UNIFORM;
+              state <= STATE_UNIFORM;
             end else begin
-              state <= SCALE_WEIGHT;
+              state <= STATE_SCALE_WEIGHT;
             end
           end
         end
-        INV_INIT: begin
+        STATE_INV_INIT: begin
           // Scale denominator and reciprocal seed together. Six Newton steps.
           reciprocal <= 64'h3ff0000000000000;
-          power_idx <= 0;
-          state <= INV_NORMALIZE;
+          power_idx  <= 0;
+          state      <= STATE_INV_NORMALIZE;
         end
-        INV_NORMALIZE: begin
+        STATE_INV_NORMALIZE: begin
           if (factor[62:52] == 11'h7ff || factor[62:0] == 0) begin
-            acc <= 64'h0000000000000000;
+            acc   <= 64'h0000000000000000;
             state <= after_inv;
           end else begin
             if (factor[62:0] < 63'h3ff0000000000000) begin
-              left_arg <= factor;
-              right_arg <= 64'h4000000000000000;
-              launch_mul <= 1;
-              resume_state <= INV_DOUBLE;
-              state <= WAIT_MUL;
+              left_arg     <= factor;
+              right_arg    <= 64'h4000000000000000;
+              launch_mul   <= 1;
+              resume_state <= STATE_INV_DOUBLE;
+              state        <= STATE_WAIT_MUL;
             end else begin
               if (factor[62:0] >= 63'h4000000000000000) begin
-                left_arg <= factor;
-                right_arg <= 64'h3fe0000000000000;
-                launch_mul <= 1;
-                resume_state <= INV_HALF;
-                state <= WAIT_MUL;
+                left_arg     <= factor;
+                right_arg    <= 64'h3fe0000000000000;
+                launch_mul   <= 1;
+                resume_state <= STATE_INV_HALF;
+                state        <= STATE_WAIT_MUL;
               end else begin
-                reduced <= reciprocal;
+                reduced    <= reciprocal;
                 reciprocal <= 64'h3fe0000000000000;
-                state <= REFINE;
+                state      <= STATE_REFINE;
               end
             end
           end
         end
-        INV_DOUBLE: begin
-          factor <= acc;
-          left_arg <= reciprocal;
-          right_arg <= 64'h4000000000000000;
-          launch_mul <= 1;
-          resume_state <= INV_ADJUST;
-          state <= WAIT_MUL;
+        STATE_INV_DOUBLE: begin
+          factor       <= acc;
+          left_arg     <= reciprocal;
+          right_arg    <= 64'h4000000000000000;
+          launch_mul   <= 1;
+          resume_state <= STATE_INV_ADJUST;
+          state        <= STATE_WAIT_MUL;
         end
-        INV_HALF: begin
-          factor <= acc;
-          left_arg <= reciprocal;
-          right_arg <= 64'h3fe0000000000000;
-          launch_mul <= 1;
-          resume_state <= INV_ADJUST;
-          state <= WAIT_MUL;
+        STATE_INV_HALF: begin
+          factor       <= acc;
+          left_arg     <= reciprocal;
+          right_arg    <= 64'h3fe0000000000000;
+          launch_mul   <= 1;
+          resume_state <= STATE_INV_ADJUST;
+          state        <= STATE_WAIT_MUL;
         end
-        INV_ADJUST: begin
+        STATE_INV_ADJUST: begin
           reciprocal <= acc;
-          state <= INV_NORMALIZE;
+          state      <= STATE_INV_NORMALIZE;
         end
-        REFINE: begin
-          left_arg <= factor;
-          right_arg <= reciprocal;
-          launch_mul <= 1;
-          resume_state <= CORRECTION;
-          state <= WAIT_MUL;
+        STATE_REFINE: begin
+          left_arg     <= factor;
+          right_arg    <= reciprocal;
+          launch_mul   <= 1;
+          resume_state <= STATE_CORRECTION;
+          state        <= STATE_WAIT_MUL;
         end
-        CORRECTION: begin
-          left_arg <= 64'h4000000000000000;
-          right_arg <= {~acc[63], acc[62:0]};
-          launch_add <= 1;
-          resume_state <= NEW_ESTIMATE;
-          state <= WAIT_ADD;
+        STATE_CORRECTION: begin
+          left_arg     <= 64'h4000000000000000;
+          right_arg    <= {~acc[63], acc[62:0]};
+          launch_add   <= 1;
+          resume_state <= STATE_NEW_ESTIMATE;
+          state        <= STATE_WAIT_ADD;
         end
-        NEW_ESTIMATE: begin
-          left_arg <= acc;
-          right_arg <= reciprocal;
-          launch_mul <= 1;
-          resume_state <= CHECK_ESTIMATE;
-          state <= WAIT_MUL;
+        STATE_NEW_ESTIMATE: begin
+          left_arg     <= acc;
+          right_arg    <= reciprocal;
+          launch_mul   <= 1;
+          resume_state <= STATE_CHECK_ESTIMATE;
+          state        <= STATE_WAIT_MUL;
         end
-        CHECK_ESTIMATE: begin
+        STATE_CHECK_ESTIMATE: begin
           if (power_idx == 5) begin
-            left_arg <= acc;
-            right_arg <= reduced;
-            launch_mul <= 1;
-            resume_state <= INV_RETURN;
-            state <= WAIT_MUL;
+            left_arg     <= acc;
+            right_arg    <= reduced;
+            launch_mul   <= 1;
+            resume_state <= STATE_INV_RETURN;
+            state        <= STATE_WAIT_MUL;
           end else begin
             reciprocal <= acc;
-            power_idx <= power_idx + 1;
-            state <= REFINE;
+            power_idx  <= power_idx + 1;
+            state      <= STATE_REFINE;
           end
         end
-        INV_RETURN: begin
+        STATE_INV_RETURN: begin
           state <= after_inv;
         end
-        EXP_INIT: begin
+        STATE_EXP_INIT: begin
           if (acc[62:0] == 0) begin
-            acc <= 64'h3ff0000000000000;
+            acc   <= 64'h3ff0000000000000;
             state <= after_exp;
           end else begin
-            left_arg <= acc;
-            right_arg <= 64'h3f50000000000000;
-            launch_mul <= 1;
-            resume_state <= REDUCE_ARG;
-            state <= WAIT_MUL;
+            left_arg     <= acc;
+            right_arg    <= 64'h3f50000000000000;
+            launch_mul   <= 1;
+            resume_state <= STATE_REDUCE_ARG;
+            state        <= STATE_WAIT_MUL;
           end
         end
-        REDUCE_ARG: begin
-          reduced <= acc;
-          acc <= 64'h3d6ae7f3e733b81f;
+        STATE_REDUCE_ARG: begin
+          reduced   <= acc;
+          acc       <= 64'h3d6ae7f3e733b81f;
           power_idx <= 14;
-          state <= POLYNOMIAL;
+          state     <= STATE_POLYNOMIAL;
         end
-        POLYNOMIAL: begin
-          left_arg <= acc;
-          right_arg <= reduced;
-          launch_mul <= 1;
-          resume_state <= COEFFICIENT;
-          state <= WAIT_MUL;
+        STATE_POLYNOMIAL: begin
+          left_arg     <= acc;
+          right_arg    <= reduced;
+          launch_mul   <= 1;
+          resume_state <= STATE_COEFFICIENT;
+          state        <= STATE_WAIT_MUL;
         end
-        COEFFICIENT: begin
+        STATE_COEFFICIENT: begin
           left_arg <= acc;
           case (power_idx)
-            14: right_arg <= 64'h3da93974a8c07c9d;
-            13: right_arg <= 64'h3de6124613a86d09;
-            12: right_arg <= 64'h3e21eed8eff8d898;
-            11: right_arg <= 64'h3e5ae64567f544e4;
-            10: right_arg <= 64'h3e927e4fb7789f5c;
-            9: right_arg <= 64'h3ec71de3a556c734;
-            8: right_arg <= 64'h3efa01a01a01a01a;
-            7: right_arg <= 64'h3f2a01a01a01a01a;
-            6: right_arg <= 64'h3f56c16c16c16c17;
-            5: right_arg <= 64'h3f81111111111111;
-            4: right_arg <= 64'h3fa5555555555555;
-            3: right_arg <= 64'h3fc5555555555555;
-            2: right_arg <= 64'h3fe0000000000000;
-            1: right_arg <= 64'h3ff0000000000000;
-            0: right_arg <= 64'h3ff0000000000000;
+            14:      right_arg <= 64'h3da93974a8c07c9d;
+            13:      right_arg <= 64'h3de6124613a86d09;
+            12:      right_arg <= 64'h3e21eed8eff8d898;
+            11:      right_arg <= 64'h3e5ae64567f544e4;
+            10:      right_arg <= 64'h3e927e4fb7789f5c;
+            9:       right_arg <= 64'h3ec71de3a556c734;
+            8:       right_arg <= 64'h3efa01a01a01a01a;
+            7:       right_arg <= 64'h3f2a01a01a01a01a;
+            6:       right_arg <= 64'h3f56c16c16c16c17;
+            5:       right_arg <= 64'h3f81111111111111;
+            4:       right_arg <= 64'h3fa5555555555555;
+            3:       right_arg <= 64'h3fc5555555555555;
+            2:       right_arg <= 64'h3fe0000000000000;
+            1:       right_arg <= 64'h3ff0000000000000;
+            0:       right_arg <= 64'h3ff0000000000000;
             default: right_arg <= 64'h3ff0000000000000;
           endcase
           launch_add <= 1;
-          state <= WAIT_ADD;
+          state      <= STATE_WAIT_ADD;
           if (power_idx == 0) begin
-            power_idx <= 9;
-            resume_state <= SQUARE_EXP;
+            power_idx    <= 9;
+            resume_state <= STATE_SQUARE_EXP;
           end else begin
-            power_idx <= power_idx - 1;
-            resume_state <= POLYNOMIAL;
+            power_idx    <= power_idx - 1;
+            resume_state <= STATE_POLYNOMIAL;
           end
         end
-        SQUARE_EXP: begin
-          left_arg <= acc;
-          right_arg <= acc;
-          launch_mul <= 1;
-          resume_state <= NEXT_SQUARE;
-          state <= WAIT_MUL;
+        STATE_SQUARE_EXP: begin
+          left_arg     <= acc;
+          right_arg    <= acc;
+          launch_mul   <= 1;
+          resume_state <= STATE_NEXT_SQUARE;
+          state        <= STATE_WAIT_MUL;
         end
-        NEXT_SQUARE: begin
+        STATE_NEXT_SQUARE: begin
           if (power_idx == 0) begin
             state <= after_exp;
           end else begin
             power_idx <= power_idx - 1;
-            state <= SQUARE_EXP;
+            state     <= STATE_SQUARE_EXP;
           end
         end
-        WAIT_MUL: begin
+        STATE_WAIT_MUL: begin
           if (product_ready) begin
             if (accumulate) begin
               accumulate <= 0;
-              left_arg <= acc;
-              right_arg <= product;
+              left_arg   <= acc;
+              right_arg  <= product;
               launch_add <= 1;
-              state <= WAIT_ADD;
+              state      <= STATE_WAIT_ADD;
             end else begin
-              acc <= product;
+              acc   <= product;
               state <= resume_state;
             end
           end
         end
-        WAIT_ADD: begin
+        STATE_WAIT_ADD: begin
           if (sum_ready) begin
-            acc <= sum;
+            acc   <= sum;
             state <= resume_state;
           end
         end
-        default: state <= IDLE;
+        default: state <= STATE_IDLE;
       endcase
     end
   end

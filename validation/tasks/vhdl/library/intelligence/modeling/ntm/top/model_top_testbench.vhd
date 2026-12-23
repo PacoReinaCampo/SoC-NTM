@@ -37,10 +37,18 @@
 --------------------------------------------------------------------------------
 
 -- Run the same frame scoreboard as the tasks simulation target.
+-- Drive the model top tests and monitor the responses.
+
 entity model_top_testbench is
-end entity;
+end entity model_top_testbench;
+
+-- Simulation logic for the top testbench.
 
 architecture sim of model_top_testbench is
+
 begin
-  suite : entity work.ntm_model_intelligence_tasks_testbench;
-end architecture;
+
+  -- Connect the suite to its local interface.
+  u_suite : entity work.ntm_model_intelligence_tasks_testbench;
+
+end architecture sim;

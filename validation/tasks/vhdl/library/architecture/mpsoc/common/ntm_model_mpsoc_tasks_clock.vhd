@@ -1,15 +1,31 @@
 library ieee;
-use ieee.std_logic_1164.all;
+  use ieee.std_logic_1164.all;
+
+-- Generate the clock and reset for the mpsoc tasks test.
 
 entity ntm_model_mpsoc_tasks_clock is
-  port (finished : in boolean; clk : out std_logic := '0');
-end entity;
+  port (
+    -- Interface values for finished.
+    finished : in    boolean;
+    clk      : out   std_logic := '0'
+  );
+end entity ntm_model_mpsoc_tasks_clock;
+
+-- Simulation logic for the NTM model MPSoC tasks clock.
 
 architecture sim of ntm_model_mpsoc_tasks_clock is
+
 begin
+
   clk <= not clk after 5 ns when not finished else '0';
-  watchdog : process(clk)
+
+  -- Stop the simulation if the test exceeds its time limit.
+  p_watchdog : process (clk)
   begin
-    assert finished or now <= 5 ms report "Architecture test timed out" severity failure;
-  end process;
-end architecture;
+
+    -- Check simulation timeout during simulation.
+    a_simulation_timeout : assert finished or now <= 5 ms report "Architecture test timed out" severity failure;
+
+  end process p_watchdog;
+
+end architecture sim;

@@ -1,8 +1,25 @@
 // Bind the shared tasks/verilog/application/architecture/bb fixture to the uvm virtual interface.
-module ntm_model_soc_bb_uvm_design (ntm_model_if vif);
-  ntm_model_soc_bb_design fixture (
-    .clk(vif.clk), .rst_n(vif.rst_n), .start(vif.start), .op(vif.op),
-    .a(vif.a), .b(vif.b), .ready(vif.ready), .result(vif.result), .flag(vif.flag)
+module ntm_model_soc_bb_uvm_design (
+  // Interface carrying the test signals.
+  ntm_model_if vif
+);
+  // Connect test vectors to the design fixture.
+  ntm_model_soc_bb_design u_fixture (
+    .clk   (vif.clk),
+    .rst_n (vif.rst_n),
+    .start (vif.start),
+    .op    (vif.op),
+    .a     (vif.a),
+    .b     (vif.b),
+    .ready (vif.ready),
+    .result(vif.result),
+    .flag  (vif.flag)
   );
-  ntm_model_soc_uvm_monitor monitor_i (vif.clk, vif.rst_n, vif.start, vif.ready);
+  // Observe transactions for protocol and result checks.
+  ntm_model_soc_uvm_monitor u_monitor (
+    vif.clk,
+    vif.rst_n,
+    vif.start,
+    vif.ready
+  );
 endmodule

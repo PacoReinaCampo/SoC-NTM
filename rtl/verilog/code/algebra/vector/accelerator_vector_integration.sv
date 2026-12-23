@@ -37,29 +37,36 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the vector integration operation through the START and READY handshake.
 module accelerator_vector_integration #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the vector integration.
+  input      start,
+  output reg ready,
 
-  input DATA_IN_ENABLE,
+  // Transfer strobes for the data input.
+  input data_in_enable,
 
-  output reg DATA_ENABLE,
+  // Enable transfers on the data path.
+  output reg data_enable,
 
-  output reg DATA_OUT_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_enable,
 
   // DATA
-  input      [CONTROL_SIZE-1:0] SIZE_IN,
-  input      [   DATA_SIZE-1:0] LENGTH_IN,
-  input      [   DATA_SIZE-1:0] DATA_IN,
-  output reg [   DATA_SIZE-1:0] DATA_OUT
+  // Number of elements in the input.
+  input      [CONTROL_SIZE-1:0] size_in,
+  input      [   DATA_SIZE-1:0] length_in,
+  input      [   DATA_SIZE-1:0] data_in,
+  output reg [   DATA_SIZE-1:0] data_out
 );
 
   import accelerator_arithmetic_verilog_pkg::*;
@@ -71,13 +78,13 @@ module accelerator_vector_integration #(
 
   // Finite State Machine
   typedef enum logic [2:0] {
-    STARTER_STATE,
-    INPUT_STATE,
-    ENDER_STATE,
-    CLEAN_STATE,
-    SCALAR_MULTIPLIER_STATE,
-    SCALAR_ADDER_STATE
-  } integration_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT,
+    STATE_ENDER,
+    STATE_CLEAN,
+    STATE_SCALAR_MULTIPLIER,
+    STATE_SCALAR_ADDER
+  } integration_ctrl_fsm_t;
 
   // Buffer
 
@@ -90,39 +97,49 @@ module accelerator_vector_integration #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  integration_ctrl_fsm                    integration_ctrl_fsm_int = STARTER_STATE;
+  integration_ctrl_fsm_t integration_ctrl_fsm_int = STATE_STARTER;
 
   // Buffer
-  vector_buffer                           vector_int;
+  // Local storage for vector internal.
+  vector_buffer_t vector_int;
 
   // Control Internal
-  reg                  [CONTROL_SIZE-1:0] index_loop;
+  reg [CONTROL_SIZE-1:0] index_loop;
 
   // SCALAR ADDER
   // CONTROL
-  reg                                     start_scalar_float_adder;
-  wire                                    ready_scalar_float_adder;
+  // Request a new operation from the scalar float adder.
+  reg  start_scalar_float_adder;
+  // Completion indication from the scalar float adder.
+  wire ready_scalar_float_adder;
 
-  reg                                     operation_scalar_float_adder;
+  // Operation selector for the scalar float adder.
+  reg operation_scalar_float_adder;
 
   // DATA
-  reg                  [   DATA_SIZE-1:0] data_a_in_scalar_float_adder;
-  reg                  [   DATA_SIZE-1:0] data_b_in_scalar_float_adder;
+  // Input operands for the scalar float adder.
+  reg [DATA_SIZE-1:0] data_a_in_scalar_float_adder;
+  reg [DATA_SIZE-1:0] data_b_in_scalar_float_adder;
 
-  wire                 [   DATA_SIZE-1:0] data_out_scalar_float_adder;
-  wire                                    overflow_out_scalar_float_adder;
+  // Result and status from the scalar float adder.
+  wire [DATA_SIZE-1:0] data_out_scalar_float_adder;
+  wire                 overflow_out_scalar_float_adder;
 
   // SCALAR MULTIPLIER
   // CONTROL
-  reg                                     start_scalar_float_multiplier;
-  wire                                    ready_scalar_float_multiplier;
+  // Request a new operation from the scalar float multiplier.
+  reg  start_scalar_float_multiplier;
+  // Completion indication from the scalar float multiplier.
+  wire ready_scalar_float_multiplier;
 
   // DATA
-  reg                  [   DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
-  reg                  [   DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
+  // Input operands for the scalar float multiplier.
+  reg [DATA_SIZE-1:0] data_a_in_scalar_float_multiplier;
+  reg [DATA_SIZE-1:0] data_b_in_scalar_float_multiplier;
 
-  wire                 [   DATA_SIZE-1:0] data_out_scalar_float_multiplier;
-  wire                                    overflow_out_scalar_float_multiplier;
+  // Result and status from the scalar float multiplier.
+  wire [DATA_SIZE-1:0] data_out_scalar_float_multiplier;
+  wire                 overflow_out_scalar_float_multiplier;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -131,112 +148,113 @@ module accelerator_vector_integration #(
   // DATA_OUT = integration(DATA_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the vector integration.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                          <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY                             <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_ENABLE                       <= 1'b0;
+      data_enable <= 1'b0;
 
-      DATA_OUT_ENABLE                   <= 1'b0;
+      data_out_enable <= 1'b0;
 
       // Control Internal
-      start_scalar_float_adder          <= 1'b0;
-      start_scalar_float_multiplier     <= 1'b0;
+      start_scalar_float_adder      <= 1'b0;
+      start_scalar_float_multiplier <= 1'b0;
 
-      operation_scalar_float_adder      <= 1'b0;
+      operation_scalar_float_adder <= 1'b0;
 
-      index_loop                        <= ZERO_CONTROL;
+      index_loop <= ZERO_CONTROL;
 
       // Data Internal
-      data_a_in_scalar_float_adder      <= ZERO_DATA;
-      data_b_in_scalar_float_adder      <= ZERO_DATA;
+      data_a_in_scalar_float_adder <= ZERO_DATA;
+      data_b_in_scalar_float_adder <= ZERO_DATA;
 
       data_a_in_scalar_float_multiplier <= ZERO_DATA;
       data_b_in_scalar_float_multiplier <= ZERO_DATA;
 
     end else begin
       case (integration_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY           <= 1'b0;
+          ready <= 1'b0;
 
-          DATA_OUT_ENABLE <= 1'b0;
+          data_out_enable <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_ENABLE              <= 1'b1;
+            data_enable <= 1'b1;
 
             // Control Internal
-            index_loop               <= ZERO_CONTROL;
+            index_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= INPUT_STATE;
+            integration_ctrl_fsm_int <= STATE_INPUT;
           end else begin
             // Control Outputs
-            DATA_ENABLE <= 1'b0;
+            data_enable <= 1'b0;
           end
 
         end
-        INPUT_STATE: begin  // STEP 1
+        STATE_INPUT: begin  // STEP 1
 
-          if (DATA_IN_ENABLE == 1'b1) begin
+          if (data_in_enable == 1'b1) begin
             // Data Inputs
-            vector_int[index_loop]   <= DATA_IN;
+            vector_int[index_loop] <= data_in;
 
             // FSM Control
-            integration_ctrl_fsm_int <= ENDER_STATE;
+            integration_ctrl_fsm_int <= STATE_ENDER;
           end
 
           // Control Outputs
-          DATA_ENABLE <= 1'b0;
+          data_enable <= 1'b0;
 
         end
-        ENDER_STATE: begin  // STEP 2
+        STATE_ENDER: begin  // STEP 2
 
-          if (index_loop == SIZE_IN - ONE_CONTROL) begin
+          if (index_loop == size_in - ONE_CONTROL) begin
             // Control Internal
-            index_loop               <= ZERO_CONTROL;
+            index_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= CLEAN_STATE;
+            integration_ctrl_fsm_int <= STATE_CLEAN;
           end else begin
             // Control Internal
-            index_loop               <= index_loop + ONE_CONTROL;
+            index_loop <= index_loop + ONE_CONTROL;
 
             // Control Outputs
-            DATA_ENABLE              <= 1'b1;
+            data_enable <= 1'b1;
 
             // FSM Control
-            integration_ctrl_fsm_int <= INPUT_STATE;
+            integration_ctrl_fsm_int <= STATE_INPUT;
           end
 
           // Data Outputs
-          DATA_OUT <= vector_int[index_loop];
+          data_out <= vector_int[index_loop];
 
         end
-        CLEAN_STATE: begin  // STEP 3
+        STATE_CLEAN: begin  // STEP 3
 
           // Data Inputs
           data_a_in_scalar_float_multiplier <= vector_int[index_loop];
-          data_b_in_scalar_float_multiplier <= LENGTH_IN;
+          data_b_in_scalar_float_multiplier <= length_in;
 
           // Control Outputs
-          DATA_ENABLE                       <= 1'b0;
+          data_enable <= 1'b0;
 
-          DATA_OUT_ENABLE                   <= 1'b0;
+          data_out_enable <= 1'b0;
 
           // Control Internal
-          start_scalar_float_multiplier     <= 1'b1;
+          start_scalar_float_multiplier <= 1'b1;
 
           // FSM Control
-          integration_ctrl_fsm_int          <= SCALAR_MULTIPLIER_STATE;
+          integration_ctrl_fsm_int <= STATE_SCALAR_MULTIPLIER;
 
         end
-        SCALAR_MULTIPLIER_STATE: begin  // STEP 4
+        STATE_SCALAR_MULTIPLIER: begin  // STEP 4
 
           if (ready_scalar_float_multiplier == 1'b1) begin
             // Data Inputs
@@ -249,43 +267,43 @@ module accelerator_vector_integration #(
             end
 
             // Control Internal
-            start_scalar_float_adder     <= 1'b1;
+            start_scalar_float_adder <= 1'b1;
 
             operation_scalar_float_adder <= 1'b0;
 
             // FSM Control
-            integration_ctrl_fsm_int     <= SCALAR_ADDER_STATE;
+            integration_ctrl_fsm_int <= STATE_SCALAR_ADDER;
           end else begin
             // Control Internal
             start_scalar_float_multiplier <= 1'b0;
           end
 
         end
-        SCALAR_ADDER_STATE: begin  // STEP 5
+        STATE_SCALAR_ADDER: begin  // STEP 5
 
           if (ready_scalar_float_adder == 1'b1) begin
-            if (index_loop == SIZE_IN - ONE_CONTROL) begin
+            if (index_loop == size_in - ONE_CONTROL) begin
               // Control Outputs
-              READY                    <= 1'b1;
+              ready <= 1'b1;
 
               // Control Internal
-              index_loop               <= ZERO_CONTROL;
+              index_loop <= ZERO_CONTROL;
 
               // FSM Control
-              integration_ctrl_fsm_int <= STARTER_STATE;
+              integration_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Control Internal
-              index_loop               <= index_loop + ONE_CONTROL;
+              index_loop <= index_loop + ONE_CONTROL;
 
               // FSM Control
-              integration_ctrl_fsm_int <= CLEAN_STATE;
+              integration_ctrl_fsm_int <= STATE_CLEAN;
             end
 
             // Data Outputs
-            DATA_OUT        <= data_out_scalar_float_adder;
+            data_out <= data_out_scalar_float_adder;
 
             // Control Outputs
-            DATA_OUT_ENABLE <= 1'b1;
+            data_out_enable <= 1'b1;
           end else begin
             // Control Internal
             start_scalar_float_adder <= 1'b0;
@@ -294,7 +312,7 @@ module accelerator_vector_integration #(
         end
         default: begin
           // FSM Control
-          integration_ctrl_fsm_int <= STARTER_STATE;
+          integration_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -306,21 +324,21 @@ module accelerator_vector_integration #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_adder),
-    .READY(ready_scalar_float_adder),
+    .start(start_scalar_float_adder),
+    .ready(ready_scalar_float_adder),
 
-    .OPERATION(operation_scalar_float_adder),
+    .operation(operation_scalar_float_adder),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_adder),
-    .DATA_B_IN(data_b_in_scalar_float_adder),
+    .data_a_in(data_a_in_scalar_float_adder),
+    .data_b_in(data_b_in_scalar_float_adder),
 
-    .DATA_OUT    (data_out_scalar_float_adder),
-    .OVERFLOW_OUT(overflow_out_scalar_float_adder)
+    .data_out    (data_out_scalar_float_adder),
+    .overflow_out(overflow_out_scalar_float_adder)
   );
 
   // SCALAR MULTIPLIER
@@ -329,19 +347,19 @@ module accelerator_vector_integration #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_float_multiplier (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_float_multiplier),
-    .READY(ready_scalar_float_multiplier),
+    .start(start_scalar_float_multiplier),
+    .ready(ready_scalar_float_multiplier),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_float_multiplier),
-    .DATA_B_IN(data_b_in_scalar_float_multiplier),
+    .data_a_in(data_a_in_scalar_float_multiplier),
+    .data_b_in(data_b_in_scalar_float_multiplier),
 
-    .DATA_OUT    (data_out_scalar_float_multiplier),
-    .OVERFLOW_OUT(overflow_out_scalar_float_multiplier)
+    .data_out    (data_out_scalar_float_multiplier),
+    .overflow_out(overflow_out_scalar_float_multiplier)
   );
 
 endmodule

@@ -37,37 +37,44 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the tensor integration operation through the START and READY handshake.
 module model_tensor_integration #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the tensor integration.
+  input      start,
+  output reg ready,
 
-  input DATA_IN_I_ENABLE,
-  input DATA_IN_J_ENABLE,
-  input DATA_IN_K_ENABLE,
+  // Transfer strobes for the data input.
+  input data_in_i_enable,
+  input data_in_j_enable,
+  input data_in_k_enable,
 
-  output reg DATA_I_ENABLE,
-  output reg DATA_J_ENABLE,
-  output reg DATA_K_ENABLE,
+  // Enable transfers on the data i path.
+  output reg data_i_enable,
+  output reg data_j_enable,
+  output reg data_k_enable,
 
-  output reg DATA_OUT_I_ENABLE,
-  output reg DATA_OUT_J_ENABLE,
-  output reg DATA_OUT_K_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_i_enable,
+  output reg data_out_j_enable,
+  output reg data_out_k_enable,
 
   // DATA
-  input      [CONTROL_SIZE-1:0] SIZE_I_IN,
-  input      [CONTROL_SIZE-1:0] SIZE_J_IN,
-  input      [CONTROL_SIZE-1:0] SIZE_K_IN,
-  input      [   DATA_SIZE-1:0] LENGTH_IN,
-  input      [   DATA_SIZE-1:0] DATA_IN,
-  output reg [   DATA_SIZE-1:0] DATA_OUT
+  // Dimension limits for the tensor integration.
+  input      [CONTROL_SIZE-1:0] size_i_in,
+  input      [CONTROL_SIZE-1:0] size_j_in,
+  input      [CONTROL_SIZE-1:0] size_k_in,
+  input      [   DATA_SIZE-1:0] length_in,
+  input      [   DATA_SIZE-1:0] data_in,
+  output reg [   DATA_SIZE-1:0] data_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -79,20 +86,20 @@ module model_tensor_integration #(
 
   // Finite State Machine
   typedef enum logic [3:0] {
-    STARTER_STATE,
-    INPUT_I_STATE,
-    INPUT_J_STATE,
-    INPUT_K_STATE,
-    ENDER_I_STATE,
-    ENDER_J_STATE,
-    ENDER_K_STATE,
-    CLEAN_I_STATE,
-    CLEAN_J_STATE,
-    CLEAN_K_STATE,
-    OPERATION_I_STATE,
-    OPERATION_J_STATE,
-    OPERATION_K_STATE
-  } integration_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT_I,
+    STATE_INPUT_J,
+    STATE_INPUT_K,
+    STATE_ENDER_I,
+    STATE_ENDER_J,
+    STATE_ENDER_K,
+    STATE_CLEAN_I,
+    STATE_CLEAN_J,
+    STATE_CLEAN_K,
+    STATE_OPERATION_I,
+    STATE_OPERATION_J,
+    STATE_OPERATION_K
+  } integration_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -103,17 +110,19 @@ module model_tensor_integration #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  integration_ctrl_fsm                    integration_ctrl_fsm_int = STARTER_STATE;
+  integration_ctrl_fsm_t integration_ctrl_fsm_int = STATE_STARTER;
 
   // Buffer
-  tensor_buffer                           tensor_in_int;
+  // Local storage for tensor input internal.
+  tensor_buffer_t tensor_in_int;
 
-  tensor_buffer                           tensor_out_int;
+  // Intermediate tensor result used by the next step.
+  tensor_buffer_t tensor_out_int;
 
   // Control Internal
-  reg                  [CONTROL_SIZE-1:0] index_i_loop;
-  reg                  [CONTROL_SIZE-1:0] index_j_loop;
-  reg                  [CONTROL_SIZE-1:0] index_k_loop;
+  reg [CONTROL_SIZE-1:0] index_i_loop;
+  reg [CONTROL_SIZE-1:0] index_j_loop;
+  reg [CONTROL_SIZE-1:0] index_k_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -122,309 +131,314 @@ module model_tensor_integration #(
   // DATA_OUT = integration(DATA_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the tensor integration.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT          <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY             <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_I_ENABLE     <= 1'b0;
-      DATA_J_ENABLE     <= 1'b0;
-      DATA_K_ENABLE     <= 1'b0;
+      data_i_enable <= 1'b0;
+      data_j_enable <= 1'b0;
+      data_k_enable <= 1'b0;
 
-      DATA_OUT_I_ENABLE <= 1'b0;
-      DATA_OUT_J_ENABLE <= 1'b0;
-      DATA_OUT_K_ENABLE <= 1'b0;
+      data_out_i_enable <= 1'b0;
+      data_out_j_enable <= 1'b0;
+      data_out_k_enable <= 1'b0;
 
       // Control Internal
-      index_i_loop      <= ZERO_CONTROL;
-      index_j_loop      <= ZERO_CONTROL;
-      index_k_loop      <= ZERO_CONTROL;
+      index_i_loop <= ZERO_CONTROL;
+      index_j_loop <= ZERO_CONTROL;
+      index_k_loop <= ZERO_CONTROL;
 
     end else begin
 
       case (integration_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY             <= 1'b0;
+          ready <= 1'b0;
 
-          DATA_OUT_I_ENABLE <= 1'b0;
-          DATA_OUT_J_ENABLE <= 1'b0;
-          DATA_OUT_K_ENABLE <= 1'b0;
+          data_out_i_enable <= 1'b0;
+          data_out_j_enable <= 1'b0;
+          data_out_k_enable <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_I_ENABLE            <= 1'b1;
-            DATA_J_ENABLE            <= 1'b1;
-            DATA_K_ENABLE            <= 1'b1;
+            data_i_enable <= 1'b1;
+            data_j_enable <= 1'b1;
+            data_k_enable <= 1'b1;
 
             // Control Internal
-            index_i_loop             <= ZERO_CONTROL;
-            index_j_loop             <= ZERO_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_i_loop <= ZERO_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= INPUT_I_STATE;
+            integration_ctrl_fsm_int <= STATE_INPUT_I;
           end else begin
             // Control Outputs
-            DATA_I_ENABLE <= 1'b0;
-            DATA_J_ENABLE <= 1'b0;
-            DATA_K_ENABLE <= 1'b0;
+            data_i_enable <= 1'b0;
+            data_j_enable <= 1'b0;
+            data_k_enable <= 1'b0;
           end
 
         end
-        INPUT_I_STATE: begin  // STEP 1
+        STATE_INPUT_I: begin  // STEP 1
 
-          if ((DATA_IN_I_ENABLE == 1'b1) && (DATA_IN_J_ENABLE == 1'b1) && (DATA_IN_K_ENABLE == 1'b1)) begin
+          if ((data_in_i_enable == 1'b1) && (data_in_j_enable == 1'b1) && (data_in_k_enable == 1'b1)) begin
             // Data Inputs
-            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= data_in;
 
             // FSM Control
-            integration_ctrl_fsm_int                                              <= ENDER_K_STATE;
+            integration_ctrl_fsm_int <= STATE_ENDER_K;
           end
 
           // Control Outputs
-          DATA_I_ENABLE <= 1'b0;
-          DATA_J_ENABLE <= 1'b0;
-          DATA_K_ENABLE <= 1'b0;
+          data_i_enable <= 1'b0;
+          data_j_enable <= 1'b0;
+          data_k_enable <= 1'b0;
 
         end
-        INPUT_J_STATE: begin  // STEP 2
+        STATE_INPUT_J: begin  // STEP 2
 
-          if ((DATA_IN_J_ENABLE == 1'b1) && (DATA_IN_K_ENABLE == 1'b1)) begin
+          if ((data_in_j_enable == 1'b1) && (data_in_k_enable == 1'b1)) begin
             // Data Inputs
-            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= data_in;
 
             // FSM Control
-            if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
-              integration_ctrl_fsm_int <= ENDER_J_STATE;
+            if (index_k_loop == size_k_in - ONE_CONTROL) begin
+              integration_ctrl_fsm_int <= STATE_ENDER_J;
             end else begin
-              integration_ctrl_fsm_int <= ENDER_K_STATE;
+              integration_ctrl_fsm_int <= STATE_ENDER_K;
             end
           end
 
           // Control Outputs
-          DATA_I_ENABLE <= 1'b0;
-          DATA_J_ENABLE <= 1'b0;
-          DATA_K_ENABLE <= 1'b0;
+          data_i_enable <= 1'b0;
+          data_j_enable <= 1'b0;
+          data_k_enable <= 1'b0;
 
         end
-        INPUT_K_STATE: begin  // STEP 3
+        STATE_INPUT_K: begin  // STEP 3
 
-          if (DATA_IN_K_ENABLE == 1'b1) begin
+          if (data_in_k_enable == 1'b1) begin
             // Data Inputs
-            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= DATA_IN;
+            tensor_in_int[tensor_index(index_i_loop, index_j_loop, index_k_loop)] <= data_in;
 
             // FSM Control
-            if ((index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
-              integration_ctrl_fsm_int <= ENDER_I_STATE;
-            end else if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
-              integration_ctrl_fsm_int <= ENDER_J_STATE;
+            if ((index_j_loop == size_j_in - ONE_CONTROL) && (index_k_loop == size_k_in - ONE_CONTROL)) begin
+              integration_ctrl_fsm_int <= STATE_ENDER_I;
+            end else if (index_k_loop == size_k_in - ONE_CONTROL) begin
+              integration_ctrl_fsm_int <= STATE_ENDER_J;
             end else begin
-              integration_ctrl_fsm_int <= ENDER_K_STATE;
+              integration_ctrl_fsm_int <= STATE_ENDER_K;
             end
           end
 
           // Control Outputs
-          DATA_I_ENABLE <= 1'b0;
-          DATA_J_ENABLE <= 1'b0;
-          DATA_K_ENABLE <= 1'b0;
+          data_i_enable <= 1'b0;
+          data_j_enable <= 1'b0;
+          data_k_enable <= 1'b0;
 
         end
-        ENDER_I_STATE: begin  // STEP 4
+        STATE_ENDER_I: begin  // STEP 4
 
-          if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+          if ((index_i_loop == size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL) &&
+              (index_k_loop == size_k_in - ONE_CONTROL)) begin
             // Control Internal
-            index_i_loop             <= ZERO_CONTROL;
-            index_j_loop             <= ZERO_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_i_loop <= ZERO_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // Data Internal
-            tensor_out_int           <= function_tensor_integration(SIZE_I_IN, SIZE_J_IN, SIZE_K_IN, LENGTH_IN, tensor_in_int);
+            tensor_out_int <= function_tensor_integration(size_i_in, size_j_in, size_k_in, length_in, tensor_in_int);
 
             // FSM Control
-            integration_ctrl_fsm_int <= CLEAN_I_STATE;
-          end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            integration_ctrl_fsm_int <= STATE_CLEAN_I;
+          end else if ((index_i_loop < size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL) &&
+                       (index_k_loop == size_k_in - ONE_CONTROL)) begin
             // Control Outputs
-            DATA_I_ENABLE            <= 1'b1;
-            DATA_J_ENABLE            <= 1'b1;
-            DATA_K_ENABLE            <= 1'b1;
+            data_i_enable <= 1'b1;
+            data_j_enable <= 1'b1;
+            data_k_enable <= 1'b1;
 
             // Control Internal
-            index_i_loop             <= index_i_loop + ONE_CONTROL;
-            index_j_loop             <= ZERO_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_i_loop <= index_i_loop + ONE_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= INPUT_I_STATE;
+            integration_ctrl_fsm_int <= STATE_INPUT_I;
           end
 
         end
-        ENDER_J_STATE: begin  // STEP 5
+        STATE_ENDER_J: begin  // STEP 5
 
-          if ((index_j_loop < SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+          if ((index_j_loop < size_j_in - ONE_CONTROL) && (index_k_loop == size_k_in - ONE_CONTROL)) begin
             // Control Outputs
-            DATA_J_ENABLE            <= 1'b1;
-            DATA_K_ENABLE            <= 1'b1;
+            data_j_enable <= 1'b1;
+            data_k_enable <= 1'b1;
 
             // Control Internal
-            index_j_loop             <= index_j_loop + ONE_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_j_loop <= index_j_loop + ONE_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= INPUT_J_STATE;
+            integration_ctrl_fsm_int <= STATE_INPUT_J;
           end
 
         end
-        ENDER_K_STATE: begin  // STEP 6
+        STATE_ENDER_K: begin  // STEP 6
 
-          if (index_k_loop < SIZE_K_IN - ONE_CONTROL) begin
+          if (index_k_loop < size_k_in - ONE_CONTROL) begin
             // Control Outputs
-            DATA_K_ENABLE            <= 1'b1;
+            data_k_enable <= 1'b1;
 
             // Control Internal
-            index_k_loop             <= index_k_loop + ONE_CONTROL;
+            index_k_loop <= index_k_loop + ONE_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= INPUT_K_STATE;
+            integration_ctrl_fsm_int <= STATE_INPUT_K;
           end
 
         end
-        CLEAN_I_STATE: begin  // STEP 7
+        STATE_CLEAN_I: begin  // STEP 7
 
           // Control Outputs
-          DATA_I_ENABLE            <= 1'b0;
-          DATA_J_ENABLE            <= 1'b0;
-          DATA_K_ENABLE            <= 1'b0;
+          data_i_enable <= 1'b0;
+          data_j_enable <= 1'b0;
+          data_k_enable <= 1'b0;
 
-          DATA_OUT_I_ENABLE        <= 1'b0;
-          DATA_OUT_J_ENABLE        <= 1'b0;
-          DATA_OUT_K_ENABLE        <= 1'b0;
+          data_out_i_enable <= 1'b0;
+          data_out_j_enable <= 1'b0;
+          data_out_k_enable <= 1'b0;
 
           // FSM Control
-          integration_ctrl_fsm_int <= OPERATION_K_STATE;
+          integration_ctrl_fsm_int <= STATE_OPERATION_K;
 
         end
-        CLEAN_J_STATE: begin  // STEP 8
+        STATE_CLEAN_J: begin  // STEP 8
 
           // Control Outputs
-          DATA_I_ENABLE     <= 1'b0;
-          DATA_J_ENABLE     <= 1'b0;
-          DATA_K_ENABLE     <= 1'b0;
+          data_i_enable <= 1'b0;
+          data_j_enable <= 1'b0;
+          data_k_enable <= 1'b0;
 
-          DATA_OUT_I_ENABLE <= 1'b0;
-          DATA_OUT_J_ENABLE <= 1'b0;
-          DATA_OUT_K_ENABLE <= 1'b0;
+          data_out_i_enable <= 1'b0;
+          data_out_j_enable <= 1'b0;
+          data_out_k_enable <= 1'b0;
 
           // FSM Control
-          if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
-            integration_ctrl_fsm_int <= OPERATION_J_STATE;
+          if (index_k_loop == size_k_in - ONE_CONTROL) begin
+            integration_ctrl_fsm_int <= STATE_OPERATION_J;
           end else begin
-            integration_ctrl_fsm_int <= OPERATION_K_STATE;
+            integration_ctrl_fsm_int <= STATE_OPERATION_K;
           end
 
         end
-        CLEAN_K_STATE: begin  // STEP 9
+        STATE_CLEAN_K: begin  // STEP 9
 
           // Control Outputs
-          DATA_I_ENABLE     <= 1'b0;
-          DATA_J_ENABLE     <= 1'b0;
-          DATA_K_ENABLE     <= 1'b0;
+          data_i_enable <= 1'b0;
+          data_j_enable <= 1'b0;
+          data_k_enable <= 1'b0;
 
-          DATA_OUT_I_ENABLE <= 1'b0;
-          DATA_OUT_J_ENABLE <= 1'b0;
-          DATA_OUT_K_ENABLE <= 1'b0;
+          data_out_i_enable <= 1'b0;
+          data_out_j_enable <= 1'b0;
+          data_out_k_enable <= 1'b0;
 
           // FSM Control
-          if ((index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
-            integration_ctrl_fsm_int <= OPERATION_I_STATE;
-          end else if (index_k_loop == SIZE_K_IN - ONE_CONTROL) begin
-            integration_ctrl_fsm_int <= OPERATION_J_STATE;
+          if ((index_j_loop == size_j_in - ONE_CONTROL) && (index_k_loop == size_k_in - ONE_CONTROL)) begin
+            integration_ctrl_fsm_int <= STATE_OPERATION_I;
+          end else if (index_k_loop == size_k_in - ONE_CONTROL) begin
+            integration_ctrl_fsm_int <= STATE_OPERATION_J;
           end else begin
-            integration_ctrl_fsm_int <= OPERATION_K_STATE;
+            integration_ctrl_fsm_int <= STATE_OPERATION_K;
           end
 
         end
-        OPERATION_I_STATE: begin  // STEP 10
+        STATE_OPERATION_I: begin  // STEP 10
 
-          if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+          if ((index_i_loop == size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL) &&
+              (index_k_loop == size_k_in - ONE_CONTROL)) begin
             // Data Outputs
-            DATA_OUT                 <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+            data_out <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
 
             // Control Outputs
-            READY                    <= 1'b1;
+            ready <= 1'b1;
 
-            DATA_OUT_I_ENABLE        <= 1'b1;
-            DATA_OUT_J_ENABLE        <= 1'b1;
-            DATA_OUT_K_ENABLE        <= 1'b1;
+            data_out_i_enable <= 1'b1;
+            data_out_j_enable <= 1'b1;
+            data_out_k_enable <= 1'b1;
 
             // Control Internal
-            index_i_loop             <= ZERO_CONTROL;
-            index_j_loop             <= ZERO_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_i_loop <= ZERO_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= STARTER_STATE;
-          end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+            integration_ctrl_fsm_int <= STATE_STARTER;
+          end else if ((index_i_loop < size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL) &&
+                       (index_k_loop == size_k_in - ONE_CONTROL)) begin
             // Data Outputs
-            DATA_OUT                 <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+            data_out <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
 
             // Control Outputs
-            DATA_OUT_I_ENABLE        <= 1'b1;
-            DATA_OUT_J_ENABLE        <= 1'b1;
-            DATA_OUT_K_ENABLE        <= 1'b1;
+            data_out_i_enable <= 1'b1;
+            data_out_j_enable <= 1'b1;
+            data_out_k_enable <= 1'b1;
 
             // Control Internal
-            index_i_loop             <= index_i_loop + ONE_CONTROL;
-            index_j_loop             <= ZERO_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_i_loop <= index_i_loop + ONE_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= CLEAN_I_STATE;
+            integration_ctrl_fsm_int <= STATE_CLEAN_I;
           end
 
         end
-        OPERATION_J_STATE: begin  // STEP 11
+        STATE_OPERATION_J: begin  // STEP 11
 
-          if ((index_j_loop < SIZE_J_IN - ONE_CONTROL) && (index_k_loop == SIZE_K_IN - ONE_CONTROL)) begin
+          if ((index_j_loop < size_j_in - ONE_CONTROL) && (index_k_loop == size_k_in - ONE_CONTROL)) begin
             // Data Outputs
-            DATA_OUT                 <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+            data_out <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
 
             // Control Outputs
-            DATA_OUT_J_ENABLE        <= 1'b1;
-            DATA_OUT_K_ENABLE        <= 1'b1;
+            data_out_j_enable <= 1'b1;
+            data_out_k_enable <= 1'b1;
 
             // Control Internal
-            index_j_loop             <= index_j_loop + ONE_CONTROL;
-            index_k_loop             <= ZERO_CONTROL;
+            index_j_loop <= index_j_loop + ONE_CONTROL;
+            index_k_loop <= ZERO_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= CLEAN_J_STATE;
+            integration_ctrl_fsm_int <= STATE_CLEAN_J;
           end
 
         end
-        OPERATION_K_STATE: begin  // STEP 12
+        STATE_OPERATION_K: begin  // STEP 12
 
-          if (index_k_loop < SIZE_K_IN - ONE_CONTROL) begin
+          if (index_k_loop < size_k_in - ONE_CONTROL) begin
             // Data Outputs
-            DATA_OUT                 <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
+            data_out <= tensor_out_int[tensor_index(index_i_loop, index_k_loop, index_j_loop)];
 
             // Control Outputs
-            DATA_OUT_K_ENABLE        <= 1'b1;
+            data_out_k_enable <= 1'b1;
 
             // Control Internal
-            index_k_loop             <= index_k_loop + ONE_CONTROL;
+            index_k_loop <= index_k_loop + ONE_CONTROL;
 
             // FSM Control
-            integration_ctrl_fsm_int <= CLEAN_K_STATE;
+            integration_ctrl_fsm_int <= STATE_CLEAN_K;
           end
 
         end
         default: begin
           // FSM Control
-          integration_ctrl_fsm_int <= STARTER_STATE;
+          integration_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

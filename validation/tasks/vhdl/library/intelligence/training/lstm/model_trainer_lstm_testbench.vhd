@@ -37,13 +37,14 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_lstm_controller_vhdl_pkg.all;
+  use work.model_trainer_lstm_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-use work.model_lstm_controller_vhdl_pkg.all;
-use work.model_trainer_lstm_pkg.all;
+-- Drive the model trainer lstm tests and monitor the responses.
 
 entity model_trainer_lstm_testbench is
   generic (
@@ -51,14 +52,16 @@ entity model_trainer_lstm_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
-end model_trainer_lstm_testbench;
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
+end entity model_trainer_lstm_testbench;
+
+-- Simulation logic for the trainer LSTM testbench.
 
 architecture model_trainer_lstm_testbench_architecture of model_trainer_lstm_testbench is
 
@@ -67,493 +70,625 @@ architecture model_trainer_lstm_testbench_architecture of model_trainer_lstm_tes
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the trainer LSTM testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   -- CONTROLLER
   -- CONTROL
+  -- Request and completion handshake for the controller.
   signal start_controller : std_logic;
   signal ready_controller : std_logic;
 
+  -- Transfer strobes for the W input.
   signal w_in_l_enable_controller : std_logic;
   signal w_in_x_enable_controller : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_l_enable_controller : std_logic;
   signal w_out_x_enable_controller : std_logic;
 
+  -- Transfer strobes for the K input.
   signal k_in_i_enable_controller : std_logic;
   signal k_in_l_enable_controller : std_logic;
   signal k_in_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_controller : std_logic;
   signal k_out_l_enable_controller : std_logic;
   signal k_out_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the D input.
   signal d_in_i_enable_controller : std_logic;
   signal d_in_l_enable_controller : std_logic;
   signal d_in_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the D output.
   signal d_out_i_enable_controller : std_logic;
   signal d_out_l_enable_controller : std_logic;
   signal d_out_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the U input.
   signal u_in_l_enable_controller : std_logic;
   signal u_in_p_enable_controller : std_logic;
 
+  -- Transfer strobes for the U output.
   signal u_out_l_enable_controller : std_logic;
   signal u_out_p_enable_controller : std_logic;
 
+  -- Transfer strobes for the V input.
   signal v_in_l_enable_controller : std_logic;
   signal v_in_s_enable_controller : std_logic;
 
+  -- Transfer strobes for the V output.
   signal v_out_l_enable_controller : std_logic;
   signal v_out_s_enable_controller : std_logic;
 
+  -- Transfer strobes for the B input.
   signal b_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the B output.
   signal b_out_enable_controller : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_enable_controller : std_logic;
 
+  -- Transfer strobes for the R input.
   signal r_in_i_enable_controller : std_logic;
   signal r_in_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the R output.
   signal r_out_i_enable_controller : std_logic;
   signal r_out_k_enable_controller : std_logic;
 
+  -- Transfer strobes for the RHO input.
   signal rho_in_i_enable_controller : std_logic;
   signal rho_in_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the RHO output.
   signal rho_out_i_enable_controller : std_logic;
   signal rho_out_m_enable_controller : std_logic;
 
+  -- Transfer strobes for the XI input.
   signal xi_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the XI output.
   signal xi_out_enable_controller : std_logic;
 
+  -- Transfer strobes for the H input.
   signal h_in_enable_controller : std_logic;
 
+  -- Transfer strobes for the H output.
   signal h_out_enable_controller : std_logic;
 
   -- DATA
-  signal size_t_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_x_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_s_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_m_in_controller : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer LSTM testbench.
+  signal size_t_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_x_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_s_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_m_in_controller : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal w_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w input controller.
+  signal w_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal d_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal k_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal u_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal v_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal b_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal x_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal r_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal rho_in_controller : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal xi_in_controller  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal h_in_controller   : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for x input controller.
+  signal x_in_controller   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal r_in_controller   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal rho_in_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal xi_in_controller  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal h_in_controller   : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal h_out_controller : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for h output controller.
+  signal h_out_controller : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- ACTIVATION TRAINER
   -- CONTROL
+  -- Request and completion handshake for the activation trainer.
   signal start_activation_trainer : std_logic;
   signal ready_activation_trainer : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_t_enable_activation_trainer : std_logic;
   signal x_in_x_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_t_enable_activation_trainer : std_logic;
   signal x_out_x_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the R input.
   signal r_in_t_enable_activation_trainer : std_logic;
   signal r_in_i_enable_activation_trainer : std_logic;
   signal r_in_k_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the R output.
   signal r_out_t_enable_activation_trainer : std_logic;
   signal r_out_i_enable_activation_trainer : std_logic;
   signal r_out_k_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the RHO input.
   signal rho_in_t_enable_activation_trainer : std_logic;
   signal rho_in_i_enable_activation_trainer : std_logic;
   signal rho_in_m_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the RHO output.
   signal rho_out_t_enable_activation_trainer : std_logic;
   signal rho_out_i_enable_activation_trainer : std_logic;
   signal rho_out_m_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the XI input.
   signal xi_in_t_enable_activation_trainer : std_logic;
   signal xi_in_s_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the XI output.
   signal xi_out_t_enable_activation_trainer : std_logic;
   signal xi_out_s_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the H input.
   signal h_in_t_enable_activation_trainer : std_logic;
   signal h_in_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the H output.
   signal h_out_t_enable_activation_trainer : std_logic;
   signal h_out_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the A input.
   signal a_in_t_enable_activation_trainer : std_logic;
   signal a_in_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the A output.
   signal a_out_t_enable_activation_trainer : std_logic;
   signal a_out_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the I input.
   signal i_in_t_enable_activation_trainer : std_logic;
   signal i_in_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the I output.
   signal i_out_t_enable_activation_trainer : std_logic;
   signal i_out_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the S input.
   signal s_in_t_enable_activation_trainer : std_logic;
   signal s_in_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the S output.
   signal s_out_t_enable_activation_trainer : std_logic;
   signal s_out_l_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_l_enable_activation_trainer : std_logic;
   signal w_out_x_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_activation_trainer : std_logic;
   signal k_out_l_enable_activation_trainer : std_logic;
   signal k_out_k_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the D output.
   signal d_out_i_enable_activation_trainer : std_logic;
   signal d_out_l_enable_activation_trainer : std_logic;
   signal d_out_m_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the U output.
   signal u_out_l_enable_activation_trainer : std_logic;
   signal u_out_p_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the V output.
   signal v_out_l_enable_activation_trainer : std_logic;
   signal v_out_s_enable_activation_trainer : std_logic;
 
+  -- Transfer strobes for the B output along dimension L.
   signal b_out_l_enable_activation_trainer : std_logic;
 
   -- DATA
-  signal size_t_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_x_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_s_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_m_in_activation_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer LSTM testbench.
+  signal size_t_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_x_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_s_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_m_in_activation_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal x_in_activation_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal r_in_activation_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal rho_in_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal xi_in_activation_trainer  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal h_in_activation_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for x input activation trainer.
+  signal x_in_activation_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal r_in_activation_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal rho_in_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal xi_in_activation_trainer  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal h_in_activation_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal a_in_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal i_in_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal s_in_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for a input activation trainer.
+  signal a_in_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal i_in_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal s_in_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal w_out_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_out_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_out_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_out_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_out_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_out_activation_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w output activation trainer.
+  signal w_out_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal d_out_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal k_out_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal u_out_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal v_out_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal b_out_activation_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- INPUT TRAINER
   -- CONTROL
+  -- Request and completion handshake for the input trainer.
   signal start_input_trainer : std_logic;
   signal ready_input_trainer : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_t_enable_input_trainer : std_logic;
   signal x_in_x_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_t_enable_input_trainer : std_logic;
   signal x_out_x_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the R input.
   signal r_in_t_enable_input_trainer : std_logic;
   signal r_in_i_enable_input_trainer : std_logic;
   signal r_in_k_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the R output.
   signal r_out_t_enable_input_trainer : std_logic;
   signal r_out_i_enable_input_trainer : std_logic;
   signal r_out_k_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the RHO input.
   signal rho_in_t_enable_input_trainer : std_logic;
   signal rho_in_i_enable_input_trainer : std_logic;
   signal rho_in_m_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the RHO output.
   signal rho_out_t_enable_input_trainer : std_logic;
   signal rho_out_i_enable_input_trainer : std_logic;
   signal rho_out_m_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the XI input.
   signal xi_in_t_enable_input_trainer : std_logic;
   signal xi_in_s_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the XI output.
   signal xi_out_t_enable_input_trainer : std_logic;
   signal xi_out_s_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the H input.
   signal h_in_t_enable_input_trainer : std_logic;
   signal h_in_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the H output.
   signal h_out_t_enable_input_trainer : std_logic;
   signal h_out_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the A input.
   signal a_in_t_enable_input_trainer : std_logic;
   signal a_in_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the A output.
   signal a_out_t_enable_input_trainer : std_logic;
   signal a_out_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the I input.
   signal i_in_t_enable_input_trainer : std_logic;
   signal i_in_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the I output.
   signal i_out_t_enable_input_trainer : std_logic;
   signal i_out_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the S input.
   signal s_in_t_enable_input_trainer : std_logic;
   signal s_in_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the S output.
   signal s_out_t_enable_input_trainer : std_logic;
   signal s_out_l_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_l_enable_input_trainer : std_logic;
   signal w_out_x_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_input_trainer : std_logic;
   signal k_out_l_enable_input_trainer : std_logic;
   signal k_out_k_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the D output.
   signal d_out_i_enable_input_trainer : std_logic;
   signal d_out_l_enable_input_trainer : std_logic;
   signal d_out_m_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the U output.
   signal u_out_l_enable_input_trainer : std_logic;
   signal u_out_p_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the V output.
   signal v_out_l_enable_input_trainer : std_logic;
   signal v_out_s_enable_input_trainer : std_logic;
 
+  -- Transfer strobes for the B output along dimension L.
   signal b_out_l_enable_input_trainer : std_logic;
 
   -- DATA
-  signal size_t_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_x_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_s_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_m_in_input_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer LSTM testbench.
+  signal size_t_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_x_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_s_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_m_in_input_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal x_in_input_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal r_in_input_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal rho_in_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal xi_in_input_trainer  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal h_in_input_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for x input input trainer.
+  signal x_in_input_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal r_in_input_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal rho_in_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal xi_in_input_trainer  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal h_in_input_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal a_in_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal i_in_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal s_in_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for a input input trainer.
+  signal a_in_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal i_in_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal s_in_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal w_out_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_out_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_out_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_out_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_out_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_out_input_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w output input trainer.
+  signal w_out_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal d_out_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal k_out_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal u_out_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal v_out_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal b_out_input_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- OUTPUT TRAINER
   -- CONTROL
+  -- Request and completion handshake for the output trainer.
   signal start_output_trainer : std_logic;
   signal ready_output_trainer : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_t_enable_output_trainer : std_logic;
   signal x_in_x_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_t_enable_output_trainer : std_logic;
   signal x_out_x_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the R input.
   signal r_in_t_enable_output_trainer : std_logic;
   signal r_in_i_enable_output_trainer : std_logic;
   signal r_in_k_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the R output.
   signal r_out_t_enable_output_trainer : std_logic;
   signal r_out_i_enable_output_trainer : std_logic;
   signal r_out_k_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the RHO input.
   signal rho_in_t_enable_output_trainer : std_logic;
   signal rho_in_i_enable_output_trainer : std_logic;
   signal rho_in_m_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the RHO output.
   signal rho_out_t_enable_output_trainer : std_logic;
   signal rho_out_i_enable_output_trainer : std_logic;
   signal rho_out_m_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the XI input.
   signal xi_in_t_enable_output_trainer : std_logic;
   signal xi_in_s_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the XI output.
   signal xi_out_t_enable_output_trainer : std_logic;
   signal xi_out_s_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the H input.
   signal h_in_t_enable_output_trainer : std_logic;
   signal h_in_l_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the H output.
   signal h_out_t_enable_output_trainer : std_logic;
   signal h_out_l_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the A input.
   signal a_in_t_enable_output_trainer : std_logic;
   signal a_in_l_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the A output.
   signal a_out_t_enable_output_trainer : std_logic;
   signal a_out_l_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the O input.
   signal o_in_t_enable_output_trainer : std_logic;
   signal o_in_l_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the O output.
   signal o_out_t_enable_output_trainer : std_logic;
   signal o_out_l_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_l_enable_output_trainer : std_logic;
   signal w_out_x_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_output_trainer : std_logic;
   signal k_out_l_enable_output_trainer : std_logic;
   signal k_out_k_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the D output.
   signal d_out_i_enable_output_trainer : std_logic;
   signal d_out_l_enable_output_trainer : std_logic;
   signal d_out_m_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the U output.
   signal u_out_l_enable_output_trainer : std_logic;
   signal u_out_p_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the V output.
   signal v_out_l_enable_output_trainer : std_logic;
   signal v_out_s_enable_output_trainer : std_logic;
 
+  -- Transfer strobes for the B output along dimension L.
   signal b_out_l_enable_output_trainer : std_logic;
 
   -- DATA
-  signal size_t_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_x_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_s_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_m_in_output_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer LSTM testbench.
+  signal size_t_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_x_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_s_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_m_in_output_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal x_in_output_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal r_in_output_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal rho_in_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal xi_in_output_trainer  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal h_in_output_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for x input output trainer.
+  signal x_in_output_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal r_in_output_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal rho_in_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal xi_in_output_trainer  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal h_in_output_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal a_in_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal o_in_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for a input output trainer.
+  signal a_in_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal o_in_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal w_out_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_out_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_out_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_out_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_out_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_out_output_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w output trainer.
+  signal w_out_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal d_out_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal k_out_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal u_out_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal v_out_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal b_out_output_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- FORGET TRAINER
   -- CONTROL
+  -- Request and completion handshake for the forget trainer.
   signal start_forget_trainer : std_logic;
   signal ready_forget_trainer : std_logic;
 
+  -- Transfer strobes for the X input.
   signal x_in_t_enable_forget_trainer : std_logic;
   signal x_in_x_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the X output.
   signal x_out_t_enable_forget_trainer : std_logic;
   signal x_out_x_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the R input.
   signal r_in_t_enable_forget_trainer : std_logic;
   signal r_in_i_enable_forget_trainer : std_logic;
   signal r_in_k_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the R output.
   signal r_out_t_enable_forget_trainer : std_logic;
   signal r_out_i_enable_forget_trainer : std_logic;
   signal r_out_k_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the RHO input.
   signal rho_in_t_enable_forget_trainer : std_logic;
   signal rho_in_i_enable_forget_trainer : std_logic;
   signal rho_in_m_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the RHO output.
   signal rho_out_t_enable_forget_trainer : std_logic;
   signal rho_out_i_enable_forget_trainer : std_logic;
   signal rho_out_m_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the XI input.
   signal xi_in_t_enable_forget_trainer : std_logic;
   signal xi_in_s_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the XI output.
   signal xi_out_t_enable_forget_trainer : std_logic;
   signal xi_out_s_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the H input.
   signal h_in_t_enable_forget_trainer : std_logic;
   signal h_in_l_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the H output.
   signal h_out_t_enable_forget_trainer : std_logic;
   signal h_out_l_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the F input.
   signal f_in_t_enable_forget_trainer : std_logic;
   signal f_in_l_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the F output.
   signal f_out_t_enable_forget_trainer : std_logic;
   signal f_out_l_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the S input.
   signal s_in_t_enable_forget_trainer : std_logic;
   signal s_in_l_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the S output.
   signal s_out_t_enable_forget_trainer : std_logic;
   signal s_out_l_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_l_enable_forget_trainer : std_logic;
   signal w_out_x_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_forget_trainer : std_logic;
   signal k_out_l_enable_forget_trainer : std_logic;
   signal k_out_k_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the D output.
   signal d_out_i_enable_forget_trainer : std_logic;
   signal d_out_l_enable_forget_trainer : std_logic;
   signal d_out_m_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the U output.
   signal u_out_l_enable_forget_trainer : std_logic;
   signal u_out_p_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the V output.
   signal v_out_l_enable_forget_trainer : std_logic;
   signal v_out_s_enable_forget_trainer : std_logic;
 
+  -- Transfer strobes for the B output along dimension L.
   signal b_out_l_enable_forget_trainer : std_logic;
 
   -- DATA
-  signal size_t_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_x_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_l_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_r_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_s_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_m_in_forget_trainer : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the trainer LSTM testbench.
+  signal size_t_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_x_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_l_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_r_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_s_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_m_in_forget_trainer : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal x_in_forget_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal r_in_forget_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal rho_in_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal xi_in_forget_trainer  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal h_in_forget_trainer   : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for x input forget trainer.
+  signal x_in_forget_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal r_in_forget_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal rho_in_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal xi_in_forget_trainer  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal h_in_forget_trainer   : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal f_in_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal s_in_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for f input forget trainer.
+  signal f_in_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal s_in_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal w_out_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal d_out_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal k_out_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal u_out_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal v_out_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal b_out_forget_trainer : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w output forget trainer.
+  signal w_out_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal d_out_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal k_out_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal u_out_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal v_out_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal b_out_forget_trainer : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -562,7 +697,8 @@ begin
   ------------------------------------------------------------------------------
 
   -- STIMULUS
-  model_trainer_lstm_stimulus_i : model_trainer_lstm_stimulus
+  -- Connect the model trainer LSTM stimulus to its local interface.
+  u_model_trainer_lstm_stimulus : model_trainer_lstm_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -574,11 +710,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       ACCELERATOR_TRAINER_LSTM_START => start_controller,
@@ -668,18 +804,19 @@ begin
       ACCELERATOR_TRAINER_LSTM_H_IN   => h_in_controller,
 
       ACCELERATOR_TRAINER_LSTM_H_OUT => h_out_controller
-      );
+    );
 
   -- CONTROLLER
+  -- Connect the controller to its local interface.
   controller : model_controller
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_controller,
@@ -769,18 +906,18 @@ begin
       H_IN   => h_in_controller,
 
       H_OUT => h_out_controller
-      );
+    );
 
   -- ACTIVATION TRAINER
-  activation_trainer : model_activation_trainer
+  u_activation_trainer : model_activation_trainer
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_activation_trainer,
@@ -882,18 +1019,18 @@ begin
       U_OUT => u_out_activation_trainer,
       V_OUT => v_out_activation_trainer,
       B_OUT => b_out_activation_trainer
-      );
+    );
 
   -- INPUT TRAINER
-  input_trainer : model_input_trainer
+  u_input_trainer : model_input_trainer
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_input_trainer,
@@ -995,18 +1132,18 @@ begin
       U_OUT => u_out_input_trainer,
       V_OUT => v_out_input_trainer,
       B_OUT => b_out_input_trainer
-      );
+    );
 
   -- OUTPUT TRAINER
-  output_trainer : model_output_trainer
+  u_output_trainer : model_output_trainer
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_output_trainer,
@@ -1101,18 +1238,18 @@ begin
       U_OUT => u_out_output_trainer,
       V_OUT => v_out_output_trainer,
       B_OUT => b_out_output_trainer
-      );
+    );
 
   -- -- FORGET TRAINER
-  forget_trainer : model_forget_trainer
+  u_forget_trainer : model_forget_trainer
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_forget_trainer,
@@ -1207,6 +1344,6 @@ begin
       U_OUT => u_out_forget_trainer,
       V_OUT => v_out_forget_trainer,
       B_OUT => b_out_forget_trainer
-      );
+    );
 
-end model_trainer_lstm_testbench_architecture;
+end architecture model_trainer_lstm_testbench_architecture;

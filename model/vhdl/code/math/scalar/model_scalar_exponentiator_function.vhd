@@ -39,34 +39,40 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use ieee.math_real.all;
+  use ieee.float_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
-use ieee.math_real.all;
-use ieee.float_pkg.all;
+-- Control the scalar exponentiator function operation through the START and READY handshake.
 
 entity model_scalar_exponentiator_function is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
-  port(
+  );
+  port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar exponentiator function.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar exponentiator function.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- DATA
-    DATA_IN  : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end model_scalar_exponentiator_function;
+    -- Input data for the current operation.
+    data_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_scalar_exponentiator_function;
+
+-- Internal datapath and control for the scalar exponentiator function.
 
 architecture model_scalar_exponentiator_function_architecture of model_scalar_exponentiator_function is
 
@@ -74,10 +80,12 @@ architecture model_scalar_exponentiator_function_architecture of model_scalar_ex
   -- Types
   ------------------------------------------------------------------------------
 
-  type exponentiator_ctrl_fsm is (
-    STARTER_STATE,
-    ENDER_STATE
-    );
+  -- Legal phases of the exponentiator control sequence.
+
+  type exponentiator_ctrl_fsm_t is (
+    STATE_STARTER,
+    STATE_ENDER
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -88,7 +96,7 @@ architecture model_scalar_exponentiator_function_architecture of model_scalar_ex
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal exponentiator_ctrl_fsm_int : exponentiator_ctrl_fsm;
+  signal exponentiator_ctrl_fsm_int : exponentiator_ctrl_fsm_t;
 
 begin
 
@@ -98,45 +106,51 @@ begin
 
   -- DATA_OUT = exponentiator(DATA_IN)
 
-  ctrl_fsm : process (CLK, RST)
+  p_control : process (clk, rst)
   begin
-    if(RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
-
-    elsif rising_edge(CLK) then
+      ready <= '0';
+    elsif rising_edge(clk) then
 
       case exponentiator_ctrl_fsm_int is
-        when STARTER_STATE =>
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER =>
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- FSM Control
-            exponentiator_ctrl_fsm_int <= ENDER_STATE;
+            exponentiator_ctrl_fsm_int <= STATE_ENDER;
           end if;
 
-        when ENDER_STATE =>
+        when STATE_ENDER =>
 
           -- Data Outputs
-          DATA_OUT <= function_scalar_exponentiator (
-            scalar_input => DATA_IN
-            );
+          data_out <= function_scalar_exponentiator (
+                                                     scalar_input => data_in
+                                                   );
 
           -- Control Outputs
-          READY <= '1';
+          ready <= '1';
 
           -- FSM Control
-          exponentiator_ctrl_fsm_int <= STARTER_STATE;
+          exponentiator_ctrl_fsm_int <= STATE_STARTER;
 
         when others =>
-          -- FSM Control
-          exponentiator_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end model_scalar_exponentiator_function_architecture;
+          -- FSM Control
+          exponentiator_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture model_scalar_exponentiator_function_architecture;

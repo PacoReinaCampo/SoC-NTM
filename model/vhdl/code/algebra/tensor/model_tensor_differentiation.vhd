@@ -39,51 +39,62 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
+-- Control the tensor differentiation operation through the START and READY handshake.
 
 entity model_tensor_differentiation is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the tensor differentiation.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the tensor differentiation.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    CONTROL : in std_logic_vector(1 downto 0);
+    -- Interface value for control.
+    control : in    std_logic_vector(1 downto 0);
 
-    DATA_IN_I_ENABLE : in std_logic;
-    DATA_IN_J_ENABLE : in std_logic;
-    DATA_IN_K_ENABLE : in std_logic;
+    -- Transfer strobes for the data input.
+    data_in_i_enable : in    std_logic;
+    data_in_j_enable : in    std_logic;
+    data_in_k_enable : in    std_logic;
 
-    DATA_I_ENABLE : out std_logic;
-    DATA_J_ENABLE : out std_logic;
-    DATA_K_ENABLE : out std_logic;
+    -- Enable transfers on the data i path.
+    data_i_enable : out   std_logic;
+    data_j_enable : out   std_logic;
+    data_k_enable : out   std_logic;
 
-    DATA_OUT_I_ENABLE : out std_logic;
-    DATA_OUT_J_ENABLE : out std_logic;
-    DATA_OUT_K_ENABLE : out std_logic;
+    -- Transfer strobes for the data output.
+    data_out_i_enable : out   std_logic;
+    data_out_j_enable : out   std_logic;
+    data_out_k_enable : out   std_logic;
 
     -- DATA
-    SIZE_I_IN   : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_J_IN   : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_K_IN   : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    LENGTH_I_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    LENGTH_J_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    LENGTH_K_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_IN     : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT    : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Dimension limits for the tensor differentiation.
+    size_i_in   : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_j_in   : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_k_in   : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    length_i_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    length_j_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    length_k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_in     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out    : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_tensor_differentiation;
+
+-- Internal datapath and control for the tensor differentiation.
 
 architecture model_tensor_differentiation_architecture of model_tensor_differentiation is
 
@@ -92,21 +103,22 @@ architecture model_tensor_differentiation_architecture of model_tensor_different
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  type differentiation_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    INPUT_I_STATE,                      -- STEP 1
-    INPUT_J_STATE,                      -- STEP 2
-    INPUT_K_STATE,                      -- STEP 3
-    ENDER_I_STATE,                      -- STEP 4
-    ENDER_J_STATE,                      -- STEP 5
-    ENDER_K_STATE,                      -- STEP 6
-    CLEAN_I_STATE,                      -- STEP 7
-    CLEAN_J_STATE,                      -- STEP 8
-    CLEAN_K_STATE,                      -- STEP 9
-    OPERATION_I_STATE,                  -- STEP 10
-    OPERATION_J_STATE,                  -- STEP 11
-    OPERATION_K_STATE                   -- STEP 12
-    );
+
+  type differentiation_ctrl_fsm_t is (
+    STATE_STARTER,     -- STEP 0
+    STATE_INPUT_I,     -- STEP 1
+    STATE_INPUT_J,     -- STEP 2
+    STATE_INPUT_K,     -- STEP 3
+    STATE_ENDER_I,     -- STEP 4
+    STATE_ENDER_J,     -- STEP 5
+    STATE_ENDER_K,     -- STEP 6
+    STATE_CLEAN_I,     -- STEP 7
+    STATE_CLEAN_J,     -- STEP 8
+    STATE_CLEAN_K,     -- STEP 9
+    STATE_OPERATION_I, -- STEP 10
+    STATE_OPERATION_J, -- STEP 11
+    STATE_OPERATION_K  -- STEP 12
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -117,17 +129,19 @@ architecture model_tensor_differentiation_architecture of model_tensor_different
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal differentiation_ctrl_fsm_int : differentiation_ctrl_fsm;
+  signal differentiation_ctrl_fsm_int : differentiation_ctrl_fsm_t;
 
   -- Buffer
-  signal tensor_in_int : tensor_buffer;
+  -- Local storage for tensor input internal.
+  signal tensor_in_int : tensor_buffer_t;
 
-  signal tensor_out_int : tensor_buffer;
+  -- Local storage for tensor output internal.
+  signal tensor_out_int : tensor_buffer_t;
 
   -- Control Internal
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
 begin
 
@@ -138,44 +152,47 @@ begin
   -- DATA_OUT = differentiation(DATA_IN)
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the tensor differentiation operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
-      DATA_I_ENABLE <= '0';
-      DATA_J_ENABLE <= '0';
-      DATA_K_ENABLE <= '0';
+      data_i_enable <= '0';
+      data_j_enable <= '0';
+      data_k_enable <= '0';
 
-      DATA_OUT_I_ENABLE <= '0';
-      DATA_OUT_J_ENABLE <= '0';
-      DATA_OUT_K_ENABLE <= '0';
+      data_out_i_enable <= '0';
+      data_out_j_enable <= '0';
+      data_out_k_enable <= '0';
 
       -- Control Internal
       index_i_loop <= ZERO_CONTROL;
       index_j_loop <= ZERO_CONTROL;
       index_k_loop <= ZERO_CONTROL;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case differentiation_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
+
+        when STATE_STARTER => -- STEP 0
+
           -- Control Outputs
-          READY <= '0';
+          ready <= '0';
 
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_K_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
+          data_out_k_enable <= '0';
 
-          if (START = '1') then
+          if (start = '1') then
             -- Control Outputs
-            DATA_I_ENABLE <= '1';
-            DATA_J_ENABLE <= '1';
-            DATA_K_ENABLE <= '1';
+            data_i_enable <= '1';
+            data_j_enable <= '1';
+            data_k_enable <= '1';
 
             -- Control Internal
             index_i_loop <= ZERO_CONTROL;
@@ -183,72 +200,72 @@ begin
             index_k_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= INPUT_I_STATE;
+            differentiation_ctrl_fsm_int <= STATE_INPUT_I;
           else
             -- Control Outputs
-            DATA_I_ENABLE <= '0';
-            DATA_J_ENABLE <= '0';
-            DATA_K_ENABLE <= '0';
+            data_i_enable <= '0';
+            data_j_enable <= '0';
+            data_k_enable <= '0';
           end if;
 
-        when INPUT_I_STATE =>           -- STEP 1
+        when STATE_INPUT_I => -- STEP 1
 
-          if ((DATA_IN_I_ENABLE = '1') and (DATA_IN_J_ENABLE = '1') and (DATA_IN_K_ENABLE = '1')) then
+          if ((data_in_i_enable = '1') and (data_in_j_enable = '1') and (data_in_k_enable = '1')) then
             -- Data Inputs
-            tensor_in_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= DATA_IN;
+            tensor_in_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= data_in;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= ENDER_K_STATE;
+            differentiation_ctrl_fsm_int <= STATE_ENDER_K;
           end if;
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
+          data_k_enable <= '0';
 
-        when INPUT_J_STATE =>           -- STEP 2
+        when STATE_INPUT_J => -- STEP 2
 
-          if ((DATA_IN_J_ENABLE = '1') and (DATA_IN_K_ENABLE = '1')) then
+          if ((data_in_j_enable = '1') and (data_in_k_enable = '1')) then
             -- Data Inputs
-            tensor_in_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= DATA_IN;
+            tensor_in_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= data_in;
 
             -- FSM Control
-            if (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
-              differentiation_ctrl_fsm_int <= ENDER_J_STATE;
+            if (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL)) then
+              differentiation_ctrl_fsm_int <= STATE_ENDER_J;
             else
-              differentiation_ctrl_fsm_int <= ENDER_K_STATE;
+              differentiation_ctrl_fsm_int <= STATE_ENDER_K;
             end if;
           end if;
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
+          data_k_enable <= '0';
 
-        when INPUT_K_STATE =>           -- STEP 3
+        when STATE_INPUT_K => -- STEP 3
 
-          if (DATA_IN_K_ENABLE = '1') then
+          if (data_in_k_enable = '1') then
             -- Data Inputs
-            tensor_in_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= DATA_IN;
+            tensor_in_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_j_loop)), to_integer(unsigned(index_k_loop))) <= data_in;
 
             -- FSM Control
-            if ((unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
-              differentiation_ctrl_fsm_int <= ENDER_I_STATE;
-            elsif (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
-              differentiation_ctrl_fsm_int <= ENDER_J_STATE;
+            if ((unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
+              differentiation_ctrl_fsm_int <= STATE_ENDER_I;
+            elsif (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL)) then
+              differentiation_ctrl_fsm_int <= STATE_ENDER_J;
             else
-              differentiation_ctrl_fsm_int <= ENDER_K_STATE;
+              differentiation_ctrl_fsm_int <= STATE_ENDER_K;
             end if;
           end if;
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
+          data_k_enable <= '0';
 
-        when ENDER_I_STATE =>           -- STEP 4
+        when STATE_ENDER_I => -- STEP 4
 
-          if ((unsigned(index_i_loop) = unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if ((unsigned(index_i_loop) = unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
             -- Control Internal
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
@@ -256,128 +273,128 @@ begin
 
             -- Data Internal
             tensor_out_int <= function_tensor_differentiation (
-              CONTROL => CONTROL,
+                                                               control      => control,
 
-              SIZE_I_IN => SIZE_I_IN,
-              SIZE_J_IN => SIZE_J_IN,
-              SIZE_K_IN => SIZE_K_IN,
+                                                               size_i_in    => size_i_in,
+                                                               size_j_in    => size_j_in,
+                                                               size_k_in    => size_k_in,
 
-              LENGTH_I_IN => LENGTH_I_IN,
-              LENGTH_J_IN => LENGTH_J_IN,
-              LENGTH_K_IN => LENGTH_K_IN,
+                                                               length_i_in  => length_i_in,
+                                                               length_j_in  => length_j_in,
+                                                               length_k_in  => length_k_in,
 
-              tensor_input => tensor_in_int
-              );
+                                                               tensor_input => tensor_in_int
+                                                             );
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= CLEAN_I_STATE;
-          elsif ((unsigned(index_i_loop) < unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+            differentiation_ctrl_fsm_int <= STATE_CLEAN_I;
+          elsif ((unsigned(index_i_loop) < unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
             -- Control Outputs
-            DATA_I_ENABLE <= '1';
-            DATA_J_ENABLE <= '1';
-            DATA_K_ENABLE <= '1';
+            data_i_enable <= '1';
+            data_j_enable <= '1';
+            data_k_enable <= '1';
 
             -- Control Internal
-            index_i_loop <= std_logic_vector(unsigned(index_i_loop)+unsigned(ONE_CONTROL));
+            index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= INPUT_I_STATE;
+            differentiation_ctrl_fsm_int <= STATE_INPUT_I;
           end if;
 
-        when ENDER_J_STATE =>           -- STEP 5
+        when STATE_ENDER_J => -- STEP 5
 
-          if ((unsigned(index_j_loop) < unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if ((unsigned(index_j_loop) < unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
             -- Control Outputs
-            DATA_J_ENABLE <= '1';
-            DATA_K_ENABLE <= '1';
+            data_j_enable <= '1';
+            data_k_enable <= '1';
 
             -- Control Internal
-            index_j_loop <= std_logic_vector(unsigned(index_j_loop)+unsigned(ONE_CONTROL));
+            index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= INPUT_J_STATE;
+            differentiation_ctrl_fsm_int <= STATE_INPUT_J;
           end if;
 
-        when ENDER_K_STATE =>           -- STEP 6
+        when STATE_ENDER_K => -- STEP 6
 
-          if (unsigned(index_k_loop) < unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_k_loop) < unsigned(size_k_in) - unsigned(ONE_CONTROL)) then
             -- Control Outputs
-            DATA_K_ENABLE <= '1';
+            data_k_enable <= '1';
 
             -- Control Internal
-            index_k_loop <= std_logic_vector(unsigned(index_k_loop)+unsigned(ONE_CONTROL));
+            index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= INPUT_K_STATE;
+            differentiation_ctrl_fsm_int <= STATE_INPUT_K;
           end if;
 
-        when CLEAN_I_STATE =>           -- STEP 7
+        when STATE_CLEAN_I => -- STEP 7
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
+          data_k_enable <= '0';
 
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_K_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
+          data_out_k_enable <= '0';
 
           -- FSM Control
-          differentiation_ctrl_fsm_int <= OPERATION_K_STATE;
+          differentiation_ctrl_fsm_int <= STATE_OPERATION_K;
 
-        when CLEAN_J_STATE =>           -- STEP 8
+        when STATE_CLEAN_J => -- STEP 8
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
+          data_k_enable <= '0';
 
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_K_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
+          data_out_k_enable <= '0';
 
           -- FSM Control
-          if (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
-            differentiation_ctrl_fsm_int <= OPERATION_J_STATE;
+          if (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL)) then
+            differentiation_ctrl_fsm_int <= STATE_OPERATION_J;
           else
-            differentiation_ctrl_fsm_int <= OPERATION_K_STATE;
+            differentiation_ctrl_fsm_int <= STATE_OPERATION_K;
           end if;
 
-        when CLEAN_K_STATE =>           -- STEP 9
+        when STATE_CLEAN_K => -- STEP 9
 
           -- Control Outputs
-          DATA_I_ENABLE <= '0';
-          DATA_J_ENABLE <= '0';
-          DATA_K_ENABLE <= '0';
+          data_i_enable <= '0';
+          data_j_enable <= '0';
+          data_k_enable <= '0';
 
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
-          DATA_OUT_K_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
+          data_out_k_enable <= '0';
 
           -- FSM Control
-          if ((unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
-            differentiation_ctrl_fsm_int <= OPERATION_I_STATE;
-          elsif (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
-            differentiation_ctrl_fsm_int <= OPERATION_J_STATE;
+          if ((unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
+            differentiation_ctrl_fsm_int <= STATE_OPERATION_I;
+          elsif (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL)) then
+            differentiation_ctrl_fsm_int <= STATE_OPERATION_J;
           else
-            differentiation_ctrl_fsm_int <= OPERATION_K_STATE;
+            differentiation_ctrl_fsm_int <= STATE_OPERATION_K;
           end if;
 
-        when OPERATION_I_STATE =>       -- STEP 10
+        when STATE_OPERATION_I => -- STEP 10
 
-          if ((unsigned(index_i_loop) = unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if ((unsigned(index_i_loop) = unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
             -- Data Outputs
-            DATA_OUT <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
+            data_out <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
 
             -- Control Outputs
-            READY <= '1';
+            ready <= '1';
 
-            DATA_OUT_I_ENABLE <= '1';
-            DATA_OUT_J_ENABLE <= '1';
-            DATA_OUT_K_ENABLE <= '1';
+            data_out_i_enable <= '1';
+            data_out_j_enable <= '1';
+            data_out_k_enable <= '1';
 
             -- Control Internal
             index_i_loop <= ZERO_CONTROL;
@@ -385,64 +402,68 @@ begin
             index_k_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= STARTER_STATE;
-          elsif ((unsigned(index_i_loop) < unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+            differentiation_ctrl_fsm_int <= STATE_STARTER;
+          elsif ((unsigned(index_i_loop) < unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
             -- Data Outputs
-            DATA_OUT <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
+            data_out <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
 
             -- Control Outputs
-            DATA_OUT_I_ENABLE <= '1';
-            DATA_OUT_J_ENABLE <= '1';
-            DATA_OUT_K_ENABLE <= '1';
+            data_out_i_enable <= '1';
+            data_out_j_enable <= '1';
+            data_out_k_enable <= '1';
 
             -- Control Internal
-            index_i_loop <= std_logic_vector(unsigned(index_i_loop)+unsigned(ONE_CONTROL));
+            index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
             index_j_loop <= ZERO_CONTROL;
             index_k_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= CLEAN_I_STATE;
+            differentiation_ctrl_fsm_int <= STATE_CLEAN_I;
           end if;
 
-        when OPERATION_J_STATE =>       -- STEP 11
+        when STATE_OPERATION_J => -- STEP 11
 
-          if ((unsigned(index_j_loop) < unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL))) then
+          if ((unsigned(index_j_loop) < unsigned(size_j_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_loop) = unsigned(size_k_in) - unsigned(ONE_CONTROL))) then
             -- Data Outputs
-            DATA_OUT <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
+            data_out <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
 
             -- Control Outputs
-            DATA_OUT_J_ENABLE <= '1';
-            DATA_OUT_K_ENABLE <= '1';
+            data_out_j_enable <= '1';
+            data_out_k_enable <= '1';
 
             -- Control Internal
-            index_j_loop <= std_logic_vector(unsigned(index_j_loop)+unsigned(ONE_CONTROL));
+            index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
             index_k_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= CLEAN_J_STATE;
+            differentiation_ctrl_fsm_int <= STATE_CLEAN_J;
           end if;
 
-        when OPERATION_K_STATE =>       -- STEP 12
+        when STATE_OPERATION_K => -- STEP 12
 
-          if (unsigned(index_k_loop) < unsigned(SIZE_K_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_k_loop) < unsigned(size_k_in) - unsigned(ONE_CONTROL)) then
             -- Data Outputs
-            DATA_OUT <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
+            data_out <= tensor_out_int(to_integer(unsigned(index_i_loop)), to_integer(unsigned(index_k_loop)), to_integer(unsigned(index_j_loop)));
 
             -- Control Outputs
-            DATA_OUT_K_ENABLE <= '1';
+            data_out_k_enable <= '1';
 
             -- Control Internal
-            index_k_loop <= std_logic_vector(unsigned(index_k_loop)+unsigned(ONE_CONTROL));
+            index_k_loop <= std_logic_vector(unsigned(index_k_loop) + unsigned(ONE_CONTROL));
 
             -- FSM Control
-            differentiation_ctrl_fsm_int <= CLEAN_K_STATE;
+            differentiation_ctrl_fsm_int <= STATE_CLEAN_K;
           end if;
 
         when others =>
-          -- FSM Control
-          differentiation_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end architecture;
+          -- FSM Control
+          differentiation_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture model_tensor_differentiation_architecture;

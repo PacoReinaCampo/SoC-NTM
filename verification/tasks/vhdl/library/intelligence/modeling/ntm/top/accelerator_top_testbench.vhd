@@ -37,10 +37,18 @@
 --------------------------------------------------------------------------------
 
 -- Run the same frame scoreboard as the tasks simulation target.
+-- Drive the accelerator top tests and monitor the responses.
+
 entity accelerator_top_testbench is
-end entity;
+end entity accelerator_top_testbench;
+
+-- Simulation logic for the top testbench.
 
 architecture sim of accelerator_top_testbench is
+
 begin
-  suite : entity work.ntm_accelerator_intelligence_tasks_testbench;
-end architecture;
+
+  -- Connect the suite to its local interface.
+  u_suite : entity work.ntm_accelerator_intelligence_tasks_testbench;
+
+end architecture sim;

@@ -6,19 +6,19 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR INTEGER DIVIDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/CLK
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/RST
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/START
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/SIZE_IN
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/DATA_A_IN_ENABLE
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/DATA_A_IN
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/DATA_B_IN_ENABLE
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/DATA_B_IN
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/READY
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/DATA_OUT_ENABLE
+add wave -noupdate /model_integer_testbench/vector_integer_divider/clk
+add wave -noupdate /model_integer_testbench/vector_integer_divider/rst
+add wave -noupdate /model_integer_testbench/vector_integer_divider/start
+add wave -noupdate /model_integer_testbench/vector_integer_divider/size_in
+add wave -noupdate /model_integer_testbench/vector_integer_divider/data_a_in_enable
+add wave -noupdate /model_integer_testbench/vector_integer_divider/data_a_in
+add wave -noupdate /model_integer_testbench/vector_integer_divider/data_b_in_enable
+add wave -noupdate /model_integer_testbench/vector_integer_divider/data_b_in
+add wave -noupdate /model_integer_testbench/vector_integer_divider/ready
+add wave -noupdate /model_integer_testbench/vector_integer_divider/data_out_enable
 add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/index_loop
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/DATA_OUT
-add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/REMAINDER_OUT
+add wave -noupdate /model_integer_testbench/vector_integer_divider/data_out
+add wave -noupdate /model_integer_testbench/vector_integer_divider/remainder_out
 
 add wave -noupdate /model_integer_testbench/model_vector_integer_divider_test/vector_integer_divider/divider_ctrl_fsm_int
 

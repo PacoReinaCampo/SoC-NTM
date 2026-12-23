@@ -37,19 +37,24 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Check sampled responses against the transaction expectations.
 class accelerator_scoreboard;
+  // Track the number of responses checked by the scoreboard.
   int     compare_cnt;
   mailbox monitor_to_scoreboard;
 
-  function new(mailbox monitor_to_scoreboard);
+  function new(
+  // Mailbox for observed results.
+               mailbox monitor_to_scoreboard);
     this.monitor_to_scoreboard = monitor_to_scoreboard;
   endfunction
 
   task run;
     forever begin
+      // Transaction passed between verification components.
       accelerator_transaction transaction;
       transaction = new();
-      monitor_to_scoreboard.get(transaction);
+      monitor_to_scoreboard.get(transaction);  // Wait for the next observed transaction.
       if (transaction.ip1 + transaction.ip2 == transaction.out) begin
         $display("Matched: ip1 = %0d, ip2 = %0d, out = %0d", transaction.ip1, transaction.ip2, transaction.out);
       end else begin

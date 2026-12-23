@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the function stimulus operation through the START and READY handshake.
 module accelerator_function_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -74,8 +76,9 @@ module accelerator_function_stimulus #(
   parameter STIMULUS_ACCELERATOR_MATRIX_ONEPLUS_CASE_1  = 0
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the function stimulus.
+  output clk,
+  output rst,
 
   //////////////////////////////////////////////////////////////////////////////
   // STIMULUS SCALAR
@@ -83,21 +86,25 @@ module accelerator_function_stimulus #(
 
   // SCALAR LOGISTIC
   // CONTROL
-  output SCALAR_LOGISTIC_START,
-  input  SCALAR_LOGISTIC_READY,
+  // Request and completion signals for the scalar logistic.
+  output scalar_logistic_start,
+  input  scalar_logistic_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_LOGISTIC_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_LOGISTIC_DATA_OUT,
+  // Interface values for scalar logistic data in.
+  output [DATA_SIZE-1:0] scalar_logistic_data_in,
+  input  [DATA_SIZE-1:0] scalar_logistic_data_out,
 
   // SCALAR ONEPLUS
   // CONTROL
-  output SCALAR_ONEPLUS_START,
-  input  SCALAR_ONEPLUS_READY,
+  // Request and completion signals for the scalar oneplus.
+  output scalar_oneplus_start,
+  input  scalar_oneplus_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_ONEPLUS_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_ONEPLUS_DATA_OUT,
+  // Interface values for scalar oneplus data in.
+  output [DATA_SIZE-1:0] scalar_oneplus_data_in,
+  input  [DATA_SIZE-1:0] scalar_oneplus_data_out,
 
   //////////////////////////////////////////////////////////////////////////////
   // STIMULUS VECTOR
@@ -105,29 +112,35 @@ module accelerator_function_stimulus #(
 
   // VECTOR LOGISTIC
   // CONTROL
-  output VECTOR_LOGISTIC_START,
-  input  VECTOR_LOGISTIC_READY,
+  // Request and completion signals for the vector logistic.
+  output vector_logistic_start,
+  input  vector_logistic_ready,
 
-  output VECTOR_LOGISTIC_DATA_IN_ENABLE,
-  input  VECTOR_LOGISTIC_DATA_OUT_ENABLE,
+  // Enable transfers on the vector logistic data in path.
+  output vector_logistic_data_in_enable,
+  input  vector_logistic_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_LOGISTIC_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_LOGISTIC_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_LOGISTIC_DATA_OUT,
+  // Operand dimensions for the vector logistic.
+  output [DATA_SIZE-1:0] vector_logistic_size_in,
+  output [DATA_SIZE-1:0] vector_logistic_data_in,
+  input  [DATA_SIZE-1:0] vector_logistic_data_out,
 
   // VECTOR ONEPLUS
   // CONTROL
-  output VECTOR_ONEPLUS_START,
-  input  VECTOR_ONEPLUS_READY,
+  // Request and completion signals for the vector oneplus.
+  output vector_oneplus_start,
+  input  vector_oneplus_ready,
 
-  output VECTOR_ONEPLUS_DATA_IN_ENABLE,
-  input  VECTOR_ONEPLUS_DATA_OUT_ENABLE,
+  // Enable transfers on the vector oneplus data in path.
+  output vector_oneplus_data_in_enable,
+  input  vector_oneplus_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_ONEPLUS_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_ONEPLUS_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_ONEPLUS_DATA_OUT,
+  // Operand dimensions for the vector oneplus.
+  output [DATA_SIZE-1:0] vector_oneplus_size_in,
+  output [DATA_SIZE-1:0] vector_oneplus_data_in,
+  input  [DATA_SIZE-1:0] vector_oneplus_data_out,
 
   //////////////////////////////////////////////////////////////////////////////
   // STIMULUS MATRIX
@@ -135,35 +148,41 @@ module accelerator_function_stimulus #(
 
   // MATRIX LOGISTIC
   // CONTROL
-  output MATRIX_LOGISTIC_START,
-  input  MATRIX_LOGISTIC_READY,
+  // Request and completion signals for the matrix logistic.
+  output matrix_logistic_start,
+  input  matrix_logistic_ready,
 
-  output MATRIX_LOGISTIC_DATA_IN_I_ENABLE,
-  output MATRIX_LOGISTIC_DATA_IN_J_ENABLE,
-  input  MATRIX_LOGISTIC_DATA_OUT_I_ENABLE,
-  input  MATRIX_LOGISTIC_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix logistic data input i path.
+  output matrix_logistic_data_in_i_enable,
+  output matrix_logistic_data_in_j_enable,
+  input  matrix_logistic_data_out_i_enable,
+  input  matrix_logistic_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_LOGISTIC_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_LOGISTIC_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_LOGISTIC_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_LOGISTIC_DATA_OUT,
+  // Operand dimensions for the matrix logistic.
+  output [DATA_SIZE-1:0] matrix_logistic_size_i_in,
+  output [DATA_SIZE-1:0] matrix_logistic_size_j_in,
+  output [DATA_SIZE-1:0] matrix_logistic_data_in,
+  input  [DATA_SIZE-1:0] matrix_logistic_data_out,
 
   // MATRIX ONEPLUS
   // CONTROL
-  output MATRIX_ONEPLUS_START,
-  input  MATRIX_ONEPLUS_READY,
+  // Request and completion signals for the matrix oneplus.
+  output matrix_oneplus_start,
+  input  matrix_oneplus_ready,
 
-  output MATRIX_ONEPLUS_DATA_IN_I_ENABLE,
-  output MATRIX_ONEPLUS_DATA_IN_J_ENABLE,
-  input  MATRIX_ONEPLUS_DATA_OUT_I_ENABLE,
-  input  MATRIX_ONEPLUS_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix oneplus data input i path.
+  output matrix_oneplus_data_in_i_enable,
+  output matrix_oneplus_data_in_j_enable,
+  input  matrix_oneplus_data_out_i_enable,
+  input  matrix_oneplus_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_ONEPLUS_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_ONEPLUS_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_ONEPLUS_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_ONEPLUS_DATA_OUT
+  // Operand dimensions for the matrix oneplus.
+  output [DATA_SIZE-1:0] matrix_oneplus_size_i_in,
+  output [DATA_SIZE-1:0] matrix_oneplus_size_j_in,
+  output [DATA_SIZE-1:0] matrix_oneplus_data_in,
+  input  [DATA_SIZE-1:0] matrix_oneplus_data_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

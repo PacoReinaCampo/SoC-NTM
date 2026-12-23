@@ -39,54 +39,79 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
 
 -- openMSP430 BackBone. PER_ADDR carries byte address bits 14:1.
+-- Connect the external bus to the processing lanes through the local register interface.
+
 entity model_mpsoc_bb is
   generic (
-    ENABLE_ACCELERATOR_TOP : boolean := true;
-    BASE_ADDR : std_logic_vector(31 downto 0) := x"00000000";
-    SIZE_T : integer range 2 to 65535 := 3;
-    USE_LSTM : boolean := false
-    );
+    -- Select the enabled datapath and its configuration.
+    ENABLE_ACCELERATOR_TOP : boolean                       := true;
+    BASE_ADDR              : std_logic_vector(31 downto 0) := x"00000000";
+    SIZE_T                 : integer range 2 to 65535      := 3;
+    USE_LSTM               : boolean                       := false
+  );
   port (
-    mclk : in  std_logic;
-    puc_rst : in  std_logic;
-    per_addr : in  std_logic_vector(13 downto 0);
-    per_en : in  std_logic;
-    per_we : in  std_logic_vector(1 downto 0);
-    per_din : in  std_logic_vector(15 downto 0);
-    per_dout : out std_logic_vector(15 downto 0);
-    irq : out std_logic
-    );
-end entity;
+    -- Interface values for mclk.
+    mclk     : in    std_logic;
+    puc_rst  : in    std_logic;
+    per_addr : in    std_logic_vector(13 downto 0);
+    per_en   : in    std_logic;
+    per_we   : in    std_logic_vector(1 downto 0);
+    per_din  : in    std_logic_vector(15 downto 0);
+    per_dout : out   std_logic_vector(15 downto 0);
+    irq      : out   std_logic
+  );
+end entity model_mpsoc_bb;
+
+-- Internal datapath and control for the MPSoC bb.
 
 architecture model_mpsoc_bb_architecture of model_mpsoc_bb is
-  signal addr, wdata, rdata : std_logic_vector(31 downto 0);
-  signal strb : std_logic_vector(3 downto 0);
-  signal access_en, wr, error, rst_n : std_logic;
+
+  -- Register access and protocol state.
+  signal addr        : std_logic_vector(31 downto 0);
+  signal wdata       : std_logic_vector(31 downto 0);
+  signal rdata       : std_logic_vector(31 downto 0);
+  signal strb        : std_logic_vector(3 downto 0);
+  signal access_en   : std_logic;
+  signal wr          : std_logic;
+  signal error       : std_logic;
+  signal rst_n       : std_logic;
   signal byte_offset : std_logic_vector(31 downto 0);
+
 begin
+
   rst_n <= not puc_rst;
 
   byte_offset <= std_logic_vector(resize(unsigned(per_addr & '0'), 32) - unsigned(BASE_ADDR));
-  addr <= byte_offset(31 downto 2) & "00";
-  wdata <= per_din & per_din;
-  wr <= per_we(0) or per_we(1);
-  strb <= per_we & "00" when byte_offset(1) = '1' else "00" & per_we;
-  access_en <= rst_n and per_en;
-  per_dout <= x"0000" when access_en = '0' or wr = '1' or error = '1' else
-              rdata(31 downto 16) when byte_offset(1) = '1' else rdata(15 downto 0);
+  addr        <= byte_offset(31 downto 2) & "00";
+  wdata       <= per_din & per_din;
+  wr          <= per_we(0) or per_we(1);
+  strb        <= per_we & "00" when byte_offset(1) = '1' else "00" & per_we;
+  access_en   <= rst_n and per_en;
+  per_dout    <= x"0000" when access_en = '0' or wr = '1' or error = '1' else
+                 rdata(31 downto 16) when byte_offset(1) = '1' else rdata(15 downto 0);
 
-  registers : entity work.model_mpsoc
+  -- Connect the register transactions to the bus adapter.
+  u_registers : entity work.model_mpsoc
     generic map (
       ENABLE_ACCELERATOR_TOP => ENABLE_ACCELERATOR_TOP,
-      SIZE_T => SIZE_T,
-      USE_LSTM => USE_LSTM
-      )
+      SIZE_T                 => SIZE_T,
+      USE_LSTM               => USE_LSTM
+    )
     port map (
-      clk => mclk, rst_n => rst_n, access_en => access_en, wr => wr,
-      addr => addr, wdata => wdata, strb => strb, rdata => rdata, error => error, irq => irq
-      );
-end architecture;
+      clk       => mclk,
+      rst_n     => rst_n,
+      access_en => access_en,
+      wr        => wr,
+      addr      => addr,
+      wdata     => wdata,
+      strb      => strb,
+      rdata     => rdata,
+      error     => error,
+      irq       => irq
+    );
+
+end architecture model_mpsoc_bb_architecture;

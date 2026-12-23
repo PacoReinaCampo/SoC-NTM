@@ -1,19 +1,24 @@
 `include "peripheral_uvm_example_testbench.sv"
 
 // Base Test
+// Configure the environment and initiate stimulus.
 class peripheral_uvm_example_base_test extends uvm_test;
 
   `uvm_component_utils(peripheral_uvm_example_base_test)
 
+  // Working values for peripheral UVM example testbench0.
   peripheral_uvm_example_testbench peripheral_uvm_example_testbench0;
   uvm_table_printer                printer;
   bit                              test_pass                          = 1;
 
-  function new(string name = "peripheral_uvm_example_base_test", uvm_component parent = null);
+  function new(input string name = "peripheral_uvm_example_base_test",  // Instance name in the verification hierarchy.
+               input uvm_component parent = null);
     super.new(name, parent);
   endfunction : new
 
-  virtual function void build_phase(uvm_phase phase);
+  virtual function void build_phase(  // Set up component resources during the UVM build phase.
+    // UVM phase associated with this callback.
+    uvm_phase phase);
     super.build_phase(phase);
     // Enable transaction recording for everything
     uvm_config_db#(int)::set(this, "*", "recording_detail", UVM_FULL);
@@ -24,7 +29,10 @@ class peripheral_uvm_example_base_test extends uvm_test;
     printer.knobs.depth               = 3;
   endfunction : build_phase
 
-  function void end_of_elaboration_phase(uvm_phase phase);
+  // Compute the end of elaboration phase.
+  function void end_of_elaboration_phase(
+  // UVM phase associated with this callback.
+                                         uvm_phase phase);
     // Set verbosity for the bus monitor for this demo
     if (peripheral_uvm_example_testbench0.ubus0.bus_monitor != null) begin
       peripheral_uvm_example_testbench0.ubus0.bus_monitor.set_report_verbosity_level(UVM_FULL);
@@ -54,18 +62,28 @@ class peripheral_uvm_example_base_test extends uvm_test;
 endclass : peripheral_uvm_example_base_test
 
 // Read Modify Write Read Test
+// Define the test read modify write verification component.
 class test_read_modify_write extends peripheral_uvm_example_base_test;
 
   `uvm_component_utils(test_read_modify_write)
 
-  function new(string name = "test_read_modify_write", uvm_component parent = null);
+  function new(input string name = "test_read_modify_write",  // Instance name in the verification hierarchy.
+               input uvm_component parent = null);
     super.new(name, parent);
   endfunction : new
 
-  virtual function void build_phase(uvm_phase phase);
+  virtual function void build_phase(  // Set up component resources during the UVM build phase.
+    // UVM phase associated with this callback.
+    uvm_phase phase);
     begin
-      uvm_config_db#(uvm_object_wrapper)::set(this, "peripheral_uvm_example_testbench0.ubus0.masters[0].sequencer.run_phase", "default_sequence", read_modify_write_seq::type_id::get());
-      uvm_config_db#(uvm_object_wrapper)::set(this, "peripheral_uvm_example_testbench0.ubus0.slaves[0].sequencer.run_phase", "default_sequence", slave_memory_seq::type_id::get());
+      // Select the default sequence for the target sequencer.
+      uvm_config_db#(uvm_object_wrapper)::set(this,
+                                              "peripheral_uvm_example_testbench0.ubus0.masters[0].sequencer.run_phase",
+                                              "default_sequence", read_modify_write_seq::type_id::get());
+      // Select the default sequence for the target sequencer.
+      uvm_config_db#(uvm_object_wrapper)::set(this,
+                                              "peripheral_uvm_example_testbench0.ubus0.slaves[0].sequencer.run_phase",
+                                              "default_sequence", slave_memory_seq::type_id::get());
       // Create the tb
       super.build_phase(phase);
     end
@@ -74,34 +92,47 @@ class test_read_modify_write extends peripheral_uvm_example_base_test;
 endclass : test_read_modify_write
 
 // Large word read/write test
+// Define the test r8 w8 r4 w4 verification component.
 class test_r8_w8_r4_w4 extends peripheral_uvm_example_base_test;
 
   `uvm_component_utils(test_r8_w8_r4_w4)
 
-  function new(string name = "test_r8_w8_r4_w4", uvm_component parent = null);
+  function new(input string name = "test_r8_w8_r4_w4",  // Instance name in the verification hierarchy.
+               input uvm_component parent = null);
     super.new(name, parent);
   endfunction : new
 
-  virtual function void build_phase(uvm_phase phase);
+  virtual function void build_phase(  // Set up component resources during the UVM build phase.
+    // UVM phase associated with this callback.
+    uvm_phase phase);
     begin
       super.build_phase(phase);
-      uvm_config_db#(uvm_object_wrapper)::set(this, "peripheral_uvm_example_testbench0.ubus0.masters[0].sequencer.run_phase", "default_sequence", r8_w8_r4_w4_seq::type_id::get());
-      uvm_config_db#(uvm_object_wrapper)::set(this, "peripheral_uvm_example_testbench0.ubus0.slaves[0].sequencer.run_phase", "default_sequence", slave_memory_seq::type_id::get());
+      uvm_config_db#(uvm_object_wrapper)::set(this,
+                                              "peripheral_uvm_example_testbench0.ubus0.masters[0].sequencer.run_phase",
+                                              "default_sequence", r8_w8_r4_w4_seq::type_id::get());
+      uvm_config_db#(uvm_object_wrapper)::set(this,
+                                              "peripheral_uvm_example_testbench0.ubus0.slaves[0].sequencer.run_phase",
+                                              "default_sequence", slave_memory_seq::type_id::get());
     end
   endfunction : build_phase
 
 endclass : test_r8_w8_r4_w4
 
 // 2 Master, 4 Slave test
+// Define the test 2m 4s verification component.
 class test_2m_4s extends peripheral_uvm_example_base_test;
 
   `uvm_component_utils(test_2m_4s)
 
-  function new(string name = "test_2m_4s", uvm_component parent = null);
+  function new(input string name = "test_2m_4s",  // Instance name in the verification hierarchy.
+               input uvm_component parent = null);
     super.new(name, parent);
   endfunction : new
 
-  virtual function void build_phase(uvm_phase phase);
+  virtual function void build_phase(
+  // UVM phase associated with this callback.
+                                    uvm_phase phase);
+    // Local storage for lrmw seq.
     loop_read_modify_write_seq lrmw_seq;
 
     begin
@@ -111,18 +142,24 @@ class test_2m_4s extends peripheral_uvm_example_base_test;
       uvm_config_db#(int)::set(this, "peripheral_uvm_example_testbench0.ubus0", "num_slaves", 4);
 
       // Control the number of RMW loops
-      uvm_config_db#(int)::set(this, "peripheral_uvm_example_testbench0.ubus0.masters[0].sequencer.loop_read_modify_write_seq", "itr", 6);
-      uvm_config_db#(int)::set(this, "peripheral_uvm_example_testbench0.ubus0.masters[1].sequencer.loop_read_modify_write_seq", "itr", 8);
+      uvm_config_db#(int)::set(
+        this, "peripheral_uvm_example_testbench0.ubus0.masters[0].sequencer.loop_read_modify_write_seq", "itr", 6);
+      uvm_config_db#(int)::set(
+        this, "peripheral_uvm_example_testbench0.ubus0.masters[1].sequencer.loop_read_modify_write_seq", "itr", 8);
 
       // Define the sequences to run in the run phase
-      uvm_config_db#(uvm_object_wrapper)::set(this, "*.ubus0.masters[0].sequencer.main_phase", "default_sequence", loop_read_modify_write_seq::type_id::get());
+      uvm_config_db#(uvm_object_wrapper)::set(this, "*.ubus0.masters[0].sequencer.main_phase", "default_sequence",
+                                              loop_read_modify_write_seq::type_id::get());
       lrmw_seq = loop_read_modify_write_seq::type_id::create();
-      uvm_config_db#(uvm_sequence_base)::set(this, "peripheral_uvm_example_testbench0.ubus0.masters[1].sequencer.main_phase", "default_sequence", lrmw_seq);
+      uvm_config_db#(uvm_sequence_base)::set(
+        this, "peripheral_uvm_example_testbench0.ubus0.masters[1].sequencer.main_phase", "default_sequence", lrmw_seq);
 
       for (int i = 0; i < 4; i++) begin
+        // Local storage for slname.
         string slname;
         $swrite(slname, "peripheral_uvm_example_testbench0.ubus0.slaves[%0d].sequencer", i);
-        uvm_config_db#(uvm_object_wrapper)::set(this, {slname, ".run_phase"}, "default_sequence", slave_memory_seq::type_id::get());
+        uvm_config_db#(uvm_object_wrapper)::set(this, {slname, ".run_phase"}, "default_sequence",
+                                                slave_memory_seq::type_id::get());
       end
 
       // Create the tb
@@ -132,9 +169,12 @@ class test_2m_4s extends peripheral_uvm_example_base_test;
 
   function void connect_phase(uvm_phase phase);
     // Connect other slaves monitor to scoreboard
-    peripheral_uvm_example_testbench0.ubus0.slaves[1].monitor.item_collected_port.connect(peripheral_uvm_example_testbench0.scoreboard0.item_collected_export);
-    peripheral_uvm_example_testbench0.ubus0.slaves[2].monitor.item_collected_port.connect(peripheral_uvm_example_testbench0.scoreboard0.item_collected_export);
-    peripheral_uvm_example_testbench0.ubus0.slaves[3].monitor.item_collected_port.connect(peripheral_uvm_example_testbench0.scoreboard0.item_collected_export);
+    peripheral_uvm_example_testbench0.ubus0.slaves[1].monitor.item_collected_port.connect(
+      peripheral_uvm_example_testbench0.scoreboard0.item_collected_export);
+    peripheral_uvm_example_testbench0.ubus0.slaves[2].monitor.item_collected_port.connect(
+      peripheral_uvm_example_testbench0.scoreboard0.item_collected_export);
+    peripheral_uvm_example_testbench0.ubus0.slaves[3].monitor.item_collected_port.connect(
+      peripheral_uvm_example_testbench0.scoreboard0.item_collected_export);
   endfunction : connect_phase
 
   function void end_of_elaboration_phase(uvm_phase phase);

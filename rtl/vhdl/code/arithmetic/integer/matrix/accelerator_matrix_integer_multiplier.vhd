@@ -39,43 +39,53 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
+-- Control the matrix integer multiplier operation through the START and READY handshake.
 
 entity accelerator_matrix_integer_multiplier is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the matrix integer multiplier.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the matrix integer multiplier.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    DATA_A_IN_I_ENABLE : in std_logic;
-    DATA_A_IN_J_ENABLE : in std_logic;
-    DATA_B_IN_I_ENABLE : in std_logic;
-    DATA_B_IN_J_ENABLE : in std_logic;
+    -- Transfer strobes for the operand A input.
+    data_a_in_i_enable : in    std_logic;
+    data_a_in_j_enable : in    std_logic;
+    data_b_in_i_enable : in    std_logic;
+    data_b_in_j_enable : in    std_logic;
 
-    DATA_OUT_I_ENABLE : out std_logic;
-    DATA_OUT_J_ENABLE : out std_logic;
+    -- Transfer strobes for the data output.
+    data_out_i_enable : out   std_logic;
+    data_out_j_enable : out   std_logic;
 
     -- DATA
-    SIZE_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    DATA_A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Dimension limits for the matrix integer multiplier.
+    size_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    DATA_OUT     : out std_logic_vector(DATA_SIZE-1 downto 0);
-    OVERFLOW_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Result and status from the matrix integer multiplier.
+    data_out     : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    overflow_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_matrix_integer_multiplier;
+
+-- Internal datapath and control for the matrix integer multiplier.
 
 architecture accelerator_matrix_integer_multiplier_architecture of accelerator_matrix_integer_multiplier is
 
@@ -83,13 +93,15 @@ architecture accelerator_matrix_integer_multiplier_architecture of accelerator_m
   -- Types
   ------------------------------------------------------------------------------
 
-  type multiplier_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    INPUT_I_STATE,                      -- STEP 1
-    INPUT_J_STATE,                      -- STEP 2
-    ENDER_I_STATE,                      -- STEP 3
-    ENDER_J_STATE                       -- STEP 4
-    );
+  -- Legal phases of the multiplier control sequence.
+
+  type multiplier_ctrl_fsm_t is (
+    STATE_STARTER, -- STEP 0
+    STATE_INPUT_I, -- STEP 1
+    STATE_INPUT_J, -- STEP 2
+    STATE_ENDER_I, -- STEP 3
+    STATE_ENDER_J  -- STEP 4
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -100,12 +112,13 @@ architecture accelerator_matrix_integer_multiplier_architecture of accelerator_m
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal multiplier_ctrl_fsm_int : multiplier_ctrl_fsm;
+  signal multiplier_ctrl_fsm_int : multiplier_ctrl_fsm_t;
 
   -- Data Internal
-  signal index_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_j_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  signal index_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_j_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
+  -- Input operands for the i multiplier internal.
   signal data_a_in_i_multiplier_int : std_logic;
   signal data_a_in_j_multiplier_int : std_logic;
   signal data_b_in_i_multiplier_int : std_logic;
@@ -113,15 +126,18 @@ architecture accelerator_matrix_integer_multiplier_architecture of accelerator_m
 
   -- SCALAR MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the scalar integer multiplier.
   signal start_scalar_integer_multiplier : std_logic;
   signal ready_scalar_integer_multiplier : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_integer_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_integer_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar integer multiplier.
+  signal data_a_in_scalar_integer_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_integer_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal data_out_scalar_integer_multiplier     : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal overflow_out_scalar_integer_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Result and status from the scalar integer multiplier.
+  signal data_out_scalar_integer_multiplier     : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal overflow_out_scalar_integer_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -132,18 +148,20 @@ begin
   -- DATA_OUT = DATA_A_IN / DATA_B_IN
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the matrix integer multiplier operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT     <= ZERO_DATA;
-      OVERFLOW_OUT <= ZERO_DATA;
+      data_out     <= ZERO_DATA;
+      overflow_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
-      DATA_OUT_I_ENABLE <= '0';
-      DATA_OUT_J_ENABLE <= '0';
+      data_out_i_enable <= '0';
+      data_out_j_enable <= '0';
 
       -- Control Internal
       start_scalar_integer_multiplier <= '0';
@@ -159,45 +177,46 @@ begin
       -- Data Internal
       data_a_in_scalar_integer_multiplier <= ZERO_DATA;
       data_b_in_scalar_integer_multiplier <= ZERO_DATA;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case multiplier_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER => -- STEP 0
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- Control Outputs
-            DATA_OUT_I_ENABLE <= '1';
-            DATA_OUT_J_ENABLE <= '1';
+            data_out_i_enable <= '1';
+            data_out_j_enable <= '1';
 
             -- Assignations
             index_i_loop <= ZERO_CONTROL;
             index_j_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            multiplier_ctrl_fsm_int <= INPUT_I_STATE;
+            multiplier_ctrl_fsm_int <= STATE_INPUT_I;
           else
             -- Control Outputs
-            DATA_OUT_I_ENABLE <= '0';
-            DATA_OUT_J_ENABLE <= '0';
+            data_out_i_enable <= '0';
+            data_out_j_enable <= '0';
           end if;
 
-        when INPUT_I_STATE =>           -- STEP 1
+        when STATE_INPUT_I => -- STEP 1
 
-          if ((DATA_A_IN_I_ENABLE = '1') and (DATA_A_IN_J_ENABLE = '1')) then
+          if ((data_a_in_i_enable = '1') and (data_a_in_j_enable = '1')) then
             -- Data Inputs
-            data_a_in_scalar_integer_multiplier <= DATA_A_IN;
+            data_a_in_scalar_integer_multiplier <= data_a_in;
 
             -- Control Internal
             data_a_in_i_multiplier_int <= '1';
             data_a_in_j_multiplier_int <= '1';
           end if;
 
-          if ((DATA_B_IN_I_ENABLE = '1') and (DATA_B_IN_J_ENABLE = '1')) then
+          if ((data_b_in_i_enable = '1') and (data_b_in_j_enable = '1')) then
             -- Data Inputs
-            data_b_in_scalar_integer_multiplier <= DATA_B_IN;
+            data_b_in_scalar_integer_multiplier <= data_b_in;
 
             -- Control Internal
             data_b_in_i_multiplier_int <= '1';
@@ -205,8 +224,8 @@ begin
           end if;
 
           -- Control Outputs
-          DATA_OUT_I_ENABLE <= '0';
-          DATA_OUT_J_ENABLE <= '0';
+          data_out_i_enable <= '0';
+          data_out_j_enable <= '0';
 
           if (data_a_in_i_multiplier_int = '1' and data_a_in_j_multiplier_int = '1' and data_b_in_i_multiplier_int = '1' and data_b_in_j_multiplier_int = '1') then
             -- Control Internal
@@ -218,33 +237,33 @@ begin
             data_b_in_j_multiplier_int <= '0';
 
             -- FSM Control
-            if (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
-              multiplier_ctrl_fsm_int <= ENDER_I_STATE;
+            if (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
+              multiplier_ctrl_fsm_int <= STATE_ENDER_I;
             else
-              multiplier_ctrl_fsm_int <= ENDER_J_STATE;
+              multiplier_ctrl_fsm_int <= STATE_ENDER_J;
             end if;
           end if;
 
-        when INPUT_J_STATE =>           -- STEP 2
+        when STATE_INPUT_J => -- STEP 2
 
-          if (DATA_A_IN_J_ENABLE = '1') then
+          if (data_a_in_j_enable = '1') then
             -- Data Inputs
-            data_a_in_scalar_integer_multiplier <= DATA_A_IN;
+            data_a_in_scalar_integer_multiplier <= data_a_in;
 
             -- Control Internal
             data_a_in_j_multiplier_int <= '1';
           end if;
 
-          if (DATA_B_IN_J_ENABLE = '1') then
+          if (data_b_in_j_enable = '1') then
             -- Data Inputs
-            data_b_in_scalar_integer_multiplier <= DATA_B_IN;
+            data_b_in_scalar_integer_multiplier <= data_b_in;
 
             -- Control Internal
             data_b_in_j_multiplier_int <= '1';
           end if;
 
           -- Control Outputs
-          DATA_OUT_J_ENABLE <= '0';
+          data_out_j_enable <= '0';
 
           if (data_a_in_j_multiplier_int = '1' and data_b_in_j_multiplier_int = '1') then
             -- Control Internal
@@ -254,70 +273,70 @@ begin
             data_b_in_j_multiplier_int <= '0';
 
             -- FSM Control
-            if (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
-              multiplier_ctrl_fsm_int <= ENDER_I_STATE;
+            if (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
+              multiplier_ctrl_fsm_int <= STATE_ENDER_I;
             else
-              multiplier_ctrl_fsm_int <= ENDER_J_STATE;
+              multiplier_ctrl_fsm_int <= STATE_ENDER_J;
             end if;
           end if;
 
-        when ENDER_I_STATE =>           -- STEP 3
+        when STATE_ENDER_I => -- STEP 3
 
           if (ready_scalar_integer_multiplier = '1') then
-            if ((unsigned(index_i_loop) = unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+            if ((unsigned(index_i_loop) = unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL))) then
               -- Data Outputs
-              DATA_OUT     <= data_out_scalar_integer_multiplier;
-              OVERFLOW_OUT <= overflow_out_scalar_integer_multiplier;
+              data_out     <= data_out_scalar_integer_multiplier;
+              overflow_out <= overflow_out_scalar_integer_multiplier;
 
               -- Control Outputs
-              DATA_OUT_I_ENABLE <= '1';
-              DATA_OUT_J_ENABLE <= '1';
+              data_out_i_enable <= '1';
+              data_out_j_enable <= '1';
 
-              READY <= '1';
+              ready <= '1';
 
               -- Control Internal
               index_i_loop <= ZERO_CONTROL;
               index_j_loop <= ZERO_CONTROL;
 
               -- FSM Control
-              multiplier_ctrl_fsm_int <= STARTER_STATE;
-            elsif ((unsigned(index_i_loop) < unsigned(SIZE_I_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL))) then
+              multiplier_ctrl_fsm_int <= STATE_STARTER;
+            elsif ((unsigned(index_i_loop) < unsigned(size_i_in) - unsigned(ONE_CONTROL)) and (unsigned(index_j_loop) = unsigned(size_j_in) - unsigned(ONE_CONTROL))) then
               -- Data Outputs
-              DATA_OUT     <= data_out_scalar_integer_multiplier;
-              OVERFLOW_OUT <= overflow_out_scalar_integer_multiplier;
+              data_out     <= data_out_scalar_integer_multiplier;
+              overflow_out <= overflow_out_scalar_integer_multiplier;
 
               -- Control Outputs
-              DATA_OUT_I_ENABLE <= '1';
-              DATA_OUT_J_ENABLE <= '1';
+              data_out_i_enable <= '1';
+              data_out_j_enable <= '1';
 
               -- Control Internal
               index_i_loop <= std_logic_vector(unsigned(index_i_loop) + unsigned(ONE_CONTROL));
               index_j_loop <= ZERO_CONTROL;
 
               -- FSM Control
-              multiplier_ctrl_fsm_int <= INPUT_I_STATE;
+              multiplier_ctrl_fsm_int <= STATE_INPUT_I;
             end if;
           else
             -- Control Internal
             start_scalar_integer_multiplier <= '0';
           end if;
 
-        when ENDER_J_STATE =>           -- STEP 3
+        when STATE_ENDER_J => -- STEP 3
 
           if (ready_scalar_integer_multiplier = '1') then
-            if (unsigned(index_j_loop) < unsigned(SIZE_J_IN)-unsigned(ONE_CONTROL)) then
+            if (unsigned(index_j_loop) < unsigned(size_j_in) - unsigned(ONE_CONTROL)) then
               -- Data Outputs
-              DATA_OUT     <= data_out_scalar_integer_multiplier;
-              OVERFLOW_OUT <= overflow_out_scalar_integer_multiplier;
+              data_out     <= data_out_scalar_integer_multiplier;
+              overflow_out <= overflow_out_scalar_integer_multiplier;
 
               -- Control Outputs
-              DATA_OUT_J_ENABLE <= '1';
+              data_out_j_enable <= '1';
 
               -- Control Internal
               index_j_loop <= std_logic_vector(unsigned(index_j_loop) + unsigned(ONE_CONTROL));
 
               -- FSM Control
-              multiplier_ctrl_fsm_int <= INPUT_J_STATE;
+              multiplier_ctrl_fsm_int <= STATE_INPUT_J;
             end if;
           else
             -- Control Internal
@@ -325,33 +344,37 @@ begin
           end if;
 
         when others =>
+
           -- FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
+
       end case;
+
     end if;
-  end process;
+
+  end process p_control;
 
   -- SCALAR MULTIPLIER
   scalar_integer_multiplier : accelerator_scalar_integer_multiplier
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_integer_multiplier,
-      READY => ready_scalar_integer_multiplier,
+      start => start_scalar_integer_multiplier,
+      ready => ready_scalar_integer_multiplier,
 
       -- DATA
-      DATA_A_IN => data_a_in_scalar_integer_multiplier,
-      DATA_B_IN => data_b_in_scalar_integer_multiplier,
+      data_a_in => data_a_in_scalar_integer_multiplier,
+      data_b_in => data_b_in_scalar_integer_multiplier,
 
-      DATA_OUT     => data_out_scalar_integer_multiplier,
-      OVERFLOW_OUT => overflow_out_scalar_integer_multiplier
-      );
+      data_out     => data_out_scalar_integer_multiplier,
+      overflow_out => overflow_out_scalar_integer_multiplier
+    );
 
-end architecture;
+end architecture accelerator_matrix_integer_multiplier_architecture;

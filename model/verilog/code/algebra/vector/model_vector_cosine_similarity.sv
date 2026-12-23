@@ -37,28 +37,34 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the vector cosine similarity operation through the START and READY handshake.
 module model_vector_cosine_similarity #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the vector cosine similarity.
+  input      start,
+  output reg ready,
 
-  input DATA_A_IN_ENABLE,
-  input DATA_B_IN_ENABLE,
+  // Transfer strobes for the operand A input.
+  input data_a_in_enable,
+  input data_b_in_enable,
 
-  output reg DATA_OUT_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_enable,
 
   // DATA
-  input      [CONTROL_SIZE-1:0] LENGTH_IN,
-  input      [   DATA_SIZE-1:0] DATA_A_IN,
-  input      [   DATA_SIZE-1:0] DATA_B_IN,
-  output reg [   DATA_SIZE-1:0] DATA_OUT
+  // Length of the input sequence.
+  input      [CONTROL_SIZE-1:0] length_in,
+  input      [   DATA_SIZE-1:0] data_a_in,
+  input      [   DATA_SIZE-1:0] data_b_in,
+  output reg [   DATA_SIZE-1:0] data_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -70,10 +76,10 @@ module model_vector_cosine_similarity #(
 
   // Finite State Machine
   typedef enum logic [1:0] {
-    STARTER_STATE,
-    INPUT_STATE,
-    ENDER_STATE
-  } cosine_similarity_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT,
+    STATE_ENDER
+  } cosine_similarity_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -84,19 +90,22 @@ module model_vector_cosine_similarity #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  cosine_similarity_ctrl_fsm                    cosine_similarity_ctrl_fsm_int = STARTER_STATE;
+  cosine_similarity_ctrl_fsm_t cosine_similarity_ctrl_fsm_int = STATE_STARTER;
 
   // Buffer
-  vector_buffer                                 vector_a_int;
-  vector_buffer                                 vector_b_int;
+  // Working values for vector a internal.
+  vector_buffer_t vector_a_int;
+  vector_buffer_t vector_b_int;
 
-  vector_buffer                                 vector_out_int;
+  // Intermediate vector result used by the next step.
+  vector_buffer_t vector_out_int;
 
   // Data Internal
-  reg                        [CONTROL_SIZE-1:0] index_loop;
+  reg [CONTROL_SIZE-1:0] index_loop;
 
-  reg                                           data_a_in_cosine_similarity_int;
-  reg                                           data_b_in_cosine_similarity_int;
+  // Input operands for the cosine similarity internal.
+  reg data_a_in_cosine_similarity_int;
+  reg data_b_in_cosine_similarity_int;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -105,53 +114,54 @@ module model_vector_cosine_similarity #(
   // DATA_OUT = cosine_similarity(DATA_A_IN, DATA_B_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the vector cosine similarity.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                        <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       // Control Outputs
-      READY                           <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_OUT_ENABLE                 <= 1'b0;
+      data_out_enable <= 1'b0;
 
       // Control Internal
       data_a_in_cosine_similarity_int <= 1'b0;
       data_b_in_cosine_similarity_int <= 1'b0;
 
-      index_loop                      <= ZERO_CONTROL;
+      index_loop <= ZERO_CONTROL;
 
     end else begin
 
       case (cosine_similarity_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY           <= 1'b0;
+          ready <= 1'b0;
 
-          DATA_OUT_ENABLE <= 1'b0;
+          data_out_enable <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Internal
-            index_loop                     <= ZERO_CONTROL;
+            index_loop <= ZERO_CONTROL;
 
             // FSM Control
-            cosine_similarity_ctrl_fsm_int <= INPUT_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_INPUT;
           end
 
         end
-        INPUT_STATE: begin  // STEP 1
+        STATE_INPUT: begin  // STEP 1
 
-          if (DATA_A_IN_ENABLE == 1'b1) begin
+          if (data_a_in_enable == 1'b1) begin
             // Data Inputs
-            vector_a_int[index_loop]        <= DATA_A_IN;
+            vector_a_int[index_loop] <= data_a_in;
 
             // Control Internal
             data_a_in_cosine_similarity_int <= 1'b1;
           end
 
-          if (DATA_B_IN_ENABLE == 1'b1) begin
+          if (data_b_in_enable == 1'b1) begin
             // Data Inputs
-            vector_b_int[index_loop]        <= DATA_B_IN;
+            vector_b_int[index_loop] <= data_b_in;
 
             // Control Internal
             data_b_in_cosine_similarity_int <= 1'b1;
@@ -163,45 +173,45 @@ module model_vector_cosine_similarity #(
             data_b_in_cosine_similarity_int <= 1'b0;
 
             // Data Internal
-            vector_out_int                  <= function_vector_cosine_similarity(LENGTH_IN, vector_a_int, vector_b_int);
+            vector_out_int <= function_vector_cosine_similarity(length_in, vector_a_int, vector_b_int);
 
             // FSM Control
-            cosine_similarity_ctrl_fsm_int  <= ENDER_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_ENDER;
           end
 
           // Control Outputs
-          DATA_OUT_ENABLE <= 1'b0;
+          data_out_enable <= 1'b0;
 
         end
-        ENDER_STATE: begin  // STEP 2
+        STATE_ENDER: begin  // STEP 2
 
-          if (index_loop == LENGTH_IN - ONE_CONTROL) begin
+          if (index_loop == length_in - ONE_CONTROL) begin
             // Control Internal
-            index_loop                     <= ZERO_CONTROL;
+            index_loop <= ZERO_CONTROL;
 
             // Control Outputs
-            READY                          <= 1'b1;
+            ready <= 1'b1;
 
             // FSM Control
-            cosine_similarity_ctrl_fsm_int <= STARTER_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_STARTER;
           end else begin
             // Control Internal
-            index_loop                     <= index_loop + ONE_CONTROL;
+            index_loop <= index_loop + ONE_CONTROL;
 
             // FSM Control
-            cosine_similarity_ctrl_fsm_int <= INPUT_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_INPUT;
           end
 
           // Data Outputs
-          DATA_OUT        <= vector_out_int[index_loop];
+          data_out <= vector_out_int[index_loop];
 
           // Control Outputs
-          DATA_OUT_ENABLE <= 1'b1;
+          data_out_enable <= 1'b1;
 
         end
         default: begin
           // FSM Control
-          cosine_similarity_ctrl_fsm_int <= STARTER_STATE;
+          cosine_similarity_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

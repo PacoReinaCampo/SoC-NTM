@@ -37,12 +37,12 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
+-- Share standard lstm declarations across the design units.
 package model_standard_lstm_pkg is
 
   ------------------------------------------------------------------------------
@@ -52,68 +52,78 @@ package model_standard_lstm_pkg is
   -- SYSTEM-SIZE
 
   ------------------------------------------------------------------------------
-  -- Signals
-  ------------------------------------------------------------------------------
-
-  signal MONITOR_TEST : string(70 downto 1) := "                                                                      ";
-  signal MONITOR_CASE : string(70 downto 1) := "                                                                      ";
-
-  ------------------------------------------------------------------------------
   -- Constants
   ------------------------------------------------------------------------------
 
   -- SYSTEM-SIZE
-  constant X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-  constant Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-  constant N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-  constant W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-  constant L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-  constant R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+  constant X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+  constant Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+  constant N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+  constant W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+  constant L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+  constant R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
   -- FLOATS
-  constant FLOAT_P_ZERO  : std_logic_vector(DATA_SIZE-1 downto 0) := X"0000000000000000";
-  constant FLOAT_P_ONE   : std_logic_vector(DATA_SIZE-1 downto 0) := X"3FF199999999999A";
-  constant FLOAT_P_TWO   : std_logic_vector(DATA_SIZE-1 downto 0) := X"400199999999999A";
-  constant FLOAT_P_THREE : std_logic_vector(DATA_SIZE-1 downto 0) := X"400A666666666666";
-  constant FLOAT_P_FOUR  : std_logic_vector(DATA_SIZE-1 downto 0) := X"401199999999999A";
-  constant FLOAT_P_FIVE  : std_logic_vector(DATA_SIZE-1 downto 0) := X"4016000000000000";
-  constant FLOAT_P_SIX   : std_logic_vector(DATA_SIZE-1 downto 0) := X"401A666666666666";
-  constant FLOAT_P_SEVEN : std_logic_vector(DATA_SIZE-1 downto 0) := X"401ECCCCCCCCCCCD";
-  constant FLOAT_P_EIGHT : std_logic_vector(DATA_SIZE-1 downto 0) := X"402199999999999A";
-  constant FLOAT_P_NINE  : std_logic_vector(DATA_SIZE-1 downto 0) := X"4023CCCCCCCCCCCD";
-  constant FLOAT_P_INF   : std_logic_vector(DATA_SIZE-1 downto 0) := X"7FF0000000000000";
+  -- Encoded positive floating-point test values.
+  constant FLOAT_P_ZERO  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"0000000000000000";
+  constant FLOAT_P_ONE   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"3FF199999999999A";
+  constant FLOAT_P_TWO   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"400199999999999A";
+  constant FLOAT_P_THREE : std_logic_vector(DATA_SIZE - 1 downto 0) := X"400A666666666666";
+  constant FLOAT_P_FOUR  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"401199999999999A";
+  constant FLOAT_P_FIVE  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"4016000000000000";
+  constant FLOAT_P_SIX   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"401A666666666666";
+  constant FLOAT_P_SEVEN : std_logic_vector(DATA_SIZE - 1 downto 0) := X"401ECCCCCCCCCCCD";
+  constant FLOAT_P_EIGHT : std_logic_vector(DATA_SIZE - 1 downto 0) := X"402199999999999A";
+  constant FLOAT_P_NINE  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"4023CCCCCCCCCCCD";
+  constant FLOAT_P_INF   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"7FF0000000000000";
 
-  constant FLOAT_N_ZERO  : std_logic_vector(DATA_SIZE-1 downto 0) := X"8000000000000000";
-  constant FLOAT_N_ONE   : std_logic_vector(DATA_SIZE-1 downto 0) := X"BFF199999999999A";
-  constant FLOAT_N_TWO   : std_logic_vector(DATA_SIZE-1 downto 0) := X"C00199999999999A";
-  constant FLOAT_N_THREE : std_logic_vector(DATA_SIZE-1 downto 0) := X"C00A666666666666";
-  constant FLOAT_N_FOUR  : std_logic_vector(DATA_SIZE-1 downto 0) := X"C01199999999999A";
-  constant FLOAT_N_FIVE  : std_logic_vector(DATA_SIZE-1 downto 0) := X"C016000000000000";
-  constant FLOAT_N_SIX   : std_logic_vector(DATA_SIZE-1 downto 0) := X"C01A666666666666";
-  constant FLOAT_N_SEVEN : std_logic_vector(DATA_SIZE-1 downto 0) := X"C01ECCCCCCCCCCCD";
-  constant FLOAT_N_EIGHT : std_logic_vector(DATA_SIZE-1 downto 0) := X"C02199999999999A";
-  constant FLOAT_N_NINE  : std_logic_vector(DATA_SIZE-1 downto 0) := X"C023CCCCCCCCCCCD";
-  constant FLOAT_N_INF   : std_logic_vector(DATA_SIZE-1 downto 0) := X"FFF0000000000000";
+  -- Encoded negative floating-point test values.
+  constant FLOAT_N_ZERO  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"8000000000000000";
+  constant FLOAT_N_ONE   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"BFF199999999999A";
+  constant FLOAT_N_TWO   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C00199999999999A";
+  constant FLOAT_N_THREE : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C00A666666666666";
+  constant FLOAT_N_FOUR  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C01199999999999A";
+  constant FLOAT_N_FIVE  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C016000000000000";
+  constant FLOAT_N_SIX   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C01A666666666666";
+  constant FLOAT_N_SEVEN : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C01ECCCCCCCCCCCD";
+  constant FLOAT_N_EIGHT : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C02199999999999A";
+  constant FLOAT_N_NINE  : std_logic_vector(DATA_SIZE - 1 downto 0) := X"C023CCCCCCCCCCCD";
+  constant FLOAT_N_INF   : std_logic_vector(DATA_SIZE - 1 downto 0) := X"FFF0000000000000";
 
   -- Buffer
-  constant TENSOR_SAMPLE_A : tensor_buffer := (((FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_THREE, FLOAT_P_FOUR), (FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_ONE, FLOAT_P_TWO), (FLOAT_P_NINE, FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_P_TWO), (FLOAT_P_ONE, FLOAT_P_SIX, FLOAT_P_ONE, FLOAT_P_TWO)), ((FLOAT_P_FOUR, FLOAT_P_NINE, FLOAT_P_FOUR, FLOAT_P_EIGHT), (FLOAT_P_TWO, FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_ONE), (FLOAT_P_THREE, FLOAT_P_ONE, FLOAT_P_SIX, FLOAT_P_FIVE), (FLOAT_P_FOUR, FLOAT_P_FOUR, FLOAT_P_FIVE, FLOAT_P_EIGHT)), ((FLOAT_P_EIGHT, FLOAT_P_ONE, FLOAT_P_SIX, FLOAT_P_TWO), (FLOAT_P_EIGHT, FLOAT_P_FIVE, FLOAT_P_SIX, FLOAT_P_TWO), (FLOAT_P_NINE, FLOAT_P_ONE, FLOAT_P_FIVE, FLOAT_P_NINE), (FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_P_ONE, FLOAT_P_FOUR)), ((FLOAT_P_ONE, FLOAT_P_THREE, FLOAT_P_ONE, FLOAT_P_TWO), (FLOAT_P_EIGHT, FLOAT_P_FOUR, FLOAT_P_ONE, FLOAT_P_EIGHT), (FLOAT_P_FIVE, FLOAT_P_EIGHT, FLOAT_P_THREE, FLOAT_P_FOUR), (FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_N_THREE, FLOAT_P_EIGHT)));
-  constant TENSOR_SAMPLE_B : tensor_buffer := (((FLOAT_P_TWO, FLOAT_P_FIVE, FLOAT_P_THREE, FLOAT_P_ONE), (FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_P_ONE, FLOAT_P_FOUR), (FLOAT_P_TWO, FLOAT_P_FOUR, FLOAT_P_NINE, FLOAT_P_EIGHT), (FLOAT_P_FOUR, FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_TWO)), ((FLOAT_P_THREE, FLOAT_P_ONE, FLOAT_P_FIVE, FLOAT_P_SIX), (FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_FOUR), (FLOAT_P_FOUR, FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_P_ONE), (FLOAT_P_FIVE, FLOAT_P_SIX, FLOAT_P_EIGHT, FLOAT_P_FIVE)), ((FLOAT_P_EIGHT, FLOAT_P_NINE, FLOAT_P_ONE, FLOAT_P_FIVE), (FLOAT_P_ONE, FLOAT_P_TWO, FLOAT_P_SIX, FLOAT_P_ONE), (FLOAT_P_NINE, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_ONE), (FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_FOUR)), ((FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_N_NINE, FLOAT_P_ONE), (FLOAT_P_THREE, FLOAT_P_EIGHT, FLOAT_P_FOUR, FLOAT_P_FOUR), (FLOAT_P_THREE, FLOAT_P_six, FLOAT_P_FOUR, FLOAT_P_SIX), (FLOAT_P_ONE, FLOAT_P_EIGHT, FLOAT_N_ONE, FLOAT_P_EIGHT)));
+  -- Reference data for tensor sample a.
+  constant TENSOR_SAMPLE_A : tensor_buffer_t := (((FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_THREE, FLOAT_P_FOUR), (FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_ONE, FLOAT_P_TWO), (FLOAT_P_NINE, FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_P_TWO), (FLOAT_P_ONE, FLOAT_P_SIX, FLOAT_P_ONE, FLOAT_P_TWO)), ((FLOAT_P_FOUR, FLOAT_P_NINE, FLOAT_P_FOUR, FLOAT_P_EIGHT), (FLOAT_P_TWO, FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_ONE), (FLOAT_P_THREE, FLOAT_P_ONE, FLOAT_P_SIX, FLOAT_P_FIVE), (FLOAT_P_FOUR, FLOAT_P_FOUR, FLOAT_P_FIVE, FLOAT_P_EIGHT)), ((FLOAT_P_EIGHT, FLOAT_P_ONE, FLOAT_P_SIX, FLOAT_P_TWO), (FLOAT_P_EIGHT, FLOAT_P_FIVE, FLOAT_P_SIX, FLOAT_P_TWO), (FLOAT_P_NINE, FLOAT_P_ONE, FLOAT_P_FIVE, FLOAT_P_NINE), (FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_P_ONE, FLOAT_P_FOUR)), ((FLOAT_P_ONE, FLOAT_P_THREE, FLOAT_P_ONE, FLOAT_P_TWO), (FLOAT_P_EIGHT, FLOAT_P_FOUR, FLOAT_P_ONE, FLOAT_P_EIGHT), (FLOAT_P_FIVE, FLOAT_P_EIGHT, FLOAT_P_THREE, FLOAT_P_FOUR), (FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_N_THREE, FLOAT_P_EIGHT)));
+  constant TENSOR_SAMPLE_B : tensor_buffer_t := (((FLOAT_P_TWO, FLOAT_P_FIVE, FLOAT_P_THREE, FLOAT_P_ONE), (FLOAT_P_ONE, FLOAT_P_FOUR, FLOAT_P_ONE, FLOAT_P_FOUR), (FLOAT_P_TWO, FLOAT_P_FOUR, FLOAT_P_NINE, FLOAT_P_EIGHT), (FLOAT_P_FOUR, FLOAT_P_TWO, FLOAT_P_ONE, FLOAT_P_TWO)), ((FLOAT_P_THREE, FLOAT_P_ONE, FLOAT_P_FIVE, FLOAT_P_SIX), (FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_FOUR), (FLOAT_P_FOUR, FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_P_ONE), (FLOAT_P_FIVE, FLOAT_P_SIX, FLOAT_P_EIGHT, FLOAT_P_FIVE)), ((FLOAT_P_EIGHT, FLOAT_P_NINE, FLOAT_P_ONE, FLOAT_P_FIVE), (FLOAT_P_ONE, FLOAT_P_TWO, FLOAT_P_SIX, FLOAT_P_ONE), (FLOAT_P_NINE, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_ONE), (FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_FOUR)), ((FLOAT_P_FIVE, FLOAT_P_FOUR, FLOAT_N_NINE, FLOAT_P_ONE), (FLOAT_P_THREE, FLOAT_P_EIGHT, FLOAT_P_FOUR, FLOAT_P_FOUR), (FLOAT_P_THREE, FLOAT_P_SIX, FLOAT_P_FOUR, FLOAT_P_SIX), (FLOAT_P_ONE, FLOAT_P_EIGHT, FLOAT_N_ONE, FLOAT_P_EIGHT)));
 
-  constant MATRIX_SAMPLE_A : matrix_buffer := ((FLOAT_P_ONE, FLOAT_N_ONE, FLOAT_P_FOUR, FLOAT_P_ONE), (FLOAT_P_THREE, FLOAT_P_SIX, FLOAT_N_ONE, FLOAT_N_NINE), (FLOAT_P_SEVEN, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_FOUR), (FLOAT_P_FIVE, FLOAT_P_SIX, FLOAT_P_THREE, FLOAT_P_NINE));
-  constant MATRIX_SAMPLE_B : matrix_buffer := ((FLOAT_P_ONE, FLOAT_P_TWO, FLOAT_P_SEVEN, FLOAT_P_SIX), (FLOAT_P_FOUR, FLOAT_P_NINE, FLOAT_P_TWO, FLOAT_P_ONE), (FLOAT_P_ONE, FLOAT_P_FIVE, FLOAT_P_THREE, FLOAT_P_SIX), (FLOAT_P_EIGHT, FLOAT_P_FOUR, FLOAT_N_ONE, FLOAT_P_FOUR));
+  -- Reference data for matrix sample a.
+  constant MATRIX_SAMPLE_A : matrix_buffer_t := ((FLOAT_P_ONE, FLOAT_N_ONE, FLOAT_P_FOUR, FLOAT_P_ONE), (FLOAT_P_THREE, FLOAT_P_SIX, FLOAT_N_ONE, FLOAT_N_NINE), (FLOAT_P_SEVEN, FLOAT_P_FOUR, FLOAT_P_EIGHT, FLOAT_P_FOUR), (FLOAT_P_FIVE, FLOAT_P_SIX, FLOAT_P_THREE, FLOAT_P_NINE));
+  constant MATRIX_SAMPLE_B : matrix_buffer_t := ((FLOAT_P_ONE, FLOAT_P_TWO, FLOAT_P_SEVEN, FLOAT_P_SIX), (FLOAT_P_FOUR, FLOAT_P_NINE, FLOAT_P_TWO, FLOAT_P_ONE), (FLOAT_P_ONE, FLOAT_P_FIVE, FLOAT_P_THREE, FLOAT_P_SIX), (FLOAT_P_EIGHT, FLOAT_P_FOUR, FLOAT_N_ONE, FLOAT_P_FOUR));
 
-  constant VECTOR_SAMPLE_A : vector_buffer := (FLOAT_P_FOUR, FLOAT_N_ONE, FLOAT_P_SEVEN, FLOAT_N_THREE);
-  constant VECTOR_SAMPLE_B : vector_buffer := (FLOAT_P_THREE, FLOAT_P_SIX, FLOAT_N_NINE, FLOAT_N_ONE);
+  -- Reference data for vector sample a.
+  constant VECTOR_SAMPLE_A : vector_buffer_t := (FLOAT_P_FOUR, FLOAT_N_ONE, FLOAT_P_SEVEN, FLOAT_N_THREE);
+  constant VECTOR_SAMPLE_B : vector_buffer_t := (FLOAT_P_THREE, FLOAT_P_SIX, FLOAT_N_NINE, FLOAT_N_ONE);
 
-  constant SCALAR_SAMPLE_A : std_logic_vector(DATA_SIZE-1 downto 0) := FLOAT_P_NINE;
-  constant SCALAR_SAMPLE_B : std_logic_vector(DATA_SIZE-1 downto 0) := FLOAT_N_FOUR;
+  -- Reference data for scalar sample a.
+  constant SCALAR_SAMPLE_A : std_logic_vector(DATA_SIZE - 1 downto 0) := FLOAT_P_NINE;
+  constant SCALAR_SAMPLE_B : std_logic_vector(DATA_SIZE - 1 downto 0) := FLOAT_N_FOUR;
+
+  ------------------------------------------------------------------------------
+  -- Signals
+  ------------------------------------------------------------------------------
+
+  -- Names of the active test and case for waveform inspection.
+  signal monitor_test : string(70 downto 1) := "                                                                      ";
+  signal monitor_case : string(70 downto 1) := "                                                                      ";
 
   -- FUNCTIONALITY
-  signal STIMULUS_MODEL_STANDARD_LSTM_TEST : boolean := false;
+  -- Select the model standard LSTM stimulus.
+  signal stimulus_model_standard_lstm_test : boolean := false;
 
-  signal STIMULUS_MODEL_STANDARD_LSTM_CASE_0 : boolean := false;
+  -- Select the model standard LSTM case 0 stimulus.
+  signal stimulus_model_standard_lstm_case_0 : boolean := false;
 
-  signal STIMULUS_MODEL_STANDARD_LSTM_CASE_1 : boolean := false;
+  -- Select the model standard LSTM case 1 stimulus.
+  signal stimulus_model_standard_lstm_case_1 : boolean := false;
 
   ------------------------------------------------------------------------------
   -- Components
@@ -125,107 +135,113 @@ package model_standard_lstm_pkg is
       DATA_SIZE    : integer := 128;
       CONTROL_SIZE : integer := 4;
 
-      X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-      Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-      N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-      W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-      L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-      R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-      );
+      X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+      Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+      N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+      W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+      L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+      R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+    );
     port (
       -- GLOBAL
-      CLK : out std_logic;
-      RST : out std_logic;
+      -- Clock and reset for the standard LSTM stimulus.
+      clk : out   std_logic;
+      rst : out   std_logic;
 
       -- CONTROL
-      STANDARD_LSTM_START : out std_logic;
-      STANDARD_LSTM_READY : in  std_logic;
+      -- Interface values for standard LSTM start.
+      standard_lstm_start : out   std_logic;
+      standard_lstm_ready : in    std_logic;
 
-      STANDARD_LSTM_W_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_W_IN_X_ENABLE : out std_logic;  -- for x out 0 to X-1
+      standard_lstm_w_in_l_enable : out   std_logic; -- for l out 0 to L-1
+      standard_lstm_w_in_x_enable : out   std_logic; -- for x out 0 to X-1
 
-      STANDARD_LSTM_W_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_W_OUT_X_ENABLE : in std_logic;  -- for x out 0 to X-1
+      standard_lstm_w_out_l_enable : in    std_logic; -- for l out 0 to L-1
+      standard_lstm_w_out_x_enable : in    std_logic; -- for x out 0 to X-1
 
-      STANDARD_LSTM_K_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_K_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_K_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+      standard_lstm_k_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_k_in_l_enable : out   std_logic; -- for l out 0 to L-1
+      standard_lstm_k_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-      STANDARD_LSTM_K_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_K_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_K_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+      standard_lstm_k_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_k_out_l_enable : in    std_logic; -- for l out 0 to L-1
+      standard_lstm_k_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-      STANDARD_LSTM_D_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_D_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_D_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+      standard_lstm_d_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_d_in_l_enable : out   std_logic; -- for l out 0 to L-1
+      standard_lstm_d_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-      STANDARD_LSTM_D_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_D_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_D_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+      standard_lstm_d_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_d_out_l_enable : in    std_logic; -- for l out 0 to L-1
+      standard_lstm_d_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-      STANDARD_LSTM_U_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_U_IN_P_ENABLE : out std_logic;  -- for p out 0 to L-1
+      standard_lstm_u_in_l_enable : out   std_logic; -- for l out 0 to L-1
+      standard_lstm_u_in_p_enable : out   std_logic; -- for p out 0 to L-1
 
-      STANDARD_LSTM_U_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_U_OUT_P_ENABLE : in std_logic;  -- for p out 0 to L-1
+      standard_lstm_u_out_l_enable : in    std_logic; -- for l out 0 to L-1
+      standard_lstm_u_out_p_enable : in    std_logic; -- for p out 0 to L-1
 
-      STANDARD_LSTM_V_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_V_IN_S_ENABLE : out std_logic;  -- for s out 0 to S-1
+      standard_lstm_v_in_l_enable : out   std_logic; -- for l out 0 to L-1
+      standard_lstm_v_in_s_enable : out   std_logic; -- for s out 0 to S-1
 
-      STANDARD_LSTM_V_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-      STANDARD_LSTM_V_OUT_S_ENABLE : in std_logic;  -- for s out 0 to S-1
+      standard_lstm_v_out_l_enable : in    std_logic; -- for l out 0 to L-1
+      standard_lstm_v_out_s_enable : in    std_logic; -- for s out 0 to S-1
 
-      STANDARD_LSTM_B_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+      standard_lstm_b_in_enable : out   std_logic; -- for l out 0 to L-1
 
-      STANDARD_LSTM_B_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+      standard_lstm_b_out_enable : in    std_logic; -- for l out 0 to L-1
 
-      STANDARD_LSTM_X_IN_ENABLE : out std_logic;  -- for x out 0 to X-1
+      standard_lstm_x_in_enable : out   std_logic; -- for x out 0 to X-1
 
-      STANDARD_LSTM_X_OUT_ENABLE : in std_logic;  -- for x out 0 to X-1
+      standard_lstm_x_out_enable : in    std_logic; -- for x out 0 to X-1
 
-      STANDARD_LSTM_R_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_R_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+      standard_lstm_r_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_r_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-      STANDARD_LSTM_R_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_R_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+      standard_lstm_r_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_r_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-      STANDARD_LSTM_RHO_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_RHO_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+      standard_lstm_rho_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_rho_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-      STANDARD_LSTM_RHO_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-      STANDARD_LSTM_RHO_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+      standard_lstm_rho_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+      standard_lstm_rho_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-      STANDARD_LSTM_XI_IN_ENABLE : out std_logic;  -- for s out 0 to S-1
+      standard_lstm_xi_in_enable : out   std_logic; -- for s out 0 to S-1
 
-      STANDARD_LSTM_XI_OUT_ENABLE : in std_logic;  -- for s out 0 to S-1
+      standard_lstm_xi_out_enable : in    std_logic; -- for s out 0 to S-1
 
-      STANDARD_LSTM_H_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+      standard_lstm_h_in_enable : out   std_logic; -- for l out 0 to L-1
 
-      STANDARD_LSTM_H_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+      standard_lstm_h_out_enable : in    std_logic; -- for l out 0 to L-1
 
       -- DATA
-      STANDARD_LSTM_SIZE_X_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-      STANDARD_LSTM_SIZE_W_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-      STANDARD_LSTM_SIZE_L_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-      STANDARD_LSTM_SIZE_R_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-      STANDARD_LSTM_SIZE_S_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-      STANDARD_LSTM_SIZE_M_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Interface values for standard LSTM size x in.
+      standard_lstm_size_x_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      standard_lstm_size_w_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      standard_lstm_size_l_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      standard_lstm_size_r_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      standard_lstm_size_s_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      standard_lstm_size_m_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      STANDARD_LSTM_W_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_D_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_K_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_U_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_V_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface values for standard LSTM w in.
+      standard_lstm_w_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_d_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_k_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_u_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_v_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      STANDARD_LSTM_X_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_R_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_RHO_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_XI_IN  : out std_logic_vector(DATA_SIZE-1 downto 0);
-      STANDARD_LSTM_H_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Interface values for standard LSTM x in.
+      standard_lstm_x_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_r_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_rho_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_xi_in  : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+      standard_lstm_h_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      STANDARD_LSTM_H_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Interface value for standard LSTM h output.
+      standard_lstm_h_out : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
-end model_standard_lstm_pkg;
+end package model_standard_lstm_pkg;

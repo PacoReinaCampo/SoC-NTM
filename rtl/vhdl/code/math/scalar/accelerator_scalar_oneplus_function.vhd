@@ -39,31 +39,38 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_math_vhdl_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
+-- Control the scalar oneplus function operation through the START and READY handshake.
 
 entity accelerator_scalar_oneplus_function is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar oneplus function.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar oneplus function.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- DATA
-    DATA_IN  : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Input data for the current operation.
+    data_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_scalar_oneplus_function;
+
+-- Internal datapath and control for the scalar oneplus function.
 
 architecture accelerator_scalar_oneplus_function_architecture of accelerator_scalar_oneplus_function is
 
@@ -71,12 +78,14 @@ architecture accelerator_scalar_oneplus_function_architecture of accelerator_sca
   -- Types
   ------------------------------------------------------------------------------
 
-  type controller_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    SCALAR_EXPONENTIATOR_STATE,         -- STEP 1
-    SCALAR_LOGARITHM_STATE,             -- STEP 2
-    SCALAR_ADDER_STATE                  -- STEP 3
-    );
+  -- Legal phases of the controller control sequence.
+
+  type controller_ctrl_fsm_t is (
+    STATE_STARTER,              -- STEP 0
+    STATE_SCALAR_EXPONENTIATOR, -- STEP 1
+    STATE_SCALAR_LOGARITHM,     -- STEP 2
+    STATE_SCALAR_ADDER          -- STEP 3
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -87,37 +96,44 @@ architecture accelerator_scalar_oneplus_function_architecture of accelerator_sca
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal controller_ctrl_fsm_int : controller_ctrl_fsm;
+  signal controller_ctrl_fsm_int : controller_ctrl_fsm_t;
 
   -- SCALAR ADDER
   -- CONTROL
+  -- Request and completion handshake for the scalar float adder.
   signal start_scalar_float_adder : std_logic;
   signal ready_scalar_float_adder : std_logic;
 
+  -- Operation selector for the scalar float adder.
   signal operation_scalar_float_adder : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_float_adder  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float adder.
+  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_float_adder  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR EXPONENTIATOR
   -- CONTROL
+  -- Request and completion handshake for the scalar exponentiator function.
   signal start_scalar_exponentiator_function : std_logic;
   signal ready_scalar_exponentiator_function : std_logic;
 
   -- DATA
-  signal data_in_scalar_exponentiator_function  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_exponentiator_function : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar exponentiator function.
+  signal data_in_scalar_exponentiator_function  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_exponentiator_function : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR LOGARITHM
   -- CONTROL
+  -- Request and completion handshake for the scalar logarithm function.
   signal start_scalar_logarithm_function : std_logic;
   signal ready_scalar_logarithm_function : std_logic;
 
   -- DATA
-  signal data_in_scalar_logarithm_function  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_logarithm_function : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar logarithm function.
+  signal data_in_scalar_logarithm_function  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_logarithm_function : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -128,14 +144,16 @@ begin
   -- DATA_OUT = 1 + logarithm(1 + (exponentiation(DATA_IN)))
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the scalar oneplus function operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
       -- Control Internal
       start_scalar_float_adder <= '0';
@@ -151,26 +169,27 @@ begin
 
       data_in_scalar_exponentiator_function <= ZERO_DATA;
       data_in_scalar_logarithm_function     <= ZERO_DATA;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case controller_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER => -- STEP 0
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- Control Internal
             start_scalar_exponentiator_function <= '1';
 
             -- Data Input
-            data_in_scalar_exponentiator_function <= DATA_IN;
+            data_in_scalar_exponentiator_function <= data_in;
 
             -- FSM Control
-            controller_ctrl_fsm_int <= SCALAR_EXPONENTIATOR_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_EXPONENTIATOR;
           end if;
 
-        when SCALAR_EXPONENTIATOR_STATE =>  -- STEP 1
+        when STATE_SCALAR_EXPONENTIATOR => -- STEP 1
 
           if (ready_scalar_exponentiator_function = '1') then
             -- Control Internal
@@ -180,13 +199,13 @@ begin
             data_in_scalar_logarithm_function <= data_out_scalar_exponentiator_function;
 
             -- FSM Control
-            controller_ctrl_fsm_int <= SCALAR_LOGARITHM_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_LOGARITHM;
           else
             -- Control Internal
             start_scalar_exponentiator_function <= '0';
           end if;
 
-        when SCALAR_LOGARITHM_STATE =>  -- STEP 3
+        when STATE_SCALAR_LOGARITHM => -- STEP 3
 
           if (ready_scalar_logarithm_function = '1') then
             -- Control Internal
@@ -199,96 +218,100 @@ begin
             data_b_in_scalar_float_adder <= data_out_scalar_logarithm_function;
 
             -- FSM Control
-            controller_ctrl_fsm_int <= SCALAR_ADDER_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_ADDER;
           else
             -- Control Internal
             start_scalar_logarithm_function <= '0';
           end if;
 
-        when SCALAR_ADDER_STATE =>      -- STEP 4
+        when STATE_SCALAR_ADDER => -- STEP 4
 
           if (ready_scalar_float_adder = '1') then
             -- Data Outputs
-            DATA_OUT <= data_out_scalar_float_adder;
+            data_out <= data_out_scalar_float_adder;
 
             -- Control Outputs
-            READY <= '1';
+            ready <= '1';
 
             -- FSM Control
-            controller_ctrl_fsm_int <= STARTER_STATE;
+            controller_ctrl_fsm_int <= STATE_STARTER;
           else
             -- Control Internal
             start_scalar_float_adder <= '0';
           end if;
 
         when others =>
+
           -- FSM Control
-          controller_ctrl_fsm_int <= STARTER_STATE;
+          controller_ctrl_fsm_int <= STATE_STARTER;
+
       end case;
+
     end if;
-  end process;
+
+  end process p_control;
 
   -- SCALAR ADDER
   scalar_float_adder : accelerator_scalar_float_adder
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_float_adder,
-      READY => ready_scalar_float_adder,
+      start => start_scalar_float_adder,
+      ready => ready_scalar_float_adder,
 
       OPERATION => operation_scalar_float_adder,
 
       -- DATA
       DATA_A_IN => data_a_in_scalar_float_adder,
       DATA_B_IN => data_b_in_scalar_float_adder,
-      DATA_OUT  => data_out_scalar_float_adder
-      );
+      data_out  => data_out_scalar_float_adder
+    );
 
   -- SCALAR EXPONENTIATOR
   scalar_exponentiator_function : accelerator_scalar_exponentiator_function
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_exponentiator_function,
-      READY => ready_scalar_exponentiator_function,
+      start => start_scalar_exponentiator_function,
+      ready => ready_scalar_exponentiator_function,
 
       -- DATA
-      DATA_IN  => data_in_scalar_exponentiator_function,
-      DATA_OUT => data_out_scalar_exponentiator_function
-      );
+      data_in  => data_in_scalar_exponentiator_function,
+      data_out => data_out_scalar_exponentiator_function
+    );
 
   -- SCALAR LOGARITHM
   scalar_logarithm_function : accelerator_scalar_logarithm_function
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_logarithm_function,
-      READY => ready_scalar_logarithm_function,
+      start => start_scalar_logarithm_function,
+      ready => ready_scalar_logarithm_function,
 
       -- DATA
-      DATA_IN  => data_in_scalar_logarithm_function,
-      DATA_OUT => data_out_scalar_logarithm_function
-      );
+      data_in  => data_in_scalar_logarithm_function,
+      data_out => data_out_scalar_logarithm_function
+    );
 
-end architecture;
+end architecture accelerator_scalar_oneplus_function_architecture;

@@ -37,36 +37,44 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the matrix integer adder operation through the START and READY handshake.
 module model_matrix_integer_adder #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the matrix integer adder.
+  input      start,
+  output reg ready,
 
-  input OPERATION,
+  // Operation selector for the matrix integer adder.
+  input operation,
 
-  input DATA_A_IN_I_ENABLE,
-  input DATA_A_IN_J_ENABLE,
-  input DATA_B_IN_I_ENABLE,
-  input DATA_B_IN_J_ENABLE,
+  // Transfer strobes for the operand A input.
+  input data_a_in_i_enable,
+  input data_a_in_j_enable,
+  input data_b_in_i_enable,
+  input data_b_in_j_enable,
 
-  output reg DATA_OUT_I_ENABLE,
-  output reg DATA_OUT_J_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_i_enable,
+  output reg data_out_j_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_I_IN,
-  input [CONTROL_SIZE-1:0] SIZE_J_IN,
-  input [   DATA_SIZE-1:0] DATA_A_IN,
-  input [   DATA_SIZE-1:0] DATA_B_IN,
+  // Dimension limits for the matrix integer adder.
+  input [CONTROL_SIZE-1:0] size_i_in,
+  input [CONTROL_SIZE-1:0] size_j_in,
+  input [   DATA_SIZE-1:0] data_a_in,
+  input [   DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  // Result and status from the matrix integer adder.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg                 overflow_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -75,13 +83,14 @@ module model_matrix_integer_adder #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the adder control sequence.
   typedef enum logic [2:0] {
-    STARTER_STATE,
-    INPUT_I_STATE,
-    INPUT_J_STATE,
-    ENDER_I_STATE,
-    ENDER_J_STATE
-  } adder_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT_I,
+    STATE_INPUT_J,
+    STATE_ENDER_I,
+    STATE_ENDER_J
+  } adder_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -92,30 +101,36 @@ module model_matrix_integer_adder #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  adder_ctrl_fsm                    adder_ctrl_fsm_int = STARTER_STATE;
+  adder_ctrl_fsm_t adder_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  reg            [CONTROL_SIZE-1:0] index_i_loop;
-  reg            [CONTROL_SIZE-1:0] index_j_loop;
+  reg [CONTROL_SIZE-1:0] index_i_loop;
+  reg [CONTROL_SIZE-1:0] index_j_loop;
 
-  reg                               data_a_in_i_adder_int;
-  reg                               data_a_in_j_adder_int;
-  reg                               data_b_in_i_adder_int;
-  reg                               data_b_in_j_adder_int;
+  // Input operands for the i adder internal.
+  reg data_a_in_i_adder_int;
+  reg data_a_in_j_adder_int;
+  reg data_b_in_i_adder_int;
+  reg data_b_in_j_adder_int;
 
   // SCALAR ADDER
   // CONTROL
-  reg                               start_scalar_integer_adder;
-  wire                              ready_scalar_integer_adder;
+  // Request a new operation from the scalar integer adder.
+  reg  start_scalar_integer_adder;
+  // Completion indication from the scalar integer adder.
+  wire ready_scalar_integer_adder;
 
-  reg                               operation_scalar_integer_adder;
+  // Operation selector for the scalar integer adder.
+  reg operation_scalar_integer_adder;
 
   // DATA
-  reg            [   DATA_SIZE-1:0] data_a_in_scalar_integer_adder;
-  reg            [   DATA_SIZE-1:0] data_b_in_scalar_integer_adder;
+  // Input operands for the scalar integer adder.
+  reg [DATA_SIZE-1:0] data_a_in_scalar_integer_adder;
+  reg [DATA_SIZE-1:0] data_b_in_scalar_integer_adder;
 
-  wire           [   DATA_SIZE-1:0] data_out_scalar_integer_adder;
-  wire                              overflow_out_scalar_integer_adder;
+  // Result and status from the scalar integer adder.
+  wire [DATA_SIZE-1:0] data_out_scalar_integer_adder;
+  wire                 overflow_out_scalar_integer_adder;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -124,30 +139,31 @@ module model_matrix_integer_adder #(
   // DATA_OUT = DATA_A_IN ± DATA_B_IN
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the matrix integer adder.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                       <= ZERO_DATA;
-      OVERFLOW_OUT                   <= 1'b0;
+      data_out     <= ZERO_DATA;
+      overflow_out <= 1'b0;
 
       // Control Outputs
-      READY                          <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_OUT_I_ENABLE              <= 1'b0;
-      DATA_OUT_J_ENABLE              <= 1'b0;
+      data_out_i_enable <= 1'b0;
+      data_out_j_enable <= 1'b0;
 
       // Control Internal
-      start_scalar_integer_adder     <= 1'b0;
+      start_scalar_integer_adder <= 1'b0;
 
       operation_scalar_integer_adder <= 1'b0;
 
-      index_i_loop                   <= ZERO_CONTROL;
-      index_j_loop                   <= ZERO_CONTROL;
+      index_i_loop <= ZERO_CONTROL;
+      index_j_loop <= ZERO_CONTROL;
 
-      data_a_in_i_adder_int          <= 1'b0;
-      data_a_in_j_adder_int          <= 1'b0;
-      data_b_in_i_adder_int          <= 1'b0;
-      data_b_in_j_adder_int          <= 1'b0;
+      data_a_in_i_adder_int <= 1'b0;
+      data_a_in_j_adder_int <= 1'b0;
+      data_b_in_i_adder_int <= 1'b0;
+      data_b_in_j_adder_int <= 1'b0;
 
       // Data Internal
       data_a_in_scalar_integer_adder <= ZERO_DATA;
@@ -156,146 +172,147 @@ module model_matrix_integer_adder #(
     end else begin
 
       case (adder_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_OUT_I_ENABLE  <= 1'b1;
-            DATA_OUT_J_ENABLE  <= 1'b1;
+            data_out_i_enable <= 1'b1;
+            data_out_j_enable <= 1'b1;
 
             // Assignations
-            index_i_loop       <= ZERO_CONTROL;
-            index_j_loop       <= ZERO_CONTROL;
+            index_i_loop <= ZERO_CONTROL;
+            index_j_loop <= ZERO_CONTROL;
 
             // FSM Control
-            adder_ctrl_fsm_int <= INPUT_I_STATE;
+            adder_ctrl_fsm_int <= STATE_INPUT_I;
           end else begin
             // Control Outputs
-            DATA_OUT_I_ENABLE <= 1'b0;
-            DATA_OUT_J_ENABLE <= 1'b0;
+            data_out_i_enable <= 1'b0;
+            data_out_j_enable <= 1'b0;
           end
 
         end
-        INPUT_I_STATE: begin  // STEP 1
+        STATE_INPUT_I: begin  // STEP 1
 
-          if ((DATA_A_IN_I_ENABLE == 1'b1) && (DATA_A_IN_J_ENABLE == 1'b1)) begin
+          if ((data_a_in_i_enable == 1'b1) && (data_a_in_j_enable == 1'b1)) begin
             // Data Inputs
-            data_a_in_scalar_integer_adder <= DATA_A_IN;
+            data_a_in_scalar_integer_adder <= data_a_in;
 
             // Control Internal
-            data_a_in_i_adder_int          <= 1'b1;
-            data_a_in_j_adder_int          <= 1'b1;
+            data_a_in_i_adder_int <= 1'b1;
+            data_a_in_j_adder_int <= 1'b1;
           end
 
-          if ((DATA_B_IN_I_ENABLE == 1'b1) && (DATA_B_IN_J_ENABLE == 1'b1)) begin
+          if ((data_b_in_i_enable == 1'b1) && (data_b_in_j_enable == 1'b1)) begin
             // Data Inputs
-            data_b_in_scalar_integer_adder <= DATA_B_IN;
+            data_b_in_scalar_integer_adder <= data_b_in;
 
             // Control Internal
-            data_b_in_i_adder_int          <= 1'b1;
-            data_b_in_j_adder_int          <= 1'b1;
+            data_b_in_i_adder_int <= 1'b1;
+            data_b_in_j_adder_int <= 1'b1;
           end
 
           // Control Outputs
-          DATA_OUT_I_ENABLE <= 1'b0;
-          DATA_OUT_J_ENABLE <= 1'b0;
+          data_out_i_enable <= 1'b0;
+          data_out_j_enable <= 1'b0;
 
-          if (data_a_in_i_adder_int == 1'b1 && data_a_in_j_adder_int == 1'b1 && data_b_in_i_adder_int == 1'b1 && data_b_in_j_adder_int == 1'b1) begin
+          if (data_a_in_i_adder_int == 1'b1 && data_a_in_j_adder_int == 1'b1 && data_b_in_i_adder_int == 1'b1 &&
+              data_b_in_j_adder_int == 1'b1) begin
             // Control Internal
-            start_scalar_integer_adder     <= 1'b1;
+            start_scalar_integer_adder <= 1'b1;
 
-            operation_scalar_integer_adder <= OPERATION;
+            operation_scalar_integer_adder <= operation;
 
-            data_a_in_i_adder_int          <= 1'b0;
-            data_a_in_j_adder_int          <= 1'b0;
-            data_b_in_i_adder_int          <= 1'b0;
-            data_b_in_j_adder_int          <= 1'b0;
+            data_a_in_i_adder_int <= 1'b0;
+            data_a_in_j_adder_int <= 1'b0;
+            data_b_in_i_adder_int <= 1'b0;
+            data_b_in_j_adder_int <= 1'b0;
 
             // FSM Control
-            if (index_j_loop == SIZE_J_IN - ONE_CONTROL) begin
-              adder_ctrl_fsm_int <= ENDER_I_STATE;
+            if (index_j_loop == size_j_in - ONE_CONTROL) begin
+              adder_ctrl_fsm_int <= STATE_ENDER_I;
             end else begin
-              adder_ctrl_fsm_int <= ENDER_J_STATE;
+              adder_ctrl_fsm_int <= STATE_ENDER_J;
             end
           end
 
         end
-        INPUT_J_STATE: begin  // STEP 2
+        STATE_INPUT_J: begin  // STEP 2
 
-          if (DATA_A_IN_J_ENABLE == 1'b1) begin
+          if (data_a_in_j_enable == 1'b1) begin
             // Data Inputs
-            data_a_in_scalar_integer_adder <= DATA_A_IN;
+            data_a_in_scalar_integer_adder <= data_a_in;
 
             // Control Internal
-            data_a_in_j_adder_int          <= 1'b1;
+            data_a_in_j_adder_int <= 1'b1;
           end
 
-          if (DATA_B_IN_J_ENABLE == 1'b1) begin
+          if (data_b_in_j_enable == 1'b1) begin
             // Data Inputs
-            data_b_in_scalar_integer_adder <= DATA_B_IN;
+            data_b_in_scalar_integer_adder <= data_b_in;
 
             // Control Internal
-            data_b_in_j_adder_int          <= 1'b1;
+            data_b_in_j_adder_int <= 1'b1;
           end
 
           // Control Outputs
-          DATA_OUT_J_ENABLE <= 1'b0;
+          data_out_j_enable <= 1'b0;
 
           if (data_a_in_j_adder_int == 1'b1 && data_b_in_j_adder_int == 1'b1) begin
             // Control Internal
-            start_scalar_integer_adder     <= 1'b1;
+            start_scalar_integer_adder <= 1'b1;
 
-            operation_scalar_integer_adder <= OPERATION;
+            operation_scalar_integer_adder <= operation;
 
-            data_a_in_j_adder_int          <= 1'b0;
-            data_b_in_j_adder_int          <= 1'b0;
+            data_a_in_j_adder_int <= 1'b0;
+            data_b_in_j_adder_int <= 1'b0;
 
             // FSM Control
-            if (index_j_loop == SIZE_J_IN - ONE_CONTROL) begin
-              adder_ctrl_fsm_int <= ENDER_I_STATE;
+            if (index_j_loop == size_j_in - ONE_CONTROL) begin
+              adder_ctrl_fsm_int <= STATE_ENDER_I;
             end else begin
-              adder_ctrl_fsm_int <= ENDER_J_STATE;
+              adder_ctrl_fsm_int <= STATE_ENDER_J;
             end
           end
 
         end
-        ENDER_I_STATE: begin  // STEP 3
+        STATE_ENDER_I: begin  // STEP 3
 
           if (ready_scalar_integer_adder == 1'b1) begin
-            if ((index_i_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL)) begin
+            if ((index_i_loop == size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL)) begin
               // Data Outputs
-              DATA_OUT           <= data_out_scalar_integer_adder;
-              OVERFLOW_OUT       <= overflow_out_scalar_integer_adder;
+              data_out     <= data_out_scalar_integer_adder;
+              overflow_out <= overflow_out_scalar_integer_adder;
 
               // Control Outputs
-              DATA_OUT_I_ENABLE  <= 1'b1;
-              DATA_OUT_J_ENABLE  <= 1'b1;
+              data_out_i_enable <= 1'b1;
+              data_out_j_enable <= 1'b1;
 
-              READY              <= 1'b1;
+              ready <= 1'b1;
 
               // Control Internal
-              index_i_loop       <= ZERO_CONTROL;
-              index_j_loop       <= ZERO_CONTROL;
+              index_i_loop <= ZERO_CONTROL;
+              index_j_loop <= ZERO_CONTROL;
 
               // FSM Control
-              adder_ctrl_fsm_int <= STARTER_STATE;
-            end else if ((index_i_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_loop == SIZE_J_IN - ONE_CONTROL)) begin
+              adder_ctrl_fsm_int <= STATE_STARTER;
+            end else if ((index_i_loop < size_i_in - ONE_CONTROL) && (index_j_loop == size_j_in - ONE_CONTROL)) begin
               // Data Outputs
-              DATA_OUT           <= data_out_scalar_integer_adder;
-              OVERFLOW_OUT       <= overflow_out_scalar_integer_adder;
+              data_out     <= data_out_scalar_integer_adder;
+              overflow_out <= overflow_out_scalar_integer_adder;
 
               // Control Outputs
-              DATA_OUT_I_ENABLE  <= 1'b1;
-              DATA_OUT_J_ENABLE  <= 1'b1;
+              data_out_i_enable <= 1'b1;
+              data_out_j_enable <= 1'b1;
 
               // Control Internal
-              index_i_loop       <= index_i_loop + ONE_CONTROL;
-              index_j_loop       <= ZERO_CONTROL;
+              index_i_loop <= index_i_loop + ONE_CONTROL;
+              index_j_loop <= ZERO_CONTROL;
 
               // FSM Control
-              adder_ctrl_fsm_int <= INPUT_I_STATE;
+              adder_ctrl_fsm_int <= STATE_INPUT_I;
             end
           end else begin
             // Control Internal
@@ -303,22 +320,22 @@ module model_matrix_integer_adder #(
           end
 
         end
-        ENDER_J_STATE: begin  // STEP 3
+        STATE_ENDER_J: begin  // STEP 3
 
           if (ready_scalar_integer_adder == 1'b1) begin
-            if (index_j_loop < SIZE_J_IN - ONE_CONTROL) begin
+            if (index_j_loop < size_j_in - ONE_CONTROL) begin
               // Data Outputs
-              DATA_OUT           <= data_out_scalar_integer_adder;
-              OVERFLOW_OUT       <= overflow_out_scalar_integer_adder;
+              data_out     <= data_out_scalar_integer_adder;
+              overflow_out <= overflow_out_scalar_integer_adder;
 
               // Control Outputs
-              DATA_OUT_J_ENABLE  <= 1'b1;
+              data_out_j_enable <= 1'b1;
 
               // Control Internal
-              index_j_loop       <= index_j_loop + ONE_CONTROL;
+              index_j_loop <= index_j_loop + ONE_CONTROL;
 
               // FSM Control
-              adder_ctrl_fsm_int <= INPUT_J_STATE;
+              adder_ctrl_fsm_int <= STATE_INPUT_J;
             end
           end else begin
             // Control Internal
@@ -328,7 +345,7 @@ module model_matrix_integer_adder #(
         end
         default: begin
           // FSM Control
-          adder_ctrl_fsm_int <= STARTER_STATE;
+          adder_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -340,21 +357,21 @@ module model_matrix_integer_adder #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_integer_adder (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_integer_adder),
-    .READY(ready_scalar_integer_adder),
+    .start(start_scalar_integer_adder),
+    .ready(ready_scalar_integer_adder),
 
-    .OPERATION(operation_scalar_integer_adder),
+    .operation(operation_scalar_integer_adder),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_integer_adder),
-    .DATA_B_IN(data_b_in_scalar_integer_adder),
+    .data_a_in(data_a_in_scalar_integer_adder),
+    .data_b_in(data_b_in_scalar_integer_adder),
 
-    .DATA_OUT    (data_out_scalar_integer_adder),
-    .OVERFLOW_OUT(overflow_out_scalar_integer_adder)
+    .data_out    (data_out_scalar_integer_adder),
+    .overflow_out(overflow_out_scalar_integer_adder)
   );
 
 endmodule

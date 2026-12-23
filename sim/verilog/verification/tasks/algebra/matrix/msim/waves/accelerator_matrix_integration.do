@@ -6,21 +6,21 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX INTEGRATION TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/CLK
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/RST
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/START
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/SIZE_I_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/SIZE_J_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/LENGTH_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_IN_I_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_IN_J_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_I_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_J_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/READY
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_OUT_I_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_OUT_J_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/DATA_OUT
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/clk
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/rst
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/start
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/size_i_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/size_j_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/length_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_in_i_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_in_j_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_i_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_j_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/ready
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_out_i_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_out_j_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_integration/data_out
 
 add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_integration_test/matrix_integration/integration_ctrl_fsm_int
 

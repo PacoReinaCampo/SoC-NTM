@@ -30,7 +30,7 @@ build: check
 	xvhdl -prj system.prj
 	@if xvhdl --version 2>&1 | grep -q 'v2022[.]2'; then \
 	  echo "XSim 2022.2: using portable VHDL coverage checks"; \
-	  sed -e '/^use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_accelerator_coverage_pkg/work.ntm_portable_coverage_pkg/' \
+	  sed -e '/^[[:blank:]]*use osvvm[.]CoveragePkg[.]all;/d' -e 's/work.ntm_accelerator_coverage_pkg/work.ntm_portable_coverage_pkg/' \
 	    ../../../../../../../../../verification/osvvm/library/architecture/pu/interface/ahb4/ntm_accelerator_pu_ahb4_osvvm_testbench.vhd > xsim.dir/coverage.vhd && \
 	  xvhdl --2008 -work work xsim.dir/coverage.vhd; \
 	fi

@@ -37,11 +37,12 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_series_pkg.all;
 
-use work.model_math_vhdl_pkg.all;
-use work.model_series_pkg.all;
+-- Drive the model series tests and monitor the responses.
 
 entity model_series_testbench is
   generic (
@@ -49,12 +50,12 @@ entity model_series_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
     -- SCALAR-FUNCTIONALITY
     ENABLE_ACCELERATOR_SCALAR_COSH_TEST          : boolean := false;
@@ -63,12 +64,14 @@ entity model_series_testbench is
     ENABLE_ACCELERATOR_SCALAR_SINH_TEST          : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_TANH_TEST          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_SCALAR_COSH_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_EXPONENTIATOR_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_LOGARITHM_CASE_0     : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_SINH_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_TANH_CASE_0          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_SCALAR_COSH_CASE_1          : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_EXPONENTIATOR_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_SCALAR_LOGARITHM_CASE_1     : boolean := false;
@@ -82,12 +85,14 @@ entity model_series_testbench is
     ENABLE_ACCELERATOR_VECTOR_SINH_TEST          : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_TANH_TEST          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_VECTOR_COSH_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_EXPONENTIATOR_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_LOGARITHM_CASE_0     : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_SINH_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_TANH_CASE_0          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_VECTOR_COSH_CASE_1          : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_EXPONENTIATOR_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_LOGARITHM_CASE_1     : boolean := false;
@@ -101,19 +106,23 @@ entity model_series_testbench is
     ENABLE_ACCELERATOR_MATRIX_SINH_TEST          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_TANH_TEST          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MATRIX_COSH_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_EXPONENTIATOR_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_LOGARITHM_CASE_0     : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_SINH_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_TANH_CASE_0          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MATRIX_COSH_CASE_1          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_EXPONENTIATOR_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_LOGARITHM_CASE_1     : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_SINH_CASE_1          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_TANH_CASE_1          : boolean := false
-    );
-end model_series_testbench;
+  );
+end entity model_series_testbench;
+
+-- Simulation logic for the series testbench.
 
 architecture model_series_testbench_architecture of model_series_testbench is
 
@@ -122,8 +131,9 @@ architecture model_series_testbench_architecture of model_series_testbench is
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the series testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   ------------------------------------------------------------------------------
   -- SCALAR
@@ -131,48 +141,58 @@ architecture model_series_testbench_architecture of model_series_testbench is
 
   -- SCALAR COSH
   -- CONTROL
+  -- Request and completion handshake for the scalar cosh.
   signal start_scalar_cosh : std_logic;
   signal ready_scalar_cosh : std_logic;
 
   -- DATA
-  signal data_in_scalar_cosh  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_cosh : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar cosh.
+  signal data_in_scalar_cosh  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_cosh : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR EXPONENTIATOR
   -- CONTROL
+  -- Request and completion handshake for the scalar exponentiator.
   signal start_scalar_exponentiator : std_logic;
   signal ready_scalar_exponentiator : std_logic;
 
   -- DATA
-  signal data_in_scalar_exponentiator  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_exponentiator : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar exponentiator.
+  signal data_in_scalar_exponentiator  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_exponentiator : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR LOGARITHM
   -- CONTROL
+  -- Request and completion handshake for the scalar logarithm.
   signal start_scalar_logarithm : std_logic;
   signal ready_scalar_logarithm : std_logic;
 
   -- DATA
-  signal data_in_scalar_logarithm  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_logarithm : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar logarithm.
+  signal data_in_scalar_logarithm  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_logarithm : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR SINH
   -- CONTROL
+  -- Request and completion handshake for the scalar sinh.
   signal start_scalar_sinh : std_logic;
   signal ready_scalar_sinh : std_logic;
 
   -- DATA
-  signal data_in_scalar_sinh  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_sinh : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar sinh.
+  signal data_in_scalar_sinh  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_sinh : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR TANH
   -- CONTROL
+  -- Request and completion handshake for the scalar tanh.
   signal start_scalar_tanh : std_logic;
   signal ready_scalar_tanh : std_logic;
 
   -- DATA
-  signal data_in_scalar_tanh  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_tanh : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar tanh.
+  signal data_in_scalar_tanh  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_tanh : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   ------------------------------------------------------------------------------
   -- VECTOR
@@ -180,73 +200,93 @@ architecture model_series_testbench_architecture of model_series_testbench is
 
   -- VECTOR COSH
   -- CONTROL
+  -- Request and completion handshake for the vector cosh.
   signal start_vector_cosh : std_logic;
   signal ready_vector_cosh : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_enable_vector_cosh : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_cosh : std_logic;
 
   -- DATA
-  signal size_in_vector_cosh  : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_cosh  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_cosh : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_in_vector_cosh  : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_cosh  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_cosh : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR EXPONENTIATOR
   -- CONTROL
+  -- Request and completion handshake for the vector exponentiator.
   signal start_vector_exponentiator : std_logic;
   signal ready_vector_exponentiator : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_enable_vector_exponentiator : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_exponentiator : std_logic;
 
   -- DATA
-  signal size_in_vector_exponentiator  : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_exponentiator  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_exponentiator : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_in_vector_exponentiator  : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_exponentiator  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_exponentiator : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR LOGARITHM
   -- CONTROL
+  -- Request and completion handshake for the vector logarithm.
   signal start_vector_logarithm : std_logic;
   signal ready_vector_logarithm : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_enable_vector_logarithm : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_logarithm : std_logic;
 
   -- DATA
-  signal size_in_vector_logarithm  : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_logarithm  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_logarithm : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_in_vector_logarithm  : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_logarithm  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_logarithm : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR SINH
   -- CONTROL
+  -- Request and completion handshake for the vector sinh.
   signal start_vector_sinh : std_logic;
   signal ready_vector_sinh : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_enable_vector_sinh : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_sinh : std_logic;
 
   -- DATA
-  signal size_in_vector_sinh  : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_sinh  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_sinh : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_in_vector_sinh  : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_sinh  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_sinh : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR TANH
   -- CONTROL
+  -- Request and completion handshake for the vector tanh.
   signal start_vector_tanh : std_logic;
   signal ready_vector_tanh : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_enable_vector_tanh : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_tanh : std_logic;
 
   -- DATA
-  signal size_in_vector_tanh  : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_tanh  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_tanh : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_in_vector_tanh  : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_tanh  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_tanh : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   ------------------------------------------------------------------------------
   -- MATRIX
@@ -254,88 +294,108 @@ architecture model_series_testbench_architecture of model_series_testbench is
 
   -- MATRIX COSH
   -- CONTROL
+  -- Request and completion handshake for the matrix cosh.
   signal start_matrix_cosh : std_logic;
   signal ready_matrix_cosh : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_cosh : std_logic;
   signal data_in_j_enable_matrix_cosh : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_cosh : std_logic;
   signal data_out_j_enable_matrix_cosh : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_cosh : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_cosh : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_cosh   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_cosh  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_i_in_matrix_cosh : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_cosh : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_cosh   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_cosh  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX EXPONENTIATOR
   -- CONTROL
+  -- Request and completion handshake for the matrix exponentiator.
   signal start_matrix_exponentiator : std_logic;
   signal ready_matrix_exponentiator : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_exponentiator : std_logic;
   signal data_in_j_enable_matrix_exponentiator : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_exponentiator : std_logic;
   signal data_out_j_enable_matrix_exponentiator : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_exponentiator : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_exponentiator : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_exponentiator   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_exponentiator  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_i_in_matrix_exponentiator : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_exponentiator : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_exponentiator   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_exponentiator  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX LOGARITHM
   -- CONTROL
+  -- Request and completion handshake for the matrix logarithm.
   signal start_matrix_logarithm : std_logic;
   signal ready_matrix_logarithm : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_logarithm : std_logic;
   signal data_in_j_enable_matrix_logarithm : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_logarithm : std_logic;
   signal data_out_j_enable_matrix_logarithm : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_logarithm : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_logarithm : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_logarithm   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_logarithm  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_i_in_matrix_logarithm : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_logarithm : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_logarithm   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_logarithm  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX SINH
   -- CONTROL
+  -- Request and completion handshake for the matrix sinh.
   signal start_matrix_sinh : std_logic;
   signal ready_matrix_sinh : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_sinh : std_logic;
   signal data_in_j_enable_matrix_sinh : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_sinh : std_logic;
   signal data_out_j_enable_matrix_sinh : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_sinh : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_sinh : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_sinh   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_sinh  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_i_in_matrix_sinh : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_sinh : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_sinh   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_sinh  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX TANH
   -- CONTROL
+  -- Request and completion handshake for the matrix tanh.
   signal start_matrix_tanh : std_logic;
   signal ready_matrix_tanh : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_tanh : std_logic;
   signal data_in_j_enable_matrix_tanh : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_tanh : std_logic;
   signal data_out_j_enable_matrix_tanh : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_tanh : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_tanh : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_tanh   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_tanh  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the series testbench.
+  signal size_i_in_matrix_tanh : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_tanh : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_tanh   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_tanh  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -343,7 +403,8 @@ begin
   -- Body
   ------------------------------------------------------------------------------
 
-  function_stimulus : model_series_stimulus
+  -- Connect the function stimulus to its local interface.
+  u_function_stimulus : model_series_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -355,11 +416,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       ------------------------------------------------------------------------------
       -- STIMULUS SCALAR
@@ -572,23 +633,26 @@ begin
       MATRIX_TANH_SIZE_J_IN => size_j_in_matrix_tanh,
       MATRIX_TANH_DATA_IN   => data_in_matrix_tanh,
       MATRIX_TANH_DATA_OUT  => data_out_matrix_tanh
-      );
+    );
 
   ------------------------------------------------------------------------------
   -- SCALAR
   ------------------------------------------------------------------------------
 
   -- SCALAR COSH
+
   model_scalar_cosh_function_test : if (ENABLE_ACCELERATOR_SCALAR_COSH_TEST) generate
+
+    -- Connect the scalar cosh function to its local interface.
     scalar_cosh_function : model_scalar_cosh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_cosh,
@@ -597,20 +661,24 @@ begin
         -- DATA
         DATA_IN  => data_in_scalar_cosh,
         DATA_OUT => data_out_scalar_cosh
-        );
+      );
+
   end generate model_scalar_cosh_function_test;
 
   -- SCALAR EXPONENTIATOR
+
   model_scalar_exponentiator_function_test : if (ENABLE_ACCELERATOR_SCALAR_EXPONENTIATOR_TEST) generate
+
+    -- Connect the scalar exponentiator function to its local interface.
     scalar_exponentiator_function : model_scalar_exponentiator_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_exponentiator,
@@ -619,20 +687,24 @@ begin
         -- DATA
         DATA_IN  => data_in_scalar_exponentiator,
         DATA_OUT => data_out_scalar_exponentiator
-        );
+      );
+
   end generate model_scalar_exponentiator_function_test;
 
   -- SCALAR LOGARITHM
+
   model_scalar_logarithm_function_test : if (ENABLE_ACCELERATOR_SCALAR_LOGARITHM_TEST) generate
+
+    -- Connect the scalar logarithm function to its local interface.
     scalar_logarithm_function : model_scalar_logarithm_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_logarithm,
@@ -641,20 +713,24 @@ begin
         -- DATA
         DATA_IN  => data_in_scalar_logarithm,
         DATA_OUT => data_out_scalar_logarithm
-        );
+      );
+
   end generate model_scalar_logarithm_function_test;
 
   -- SCALAR SINH
+
   model_scalar_sinh_function_test : if (ENABLE_ACCELERATOR_SCALAR_SINH_TEST) generate
+
+    -- Connect the scalar sinh function to its local interface.
     scalar_sinh_function : model_scalar_sinh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_sinh,
@@ -663,20 +739,24 @@ begin
         -- DATA
         DATA_IN  => data_in_scalar_sinh,
         DATA_OUT => data_out_scalar_sinh
-        );
+      );
+
   end generate model_scalar_sinh_function_test;
 
   -- SCALAR TANH
+
   model_scalar_tanh_function_test : if (ENABLE_ACCELERATOR_SCALAR_TANH_TEST) generate
+
+    -- Connect the scalar tanh function to its local interface.
     scalar_tanh_function : model_scalar_tanh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_scalar_tanh,
@@ -685,7 +765,8 @@ begin
         -- DATA
         DATA_IN  => data_in_scalar_tanh,
         DATA_OUT => data_out_scalar_tanh
-        );
+      );
+
   end generate model_scalar_tanh_function_test;
 
   ------------------------------------------------------------------------------
@@ -693,16 +774,19 @@ begin
   ------------------------------------------------------------------------------
 
   -- VECTOR COSH
+
   model_vector_cosh_function_test : if (ENABLE_ACCELERATOR_VECTOR_COSH_TEST) generate
+
+    -- Connect the vector cosh function to its local interface.
     vector_cosh_function : model_vector_cosh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_cosh,
@@ -716,20 +800,24 @@ begin
         SIZE_IN  => size_in_vector_cosh,
         DATA_IN  => data_in_vector_cosh,
         DATA_OUT => data_out_vector_cosh
-        );
+      );
+
   end generate model_vector_cosh_function_test;
 
   -- VECTOR EXPONENTIATOR
+
   model_vector_exponentiator_function_test : if (ENABLE_ACCELERATOR_VECTOR_EXPONENTIATOR_TEST) generate
+
+    -- Connect the vector exponentiator function to its local interface.
     vector_exponentiator_function : model_vector_exponentiator_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_exponentiator,
@@ -743,20 +831,24 @@ begin
         SIZE_IN  => size_in_vector_exponentiator,
         DATA_IN  => data_in_vector_exponentiator,
         DATA_OUT => data_out_vector_exponentiator
-        );
+      );
+
   end generate model_vector_exponentiator_function_test;
 
   -- VECTOR LOGARITHM
+
   model_vector_logarithm_function_test : if (ENABLE_ACCELERATOR_VECTOR_LOGARITHM_TEST) generate
+
+    -- Connect the vector logarithm function to its local interface.
     vector_logarithm_function : model_vector_logarithm_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_logarithm,
@@ -770,20 +862,24 @@ begin
         SIZE_IN  => size_in_vector_logarithm,
         DATA_IN  => data_in_vector_logarithm,
         DATA_OUT => data_out_vector_logarithm
-        );
+      );
+
   end generate model_vector_logarithm_function_test;
 
   -- VECTOR SINH
+
   model_vector_sinh_function_test : if (ENABLE_ACCELERATOR_VECTOR_SINH_TEST) generate
+
+    -- Connect the vector sinh function to its local interface.
     vector_sinh_function : model_vector_sinh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_sinh,
@@ -797,20 +893,24 @@ begin
         SIZE_IN  => size_in_vector_sinh,
         DATA_IN  => data_in_vector_sinh,
         DATA_OUT => data_out_vector_sinh
-        );
+      );
+
   end generate model_vector_sinh_function_test;
 
   -- VECTOR TANH
+
   model_vector_tanh_function_test : if (ENABLE_ACCELERATOR_VECTOR_TANH_TEST) generate
+
+    -- Connect the vector tanh function to its local interface.
     vector_tanh_function : model_vector_tanh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_tanh,
@@ -824,7 +924,8 @@ begin
         SIZE_IN  => size_in_vector_tanh,
         DATA_IN  => data_in_vector_tanh,
         DATA_OUT => data_out_vector_tanh
-        );
+      );
+
   end generate model_vector_tanh_function_test;
 
   ------------------------------------------------------------------------------
@@ -832,16 +933,19 @@ begin
   ------------------------------------------------------------------------------
 
   -- MATRIX COSH
+
   model_matrix_cosh_function_test : if (ENABLE_ACCELERATOR_MATRIX_COSH_TEST) generate
+
+    -- Connect the matrix cosh function to its local interface.
     matrix_cosh_function : model_matrix_cosh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_cosh,
@@ -858,20 +962,24 @@ begin
         SIZE_J_IN => size_j_in_matrix_cosh,
         DATA_IN   => data_in_matrix_cosh,
         DATA_OUT  => data_out_matrix_cosh
-        );
+      );
+
   end generate model_matrix_cosh_function_test;
 
   -- MATRIX EXPONENTIATOR
+
   model_matrix_exponentiator_function_test : if (ENABLE_ACCELERATOR_MATRIX_EXPONENTIATOR_TEST) generate
+
+    -- Connect the matrix exponentiator function to its local interface.
     matrix_exponentiator_function : model_matrix_exponentiator_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_exponentiator,
@@ -888,20 +996,24 @@ begin
         SIZE_J_IN => size_j_in_matrix_exponentiator,
         DATA_IN   => data_in_matrix_exponentiator,
         DATA_OUT  => data_out_matrix_exponentiator
-        );
+      );
+
   end generate model_matrix_exponentiator_function_test;
 
   -- MATRIX LOGARITHM
+
   model_matrix_logarithm_function_test : if (ENABLE_ACCELERATOR_MATRIX_LOGARITHM_TEST) generate
+
+    -- Connect the matrix logarithm function to its local interface.
     matrix_logarithm_function : model_matrix_logarithm_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_logarithm,
@@ -918,20 +1030,24 @@ begin
         SIZE_J_IN => size_j_in_matrix_logarithm,
         DATA_IN   => data_in_matrix_logarithm,
         DATA_OUT  => data_out_matrix_logarithm
-        );
+      );
+
   end generate model_matrix_logarithm_function_test;
 
   -- MATRIX SINH
+
   model_matrix_sinh_function_test : if (ENABLE_ACCELERATOR_MATRIX_SINH_TEST) generate
+
+    -- Connect the matrix sinh function to its local interface.
     matrix_sinh_function : model_matrix_sinh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_sinh,
@@ -948,20 +1064,24 @@ begin
         SIZE_J_IN => size_j_in_matrix_sinh,
         DATA_IN   => data_in_matrix_sinh,
         DATA_OUT  => data_out_matrix_sinh
-        );
+      );
+
   end generate model_matrix_sinh_function_test;
 
   -- MATRIX TANH
+
   model_matrix_tanh_function_test : if (ENABLE_ACCELERATOR_MATRIX_TANH_TEST) generate
+
+    -- Connect the matrix tanh function to its local interface.
     matrix_tanh_function : model_matrix_tanh_function
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_tanh,
@@ -978,7 +1098,8 @@ begin
         SIZE_J_IN => size_j_in_matrix_tanh,
         DATA_IN   => data_in_matrix_tanh,
         DATA_OUT  => data_out_matrix_tanh
-        );
+      );
+
   end generate model_matrix_tanh_function_test;
 
-end model_series_testbench_architecture;
+end architecture model_series_testbench_architecture;

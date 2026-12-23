@@ -2,51 +2,83 @@
 -- procedures/vhdl/application/math/ntm_model_math_design.vhd,
 -- osvvm/library/ntm_model_coverage_pkg.vhd
 -- and osvvm/application/math/ntm_model_math_osvvm_design.vhd first.
+
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.ntm_model_vectors.all;
-use work.ntm_model_math_data.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.ntm_model_vectors_pkg.all;
+  use work.ntm_model_math_data_pkg.all;
+
 library osvvm;
-use osvvm.CoveragePkg.all;
-use work.ntm_model_coverage_pkg.all;
+  use osvvm.CoveragePkg.all;
+  use work.ntm_model_coverage_pkg.all;
+
+-- Drive the ntm model math osvvm tests and monitor the responses.
 
 entity ntm_model_math_osvvm_testbench is
-end entity;
+end entity ntm_model_math_osvvm_testbench;
+
+-- Simulation logic for the NTM model math OSVVM testbench.
 
 architecture sim of ntm_model_math_osvvm_testbench is
-  signal clk, rst_n, start : std_logic := '0';
-  signal ready : std_logic;
-  signal request : request_t := idle;
-  signal actual : sample_t;
-  signal finished : boolean := false;
+
+  -- Clock, reset and transfer signals for the NTM model math OSVVM testbench.
+  signal clk      : std_logic := '0';
+  signal rst_n    : std_logic := '0';
+  signal start    : std_logic := '0';
+  signal ready    : std_logic;
+  signal request  : request_t := idle;
+  signal actual   : sample_t;
+  signal finished : boolean   := false;
+
 begin
+
   clk <= not clk after 5 ns when not finished else '0';
-  binding_i : entity work.ntm_model_math_osvvm_design
+
+  -- Bind the selected implementation to the test interface.
+  u_binding : entity work.ntm_model_math_osvvm_design
     port map (clk, rst_n, start, request, ready, actual);
 
-  stimulus : process
-    variable coverage, functional : CoverageIDType;
+  -- Apply the input sequence to the test fixture.
+  p_stimulus : process
+
+    -- Working values for coverage.
+    variable coverage   : CoverageIDType;
+    variable functional : CoverageIDType;
+
   begin
+
     for cycle in 1 to 3 loop
+
       wait until falling_edge(clk);
+
     end loop;
-    assert ready = '0' report "READY during reset" severity failure;
-    rst_n <= '1';
+
+    -- Check ready against its expected value.
+    a_reset_ready : assert ready = '0' report "READY during reset" severity failure;
+    rst_n      <= '1';
     wait until falling_edge(clk);
-    coverage := create_coverage("ntm_model_math", vectors'length);
+    coverage   := create_coverage("ntm_model_math", vectors'length);
     functional := create_cross("math_sign_exponent_msb");
+
     for i in vectors'range loop
+
       transact(clk, start, ready, request, vectors(i).request);
       check_sample(i, vectors(i).expected, actual, tolerance);
       ICover(coverage, i);
       sample_cross(functional, request.a(63), request.a(62));
       retire(clk, ready);
+
     end loop;
-    assert IsCovered(functional) report "Incomplete functional cross" severity failure;
-    assert IsCovered(coverage) report "Incomplete math coverage" severity failure;
+
+    -- Require the requested functional coverage before finishing.
+    a_functional_coverage : assert IsCovered(functional) report "Incomplete functional cross" severity failure;
+    -- Verify that the test covered its vector set.
+    a_vector_coverage : assert IsCovered(coverage) report "Incomplete math coverage" severity failure;
     report "PASS ntm_model_math_osvvm " & integer'image(vectors'length) & " vectors";
     finished <= true;
     wait;
-  end process;
-end architecture;
+
+  end process p_stimulus;
+
+end architecture sim;

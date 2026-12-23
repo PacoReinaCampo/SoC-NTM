@@ -3,36 +3,39 @@
 `include "peripheral_uvm_pkg.sv"
 `include "peripheral_uvm_if.sv"
 
+// Connect the test interface and start the UVM test.
 module peripheral_uvm_testbench;
   import uvm_pkg::*;
   import peripheral_uvm_pkg::*;
   `include "peripheral_uvm_test_library.sv"
 
   // SystemVerilog Interface
-  peripheral_uvm_if vif ();
+  peripheral_uvm_if u_bus_if ();
 
-  peripheral_design dut (
-    vif.hclk,
-    vif.hresetn,
+  // Connect the design under test to the verification signals.
+  peripheral_design u_dut (
+    u_bus_if.hclk,
+    u_bus_if.hresetn,
 
-    vif.hsel,
-    vif.haddr,
-    vif.hwdata,
-    vif.hrdata,
-    vif.hwrite,
-    vif.hsize,
-    vif.hburst,
-    vif.hprot,
-    vif.htrans,
-    vif.hmastlock,
-    vif.hreadyout,
-    vif.hready,
-    vif.hresp
+    u_bus_if.hsel,
+    u_bus_if.haddr,
+    u_bus_if.hwdata,
+    u_bus_if.hrdata,
+    u_bus_if.hwrite,
+    u_bus_if.hsize,
+    u_bus_if.hburst,
+    u_bus_if.hprot,
+    u_bus_if.htrans,
+    u_bus_if.hmastlock,
+    u_bus_if.hreadyout,
+    u_bus_if.hready,
+    u_bus_if.hresp
   );
 
-  initial begin
+  // Publish the interface handle to the UVM configuration database.
+  initial begin : p_configure_interface
     // Passing the interface handle to lower heirarchy using set method
-    uvm_config_db#(virtual peripheral_uvm_if)::set(uvm_root::get(), "*", "vif", vif);
+    uvm_config_db#(virtual peripheral_uvm_if)::set(uvm_root::get(), "*", "vif", u_bus_if);
 
     // Enable wave dump
     $dumpfile("dump.vcd");
@@ -40,22 +43,26 @@ module peripheral_uvm_testbench;
   end
 
   // Calling TestCase
-  initial begin
+  initial begin : p_run_test
+    // Start the UVM test registered with the factory.
     run_test();
   end
 
   // Generate Reset
-  initial begin
-    vif.hresetn <= 1'b1;
+  initial begin : p_stimulus
+    u_bus_if.hresetn <= 1'b1;
     #50;
-    vif.hresetn <= 1'b0;
+    u_bus_if.hresetn <= 1'b0;
   end
 
   // Generate Clock
-  always #5 vif.hclk = ~vif.hclk;
+  always begin : p_clock
+    #5 u_bus_if.hclk = ~u_bus_if.hclk;
+  end
 
-  initial begin
-    vif.hclk <= 1'b1;
+  // Handle the update virtual interface.
+  initial begin : p_update_vif
+    u_bus_if.hclk <= 1'b1;
   end
 
 endmodule

@@ -39,5 +39,6 @@
 
 // Run the same frame scoreboard as the tasks simulation target.
 module accelerator_top_testbench;
-  ntm_accelerator_intelligence_tasks_testbench suite();
+  // Connect the suite to its local interface.
+  ntm_accelerator_intelligence_tasks_testbench u_suite ();
 endmodule

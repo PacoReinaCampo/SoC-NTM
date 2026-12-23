@@ -37,17 +37,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Register the sum of two eight-bit operands. Active-high reset clears all nine result bits.
 module accelerator_design (
+  // Clock and reset for the design.
   input clk,
   input rst,
 
+  // Input operands for the adder.
   input [7:0] in1,
   input [7:0] in2,
 
+  // Output value including the carry bit.
   output reg [8:0] out
 );
 
-  always @(posedge clk or posedge rst) begin
+  // Register the sum of the two operands on the active clock edge.
+  always @(posedge clk or posedge rst) begin : p_add_operands
     if (rst) begin
       out <= 0;
     end else begin

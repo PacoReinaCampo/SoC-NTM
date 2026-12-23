@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the convolutional lstm stimulus operation through the START and READY handshake.
 module accelerator_convolutional_lstm_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,72 +52,93 @@ module accelerator_convolutional_lstm_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the convolutional LSTM stimulus.
+  output clk,
+  output rst,
 
   // CONTROL
-  output CONVOLUTIONAL_LSTM_START,
-  input  CONVOLUTIONAL_LSTM_READY,
+  // Request and completion signals for the convolutional LSTM.
+  output convolutional_lstm_start,
+  input  convolutional_lstm_ready,
 
-  output CONVOLUTIONAL_LSTM_W_IN_L_ENABLE,
-  output CONVOLUTIONAL_LSTM_W_IN_X_ENABLE,
+  // Enable transfers on the convolutional LSTM w input l path.
+  output convolutional_lstm_w_in_l_enable,
+  output convolutional_lstm_w_in_x_enable,
 
-  output CONVOLUTIONAL_LSTM_K_IN_I_ENABLE,
-  output CONVOLUTIONAL_LSTM_K_IN_L_ENABLE,
-  output CONVOLUTIONAL_LSTM_K_IN_K_ENABLE,
+  // Enable transfers on the convolutional LSTM k input i path.
+  output convolutional_lstm_k_in_i_enable,
+  output convolutional_lstm_k_in_l_enable,
+  output convolutional_lstm_k_in_k_enable,
 
-  output CONVOLUTIONAL_LSTM_U_IN_L_ENABLE,
-  output CONVOLUTIONAL_LSTM_U_IN_P_ENABLE,
+  // Enable transfers on the convolutional LSTM u input l path.
+  output convolutional_lstm_u_in_l_enable,
+  output convolutional_lstm_u_in_p_enable,
 
-  output CONVOLUTIONAL_LSTM_B_IN_ENABLE,
+  // Enable transfers on the convolutional LSTM b in path.
+  output convolutional_lstm_b_in_enable,
 
-  output CONVOLUTIONAL_LSTM_X_IN_ENABLE,
+  // Enable transfers on the convolutional LSTM x in path.
+  output convolutional_lstm_x_in_enable,
 
-  input CONVOLUTIONAL_LSTM_X_OUT_ENABLE,
+  // Enable transfers on the convolutional LSTM x output path.
+  input convolutional_lstm_x_out_enable,
 
-  output CONVOLUTIONAL_LSTM_R_IN_I_ENABLE,
-  output CONVOLUTIONAL_LSTM_R_IN_K_ENABLE,
+  // Enable transfers on the convolutional LSTM r input i path.
+  output convolutional_lstm_r_in_i_enable,
+  output convolutional_lstm_r_in_k_enable,
 
-  input CONVOLUTIONAL_LSTM_R_OUT_I_ENABLE,
-  input CONVOLUTIONAL_LSTM_R_OUT_K_ENABLE,
+  // Enable transfers on the convolutional LSTM r output i path.
+  input convolutional_lstm_r_out_i_enable,
+  input convolutional_lstm_r_out_k_enable,
 
-  output CONVOLUTIONAL_LSTM_H_IN_ENABLE,
+  // Enable transfers on the convolutional LSTM h in path.
+  output convolutional_lstm_h_in_enable,
 
-  input CONVOLUTIONAL_LSTM_W_OUT_L_ENABLE,
-  input CONVOLUTIONAL_LSTM_W_OUT_X_ENABLE,
+  // Enable transfers on the convolutional LSTM w output l path.
+  input convolutional_lstm_w_out_l_enable,
+  input convolutional_lstm_w_out_x_enable,
 
-  input CONVOLUTIONAL_LSTM_K_OUT_I_ENABLE,
-  input CONVOLUTIONAL_LSTM_K_OUT_L_ENABLE,
-  input CONVOLUTIONAL_LSTM_K_OUT_K_ENABLE,
+  // Enable transfers on the convolutional LSTM k output i path.
+  input convolutional_lstm_k_out_i_enable,
+  input convolutional_lstm_k_out_l_enable,
+  input convolutional_lstm_k_out_k_enable,
 
-  input CONVOLUTIONAL_LSTM_U_OUT_L_ENABLE,
-  input CONVOLUTIONAL_LSTM_U_OUT_P_ENABLE,
+  // Enable transfers on the convolutional LSTM u output l path.
+  input convolutional_lstm_u_out_l_enable,
+  input convolutional_lstm_u_out_p_enable,
 
-  input CONVOLUTIONAL_LSTM_B_OUT_ENABLE,
+  // Enable transfers on the convolutional LSTM b output path.
+  input convolutional_lstm_b_out_enable,
 
-  input CONVOLUTIONAL_LSTM_H_OUT_ENABLE,
+  // Enable transfers on the convolutional LSTM h output path.
+  input convolutional_lstm_h_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_SIZE_X_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_SIZE_W_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_SIZE_L_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_SIZE_R_IN,
+  // Operand dimensions for the convolutional LSTM.
+  output [DATA_SIZE-1:0] convolutional_lstm_size_x_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_size_w_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_size_l_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_size_r_in,
 
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_W_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_K_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_U_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_B_IN,
+  // Interface values for convolutional LSTM w in.
+  output [DATA_SIZE-1:0] convolutional_lstm_w_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_k_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_u_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_b_in,
 
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_X_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_R_IN,
-  output [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_H_IN,
+  // Interface values for convolutional LSTM x in.
+  output [DATA_SIZE-1:0] convolutional_lstm_x_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_r_in,
+  output [DATA_SIZE-1:0] convolutional_lstm_h_in,
 
-  input [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_W_OUT,
-  input [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_K_OUT,
-  input [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_U_OUT,
-  input [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_B_OUT,
+  // Interface values for convolutional LSTM w output.
+  input [DATA_SIZE-1:0] convolutional_lstm_w_out,
+  input [DATA_SIZE-1:0] convolutional_lstm_k_out,
+  input [DATA_SIZE-1:0] convolutional_lstm_u_out,
+  input [DATA_SIZE-1:0] convolutional_lstm_b_out,
 
-  input [DATA_SIZE-1:0] CONVOLUTIONAL_LSTM_H_OUT
+  // Interface value for convolutional LSTM h output.
+  input [DATA_SIZE-1:0] convolutional_lstm_h_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

@@ -2,20 +2,24 @@
 // CLASS: peripheral_uvm_slave_driver
 ////////////////////////////////////////////////////////////////////////////////
 
+// Translate transaction fields into interface activity.
 class peripheral_uvm_slave_driver extends uvm_driver #(peripheral_uvm_transfer);
 
   // The virtual interface used to drive and view HDL signals.
-  protected virtual peripheral_uvm_if vif;
+  protected virtual peripheral_uvm_if vif;  // Virtual interface for access to the design signals.
 
   // Provide implementations of virtual methods such as get_type_name and create
   `uvm_component_utils(peripheral_uvm_slave_driver)
 
   // new - constructor
-  function new(string name, uvm_component parent);
+  function new(input string name,  // Instance name in the verification hierarchy.
+               input uvm_component parent);
     super.new(name, parent);
   endfunction : new
 
-  function void build_phase(uvm_phase phase);
+  function void build_phase(
+  // UVM phase associated with this callback.
+                            uvm_phase phase);
     if (!uvm_config_db#(virtual peripheral_uvm_if)::get(this, "", "vif", vif)) begin
       `uvm_fatal("NOVIF", {"virtual interface must be set for: ", get_full_name(), ".vif"});
     end
@@ -23,7 +27,7 @@ class peripheral_uvm_slave_driver extends uvm_driver #(peripheral_uvm_transfer);
 
   // run phase
   virtual task run_phase(uvm_phase phase);
-    fork
+    fork : blk_drive_and_reset
       get_and_drive();
       reset_signals();
     join
@@ -45,7 +49,7 @@ class peripheral_uvm_slave_driver extends uvm_driver #(peripheral_uvm_transfer);
     forever begin
       @(posedge vif.rst);
       vif.lock_i <= 1'bz;
-      vif.rw    <= 1'b0;
+      vif.rw     <= 1'b0;
     end
   endtask : reset_signals
 
@@ -55,7 +59,7 @@ class peripheral_uvm_slave_driver extends uvm_driver #(peripheral_uvm_transfer);
       for (int i = 0; i < resp.size; i++) begin
         case (resp.read_write)
           READ: begin
-            vif.rw    <= 1'b1;
+            vif.rw  <= 1'b1;
             vif.q_o <= resp.data[i];
           end
           WRITE: begin
@@ -69,7 +73,7 @@ class peripheral_uvm_slave_driver extends uvm_driver #(peripheral_uvm_transfer);
         @(posedge vif.clk);
         resp.data[i] = vif.d_i;
       end
-      vif.rw    <= 1'b0;
+      vif.rw     <= 1'b0;
       vif.lock_i <= 1'bz;
     end
   endtask : respond_to_transfer

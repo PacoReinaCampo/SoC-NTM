@@ -37,26 +37,32 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar fixed subtractor operation through the START and READY handshake.
 module model_scalar_fixed_subtractor #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar fixed subtractor.
+  input      start,
+  output reg ready,
 
-  input OPERATION,
+  // Operation selector for the scalar fixed subtractor.
+  input operation,
 
   // DATA
-  input [DATA_SIZE-1:0] DATA_A_IN,
-  input [DATA_SIZE-1:0] DATA_B_IN,
+  // Input operands for the scalar fixed subtractor.
+  input [DATA_SIZE-1:0] data_a_in,
+  input [DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  // Result and status from the scalar fixed subtractor.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg                 overflow_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -65,10 +71,11 @@ module model_scalar_fixed_subtractor #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the adder control sequence.
   typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } adder_ctrl_fsm;
+    STATE_STARTER,
+    STATE_ENDER
+  } adder_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -79,64 +86,65 @@ module model_scalar_fixed_subtractor #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  adder_ctrl_fsm adder_ctrl_fsm_int = STARTER_STATE;
+  adder_ctrl_fsm_t adder_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  real           data_a_int;
-  real           data_b_int;
+  real data_a_int;
+  real data_b_int;
 
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the scalar fixed subtractor.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT     <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
-      OVERFLOW_OUT <= 1'b0;
+      overflow_out <= 1'b0;
 
       // Control Outputs
-      READY        <= 1'b0;
+      ready <= 1'b0;
 
       // Data Internal
-      data_a_int   <= ZERO_REAL;
-      data_b_int   <= ZERO_REAL;
+      data_a_int <= ZERO_REAL;
+      data_b_int <= ZERO_REAL;
 
     end else begin
 
       case (adder_ctrl_fsm_int)
-        STARTER_STATE: begin
+        STATE_STARTER: begin
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Data Internal
-            data_a_int         <= real'($signed(DATA_A_IN));
-            data_b_int         <= real'($signed(DATA_B_IN));
+            data_a_int <= real'($signed(data_a_in));
+            data_b_int <= real'($signed(data_b_in));
 
             // FSM Control
-            adder_ctrl_fsm_int <= ENDER_STATE;
+            adder_ctrl_fsm_int <= STATE_ENDER;
           end
 
         end
-        ENDER_STATE: begin
+        STATE_ENDER: begin
 
           // Data Outputs
-          if (OPERATION == 1'b1) begin
-            DATA_OUT <= fixed_result(data_a_int - data_b_int);
+          if (operation == 1'b1) begin
+            data_out <= fixed_result(data_a_int - data_b_int);
           end else begin
-            DATA_OUT <= fixed_result(data_a_int + data_b_int);
+            data_out <= fixed_result(data_a_int + data_b_int);
           end
 
-          OVERFLOW_OUT       <= 1'b0;
+          overflow_out <= 1'b0;
 
           // Control Outputs
-          READY              <= 1'b1;
+          ready <= 1'b1;
 
           // FSM Control
-          adder_ctrl_fsm_int <= STARTER_STATE;
+          adder_ctrl_fsm_int <= STATE_STARTER;
 
         end
         default: begin
           // FSM Control
-          adder_ctrl_fsm_int <= STARTER_STATE;
+          adder_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

@@ -37,39 +37,50 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the content based addressing operation through the START and READY handshake.
 module accelerator_content_based_addressing #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the content based addressing.
+  input      start,
+  output reg ready,
 
-  input K_IN_ENABLE,
+  // Transfer strobes for the K input.
+  input k_in_enable,
 
-  output reg K_OUT_ENABLE,
+  // Transfer strobes for the K output.
+  output reg k_out_enable,
 
-  input M_IN_I_ENABLE,
-  input M_IN_J_ENABLE,
+  // Transfer strobes for the M input.
+  input m_in_i_enable,
+  input m_in_j_enable,
 
-  output reg M_OUT_I_ENABLE,
-  output reg M_OUT_J_ENABLE,
+  // Transfer strobes for the M output.
+  output reg m_out_i_enable,
+  output reg m_out_j_enable,
 
-  output reg C_OUT_ENABLE,
+  // Transfer strobes for the C output.
+  output reg c_out_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_I_IN,
-  input [CONTROL_SIZE-1:0] SIZE_J_IN,
+  // Dimension limits for the content based addressing.
+  input [CONTROL_SIZE-1:0] size_i_in,
+  input [CONTROL_SIZE-1:0] size_j_in,
 
-  input [DATA_SIZE-1:0] K_IN,
-  input [DATA_SIZE-1:0] BETA_IN,
-  input [DATA_SIZE-1:0] M_IN,
+  // Input data for the K channel.
+  input [DATA_SIZE-1:0] k_in,
+  input [DATA_SIZE-1:0] beta_in,
+  input [DATA_SIZE-1:0] m_in,
 
-  output reg [DATA_SIZE-1:0] C_OUT
+  // Output data for the C channel.
+  output reg [DATA_SIZE-1:0] c_out
 );
 
   import accelerator_arithmetic_verilog_pkg::*;
@@ -103,51 +114,58 @@ module accelerator_content_based_addressing #(
 
   // Finite State Machine
   // Input
+  // Legal phases of the controller k in sequence.
   typedef enum logic [1:0] {
-    STARTER_K_IN_STATE,
-    INPUT_K_IN_J_STATE,
-    CLEAN_K_IN_J_STATE
-  } controller_k_in_fsm;
+    STATE_STARTER_K_IN,
+    STATE_INPUT_K_IN_J,
+    STATE_CLEAN_K_IN_J
+  } controller_k_in_fsm_t;
 
+  // Legal phases of the controller m in sequence.
   typedef enum logic [2:0] {
-    STARTER_M_IN_STATE,
-    INPUT_M_IN_I_STATE,
-    INPUT_M_IN_J_STATE,
-    CLEAN_M_IN_I_STATE,
-    CLEAN_M_IN_J_STATE
-  } controller_m_in_fsm;
+    STATE_STARTER_M_IN,
+    STATE_INPUT_M_IN_I,
+    STATE_INPUT_M_IN_J,
+    STATE_CLEAN_M_IN_I,
+    STATE_CLEAN_M_IN_J
+  } controller_m_in_fsm_t;
 
   // Ops
+  // Legal phases of the controller vector float multiplier sequence.
   typedef enum logic [1:0] {
-    STARTER_VECTOR_FLOAT_MULTIPLIER_STATE,
-    INPUT_VECTOR_FLOAT_MULTIPLIER_STATE,
-    CLEAN_VECTOR_FLOAT_MULTIPLIER_STATE
-  } controller_vector_float_multiplier_fsm;
+    STATE_STARTER_VECTOR_FLOAT_MULTIPLIER,
+    STATE_INPUT_VECTOR_FLOAT_MULTIPLIER,
+    STATE_CLEAN_VECTOR_FLOAT_MULTIPLIER
+  } controller_vector_float_multiplier_fsm_t;
 
+  // Legal phases of the controller vector cosine similarity sequence.
   typedef enum logic [1:0] {
-    STARTER_VECTOR_COSINE_SIMILARITY_STATE,
-    INPUT_VECTOR_COSINE_SIMILARITY_STATE,
-    CLEAN_VECTOR_COSINE_SIMILARITY_STATE
-  } controller_vector_cosine_similarity_fsm;
+    STATE_STARTER_VECTOR_COSINE_SIMILARITY,
+    STATE_INPUT_VECTOR_COSINE_SIMILARITY,
+    STATE_CLEAN_VECTOR_COSINE_SIMILARITY
+  } controller_vector_cosine_similarity_fsm_t;
 
+  // Legal phases of the controller vector exponentiator sequence.
   typedef enum logic [1:0] {
-    STARTER_VECTOR_EXPONENTIATOR_STATE,
-    INPUT_VECTOR_EXPONENTIATOR_STATE,
-    CLEAN_VECTOR_EXPONENTIATOR_STATE
-  } controller_vector_exponentiator_fsm;
+    STATE_STARTER_VECTOR_EXPONENTIATOR,
+    STATE_INPUT_VECTOR_EXPONENTIATOR,
+    STATE_CLEAN_VECTOR_EXPONENTIATOR
+  } controller_vector_exponentiator_fsm_t;
 
+  // Legal phases of the controller vector softmax sequence.
   typedef enum logic [1:0] {
-    STARTER_VECTOR_SOFTMAX_STATE,
-    INPUT_VECTOR_SOFTMAX_STATE,
-    CLEAN_VECTOR_SOFTMAX_STATE
-  } controller_vector_softmax_fsm;
+    STATE_STARTER_VECTOR_SOFTMAX,
+    STATE_INPUT_VECTOR_SOFTMAX,
+    STATE_CLEAN_VECTOR_SOFTMAX
+  } controller_vector_softmax_fsm_t;
 
   // Output
+  // Legal phases of the controller c output sequence.
   typedef enum logic [1:0] {
-    STARTER_C_OUT_STATE,
-    CLEAN_C_OUT_I_STATE,
-    OUTPUT_C_OUT_I_STATE
-  } controller_c_out_fsm;
+    STATE_STARTER_C_OUT,
+    STATE_CLEAN_C_OUT_I,
+    STATE_OUTPUT_C_OUT_I
+  } controller_c_out_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Signals
@@ -155,124 +173,161 @@ module accelerator_content_based_addressing #(
 
   // Finite State Machine
   // Input
-  controller_k_in_fsm                                        controller_k_in_fsm_int = STARTER_K_IN_STATE;
-  controller_m_in_fsm                                        controller_m_in_fsm_int = STARTER_M_IN_STATE;
+  // Current phase of the controller k in.
+  controller_k_in_fsm_t controller_k_in_fsm_int = STATE_STARTER_K_IN;
+  controller_m_in_fsm_t controller_m_in_fsm_int = STATE_STARTER_M_IN;
 
   // Ops
-  controller_vector_float_multiplier_fsm                     controller_vector_float_multiplier_fsm_int = STARTER_VECTOR_FLOAT_MULTIPLIER_STATE;
-  controller_vector_cosine_similarity_fsm                    controller_vector_cosine_similarity_fsm_int = STARTER_VECTOR_COSINE_SIMILARITY_STATE;
-  controller_vector_exponentiator_fsm                        controller_vector_exponentiator_fsm_int = STARTER_VECTOR_EXPONENTIATOR_STATE;
-  controller_vector_softmax_fsm                              controller_vector_softmax_fsm_int = STARTER_VECTOR_SOFTMAX_STATE;
+  // Working values for vector multiplier state.
+  controller_vector_float_multiplier_fsm_t vector_multiplier_state = STATE_STARTER_VECTOR_FLOAT_MULTIPLIER;
+  controller_vector_cosine_similarity_fsm_t vector_cosine_state = STATE_STARTER_VECTOR_COSINE_SIMILARITY;
+  controller_vector_exponentiator_fsm_t controller_vector_exponentiator_fsm_int = STATE_STARTER_VECTOR_EXPONENTIATOR;
+  controller_vector_softmax_fsm_t controller_vector_softmax_fsm_int = STATE_STARTER_VECTOR_SOFTMAX;
 
   // Output
-  controller_c_out_fsm                                       controller_c_out_fsm_int = STARTER_C_OUT_STATE;
+  // Current phase of the controller c output.
+  controller_c_out_fsm_t controller_c_out_fsm_int = STATE_STARTER_C_OUT;
 
   // Buffer
   // Input
-  vector_buffer                                              vector_k_in_int;
-  matrix_buffer                                              matrix_m_in_int;
+  // Buffer the vector K input for the current operation.
+  vector_buffer_t vector_k_in_int;
+  matrix_buffer_t matrix_m_in_int;
 
   // Ops
-  wire vector_buffer                                         vector_operation_int;
-  matrix_buffer                                              matrix_operation_int;
+  // Intermediate data for the vector calculation.
+  wire vector_buffer_t vector_operation_int;
+  matrix_buffer_t      matrix_operation_int;
 
   // Output
-  vector_buffer                                              vector_c_out_int;
+  // Buffer the vector C output for the current operation.
+  vector_buffer_t vector_c_out_int;
 
   // Control Internal - Index
   // Input
-  reg                                     [CONTROL_SIZE-1:0] index_j_k_in_loop;
+  // Position counters for j k input loop.
+  reg [CONTROL_SIZE-1:0] index_j_k_in_loop;
 
-  reg                                     [CONTROL_SIZE-1:0] index_i_m_in_loop;
-  reg                                     [CONTROL_SIZE-1:0] index_j_m_in_loop;
+  // Position counters for i m input loop.
+  reg [CONTROL_SIZE-1:0] index_i_m_in_loop;
+  reg [CONTROL_SIZE-1:0] index_j_m_in_loop;
 
   // Ops
-  reg                                     [CONTROL_SIZE-1:0] index_vector_float_multiplier_loop;
-  reg                                     [CONTROL_SIZE-1:0] index_vector_cosine_similarity_loop;
-  reg                                     [CONTROL_SIZE-1:0] index_vector_exponentiator_loop;
-  reg                                     [CONTROL_SIZE-1:0] index_vector_softmax_loop;
+  // Position counters for vector float multiplier loop.
+  reg [CONTROL_SIZE-1:0] index_vector_float_multiplier_loop;
+  reg [CONTROL_SIZE-1:0] index_vector_cosine_similarity_loop;
+  reg [CONTROL_SIZE-1:0] index_vector_exponentiator_loop;
+  reg [CONTROL_SIZE-1:0] index_vector_softmax_loop;
 
   // Output
-  reg                                     [CONTROL_SIZE-1:0] index_i_c_out_loop;
+  // Position counters for i c output loop.
+  reg [CONTROL_SIZE-1:0] index_i_c_out_loop;
 
   // Control Internal - Enable
   // Input
-  reg                                                        data_k_in_enable_int;
-  reg                                                        data_m_in_enable_int;
+  // Enable transfers on the data k in path.
+  reg data_k_in_enable_int;
+  reg data_m_in_enable_int;
 
   // Ops
-  reg                                                        data_vector_float_multiplier_enable_int;
-  reg                                                        data_vector_cosine_similarity_enable_int;
-  reg                                                        data_vector_exponentiator_enable_int;
-  reg                                                        data_vector_softmax_enable_int;
+  // Enable transfers on the data vector float multiplier path.
+  reg data_vector_float_multiplier_enable_int;
+  reg data_vector_cosine_similarity_enable_int;
+  reg data_vector_exponentiator_enable_int;
+  reg data_vector_softmax_enable_int;
 
   // VECTOR MULTIPLIER
   // CONTROL
-  reg                                                        start_vector_float_multiplier;
-  wire                                                       ready_vector_float_multiplier;
+  // Request a new operation from the vector float multiplier.
+  reg  start_vector_float_multiplier;
+  // Completion indication from the vector float multiplier.
+  wire ready_vector_float_multiplier;
 
-  reg                                                        data_a_in_enable_vector_float_multiplier;
-  reg                                                        data_b_in_enable_vector_float_multiplier;
+  // Transfer strobes for the operand A input.
+  reg data_a_in_enable_vector_float_multiplier;
+  reg data_b_in_enable_vector_float_multiplier;
 
-  wire                                                       data_out_enable_vector_float_multiplier;
+  // Transfer strobes for the data output.
+  wire data_out_enable_vector_float_multiplier;
 
   // DATA
-  reg                                     [CONTROL_SIZE-1:0] size_in_vector_float_multiplier;
-  reg                                     [   DATA_SIZE-1:0] data_a_in_vector_float_multiplier;
-  reg                                     [   DATA_SIZE-1:0] data_b_in_vector_float_multiplier;
-  wire                                    [   DATA_SIZE-1:0] data_out_vector_float_multiplier;
+  // Dimension limits for the content based addressing.
+  reg  [CONTROL_SIZE-1:0] size_in_vector_float_multiplier;
+  reg  [   DATA_SIZE-1:0] data_a_in_vector_float_multiplier;
+  reg  [   DATA_SIZE-1:0] data_b_in_vector_float_multiplier;
+  // Result from the vector float multiplier.
+  wire [   DATA_SIZE-1:0] data_out_vector_float_multiplier;
 
   // VECTOR EXPONENTIATOR
   // CONTROL
-  reg                                                        start_vector_exponentiator;
-  wire                                                       ready_vector_exponentiator;
+  // Request a new operation from the vector exponentiator.
+  reg  start_vector_exponentiator;
+  // Completion indication from the vector exponentiator.
+  wire ready_vector_exponentiator;
 
-  reg                                                        data_in_enable_vector_exponentiator;
+  // Transfer strobes for the data input.
+  reg data_in_enable_vector_exponentiator;
 
-  wire                                                       data_out_enable_vector_exponentiator;
+  // Transfer strobes for the data output.
+  wire data_out_enable_vector_exponentiator;
 
   // DATA
-  reg                                     [CONTROL_SIZE-1:0] size_in_vector_exponentiator;
-  reg                                     [   DATA_SIZE-1:0] data_in_vector_exponentiator;
-  wire                                    [   DATA_SIZE-1:0] data_out_vector_exponentiator;
+  // Dimension limits for the content based addressing.
+  reg  [CONTROL_SIZE-1:0] size_in_vector_exponentiator;
+  reg  [   DATA_SIZE-1:0] data_in_vector_exponentiator;
+  // Result from the vector exponentiator.
+  wire [   DATA_SIZE-1:0] data_out_vector_exponentiator;
 
   // VECTOR COSINE SIMILARITY
   // CONTROL
-  reg                                                        start_vector_cosine_similarity;
-  wire                                                       ready_vector_cosine_similarity;
+  // Request a new operation from the vector cosine similarity.
+  reg  start_vector_cosine_similarity;
+  // Completion indication from the vector cosine similarity.
+  wire ready_vector_cosine_similarity;
 
-  reg                                                        data_a_in_enable_vector_cosine_similarity;
-  reg                                                        data_b_in_enable_vector_cosine_similarity;
+  // Transfer strobes for the operand A input.
+  reg data_a_in_enable_vector_cosine_similarity;
+  reg data_b_in_enable_vector_cosine_similarity;
 
-  wire                                                       data_out_enable_vector_cosine_similarity;
+  // Transfer strobes for the data output.
+  wire data_out_enable_vector_cosine_similarity;
 
   // DATA
-  reg                                     [CONTROL_SIZE-1:0] length_in_vector_cosine_similarity;
-  reg                                     [   DATA_SIZE-1:0] data_a_in_vector_cosine_similarity;
-  reg                                     [   DATA_SIZE-1:0] data_b_in_vector_cosine_similarity;
-  wire                                    [   DATA_SIZE-1:0] data_out_vector_cosine_similarity;
+  // Working values for length input vector cosine similarity.
+  reg  [CONTROL_SIZE-1:0] length_in_vector_cosine_similarity;
+  reg  [   DATA_SIZE-1:0] data_a_in_vector_cosine_similarity;
+  reg  [   DATA_SIZE-1:0] data_b_in_vector_cosine_similarity;
+  // Result from the vector cosine similarity.
+  wire [   DATA_SIZE-1:0] data_out_vector_cosine_similarity;
 
   // VECTOR SOFTMAX
   // CONTROL
-  reg                                                        start_vector_softmax;
-  wire                                                       ready_vector_softmax;
+  // Request a new operation from the vector softmax.
+  reg  start_vector_softmax;
+  // Completion indication from the vector softmax.
+  wire ready_vector_softmax;
 
-  reg                                                        data_in_enable_vector_softmax;
+  // Transfer strobes for the data input.
+  reg data_in_enable_vector_softmax;
 
-  wire                                                       data_enable_vector_softmax;
+  // Enable transfers on the data path.
+  wire data_enable_vector_softmax;
 
-  wire                                                       data_out_enable_vector_softmax;
+  // Transfer strobes for the data output.
+  wire data_out_enable_vector_softmax;
 
   // DATA
-  reg                                     [CONTROL_SIZE-1:0] size_in_vector_softmax;
-  reg                                     [   DATA_SIZE-1:0] data_in_vector_softmax;
-  wire                                    [   DATA_SIZE-1:0] data_out_vector_softmax;
+  // Dimension limits for the content based addressing.
+  reg  [CONTROL_SIZE-1:0] size_in_vector_softmax;
+  reg  [   DATA_SIZE-1:0] data_in_vector_softmax;
+  // Result from the vector softmax.
+  wire [   DATA_SIZE-1:0] data_out_vector_softmax;
 
   // Resolve independent process drivers as in std_logic.
-  vector_buffer                                              vector_operation_int_vector_float_multiplier_driver;
-  vector_buffer                                              vector_operation_int_vector_cosine_similarity_driver;
-  vector_buffer                                              vector_operation_int_vector_exponentiator_driver;
-  vector_buffer                                              vector_operation_int_vector_softmax_driver;
+  vector_buffer_t vector_operation_int_vector_float_multiplier_driver;
+  vector_buffer_t vector_operation_int_vector_cosine_similarity_driver;
+  vector_buffer_t vector_operation_int_vector_exponentiator_driver;
+  vector_buffer_t vector_operation_int_vector_softmax_driver;
   assign vector_operation_int = vector_operation_int_vector_float_multiplier_driver;
   assign vector_operation_int = vector_operation_int_vector_cosine_similarity_driver;
   assign vector_operation_int = vector_operation_int_vector_exponentiator_driver;
@@ -285,235 +340,237 @@ module accelerator_content_based_addressing #(
   // C(M[i,·],k,beta)[i] = softmax(exponentiation(cosine_similarity(k,M[i,·])·beta))[i]
 
   // INPUT CONTROL
-  always @(posedge CLK or negedge RST) begin : k_in_fsm
-    if (RST == 1'b0) begin
+  always @(posedge clk or negedge rst) begin : p_k_in_fsm
+    if (rst == 1'b0) begin
       // Control Outputs
-      K_OUT_ENABLE         <= 1'b0;
+      k_out_enable <= 1'b0;
 
       // Control Internal
-      index_j_k_in_loop    <= ZERO_CONTROL;
+      index_j_k_in_loop <= ZERO_CONTROL;
 
       data_k_in_enable_int <= 1'b0;
 
     end else begin
       case (controller_k_in_fsm_int)
-        STARTER_K_IN_STATE: begin  // STEP 0
-          if (START == 1'b1) begin
+        STATE_STARTER_K_IN: begin  // STEP 0
+          if (start == 1'b1) begin
             // Control Outputs
-            K_OUT_ENABLE            <= 1'b1;
+            k_out_enable <= 1'b1;
 
             // Control Internal
-            index_j_k_in_loop       <= ZERO_CONTROL;
+            index_j_k_in_loop <= ZERO_CONTROL;
 
-            data_k_in_enable_int    <= 1'b0;
+            data_k_in_enable_int <= 1'b0;
 
             // FSM Control
-            controller_k_in_fsm_int <= INPUT_K_IN_J_STATE;
+            controller_k_in_fsm_int <= STATE_INPUT_K_IN_J;
           end else begin
             // Control Outputs
-            K_OUT_ENABLE <= 1'b0;
+            k_out_enable <= 1'b0;
           end
 
         end
-        INPUT_K_IN_J_STATE: begin  // STEP 1
+        STATE_INPUT_K_IN_J: begin  // STEP 1
 
-          if (K_IN_ENABLE == 1'b1) begin
+          if (k_in_enable == 1'b1) begin
             // Data Inputs
-            vector_k_in_int[index_j_k_in_loop] <= K_IN;
+            vector_k_in_int[index_j_k_in_loop] <= k_in;
 
             // FSM Control
-            controller_k_in_fsm_int            <= CLEAN_K_IN_J_STATE;
+            controller_k_in_fsm_int <= STATE_CLEAN_K_IN_J;
           end
 
           // Control Outputs
-          K_OUT_ENABLE <= 1'b0;
+          k_out_enable <= 1'b0;
 
         end
-        CLEAN_K_IN_J_STATE: begin  // STEP 2
+        STATE_CLEAN_K_IN_J: begin  // STEP 2
 
-          if (index_j_k_in_loop == SIZE_J_IN - ONE_CONTROL) begin
+          if (index_j_k_in_loop == size_j_in - ONE_CONTROL) begin
             // Control Outputs
-            K_OUT_ENABLE            <= 1'b1;
+            k_out_enable <= 1'b1;
 
             // Control Internal
-            index_j_k_in_loop       <= ZERO_CONTROL;
+            index_j_k_in_loop <= ZERO_CONTROL;
 
-            data_k_in_enable_int    <= 1'b1;
+            data_k_in_enable_int <= 1'b1;
 
             // FSM Control
-            controller_k_in_fsm_int <= STARTER_K_IN_STATE;
-          end else if (index_j_k_in_loop < SIZE_J_IN - ONE_CONTROL) begin
+            controller_k_in_fsm_int <= STATE_STARTER_K_IN;
+          end else if (index_j_k_in_loop < size_j_in - ONE_CONTROL) begin
             // Control Outputs
-            K_OUT_ENABLE            <= 1'b1;
+            k_out_enable <= 1'b1;
 
             // Control Internal
-            index_j_k_in_loop       <= index_j_k_in_loop + ONE_CONTROL;
+            index_j_k_in_loop <= index_j_k_in_loop + ONE_CONTROL;
 
             // FSM Control
-            controller_k_in_fsm_int <= INPUT_K_IN_J_STATE;
+            controller_k_in_fsm_int <= STATE_INPUT_K_IN_J;
           end
 
         end
         default: begin
           // FSM Control
-          controller_k_in_fsm_int <= STARTER_K_IN_STATE;
+          controller_k_in_fsm_int <= STATE_STARTER_K_IN;
         end
       endcase
     end
   end
 
-  always @(posedge CLK or negedge RST) begin : m_in_fsm
-    if (RST == 1'b0) begin
+  // Sequence the m input state machine.
+  always @(posedge clk or negedge rst) begin : p_m_in_fsm
+    if (rst == 1'b0) begin
       // Control Outputs
-      M_OUT_I_ENABLE       <= 1'b0;
-      M_OUT_J_ENABLE       <= 1'b0;
+      m_out_i_enable <= 1'b0;
+      m_out_j_enable <= 1'b0;
 
       // Control Internal
-      index_i_m_in_loop    <= ZERO_CONTROL;
-      index_j_m_in_loop    <= ZERO_CONTROL;
+      index_i_m_in_loop <= ZERO_CONTROL;
+      index_j_m_in_loop <= ZERO_CONTROL;
 
       data_m_in_enable_int <= 1'b0;
 
     end else begin
       case (controller_m_in_fsm_int)
-        STARTER_M_IN_STATE: begin  // STEP 0
-          if (START == 1'b1) begin
+        STATE_STARTER_M_IN: begin  // STEP 0
+          if (start == 1'b1) begin
             // Control Outputs
-            M_OUT_I_ENABLE          <= 1'b1;
-            M_OUT_J_ENABLE          <= 1'b1;
+            m_out_i_enable <= 1'b1;
+            m_out_j_enable <= 1'b1;
 
             // Control Internal
-            index_i_m_in_loop       <= ZERO_CONTROL;
-            index_j_m_in_loop       <= ZERO_CONTROL;
+            index_i_m_in_loop <= ZERO_CONTROL;
+            index_j_m_in_loop <= ZERO_CONTROL;
 
-            data_m_in_enable_int    <= 1'b0;
+            data_m_in_enable_int <= 1'b0;
 
             // FSM Control
-            controller_m_in_fsm_int <= INPUT_M_IN_I_STATE;
+            controller_m_in_fsm_int <= STATE_INPUT_M_IN_I;
           end else begin
             // Control Outputs
-            M_OUT_I_ENABLE <= 1'b0;
-            M_OUT_J_ENABLE <= 1'b0;
+            m_out_i_enable <= 1'b0;
+            m_out_j_enable <= 1'b0;
           end
 
         end
-        INPUT_M_IN_I_STATE: begin  // STEP 1
+        STATE_INPUT_M_IN_I: begin  // STEP 1
 
-          if ((M_IN_I_ENABLE == 1'b1) && (M_IN_J_ENABLE == 1'b1)) begin
+          if ((m_in_i_enable == 1'b1) && (m_in_j_enable == 1'b1)) begin
             // Data Inputs
-            matrix_m_in_int[matrix_index(index_i_m_in_loop, index_j_m_in_loop)] <= M_IN;
+            matrix_m_in_int[matrix_index(index_i_m_in_loop, index_j_m_in_loop)] <= m_in;
 
             // FSM Control
-            controller_m_in_fsm_int                                             <= CLEAN_M_IN_J_STATE;
+            controller_m_in_fsm_int <= STATE_CLEAN_M_IN_J;
           end
 
           // Control Outputs
-          M_OUT_I_ENABLE <= 1'b0;
-          M_OUT_J_ENABLE <= 1'b0;
+          m_out_i_enable <= 1'b0;
+          m_out_j_enable <= 1'b0;
 
         end
-        INPUT_M_IN_J_STATE: begin  // STEP 2
+        STATE_INPUT_M_IN_J: begin  // STEP 2
 
-          if (M_IN_J_ENABLE == 1'b1) begin
+          if (m_in_j_enable == 1'b1) begin
             // Data Inputs
-            matrix_m_in_int[matrix_index(index_i_m_in_loop, index_j_m_in_loop)] <= M_IN;
+            matrix_m_in_int[matrix_index(index_i_m_in_loop, index_j_m_in_loop)] <= m_in;
 
             // FSM Control
-            if (index_j_m_in_loop == SIZE_J_IN - ONE_CONTROL) begin
-              controller_m_in_fsm_int <= CLEAN_M_IN_I_STATE;
+            if (index_j_m_in_loop == size_j_in - ONE_CONTROL) begin
+              controller_m_in_fsm_int <= STATE_CLEAN_M_IN_I;
             end else begin
-              controller_m_in_fsm_int <= CLEAN_M_IN_J_STATE;
+              controller_m_in_fsm_int <= STATE_CLEAN_M_IN_J;
             end
           end
 
           // Control Outputs
-          M_OUT_J_ENABLE <= 1'b0;
+          m_out_j_enable <= 1'b0;
 
         end
-        CLEAN_M_IN_I_STATE: begin  // STEP 3
+        STATE_CLEAN_M_IN_I: begin  // STEP 3
 
-          if ((index_i_m_in_loop == SIZE_I_IN - ONE_CONTROL) && (index_j_m_in_loop == SIZE_J_IN - ONE_CONTROL)) begin
+          if ((index_i_m_in_loop == size_i_in - ONE_CONTROL) && (index_j_m_in_loop == size_j_in - ONE_CONTROL)) begin
             // Control Outputs
-            M_OUT_I_ENABLE          <= 1'b1;
-            M_OUT_J_ENABLE          <= 1'b1;
+            m_out_i_enable <= 1'b1;
+            m_out_j_enable <= 1'b1;
 
             // Control Internal
-            index_i_m_in_loop       <= ZERO_CONTROL;
-            index_j_m_in_loop       <= ZERO_CONTROL;
+            index_i_m_in_loop <= ZERO_CONTROL;
+            index_j_m_in_loop <= ZERO_CONTROL;
 
-            data_m_in_enable_int    <= 1'b1;
+            data_m_in_enable_int <= 1'b1;
 
             // FSM Control
-            controller_m_in_fsm_int <= STARTER_M_IN_STATE;
-          end else if ((index_i_m_in_loop < SIZE_I_IN - ONE_CONTROL) && (index_j_m_in_loop == SIZE_J_IN - ONE_CONTROL)) begin
+            controller_m_in_fsm_int <= STATE_STARTER_M_IN;
+          end else
+            if ((index_i_m_in_loop < size_i_in - ONE_CONTROL) && (index_j_m_in_loop == size_j_in - ONE_CONTROL)) begin
             // Control Outputs
-            M_OUT_I_ENABLE          <= 1'b1;
-            M_OUT_J_ENABLE          <= 1'b1;
+            m_out_i_enable <= 1'b1;
+            m_out_j_enable <= 1'b1;
 
             // Control Internal
-            index_i_m_in_loop       <= index_i_m_in_loop + ONE_CONTROL;
-            index_j_m_in_loop       <= ZERO_CONTROL;
+            index_i_m_in_loop <= index_i_m_in_loop + ONE_CONTROL;
+            index_j_m_in_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_m_in_fsm_int <= INPUT_M_IN_I_STATE;
+            controller_m_in_fsm_int <= STATE_INPUT_M_IN_I;
           end
 
         end
-        CLEAN_M_IN_J_STATE: begin  // STEP 4
+        STATE_CLEAN_M_IN_J: begin  // STEP 4
 
-          if (index_j_m_in_loop < SIZE_J_IN - ONE_CONTROL) begin
+          if (index_j_m_in_loop < size_j_in - ONE_CONTROL) begin
             // Control Outputs
-            M_OUT_J_ENABLE          <= 1'b1;
+            m_out_j_enable <= 1'b1;
 
             // Control Internal
-            index_j_m_in_loop       <= index_j_m_in_loop + ONE_CONTROL;
+            index_j_m_in_loop <= index_j_m_in_loop + ONE_CONTROL;
 
             // FSM Control
-            controller_m_in_fsm_int <= INPUT_M_IN_J_STATE;
+            controller_m_in_fsm_int <= STATE_INPUT_M_IN_J;
           end
 
         end
         default: begin
           // FSM Control
-          controller_m_in_fsm_int <= STARTER_M_IN_STATE;
+          controller_m_in_fsm_int <= STATE_STARTER_M_IN;
         end
       endcase
     end
   end
 
   // OPS CONTROL
-  always @(posedge CLK or negedge RST) begin : vector_float_multiplier_fsm
-    if (RST == 1'b0) begin
+  always @(posedge clk or negedge rst) begin : p_vector_float_multiplier_fsm
+    if (rst == 1'b0) begin
       // Control Internal
       data_a_in_enable_vector_float_multiplier <= 1'b0;
       data_b_in_enable_vector_float_multiplier <= 1'b0;
 
-      data_vector_float_multiplier_enable_int  <= 1'b0;
+      data_vector_float_multiplier_enable_int <= 1'b0;
 
-      index_vector_float_multiplier_loop       <= ZERO_CONTROL;
+      index_vector_float_multiplier_loop <= ZERO_CONTROL;
 
     end else begin
-      case (controller_vector_float_multiplier_fsm_int)
-        STARTER_VECTOR_FLOAT_MULTIPLIER_STATE: begin  // STEP 0
+      case (vector_multiplier_state)
+        STATE_STARTER_VECTOR_FLOAT_MULTIPLIER: begin  // STEP 0
           // Control Internal
           data_a_in_enable_vector_float_multiplier <= 1'b0;
           data_b_in_enable_vector_float_multiplier <= 1'b0;
 
-          data_vector_float_multiplier_enable_int  <= 1'b0;
+          data_vector_float_multiplier_enable_int <= 1'b0;
 
           if (data_k_in_enable_int == 1'b1 && data_k_in_enable_int == 1'b1) begin
             // Data Inputs
-            size_in_vector_float_multiplier            <= SIZE_I_IN;
+            size_in_vector_float_multiplier <= size_i_in;
 
             // Control Internal
-            index_vector_float_multiplier_loop         <= ZERO_CONTROL;
+            index_vector_float_multiplier_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_vector_float_multiplier_fsm_int <= INPUT_VECTOR_FLOAT_MULTIPLIER_STATE;
+            vector_multiplier_state <= STATE_INPUT_VECTOR_FLOAT_MULTIPLIER;
           end
 
         end
-        INPUT_VECTOR_FLOAT_MULTIPLIER_STATE: begin  // STEP 5
+        STATE_INPUT_VECTOR_FLOAT_MULTIPLIER: begin  // STEP 5
 
           // Data Inputs
           data_a_in_vector_float_multiplier <= vector_operation_int[index_vector_float_multiplier_loop];
@@ -524,40 +581,42 @@ module accelerator_content_based_addressing #(
             start_vector_float_multiplier <= 1'b1;
           end
 
-          data_a_in_enable_vector_float_multiplier   <= 1'b1;
-          data_b_in_enable_vector_float_multiplier   <= 1'b1;
+          data_a_in_enable_vector_float_multiplier <= 1'b1;
+          data_b_in_enable_vector_float_multiplier <= 1'b1;
 
           // FSM Control
-          controller_vector_float_multiplier_fsm_int <= CLEAN_VECTOR_FLOAT_MULTIPLIER_STATE;
+          vector_multiplier_state <= STATE_CLEAN_VECTOR_FLOAT_MULTIPLIER;
 
         end
-        CLEAN_VECTOR_FLOAT_MULTIPLIER_STATE: begin  // STEP 7
+        STATE_CLEAN_VECTOR_FLOAT_MULTIPLIER: begin  // STEP 7
 
           if (data_out_enable_vector_float_multiplier == 1'b1 && data_out_enable_vector_float_multiplier == 1'b1) begin
-            if (index_vector_float_multiplier_loop == SIZE_I_IN - ONE_CONTROL) begin
+            if (index_vector_float_multiplier_loop == size_i_in - ONE_CONTROL) begin
               // Data Internal
-              vector_operation_int_vector_float_multiplier_driver[index_vector_float_multiplier_loop] <= data_out_vector_float_multiplier;
+              vector_operation_int_vector_float_multiplier_driver[index_vector_float_multiplier_loop] <=
+                data_out_vector_float_multiplier;
 
               // Control Internal
-              data_vector_float_multiplier_enable_int                                                 <= 1'b1;
+              data_vector_float_multiplier_enable_int <= 1'b1;
 
-              index_vector_float_multiplier_loop                                                      <= ZERO_CONTROL;
+              index_vector_float_multiplier_loop <= ZERO_CONTROL;
 
               // FSM Control
-              controller_vector_float_multiplier_fsm_int                                              <= STARTER_VECTOR_FLOAT_MULTIPLIER_STATE;
-            end else if (index_vector_float_multiplier_loop < SIZE_I_IN - ONE_CONTROL) begin
+              vector_multiplier_state <= STATE_STARTER_VECTOR_FLOAT_MULTIPLIER;
+            end else if (index_vector_float_multiplier_loop < size_i_in - ONE_CONTROL) begin
               // Data Internal
-              vector_operation_int_vector_float_multiplier_driver[index_vector_float_multiplier_loop] <= data_out_vector_float_multiplier;
+              vector_operation_int_vector_float_multiplier_driver[index_vector_float_multiplier_loop] <=
+                data_out_vector_float_multiplier;
 
               // Control Internal
-              index_vector_float_multiplier_loop                                                      <= index_vector_float_multiplier_loop + ONE_CONTROL;
+              index_vector_float_multiplier_loop <= index_vector_float_multiplier_loop + ONE_CONTROL;
 
               // FSM Control
-              controller_vector_float_multiplier_fsm_int                                              <= INPUT_VECTOR_FLOAT_MULTIPLIER_STATE;
+              vector_multiplier_state <= STATE_INPUT_VECTOR_FLOAT_MULTIPLIER;
             end
           end else begin
             // Control Internal
-            start_vector_float_multiplier            <= 1'b0;
+            start_vector_float_multiplier <= 1'b0;
 
             data_a_in_enable_vector_float_multiplier <= 1'b0;
             data_b_in_enable_vector_float_multiplier <= 1'b0;
@@ -566,44 +625,45 @@ module accelerator_content_based_addressing #(
         end
         default: begin
           // FSM Control
-          controller_vector_float_multiplier_fsm_int <= STARTER_VECTOR_FLOAT_MULTIPLIER_STATE;
+          vector_multiplier_state <= STATE_STARTER_VECTOR_FLOAT_MULTIPLIER;
         end
       endcase
     end
   end
 
-  always @(posedge CLK or negedge RST) begin : vector_cosine_similarity_fsm
-    if (RST == 1'b0) begin
+  // Sequence the vector cosine similarity state machine.
+  always @(posedge clk or negedge rst) begin : p_vector_cosine_similarity_fsm
+    if (rst == 1'b0) begin
       // Control Internal
       data_a_in_enable_vector_cosine_similarity <= 1'b0;
       data_b_in_enable_vector_cosine_similarity <= 1'b0;
 
-      data_vector_cosine_similarity_enable_int  <= 1'b0;
+      data_vector_cosine_similarity_enable_int <= 1'b0;
 
-      index_vector_cosine_similarity_loop       <= ZERO_CONTROL;
+      index_vector_cosine_similarity_loop <= ZERO_CONTROL;
 
     end else begin
-      case (controller_vector_cosine_similarity_fsm_int)
-        STARTER_VECTOR_COSINE_SIMILARITY_STATE: begin  // STEP 0
+      case (vector_cosine_state)
+        STATE_STARTER_VECTOR_COSINE_SIMILARITY: begin  // STEP 0
           // Control Internal
           data_a_in_enable_vector_cosine_similarity <= 1'b0;
           data_b_in_enable_vector_cosine_similarity <= 1'b0;
 
-          data_vector_cosine_similarity_enable_int  <= 1'b0;
+          data_vector_cosine_similarity_enable_int <= 1'b0;
 
           if (data_k_in_enable_int == 1'b1 && data_k_in_enable_int == 1'b1) begin
             // Data Inputs
-            length_in_vector_cosine_similarity          <= SIZE_I_IN;
+            length_in_vector_cosine_similarity <= size_i_in;
 
             // Control Internal
-            index_vector_cosine_similarity_loop         <= ZERO_CONTROL;
+            index_vector_cosine_similarity_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_vector_cosine_similarity_fsm_int <= INPUT_VECTOR_COSINE_SIMILARITY_STATE;
+            vector_cosine_state <= STATE_INPUT_VECTOR_COSINE_SIMILARITY;
           end
 
         end
-        INPUT_VECTOR_COSINE_SIMILARITY_STATE: begin  // STEP 5
+        STATE_INPUT_VECTOR_COSINE_SIMILARITY: begin  // STEP 5
 
           // Data Inputs
           data_a_in_vector_cosine_similarity <= vector_operation_int[index_vector_cosine_similarity_loop];
@@ -614,40 +674,43 @@ module accelerator_content_based_addressing #(
             start_vector_cosine_similarity <= 1'b1;
           end
 
-          data_a_in_enable_vector_cosine_similarity   <= 1'b1;
-          data_b_in_enable_vector_cosine_similarity   <= 1'b1;
+          data_a_in_enable_vector_cosine_similarity <= 1'b1;
+          data_b_in_enable_vector_cosine_similarity <= 1'b1;
 
           // FSM Control
-          controller_vector_cosine_similarity_fsm_int <= CLEAN_VECTOR_COSINE_SIMILARITY_STATE;
+          vector_cosine_state <= STATE_CLEAN_VECTOR_COSINE_SIMILARITY;
 
         end
-        CLEAN_VECTOR_COSINE_SIMILARITY_STATE: begin  // STEP 7
+        STATE_CLEAN_VECTOR_COSINE_SIMILARITY: begin  // STEP 7
 
-          if (data_out_enable_vector_cosine_similarity == 1'b1 && data_out_enable_vector_cosine_similarity == 1'b1) begin
-            if (index_vector_cosine_similarity_loop == SIZE_I_IN - ONE_CONTROL) begin
+          if (data_out_enable_vector_cosine_similarity == 1'b1 &&
+              data_out_enable_vector_cosine_similarity == 1'b1) begin
+            if (index_vector_cosine_similarity_loop == size_i_in - ONE_CONTROL) begin
               // Data Internal
-              vector_operation_int_vector_cosine_similarity_driver[index_vector_cosine_similarity_loop] <= data_out_vector_cosine_similarity;
+              vector_operation_int_vector_cosine_similarity_driver[index_vector_cosine_similarity_loop] <=
+                data_out_vector_cosine_similarity;
 
               // Control Internal
-              data_vector_cosine_similarity_enable_int                                                  <= 1'b1;
+              data_vector_cosine_similarity_enable_int <= 1'b1;
 
-              index_vector_cosine_similarity_loop                                                       <= ZERO_CONTROL;
+              index_vector_cosine_similarity_loop <= ZERO_CONTROL;
 
               // FSM Control
-              controller_vector_cosine_similarity_fsm_int                                               <= STARTER_VECTOR_COSINE_SIMILARITY_STATE;
-            end else if (index_vector_cosine_similarity_loop < SIZE_I_IN - ONE_CONTROL) begin
+              vector_cosine_state <= STATE_STARTER_VECTOR_COSINE_SIMILARITY;
+            end else if (index_vector_cosine_similarity_loop < size_i_in - ONE_CONTROL) begin
               // Data Internal
-              vector_operation_int_vector_cosine_similarity_driver[index_vector_cosine_similarity_loop] <= data_out_vector_cosine_similarity;
+              vector_operation_int_vector_cosine_similarity_driver[index_vector_cosine_similarity_loop] <=
+                data_out_vector_cosine_similarity;
 
               // Control Internal
-              index_vector_cosine_similarity_loop                                                       <= index_vector_cosine_similarity_loop + ONE_CONTROL;
+              index_vector_cosine_similarity_loop <= index_vector_cosine_similarity_loop + ONE_CONTROL;
 
               // FSM Control
-              controller_vector_cosine_similarity_fsm_int                                               <= INPUT_VECTOR_COSINE_SIMILARITY_STATE;
+              vector_cosine_state <= STATE_INPUT_VECTOR_COSINE_SIMILARITY;
             end
           end else begin
             // Control Internal
-            start_vector_cosine_similarity            <= 1'b0;
+            start_vector_cosine_similarity <= 1'b0;
 
             data_a_in_enable_vector_cosine_similarity <= 1'b0;
             data_b_in_enable_vector_cosine_similarity <= 1'b0;
@@ -656,42 +719,43 @@ module accelerator_content_based_addressing #(
         end
         default: begin
           // FSM Control
-          controller_vector_cosine_similarity_fsm_int <= STARTER_VECTOR_COSINE_SIMILARITY_STATE;
+          vector_cosine_state <= STATE_STARTER_VECTOR_COSINE_SIMILARITY;
         end
       endcase
     end
   end
 
-  always @(posedge CLK or negedge RST) begin : vector_exponentiator_fsm
-    if (RST == 1'b0) begin
+  // Sequence the vector exponentiator state machine.
+  always @(posedge clk or negedge rst) begin : p_vector_exponentiator_fsm
+    if (rst == 1'b0) begin
       // Control Internal
-      data_in_enable_vector_exponentiator  <= 1'b0;
+      data_in_enable_vector_exponentiator <= 1'b0;
 
       data_vector_exponentiator_enable_int <= 1'b0;
 
-      index_vector_exponentiator_loop      <= ZERO_CONTROL;
+      index_vector_exponentiator_loop <= ZERO_CONTROL;
 
     end else begin
       case (controller_vector_exponentiator_fsm_int)
-        STARTER_VECTOR_EXPONENTIATOR_STATE: begin  // STEP 0
+        STATE_STARTER_VECTOR_EXPONENTIATOR: begin  // STEP 0
           // Control Internal
-          data_in_enable_vector_exponentiator  <= 1'b0;
+          data_in_enable_vector_exponentiator <= 1'b0;
 
           data_vector_exponentiator_enable_int <= 1'b0;
 
           if (data_k_in_enable_int == 1'b1 && data_k_in_enable_int == 1'b1) begin
             // Data Inputs
-            size_in_vector_exponentiator            <= SIZE_I_IN;
+            size_in_vector_exponentiator <= size_i_in;
 
             // Control Internal
-            index_vector_exponentiator_loop         <= ZERO_CONTROL;
+            index_vector_exponentiator_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_vector_exponentiator_fsm_int <= INPUT_VECTOR_EXPONENTIATOR_STATE;
+            controller_vector_exponentiator_fsm_int <= STATE_INPUT_VECTOR_EXPONENTIATOR;
           end
 
         end
-        INPUT_VECTOR_EXPONENTIATOR_STATE: begin  // STEP 5
+        STATE_INPUT_VECTOR_EXPONENTIATOR: begin  // STEP 5
 
           // Data Inputs
           data_in_vector_exponentiator <= vector_operation_int[index_vector_exponentiator_loop];
@@ -701,39 +765,41 @@ module accelerator_content_based_addressing #(
             start_vector_exponentiator <= 1'b1;
           end
 
-          data_in_enable_vector_exponentiator     <= 1'b1;
+          data_in_enable_vector_exponentiator <= 1'b1;
 
           // FSM Control
-          controller_vector_exponentiator_fsm_int <= CLEAN_VECTOR_EXPONENTIATOR_STATE;
+          controller_vector_exponentiator_fsm_int <= STATE_CLEAN_VECTOR_EXPONENTIATOR;
 
         end
-        CLEAN_VECTOR_EXPONENTIATOR_STATE: begin  // STEP 7
+        STATE_CLEAN_VECTOR_EXPONENTIATOR: begin  // STEP 7
 
           if (data_out_enable_vector_exponentiator == 1'b1 && data_out_enable_vector_exponentiator == 1'b1) begin
-            if (index_vector_exponentiator_loop == SIZE_I_IN - ONE_CONTROL) begin
+            if (index_vector_exponentiator_loop == size_i_in - ONE_CONTROL) begin
               // Data Internal
-              vector_operation_int_vector_exponentiator_driver[index_vector_exponentiator_loop] <= data_out_vector_exponentiator;
+              vector_operation_int_vector_exponentiator_driver[index_vector_exponentiator_loop] <=
+                data_out_vector_exponentiator;
 
               // Control Internal
-              data_vector_exponentiator_enable_int                                              <= 1'b1;
+              data_vector_exponentiator_enable_int <= 1'b1;
 
-              index_vector_exponentiator_loop                                                   <= ZERO_CONTROL;
+              index_vector_exponentiator_loop <= ZERO_CONTROL;
 
               // FSM Control
-              controller_vector_exponentiator_fsm_int                                           <= STARTER_VECTOR_EXPONENTIATOR_STATE;
-            end else if (index_vector_exponentiator_loop < SIZE_I_IN - ONE_CONTROL) begin
+              controller_vector_exponentiator_fsm_int <= STATE_STARTER_VECTOR_EXPONENTIATOR;
+            end else if (index_vector_exponentiator_loop < size_i_in - ONE_CONTROL) begin
               // Data Internal
-              vector_operation_int_vector_exponentiator_driver[index_vector_exponentiator_loop] <= data_out_vector_exponentiator;
+              vector_operation_int_vector_exponentiator_driver[index_vector_exponentiator_loop] <=
+                data_out_vector_exponentiator;
 
               // Control Internal
-              index_vector_exponentiator_loop                                                   <= index_vector_exponentiator_loop + ONE_CONTROL;
+              index_vector_exponentiator_loop <= index_vector_exponentiator_loop + ONE_CONTROL;
 
               // FSM Control
-              controller_vector_exponentiator_fsm_int                                           <= INPUT_VECTOR_EXPONENTIATOR_STATE;
+              controller_vector_exponentiator_fsm_int <= STATE_INPUT_VECTOR_EXPONENTIATOR;
             end
           end else begin
             // Control Internal
-            start_vector_exponentiator          <= 1'b0;
+            start_vector_exponentiator <= 1'b0;
 
             data_in_enable_vector_exponentiator <= 1'b0;
           end
@@ -741,42 +807,43 @@ module accelerator_content_based_addressing #(
         end
         default: begin
           // FSM Control
-          controller_vector_exponentiator_fsm_int <= STARTER_VECTOR_EXPONENTIATOR_STATE;
+          controller_vector_exponentiator_fsm_int <= STATE_STARTER_VECTOR_EXPONENTIATOR;
         end
       endcase
     end
   end
 
-  always @(posedge CLK or negedge RST) begin : vector_softmax_fsm
-    if (RST == 1'b0) begin
+  // Sequence the vector softmax state machine.
+  always @(posedge clk or negedge rst) begin : p_vector_softmax_fsm
+    if (rst == 1'b0) begin
       // Control Internal
-      data_in_enable_vector_softmax  <= 1'b0;
+      data_in_enable_vector_softmax <= 1'b0;
 
       data_vector_softmax_enable_int <= 1'b0;
 
-      index_vector_softmax_loop      <= ZERO_CONTROL;
+      index_vector_softmax_loop <= ZERO_CONTROL;
 
     end else begin
       case (controller_vector_softmax_fsm_int)
-        STARTER_VECTOR_SOFTMAX_STATE: begin  // STEP 0
+        STATE_STARTER_VECTOR_SOFTMAX: begin  // STEP 0
           // Control Internal
-          data_in_enable_vector_softmax  <= 1'b0;
+          data_in_enable_vector_softmax <= 1'b0;
 
           data_vector_softmax_enable_int <= 1'b0;
 
           if (data_k_in_enable_int == 1'b1 && data_k_in_enable_int == 1'b1) begin
             // Data Inputs
-            size_in_vector_softmax            <= SIZE_I_IN;
+            size_in_vector_softmax <= size_i_in;
 
             // Control Internal
-            index_vector_softmax_loop         <= ZERO_CONTROL;
+            index_vector_softmax_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_vector_softmax_fsm_int <= INPUT_VECTOR_SOFTMAX_STATE;
+            controller_vector_softmax_fsm_int <= STATE_INPUT_VECTOR_SOFTMAX;
           end
 
         end
-        INPUT_VECTOR_SOFTMAX_STATE: begin  // STEP 5
+        STATE_INPUT_VECTOR_SOFTMAX: begin  // STEP 5
 
           // Data Inputs
           data_in_vector_softmax <= vector_operation_int[index_vector_softmax_loop];
@@ -786,39 +853,39 @@ module accelerator_content_based_addressing #(
             start_vector_softmax <= 1'b1;
           end
 
-          data_in_enable_vector_softmax     <= 1'b1;
+          data_in_enable_vector_softmax <= 1'b1;
 
           // FSM Control
-          controller_vector_softmax_fsm_int <= CLEAN_VECTOR_SOFTMAX_STATE;
+          controller_vector_softmax_fsm_int <= STATE_CLEAN_VECTOR_SOFTMAX;
 
         end
-        CLEAN_VECTOR_SOFTMAX_STATE: begin  // STEP 7
+        STATE_CLEAN_VECTOR_SOFTMAX: begin  // STEP 7
 
           if (data_out_enable_vector_softmax == 1'b1 && data_out_enable_vector_softmax == 1'b1) begin
-            if (index_vector_softmax_loop == SIZE_I_IN - ONE_CONTROL) begin
+            if (index_vector_softmax_loop == size_i_in - ONE_CONTROL) begin
               // Data Internal
               vector_operation_int_vector_softmax_driver[index_vector_softmax_loop] <= data_out_vector_softmax;
 
               // Control Internal
-              data_vector_softmax_enable_int                                        <= 1'b1;
+              data_vector_softmax_enable_int <= 1'b1;
 
-              index_vector_softmax_loop                                             <= ZERO_CONTROL;
+              index_vector_softmax_loop <= ZERO_CONTROL;
 
               // FSM Control
-              controller_vector_softmax_fsm_int                                     <= STARTER_VECTOR_SOFTMAX_STATE;
-            end else if (index_vector_softmax_loop < SIZE_I_IN - ONE_CONTROL) begin
+              controller_vector_softmax_fsm_int <= STATE_STARTER_VECTOR_SOFTMAX;
+            end else if (index_vector_softmax_loop < size_i_in - ONE_CONTROL) begin
               // Data Internal
               vector_operation_int_vector_softmax_driver[index_vector_softmax_loop] <= data_out_vector_softmax;
 
               // Control Internal
-              index_vector_softmax_loop                                             <= index_vector_softmax_loop + ONE_CONTROL;
+              index_vector_softmax_loop <= index_vector_softmax_loop + ONE_CONTROL;
 
               // FSM Control
-              controller_vector_softmax_fsm_int                                     <= INPUT_VECTOR_SOFTMAX_STATE;
+              controller_vector_softmax_fsm_int <= STATE_INPUT_VECTOR_SOFTMAX;
             end
           end else begin
             // Control Internal
-            start_vector_softmax          <= 1'b0;
+            start_vector_softmax <= 1'b0;
 
             data_in_enable_vector_softmax <= 1'b0;
           end
@@ -826,80 +893,80 @@ module accelerator_content_based_addressing #(
         end
         default: begin
           // FSM Control
-          controller_vector_softmax_fsm_int <= STARTER_VECTOR_SOFTMAX_STATE;
+          controller_vector_softmax_fsm_int <= STATE_STARTER_VECTOR_SOFTMAX;
         end
       endcase
     end
   end
 
   // OUTPUT CONTROL
-  always @(posedge CLK or negedge RST) begin : c_out_fsm
-    if (RST == 1'b0) begin
+  always @(posedge clk or negedge rst) begin : p_c_out_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      C_OUT              <= ZERO_DATA;
+      c_out <= ZERO_DATA;
 
       // Control Outputs
-      READY              <= 1'b0;
+      ready <= 1'b0;
 
-      C_OUT_ENABLE       <= 1'b0;
+      c_out_enable <= 1'b0;
 
       // Control Internal
       index_i_c_out_loop <= ZERO_CONTROL;
 
     end else begin
       case (controller_c_out_fsm_int)
-        STARTER_C_OUT_STATE: begin  // STEP 0
+        STATE_STARTER_C_OUT: begin  // STEP 0
           if (data_k_in_enable_int == 1'b1 && data_m_in_enable_int == 1'b1) begin
             // Control Internal
-            index_i_c_out_loop       <= ZERO_CONTROL;
+            index_i_c_out_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_c_out_fsm_int <= CLEAN_C_OUT_I_STATE;
+            controller_c_out_fsm_int <= STATE_CLEAN_C_OUT_I;
           end
 
         end
-        CLEAN_C_OUT_I_STATE: begin  // STEP 1
+        STATE_CLEAN_C_OUT_I: begin  // STEP 1
           // Control Outputs
-          C_OUT_ENABLE             <= 1'b0;
+          c_out_enable <= 1'b0;
 
           // FSM Control
-          controller_c_out_fsm_int <= OUTPUT_C_OUT_I_STATE;
+          controller_c_out_fsm_int <= STATE_OUTPUT_C_OUT_I;
 
         end
-        OUTPUT_C_OUT_I_STATE: begin  // STEP 2
+        STATE_OUTPUT_C_OUT_I: begin  // STEP 2
 
-          if (index_i_c_out_loop == SIZE_I_IN - ONE_CONTROL) begin
+          if (index_i_c_out_loop == size_i_in - ONE_CONTROL) begin
             // Data Outputs
-            C_OUT                    <= vector_c_out_int[index_i_c_out_loop];
+            c_out <= vector_c_out_int[index_i_c_out_loop];
 
             // Control Outputs
-            READY                    <= 1'b1;
+            ready <= 1'b1;
 
-            C_OUT_ENABLE             <= 1'b1;
+            c_out_enable <= 1'b1;
 
             // Control Internal
-            index_i_c_out_loop       <= ZERO_CONTROL;
+            index_i_c_out_loop <= ZERO_CONTROL;
 
             // FSM Control
-            controller_c_out_fsm_int <= STARTER_C_OUT_STATE;
-          end else if (index_i_c_out_loop < SIZE_I_IN - ONE_CONTROL) begin
+            controller_c_out_fsm_int <= STATE_STARTER_C_OUT;
+          end else if (index_i_c_out_loop < size_i_in - ONE_CONTROL) begin
             // Data Outputs
-            C_OUT                    <= vector_c_out_int[index_i_c_out_loop];
+            c_out <= vector_c_out_int[index_i_c_out_loop];
 
             // Control Outputs
-            C_OUT_ENABLE             <= 1'b1;
+            c_out_enable <= 1'b1;
 
             // Control Internal
-            index_i_c_out_loop       <= index_i_c_out_loop + ONE_CONTROL;
+            index_i_c_out_loop <= index_i_c_out_loop + ONE_CONTROL;
 
             // FSM Control
-            controller_c_out_fsm_int <= CLEAN_C_OUT_I_STATE;
+            controller_c_out_fsm_int <= STATE_CLEAN_C_OUT_I;
           end
 
         end
         default: begin
           // FSM Control
-          controller_c_out_fsm_int <= STARTER_C_OUT_STATE;
+          controller_c_out_fsm_int <= STATE_STARTER_C_OUT;
         end
       endcase
     end
@@ -911,23 +978,23 @@ module accelerator_content_based_addressing #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_float_multiplier (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_float_multiplier),
-    .READY(ready_vector_float_multiplier),
+    .start(start_vector_float_multiplier),
+    .ready(ready_vector_float_multiplier),
 
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_float_multiplier),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_float_multiplier),
+    .data_a_in_enable(data_a_in_enable_vector_float_multiplier),
+    .data_b_in_enable(data_b_in_enable_vector_float_multiplier),
 
-    .DATA_OUT_ENABLE(data_out_enable_vector_float_multiplier),
+    .data_out_enable(data_out_enable_vector_float_multiplier),
 
     // DATA
-    .SIZE_IN  (size_in_vector_float_multiplier),
-    .DATA_A_IN(data_a_in_vector_float_multiplier),
-    .DATA_B_IN(data_b_in_vector_float_multiplier),
-    .DATA_OUT (data_out_vector_float_multiplier)
+    .size_in  (size_in_vector_float_multiplier),
+    .data_a_in(data_a_in_vector_float_multiplier),
+    .data_b_in(data_b_in_vector_float_multiplier),
+    .data_out (data_out_vector_float_multiplier)
   );
 
   // VECTOR EXPONENTIATOR
@@ -936,21 +1003,21 @@ module accelerator_content_based_addressing #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_exponentiator_function (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_exponentiator),
-    .READY(ready_vector_exponentiator),
+    .start(start_vector_exponentiator),
+    .ready(ready_vector_exponentiator),
 
-    .DATA_IN_ENABLE(data_in_enable_vector_exponentiator),
+    .data_in_enable(data_in_enable_vector_exponentiator),
 
-    .DATA_OUT_ENABLE(data_out_enable_vector_exponentiator),
+    .data_out_enable(data_out_enable_vector_exponentiator),
 
     // DATA
-    .SIZE_IN (size_in_vector_exponentiator),
-    .DATA_IN (data_in_vector_exponentiator),
-    .DATA_OUT(data_out_vector_exponentiator)
+    .size_in (size_in_vector_exponentiator),
+    .data_in (data_in_vector_exponentiator),
+    .data_out(data_out_vector_exponentiator)
   );
 
   // VECTOR COSINE SIMILARITY
@@ -959,23 +1026,23 @@ module accelerator_content_based_addressing #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_cosine_similarity (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_cosine_similarity),
-    .READY(ready_vector_cosine_similarity),
+    .start(start_vector_cosine_similarity),
+    .ready(ready_vector_cosine_similarity),
 
-    .DATA_A_IN_ENABLE(data_a_in_enable_vector_cosine_similarity),
-    .DATA_B_IN_ENABLE(data_b_in_enable_vector_cosine_similarity),
+    .data_a_in_enable(data_a_in_enable_vector_cosine_similarity),
+    .data_b_in_enable(data_b_in_enable_vector_cosine_similarity),
 
-    .DATA_OUT_ENABLE(data_out_enable_vector_cosine_similarity),
+    .data_out_enable(data_out_enable_vector_cosine_similarity),
 
     // DATA
-    .LENGTH_IN(length_in_vector_cosine_similarity),
-    .DATA_A_IN(data_a_in_vector_cosine_similarity),
-    .DATA_B_IN(data_b_in_vector_cosine_similarity),
-    .DATA_OUT (data_out_vector_cosine_similarity)
+    .length_in(length_in_vector_cosine_similarity),
+    .data_a_in(data_a_in_vector_cosine_similarity),
+    .data_b_in(data_b_in_vector_cosine_similarity),
+    .data_out (data_out_vector_cosine_similarity)
   );
 
   // VECTOR SOFTMAX
@@ -984,24 +1051,24 @@ module accelerator_content_based_addressing #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) vector_softmax (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_vector_softmax),
-    .READY(ready_vector_softmax),
+    .start(start_vector_softmax),
+    .ready(ready_vector_softmax),
 
-    .DATA_IN_ENABLE(data_in_enable_vector_softmax),
+    .data_in_enable(data_in_enable_vector_softmax),
 
-    .DATA_ENABLE(data_enable_vector_softmax),
+    .data_enable(data_enable_vector_softmax),
 
-    .DATA_OUT_ENABLE(data_out_enable_vector_softmax),
+    .data_out_enable(data_out_enable_vector_softmax),
 
     // DATA
-    .SIZE_IN(size_in_vector_softmax),
+    .size_in(size_in_vector_softmax),
 
-    .DATA_IN (data_in_vector_softmax),
-    .DATA_OUT(data_out_vector_softmax)
+    .data_in (data_in_vector_softmax),
+    .data_out(data_out_vector_softmax)
   );
 
 endmodule

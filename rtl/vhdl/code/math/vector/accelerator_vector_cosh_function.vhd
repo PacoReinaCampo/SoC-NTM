@@ -39,36 +39,45 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_math_vhdl_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
+-- Control the vector cosh function operation through the START and READY handshake.
 
 entity accelerator_vector_cosh_function is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the vector cosh function.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the vector cosh function.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    DATA_IN_ENABLE : in std_logic;
+    -- Transfer strobes for the data input.
+    data_in_enable : in    std_logic;
 
-    DATA_OUT_ENABLE : out std_logic;
+    -- Transfer strobes for the data output.
+    data_out_enable : out   std_logic;
 
     -- DATA
-    SIZE_IN  : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    DATA_IN  : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Number of elements in the input.
+    size_in  : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    data_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_vector_cosh_function;
+
+-- Internal datapath and control for the vector cosh function.
 
 architecture accelerator_vector_cosh_function_architecture of accelerator_vector_cosh_function is
 
@@ -76,11 +85,13 @@ architecture accelerator_vector_cosh_function_architecture of accelerator_vector
   -- Types
   ------------------------------------------------------------------------------
 
-  type cosh_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    INPUT_STATE,                        -- STEP 1
-    ENDER_STATE                         -- STEP 2
-    );
+  -- Legal phases of the cosh control sequence.
+
+  type cosh_ctrl_fsm_t is (
+    STATE_STARTER, -- STEP 0
+    STATE_INPUT,   -- STEP 1
+    STATE_ENDER    -- STEP 2
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -91,19 +102,21 @@ architecture accelerator_vector_cosh_function_architecture of accelerator_vector
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal cosh_ctrl_fsm_int : cosh_ctrl_fsm;
+  signal cosh_ctrl_fsm_int : cosh_ctrl_fsm_t;
 
   -- Data Internal
-  signal index_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  signal index_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
   -- SCALAR COSH
   -- CONTROL
+  -- Request and completion handshake for the scalar cosh function.
   signal start_scalar_cosh_function : std_logic;
   signal ready_scalar_cosh_function : std_logic;
 
   -- DATA
-  signal data_in_scalar_cosh_function  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_cosh_function : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for data input scalar cosh function.
+  signal data_in_scalar_cosh_function  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_cosh_function : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -114,16 +127,18 @@ begin
   -- DATA_OUT = (exponentiation(DATA_IN) + inverter(exponentiation(DATA_IN)))/2
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the vector cosh function operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
-      DATA_OUT_ENABLE <= '0';
+      data_out_enable <= '0';
 
       -- Control Internal
       start_scalar_cosh_function <= '0';
@@ -132,99 +147,104 @@ begin
 
       -- Data Internal
       data_in_scalar_cosh_function <= ZERO_DATA;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case cosh_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER => -- STEP 0
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- Control Outputs
-            DATA_OUT_ENABLE <= '1';
+            data_out_enable <= '1';
 
             -- Control Internal
             index_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            cosh_ctrl_fsm_int <= INPUT_STATE;
+            cosh_ctrl_fsm_int <= STATE_INPUT;
           else
             -- Control Outputs
-            DATA_OUT_ENABLE <= '0';
+            data_out_enable <= '0';
           end if;
 
-        when INPUT_STATE =>             -- STEP 1
+        when STATE_INPUT => -- STEP 1
 
-          if (DATA_IN_ENABLE = '1') then
+          if (data_in_enable = '1') then
             -- Data Inputs
-            data_in_scalar_cosh_function <= DATA_IN;
+            data_in_scalar_cosh_function <= data_in;
 
             -- Control Internal
             start_scalar_cosh_function <= '1';
 
             -- FSM Control
-            cosh_ctrl_fsm_int <= ENDER_STATE;
+            cosh_ctrl_fsm_int <= STATE_ENDER;
           end if;
 
           -- Control Outputs
-          DATA_OUT_ENABLE <= '0';
+          data_out_enable <= '0';
 
-        when ENDER_STATE =>             -- STEP 2
+        when STATE_ENDER => -- STEP 2
 
           if (ready_scalar_cosh_function = '1') then
-            if (unsigned(index_loop) = unsigned(SIZE_IN)-unsigned(ONE_CONTROL)) then
+            if (unsigned(index_loop) = unsigned(size_in) - unsigned(ONE_CONTROL)) then
               -- Control Outputs
-              READY <= '1';
+              ready <= '1';
 
               -- Control Internal
               index_loop <= ZERO_CONTROL;
 
               -- FSM Control
-              cosh_ctrl_fsm_int <= STARTER_STATE;
+              cosh_ctrl_fsm_int <= STATE_STARTER;
             else
               -- Control Internal
-              index_loop <= std_logic_vector(unsigned(index_loop)+unsigned(ONE_CONTROL));
+              index_loop <= std_logic_vector(unsigned(index_loop) + unsigned(ONE_CONTROL));
 
               -- FSM Control
-              cosh_ctrl_fsm_int <= INPUT_STATE;
+              cosh_ctrl_fsm_int <= STATE_INPUT;
             end if;
 
             -- Data Outputs
-            DATA_OUT <= data_out_scalar_cosh_function;
+            data_out <= data_out_scalar_cosh_function;
 
             -- Control Outputs
-            DATA_OUT_ENABLE <= '1';
+            data_out_enable <= '1';
           else
             -- Control Internal
             start_scalar_cosh_function <= '0';
           end if;
 
         when others =>
+
           -- FSM Control
-          cosh_ctrl_fsm_int <= STARTER_STATE;
+          cosh_ctrl_fsm_int <= STATE_STARTER;
+
       end case;
+
     end if;
-  end process;
+
+  end process p_control;
 
   -- SCALAR COSH
   scalar_cosh_function : accelerator_scalar_cosh_function
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_cosh_function,
-      READY => ready_scalar_cosh_function,
+      start => start_scalar_cosh_function,
+      ready => ready_scalar_cosh_function,
 
       -- DATA
-      DATA_IN  => data_in_scalar_cosh_function,
-      DATA_OUT => data_out_scalar_cosh_function
-      );
+      data_in  => data_in_scalar_cosh_function,
+      data_out => data_out_scalar_cosh_function
+    );
 
-end architecture;
+end architecture accelerator_vector_cosh_function_architecture;

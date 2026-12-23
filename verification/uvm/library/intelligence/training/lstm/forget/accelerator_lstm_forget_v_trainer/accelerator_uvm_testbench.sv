@@ -43,38 +43,45 @@ import uvm_pkg::*;
 `include "accelerator_uvm_interface.sv"
 `include "accelerator_uvm_test.sv"
 
+// Connect the test interface and start the UVM test.
 module accelerator_uvm_testbench;
   // Clock and Reset declaration
   bit clk;
   bit rst;
 
   // Clock Generation
-  always #2 clk = ~clk;
+  always begin : p_clock
+    #2 clk = ~clk;
+  end
 
   // Reset Generation
-  initial begin
+  initial begin : p_reset
     rst = 1;
     #5;
     rst = 0;
   end
 
   // Virtual interface
-  accelerator_design_if vif (clk, rst);
-
-  // DUT instantiation
-  accelerator_design dut (
-    .clk(vif.clk),
-    .rst(vif.rst),
-
-    .in1(vif.ip1),
-    .in2(vif.ip2),
-
-    .out(vif.out)
+  accelerator_design_if u_bus_if (
+    clk,
+    rst
   );
 
-  initial begin
+  // DUT instantiation
+  accelerator_design u_dut (
+    .clk(u_bus_if.clk),
+    .rst(u_bus_if.rst),
+
+    .in1(u_bus_if.ip1),
+    .in2(u_bus_if.ip2),
+
+    .out(u_bus_if.out)
+  );
+
+  // Publish the interface handle to the UVM configuration database.
+  initial begin : p_configure_interface
     // Passing the interface handle to lower heirarchy using set method
-    uvm_config_db#(virtual accelerator_design_if)::set(uvm_root::get(), "*", "vif", vif);
+    uvm_config_db#(virtual accelerator_design_if)::set(uvm_root::get(), "*", "vif", u_bus_if);
 
     // Enable wave dump
     $dumpfile("dump.vcd");
@@ -82,7 +89,8 @@ module accelerator_uvm_testbench;
   end
 
   // Calling TestCase
-  initial begin
+  initial begin : p_run_test
+    // Start the UVM test registered with the factory.
     run_test("base_test");
   end
 endmodule

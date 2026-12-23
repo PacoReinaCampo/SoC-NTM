@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the write heads stimulus operation through the START and READY handshake.
 module accelerator_write_heads_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -50,37 +52,48 @@ module accelerator_write_heads_stimulus #(
   parameter R = 64
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the write heads stimulus.
+  output clk,
+  output rst,
 
   // MEMORY STIMULUS
   // CONTROL
-  output ACCELERATOR_WRITE_HEADS_START,
-  input  ACCELERATOR_WRITE_HEADS_READY,
+  // Request and completion signals for the accelerator write heads.
+  output accelerator_write_heads_start,
+  input  accelerator_write_heads_ready,
 
-  output ACCELERATOR_WRITE_HEADS_M_IN_J_ENABLE,
-  output ACCELERATOR_WRITE_HEADS_M_IN_K_ENABLE,
+  // Enable transfers on the accelerator write heads m input j path.
+  output accelerator_write_heads_m_in_j_enable,
+  output accelerator_write_heads_m_in_k_enable,
 
-  output ACCELERATOR_WRITE_HEADS_W_IN_ENABLE,
+  // Enable transfers on the accelerator write heads w in path.
+  output accelerator_write_heads_w_in_enable,
 
-  output ACCELERATOR_WRITE_HEADS_A_IN_ENABLE,
+  // Enable transfers on the accelerator write heads a in path.
+  output accelerator_write_heads_a_in_enable,
 
-  input ACCELERATOR_WRITE_HEADS_W_OUT_ENABLE,
+  // Enable transfers on the accelerator write heads w output path.
+  input accelerator_write_heads_w_out_enable,
 
-  input ACCELERATOR_WRITE_HEADS_A_OUT_ENABLE,
+  // Enable transfers on the accelerator write heads a output path.
+  input accelerator_write_heads_a_out_enable,
 
-  input ACCELERATOR_WRITE_HEADS_M_OUT_J_ENABLE,
-  input ACCELERATOR_WRITE_HEADS_M_OUT_K_ENABLE,
+  // Enable transfers on the accelerator write heads m output j path.
+  input accelerator_write_heads_m_out_j_enable,
+  input accelerator_write_heads_m_out_k_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] ACCELERATOR_WRITE_HEADS_SIZE_N_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_WRITE_HEADS_SIZE_W_IN,
+  // Operand dimensions for the accelerator write heads.
+  output [DATA_SIZE-1:0] accelerator_write_heads_size_n_in,
+  output [DATA_SIZE-1:0] accelerator_write_heads_size_w_in,
 
-  output [DATA_SIZE-1:0] ACCELERATOR_WRITE_HEADS_M_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_WRITE_HEADS_A_IN,
-  output [DATA_SIZE-1:0] ACCELERATOR_WRITE_HEADS_W_IN,
+  // Interface values for accelerator write heads m in.
+  output [DATA_SIZE-1:0] accelerator_write_heads_m_in,
+  output [DATA_SIZE-1:0] accelerator_write_heads_a_in,
+  output [DATA_SIZE-1:0] accelerator_write_heads_w_in,
 
-  input [DATA_SIZE-1:0] ACCELERATOR_WRITE_HEADS_M_OUT
+  // Interface value for accelerator write heads m output.
+  input [DATA_SIZE-1:0] accelerator_write_heads_m_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

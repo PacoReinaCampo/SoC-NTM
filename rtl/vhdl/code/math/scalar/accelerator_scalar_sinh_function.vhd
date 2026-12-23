@@ -39,103 +39,122 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use ieee.float_pkg.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_math_vhdl_pkg.all;
 
-use ieee.float_pkg.all;
-
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
+-- Control the scalar sinh function operation through the START and READY handshake.
 
 entity accelerator_scalar_sinh_function is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar sinh function.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar sinh function.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- DATA
-    DATA_IN  : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Input data for the current operation.
+    data_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_scalar_sinh_function;
+
+-- Internal datapath and control for the scalar sinh function.
 
 architecture accelerator_scalar_sinh_function_architecture of accelerator_scalar_sinh_function is
-
-  ------------------------------------------------------------------------------
-  -- Types
-  ------------------------------------------------------------------------------
-
-  type controller_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    SCALAR_MULTIPLIER_STATE,            -- STEP 1
-    SCALAR_DIVIDER_STATE,               -- STEP 2
-    SCALAR_ADDER_STATE                  -- STEP 3
-    );
-
-  type vector_coefficients is array (4 downto 0) of std_logic_vector(DATA_SIZE-1 downto 0);
 
   ------------------------------------------------------------------------------
   -- Constants
   ------------------------------------------------------------------------------
 
-  constant COEFFICIENT_ZERO  : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(1.0, float64'high, -float64'low));
-  constant COEFFICIENT_ONE   : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(6.0, float64'high, -float64'low));
-  constant COEFFICIENT_TWO   : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(120.0, float64'high, -float64'low));
-  constant COEFFICIENT_THREE : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(5040.0, float64'high, -float64'low));
-  constant COEFFICIENT_FOUR  : std_logic_vector(DATA_SIZE-1 downto 0) := to_slv(to_float(362880.0, float64'high, -float64'low));
+  -- Coefficients used to evaluate the scalar sinh function series.
+  constant COEFFICIENT_ZERO  : std_logic_vector(DATA_SIZE - 1 downto 0) := to_slv(to_float(1.0, float64'high, -float64'low));
+  constant COEFFICIENT_ONE   : std_logic_vector(DATA_SIZE - 1 downto 0) := to_slv(to_float(6.0, float64'high, -float64'low));
+  constant COEFFICIENT_TWO   : std_logic_vector(DATA_SIZE - 1 downto 0) := to_slv(to_float(120.0, float64'high, -float64'low));
+  constant COEFFICIENT_THREE : std_logic_vector(DATA_SIZE - 1 downto 0) := to_slv(to_float(5040.0, float64'high, -float64'low));
+  constant COEFFICIENT_FOUR  : std_logic_vector(DATA_SIZE - 1 downto 0) := to_slv(to_float(362880.0, float64'high, -float64'low));
 
-  constant SINH_COEFFICIENTS : vector_coefficients := (COEFFICIENT_FOUR, COEFFICIENT_THREE, COEFFICIENT_TWO, COEFFICIENT_ONE, COEFFICIENT_ZERO);
+  ------------------------------------------------------------------------------
+  -- Types
+  ------------------------------------------------------------------------------
+
+  -- Legal phases of the controller control sequence.
+
+  type controller_ctrl_fsm_t is (
+    STATE_STARTER,           -- STEP 0
+    STATE_SCALAR_MULTIPLIER, -- STEP 1
+    STATE_SCALAR_DIVIDER,    -- STEP 2
+    STATE_SCALAR_ADDER       -- STEP 3
+  );
+
+  -- Indexed coefficients for the scalar series.
+
+  type vector_coefficients_t is array(4 downto 0) of std_logic_vector(DATA_SIZE - 1 downto 0);
+
+  -- Reference value for sinh coefficients.
+  constant SINH_COEFFICIENTS : vector_coefficients_t := (COEFFICIENT_FOUR, COEFFICIENT_THREE, COEFFICIENT_TWO, COEFFICIENT_ONE, COEFFICIENT_ZERO);
 
   ------------------------------------------------------------------------------
   -- Signals
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal controller_ctrl_fsm_int : controller_ctrl_fsm;
+  signal controller_ctrl_fsm_int : controller_ctrl_fsm_t;
 
   -- Data Internal
-  signal index_adder_loop      : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal index_multiplier_loop : std_logic_vector(DATA_SIZE-1 downto 0);
+  signal index_adder_loop      : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal index_multiplier_loop : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR ADDER
   -- CONTROL
+  -- Request and completion handshake for the scalar float adder.
   signal start_scalar_float_adder : std_logic;
   signal ready_scalar_float_adder : std_logic;
 
+  -- Operation selector for the scalar float adder.
   signal operation_scalar_float_adder : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_float_adder  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float adder.
+  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_float_adder  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the scalar float multiplier.
   signal start_scalar_float_multiplier : std_logic;
   signal ready_scalar_float_multiplier : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_float_multiplier  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float multiplier.
+  signal data_a_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_float_multiplier  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR DIVIDER
   -- CONTROL
+  -- Request and completion handshake for the scalar float divider.
   signal start_scalar_float_divider : std_logic;
   signal ready_scalar_float_divider : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_divider : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_float_divider  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float divider.
+  signal data_a_in_scalar_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_divider : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_float_divider  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -146,14 +165,16 @@ begin
   -- DATA_OUT = sinh(DATA_IN)
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the scalar sinh function operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
       -- Data Internal
       data_a_in_scalar_float_adder <= ZERO_DATA;
@@ -174,15 +195,16 @@ begin
 
       index_adder_loop      <= ZERO_UDATA;
       index_multiplier_loop <= ZERO_UDATA;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case controller_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER => -- STEP 0
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- Control Internal
             start_scalar_float_multiplier <= '1';
 
@@ -190,19 +212,19 @@ begin
             index_multiplier_loop <= ZERO_UDATA;
 
             -- Data Input
-            data_a_in_scalar_float_multiplier <= DATA_IN;
+            data_a_in_scalar_float_multiplier <= data_in;
             data_b_in_scalar_float_multiplier <= ONE_DATA;
 
             -- FSM Control
-            controller_ctrl_fsm_int <= SCALAR_MULTIPLIER_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_MULTIPLIER;
           end if;
 
-        when SCALAR_MULTIPLIER_STATE =>  -- STEP 1
+        when STATE_SCALAR_MULTIPLIER => -- STEP 1
 
           -- Exponential Part
 
           if (ready_scalar_float_multiplier = '1') then
-            if (unsigned(index_multiplier_loop) = (unsigned(index_adder_loop) sll 1)+unsigned(ONE_UDATA)) then
+            if (unsigned(index_multiplier_loop) = (unsigned(index_adder_loop) sll 1) + unsigned(ONE_UDATA)) then
               -- Control Internal
               start_scalar_float_divider <= '1';
 
@@ -211,10 +233,10 @@ begin
               data_b_in_scalar_float_divider <= SINH_COEFFICIENTS(to_integer(unsigned(index_adder_loop)));
 
               -- FSM Control
-              controller_ctrl_fsm_int <= SCALAR_DIVIDER_STATE;
+              controller_ctrl_fsm_int <= STATE_SCALAR_DIVIDER;
             else
               -- Data Internal
-              data_a_in_scalar_float_multiplier <= DATA_IN;
+              data_a_in_scalar_float_multiplier <= data_in;
 
               if (unsigned(index_multiplier_loop) = unsigned(ZERO_UDATA)) then
                 data_b_in_scalar_float_multiplier <= ONE_DATA;
@@ -225,14 +247,14 @@ begin
               -- Control Internal
               start_scalar_float_multiplier <= '1';
 
-              index_multiplier_loop <= std_logic_vector(unsigned(index_multiplier_loop)+unsigned(ONE_UDATA));
+              index_multiplier_loop <= std_logic_vector(unsigned(index_multiplier_loop) + unsigned(ONE_UDATA));
             end if;
           else
             -- Control Internal
             start_scalar_float_multiplier <= '0';
           end if;
 
-        when SCALAR_DIVIDER_STATE =>    -- STEP 2
+        when STATE_SCALAR_DIVIDER => -- STEP 2
 
           if (ready_scalar_float_divider = '1') then
             -- Control Internal
@@ -250,40 +272,40 @@ begin
             end if;
 
             -- FSM Control
-            controller_ctrl_fsm_int <= SCALAR_ADDER_STATE;
+            controller_ctrl_fsm_int <= STATE_SCALAR_ADDER;
           else
             -- Control Internal
             start_scalar_float_multiplier <= '0';
             start_scalar_float_divider    <= '0';
           end if;
 
-        when SCALAR_ADDER_STATE =>      -- STEP 3
+        when STATE_SCALAR_ADDER => -- STEP 3
 
           if (ready_scalar_float_adder = '1') then
             if (unsigned(index_adder_loop) = unsigned(FOUR_UDATA)) then
               -- Data Outputs
-              DATA_OUT <= data_out_scalar_float_adder;
+              data_out <= data_out_scalar_float_adder;
 
               -- Control Outputs
-              READY <= '1';
+              ready <= '1';
 
               -- Control Internal
               index_adder_loop <= ZERO_UDATA;
 
               -- FSM Control
-              controller_ctrl_fsm_int <= STARTER_STATE;
+              controller_ctrl_fsm_int <= STATE_STARTER;
             else
               -- Control Internal
               start_scalar_float_multiplier <= '1';
 
-              index_adder_loop <= std_logic_vector(unsigned(index_adder_loop)+unsigned(ONE_UDATA));
+              index_adder_loop <= std_logic_vector(unsigned(index_adder_loop) + unsigned(ONE_UDATA));
 
               -- Data Input
-              data_a_in_scalar_float_multiplier <= DATA_IN;
+              data_a_in_scalar_float_multiplier <= data_in;
               data_b_in_scalar_float_multiplier <= ONE_DATA;
 
               -- FSM Control
-              controller_ctrl_fsm_int <= SCALAR_MULTIPLIER_STATE;
+              controller_ctrl_fsm_int <= STATE_SCALAR_MULTIPLIER;
             end if;
 
             -- Control Internal
@@ -294,75 +316,79 @@ begin
           end if;
 
         when others =>
+
           -- FSM Control
-          controller_ctrl_fsm_int <= STARTER_STATE;
+          controller_ctrl_fsm_int <= STATE_STARTER;
+
       end case;
+
     end if;
-  end process;
+
+  end process p_control;
 
   -- SCALAR ADDER
   scalar_float_adder : accelerator_scalar_float_adder
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_float_adder,
-      READY => ready_scalar_float_adder,
+      start => start_scalar_float_adder,
+      ready => ready_scalar_float_adder,
 
       OPERATION => operation_scalar_float_adder,
 
       -- DATA
       DATA_A_IN => data_a_in_scalar_float_adder,
       DATA_B_IN => data_b_in_scalar_float_adder,
-      DATA_OUT  => data_out_scalar_float_adder
-      );
+      data_out  => data_out_scalar_float_adder
+    );
 
   -- SCALAR MULTIPLIER
   scalar_float_multiplier : accelerator_scalar_float_multiplier
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_float_multiplier,
-      READY => ready_scalar_float_multiplier,
+      start => start_scalar_float_multiplier,
+      ready => ready_scalar_float_multiplier,
 
       -- DATA
       DATA_A_IN => data_a_in_scalar_float_multiplier,
       DATA_B_IN => data_b_in_scalar_float_multiplier,
-      DATA_OUT  => data_out_scalar_float_multiplier
-      );
+      data_out  => data_out_scalar_float_multiplier
+    );
 
   -- SCALAR DIVIDER
   scalar_float_divider : accelerator_scalar_float_divider
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_float_divider,
-      READY => ready_scalar_float_divider,
+      start => start_scalar_float_divider,
+      ready => ready_scalar_float_divider,
 
       -- DATA
       DATA_A_IN => data_a_in_scalar_float_divider,
       DATA_B_IN => data_b_in_scalar_float_divider,
-      DATA_OUT  => data_out_scalar_float_divider
-      );
+      data_out  => data_out_scalar_float_divider
+    );
 
-end architecture;
+end architecture accelerator_scalar_sinh_function_architecture;

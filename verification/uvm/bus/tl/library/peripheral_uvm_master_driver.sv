@@ -2,13 +2,14 @@
 // CLASS: peripheral_uvm_master_driver
 ////////////////////////////////////////////////////////////////////////////////
 
+// Translate transaction fields into interface activity.
 class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer);
 
   // The virtual interface used to drive and view HDL signals.
-  protected virtual peripheral_uvm_if vif;
+  protected virtual peripheral_uvm_if vif;  // Virtual interface for access to the design signals.
 
   // Master Id
-  protected int                       master_id;
+  protected int master_id;  // Local storage for master id.
 
   // Provide implmentations of virtual methods such as get_type_name and create
   `uvm_component_utils_begin(peripheral_uvm_master_driver)
@@ -16,11 +17,14 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
   `uvm_component_utils_end
 
   // new - constructor
-  function new(string name, uvm_component parent);
+  function new(input string name,  // Instance name in the verification hierarchy.
+               input uvm_component parent);
     super.new(name, parent);
   endfunction : new
 
-  function void build_phase(uvm_phase phase);
+  function void build_phase(
+  // UVM phase associated with this callback.
+                            uvm_phase phase);
     super.build_phase(phase);
     if (!uvm_config_db#(virtual peripheral_uvm_if)::get(this, "", "vif", vif)) begin
       `uvm_fatal("NOVIF", {"virtual interface must be set for: ", get_full_name(), ".vif"});
@@ -29,13 +33,13 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
 
   // run phase
   virtual task run_phase(uvm_phase phase);
-    fork
+    fork : blk_drive_and_reset
       get_and_drive();
       reset_signals();
     join
   endtask : run_phase
 
-  // get_and_drive 
+  // get_and_drive
   virtual protected task get_and_drive();
     @(negedge vif.rst);
     forever begin
@@ -54,9 +58,9 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
     forever begin
       @(posedge vif.rst);
       vif.rw        <= 'h0;
-      vif.adri_i     <= 'hz;
-      vif.q_o     <= 'hz;
-      vif.type_i     <= 'bz;
+      vif.adri_i    <= 'hz;
+      vif.q_o       <= 'hz;
+      vif.type_i    <= 'bz;
       vif.sig_read  <= 'bz;
       vif.sig_write <= 'bz;
       vif.stb_i     <= 'bz;
@@ -78,8 +82,8 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
     drive_size(trans.size);
     drive_read_write(trans.read_write);
     @(posedge vif.clk);
-    vif.adri_i  <= 32'bz;
-    vif.type_i  <= 2'bz;
+    vif.adri_i    <= 32'bz;
+    vif.type_i    <= 2'bz;
     vif.sig_read  <= 1'bz;
     vif.sig_write <= 1'bz;
   endtask : drive_address_phase
@@ -103,15 +107,17 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
   endtask : drive_data_phase
 
   // read_byte
-  virtual protected task read_byte(output bit [31:0] data, output bit error);
+  virtual protected task read_byte(output bit [31:0] data,  // Payload for the current transfer.
+                                   output bit error);
     vif.rw <= 1'b0;
     @(posedge vif.clk iff vif.lock_i === 0);
     data = vif.d_i;
   endtask : read_byte
 
   // write_byte
-  virtual protected task write_byte(bit [31:0] data, output bit error);
-    vif.rw           <= 1'b1;
+  virtual protected task write_byte(input bit [31:0] data,  // Payload for the current transfer.
+                                    output bit error);
+    vif.rw  <= 1'b1;
     vif.q_o <= data;
     @(posedge vif.clk iff vif.lock_i === 0);
     vif.rw <= 'h0;
@@ -127,8 +133,8 @@ class peripheral_uvm_master_driver extends uvm_driver #(peripheral_uvm_transfer)
     endcase
   endtask : drive_size
 
-  // drive_read_write            
-  virtual protected task drive_read_write(ubus_read_write_enum rw);
+  // drive_read_write
+  virtual protected task drive_read_write(ubus_read_write_enum_t rw);
     case (rw)
       NOP: begin
         vif.sig_read  <= 0;

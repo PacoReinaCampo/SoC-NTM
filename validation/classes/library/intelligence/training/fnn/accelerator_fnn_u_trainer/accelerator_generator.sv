@@ -37,12 +37,16 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Generate transaction objects for the driver.
 class accelerator_generator;
-  int                    count;
-  mailbox                generator_to_driver;
+  // Number of transactions in the sequence.
+  int                     count;
+  mailbox                 generator_to_driver;
   accelerator_transaction transaction;
 
-  function new(mailbox generator_to_driver);
+  function new(
+  // Mailbox for generated requests.
+               mailbox generator_to_driver);
     this.generator_to_driver = generator_to_driver;
   endfunction
 

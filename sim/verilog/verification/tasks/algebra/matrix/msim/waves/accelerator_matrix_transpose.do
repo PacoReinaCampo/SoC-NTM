@@ -6,20 +6,20 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX TRANSPOSE TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/CLK
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/RST
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/START
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/SIZE_I_IN
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/SIZE_J_IN
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_IN_I_ENABLE
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_IN_J_ENABLE
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_IN
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_I_ENABLE
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_J_ENABLE
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/READY
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_OUT_I_ENABLE
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_OUT_J_ENABLE
-add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/DATA_OUT
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/clk
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/rst
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/start
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/size_i_in
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/size_j_in
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_in_i_enable
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_in_j_enable
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_in
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_i_enable
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_j_enable
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/ready
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_out_i_enable
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_out_j_enable
+add wave -noupdate /accelerator_algebra_testbench/matrix_transpose/data_out
 
 add wave -noupdate /accelerator_algebra_testbench/accelerator_matrix_transpose_test/matrix_transpose/transpose_ctrl_fsm_int
 

@@ -6,31 +6,31 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR TENSOR PRODUCT TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/CLK
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/RST
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/START
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/SIZE_A_I_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/SIZE_A_J_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/SIZE_A_K_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/SIZE_B_I_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/SIZE_B_J_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/SIZE_B_K_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_A_IN_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_A_IN_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_A_IN_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_A_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_B_IN_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_B_IN_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_B_IN_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_B_IN
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/READY
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_OUT_I_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_OUT_J_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_OUT_K_ENABLE
-add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/DATA_OUT
+add wave -noupdate /model_algebra_testbench/tensor_product/clk
+add wave -noupdate /model_algebra_testbench/tensor_product/rst
+add wave -noupdate /model_algebra_testbench/tensor_product/start
+add wave -noupdate /model_algebra_testbench/tensor_product/size_a_i_in
+add wave -noupdate /model_algebra_testbench/tensor_product/size_a_j_in
+add wave -noupdate /model_algebra_testbench/tensor_product/size_a_k_in
+add wave -noupdate /model_algebra_testbench/tensor_product/size_b_i_in
+add wave -noupdate /model_algebra_testbench/tensor_product/size_b_j_in
+add wave -noupdate /model_algebra_testbench/tensor_product/size_b_k_in
+add wave -noupdate /model_algebra_testbench/tensor_product/data_a_in_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_a_in_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_a_in_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_a_in
+add wave -noupdate /model_algebra_testbench/tensor_product/data_b_in_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_b_in_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_b_in_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_b_in
+add wave -noupdate /model_algebra_testbench/tensor_product/data_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/ready
+add wave -noupdate /model_algebra_testbench/tensor_product/data_out_i_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_out_j_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_out_k_enable
+add wave -noupdate /model_algebra_testbench/tensor_product/data_out
 
 add wave -noupdate /model_algebra_testbench/model_tensor_product_test/tensor_product/product_ctrl_fsm_int
 

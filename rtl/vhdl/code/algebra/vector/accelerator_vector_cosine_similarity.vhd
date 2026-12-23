@@ -39,37 +39,46 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_math_vhdl_pkg.all;
+-- Control the vector cosine similarity operation through the START and READY handshake.
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
 entity accelerator_vector_cosine_similarity is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the vector cosine similarity.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the vector cosine similarity.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    DATA_A_IN_ENABLE : in std_logic;
-    DATA_B_IN_ENABLE : in std_logic;
+    -- Transfer strobes for the operand A input.
+    data_a_in_enable : in    std_logic;
+    data_b_in_enable : in    std_logic;
 
-    DATA_OUT_ENABLE : out std_logic;
+    -- Transfer strobes for the data output.
+    data_out_enable : out   std_logic;
 
     -- DATA
-    LENGTH_IN : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    DATA_A_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT  : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Length of the input sequence.
+    length_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out  : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_vector_cosine_similarity;
+
+-- Internal datapath and control for the vector cosine similarity.
 
 architecture accelerator_vector_cosine_similarity_architecture of accelerator_vector_cosine_similarity is
 
@@ -77,12 +86,14 @@ architecture accelerator_vector_cosine_similarity_architecture of accelerator_ve
   -- Types
   ------------------------------------------------------------------------------
 
-  type cosine_similarity_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    INPUT_STATE,                        -- STEP 1
-    SCALAR_MULTIPLIER_STATE,            -- STEP 2
-    SCALAR_ADDER_STATE                  -- STEP 3
-    );
+  -- Legal phases of the cosine similarity control sequence.
+
+  type cosine_similarity_ctrl_fsm_t is (
+    STATE_STARTER,           -- STEP 0
+    STATE_INPUT,             -- STEP 1
+    STATE_SCALAR_MULTIPLIER, -- STEP 2
+    STATE_SCALAR_ADDER       -- STEP 3
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -93,35 +104,41 @@ architecture accelerator_vector_cosine_similarity_architecture of accelerator_ve
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal cosine_similarity_ctrl_fsm_int : cosine_similarity_ctrl_fsm;
+  signal cosine_similarity_ctrl_fsm_int : cosine_similarity_ctrl_fsm_t;
 
   -- Data Internal
-  signal index_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  signal index_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
+  -- Input operands for the cosine similarity internal.
   signal data_a_in_cosine_similarity_int : std_logic;
   signal data_b_in_cosine_similarity_int : std_logic;
 
   -- SCALAR ADDER
   -- CONTROL
+  -- Request and completion handshake for the scalar float adder.
   signal start_scalar_float_adder : std_logic;
   signal ready_scalar_float_adder : std_logic;
 
+  -- Operation selector for the scalar float adder.
   signal operation_scalar_float_adder : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_float_adder  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float adder.
+  signal data_a_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_adder : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_float_adder  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- SCALAR MULTIPLIER
   -- CONTROL
+  -- Request and completion handshake for the scalar float multiplier.
   signal start_scalar_float_multiplier : std_logic;
   signal ready_scalar_float_multiplier : std_logic;
 
   -- DATA
-  signal data_a_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_scalar_float_multiplier  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Input operands for the scalar float multiplier.
+  signal data_a_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_scalar_float_multiplier : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_scalar_float_multiplier  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -132,16 +149,18 @@ begin
   -- DATA_OUT = DATA_A_IN · DATA_B_IN
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the vector cosine similarity operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
-      DATA_OUT_ENABLE <= '0';
+      data_out_enable <= '0';
 
       -- Data Internal
       data_a_in_scalar_float_adder <= ZERO_DATA;
@@ -164,37 +183,38 @@ begin
       -- Data Internal
       data_a_in_scalar_float_multiplier <= ZERO_DATA;
       data_b_in_scalar_float_multiplier <= ZERO_DATA;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case cosine_similarity_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
+
+        when STATE_STARTER => -- STEP 0
+
           -- Control Outputs
-          READY <= '0';
+          ready <= '0';
 
-          DATA_OUT_ENABLE <= '0';
+          data_out_enable <= '0';
 
-          if (START = '1') then
+          if (start = '1') then
             -- Control Internal
             index_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            cosine_similarity_ctrl_fsm_int <= INPUT_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_INPUT;
           end if;
 
-        when INPUT_STATE =>             -- STEP 1
+        when STATE_INPUT => -- STEP 1
 
-          if (DATA_A_IN_ENABLE = '1') then
+          if (data_a_in_enable = '1') then
             -- Data Inputs
-            data_a_in_scalar_float_multiplier <= DATA_A_IN;
+            data_a_in_scalar_float_multiplier <= data_a_in;
 
             -- Control Internal
             data_a_in_cosine_similarity_int <= '1';
           end if;
 
-          if (DATA_B_IN_ENABLE = '1') then
+          if (data_b_in_enable = '1') then
             -- Data Inputs
-            data_b_in_scalar_float_multiplier <= DATA_B_IN;
+            data_b_in_scalar_float_multiplier <= data_b_in;
 
             -- Control Internal
             data_b_in_cosine_similarity_int <= '1';
@@ -208,13 +228,13 @@ begin
             data_b_in_cosine_similarity_int <= '0';
 
             -- FSM Control
-            cosine_similarity_ctrl_fsm_int <= SCALAR_MULTIPLIER_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_SCALAR_MULTIPLIER;
           end if;
 
           -- Control Outputs
-          DATA_OUT_ENABLE <= '0';
+          data_out_enable <= '0';
 
-        when SCALAR_MULTIPLIER_STATE =>  -- STEP 3
+        when STATE_SCALAR_MULTIPLIER => -- STEP 3
 
           if (ready_scalar_float_multiplier = '1') then
             -- Control Internal
@@ -232,7 +252,7 @@ begin
             end if;
 
             -- FSM Control
-            cosine_similarity_ctrl_fsm_int <= SCALAR_ADDER_STATE;
+            cosine_similarity_ctrl_fsm_int <= STATE_SCALAR_ADDER;
           else
             -- Control Internal
             start_scalar_float_multiplier <= '0';
@@ -241,85 +261,89 @@ begin
             data_b_in_cosine_similarity_int <= '0';
           end if;
 
-        when SCALAR_ADDER_STATE =>      -- STEP 2
+        when STATE_SCALAR_ADDER => -- STEP 2
 
           if (ready_scalar_float_adder = '1') then
-            if (unsigned(index_loop) = unsigned(LENGTH_IN)-unsigned(ONE_CONTROL)) then
+            if (unsigned(index_loop) = unsigned(length_in) - unsigned(ONE_CONTROL)) then
               -- Data Outputs
-              DATA_OUT <= data_out_scalar_float_adder;
+              data_out <= data_out_scalar_float_adder;
 
               -- Control Outputs
-              READY <= '1';
+              ready <= '1';
 
               -- Control Internal
               index_loop <= ZERO_CONTROL;
 
               -- FSM Control
-              cosine_similarity_ctrl_fsm_int <= STARTER_STATE;
+              cosine_similarity_ctrl_fsm_int <= STATE_STARTER;
             else
               -- Control Internal
-              index_loop <= std_logic_vector(unsigned(index_loop)+unsigned(ONE_CONTROL));
+              index_loop <= std_logic_vector(unsigned(index_loop) + unsigned(ONE_CONTROL));
 
               -- FSM Control
-              cosine_similarity_ctrl_fsm_int <= INPUT_STATE;
+              cosine_similarity_ctrl_fsm_int <= STATE_INPUT;
             end if;
 
             -- Control Outputs
-            DATA_OUT_ENABLE <= '1';
+            data_out_enable <= '1';
           else
             -- Control Internal
             start_scalar_float_adder <= '0';
           end if;
 
         when others =>
+
           -- FSM Control
-          cosine_similarity_ctrl_fsm_int <= STARTER_STATE;
+          cosine_similarity_ctrl_fsm_int <= STATE_STARTER;
+
       end case;
+
     end if;
-  end process;
+
+  end process p_control;
 
   -- SCALAR ADDER
   scalar_float_adder : accelerator_scalar_float_adder
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_float_adder,
-      READY => ready_scalar_float_adder,
+      start => start_scalar_float_adder,
+      ready => ready_scalar_float_adder,
 
       OPERATION => operation_scalar_float_adder,
 
       -- DATA
-      DATA_A_IN => data_a_in_scalar_float_adder,
-      DATA_B_IN => data_b_in_scalar_float_adder,
-      DATA_OUT  => data_out_scalar_float_adder
-      );
+      data_a_in => data_a_in_scalar_float_adder,
+      data_b_in => data_b_in_scalar_float_adder,
+      data_out  => data_out_scalar_float_adder
+    );
 
   -- SCALAR MULTIPLIER
   scalar_float_multiplier : accelerator_scalar_float_multiplier
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_scalar_float_multiplier,
-      READY => ready_scalar_float_multiplier,
+      start => start_scalar_float_multiplier,
+      ready => ready_scalar_float_multiplier,
 
       -- DATA
-      DATA_A_IN => data_a_in_scalar_float_multiplier,
-      DATA_B_IN => data_b_in_scalar_float_multiplier,
-      DATA_OUT  => data_out_scalar_float_multiplier
-      );
+      data_a_in => data_a_in_scalar_float_multiplier,
+      data_b_in => data_b_in_scalar_float_multiplier,
+      data_out  => data_out_scalar_float_multiplier
+    );
 
-end architecture;
+end architecture accelerator_vector_cosine_similarity_architecture;

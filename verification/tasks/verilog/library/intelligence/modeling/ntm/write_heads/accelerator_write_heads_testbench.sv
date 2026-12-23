@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Run the write heads test sequence and check its responses.
 module accelerator_write_heads_testbench;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -51,6 +52,7 @@ module accelerator_write_heads_testbench;
   parameter DATA_SIZE = 64;
   parameter CONTROL_SIZE = 4;
 
+  // Configured dimensions for the test data.
   parameter X = 64;
   parameter Y = 64;
   parameter N = 64;
@@ -63,61 +65,80 @@ module accelerator_write_heads_testbench;
   //////////////////////////////////////////////////////////////////////////////
 
   // GLOBAL
-  wire                 CLK;
-  wire                 RST;
+  // Clock and reset for the write heads testbench.
+  wire clk;
+  wire rst;
 
   // WRITING
   // CONTROL
-  wire                 start_writing;
-  wire                 ready_writing;
+  // Request and completion handshake for the writing.
+  wire start_writing;
+  wire ready_writing;
 
-  wire                 m_in_j_enable_writing;
-  wire                 m_in_k_enable_writing;
+  // Transfer strobes for the M input.
+  wire m_in_j_enable_writing;
+  wire m_in_k_enable_writing;
 
-  wire                 w_in_enable_writing;
+  // Transfer strobes for the W input.
+  wire w_in_enable_writing;
 
-  wire                 a_in_enable_writing;
+  // Transfer strobes for the A input.
+  wire a_in_enable_writing;
 
-  wire                 w_out_enable_writing;
+  // Transfer strobes for the W output.
+  wire w_out_enable_writing;
 
-  wire                 a_out_enable_writing;
+  // Transfer strobes for the A output.
+  wire a_out_enable_writing;
 
-  wire                 m_out_j_enable_writing;
-  wire                 m_out_k_enable_writing;
+  // Transfer strobes for the M output.
+  wire m_out_j_enable_writing;
+  wire m_out_k_enable_writing;
 
   // DATA
+  // Dimension limits for the write heads testbench.
   wire [DATA_SIZE-1:0] size_n_in_writing;
   wire [DATA_SIZE-1:0] size_w_in_writing;
 
+  // Working values for m input writing.
   wire [DATA_SIZE-1:0] m_in_writing;
   wire [DATA_SIZE-1:0] a_in_writing;
   wire [DATA_SIZE-1:0] w_in_writing;
 
+  // Local storage for m output writing.
   wire [DATA_SIZE-1:0] m_out_writing;
 
   // ERASING
   // CONTROL
-  wire                 start_erasing;
-  wire                 ready_erasing;
+  // Request and completion handshake for the erasing.
+  wire start_erasing;
+  wire ready_erasing;
 
-  wire                 m_in_j_enable_erasing;
-  wire                 m_in_k_enable_erasing;
+  // Transfer strobes for the M input.
+  wire m_in_j_enable_erasing;
+  wire m_in_k_enable_erasing;
 
-  wire                 e_in_enable_erasing;
+  // Transfer strobes for the E input.
+  wire e_in_enable_erasing;
 
-  wire                 e_out_enable_erasing;
+  // Transfer strobes for the E output.
+  wire e_out_enable_erasing;
 
-  wire                 m_out_j_enable_erasing;
-  wire                 m_out_k_enable_erasing;
+  // Transfer strobes for the M output.
+  wire m_out_j_enable_erasing;
+  wire m_out_k_enable_erasing;
 
   // DATA
+  // Dimension limits for the write heads testbench.
   wire [DATA_SIZE-1:0] size_n_in_erasing;
   wire [DATA_SIZE-1:0] size_w_in_erasing;
 
+  // Working values for m input erasing.
   wire [DATA_SIZE-1:0] m_in_erasing;
   wire [DATA_SIZE-1:0] e_in_erasing;
   wire [DATA_SIZE-1:0] w_in_erasing;
 
+  // Local storage for m output erasing.
   wire [DATA_SIZE-1:0] m_out_erasing;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -125,6 +146,7 @@ module accelerator_write_heads_testbench;
   //////////////////////////////////////////////////////////////////////////////
 
   // STIMULUS
+  // Connect the write heads stimulus to its local interface.
   accelerator_write_heads_stimulus #(
     // SYSTEM-SIZE
     .DATA_SIZE   (DATA_SIZE),
@@ -136,108 +158,110 @@ module accelerator_write_heads_testbench;
     .W(W),
     .L(L),
     .R(R)
-  ) write_heads_stimulus (
+  ) u_write_heads_stimulus (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .ACCELERATOR_WRITE_HEADS_START(start_writing),
-    .ACCELERATOR_WRITE_HEADS_READY(ready_writing),
+    .accelerator_write_heads_start(start_writing),
+    .accelerator_write_heads_ready(ready_writing),
 
-    .ACCELERATOR_WRITE_HEADS_M_IN_J_ENABLE(m_in_j_enable_writing),
-    .ACCELERATOR_WRITE_HEADS_M_IN_K_ENABLE(m_in_k_enable_writing),
+    .accelerator_write_heads_m_in_j_enable(m_in_j_enable_writing),
+    .accelerator_write_heads_m_in_k_enable(m_in_k_enable_writing),
 
-    .ACCELERATOR_WRITE_HEADS_W_IN_ENABLE(w_in_enable_writing),
+    .accelerator_write_heads_w_in_enable(w_in_enable_writing),
 
-    .ACCELERATOR_WRITE_HEADS_A_IN_ENABLE(a_in_enable_writing),
+    .accelerator_write_heads_a_in_enable(a_in_enable_writing),
 
-    .ACCELERATOR_WRITE_HEADS_W_OUT_ENABLE(w_out_enable_writing),
+    .accelerator_write_heads_w_out_enable(w_out_enable_writing),
 
-    .ACCELERATOR_WRITE_HEADS_A_OUT_ENABLE(a_out_enable_writing),
+    .accelerator_write_heads_a_out_enable(a_out_enable_writing),
 
-    .ACCELERATOR_WRITE_HEADS_M_OUT_J_ENABLE(m_out_j_enable_writing),
-    .ACCELERATOR_WRITE_HEADS_M_OUT_K_ENABLE(m_out_k_enable_writing),
+    .accelerator_write_heads_m_out_j_enable(m_out_j_enable_writing),
+    .accelerator_write_heads_m_out_k_enable(m_out_k_enable_writing),
 
     // DATA
-    .ACCELERATOR_WRITE_HEADS_SIZE_N_IN(size_n_in_writing),
-    .ACCELERATOR_WRITE_HEADS_SIZE_W_IN(size_w_in_writing),
-    .ACCELERATOR_WRITE_HEADS_M_IN     (m_in_writing),
-    .ACCELERATOR_WRITE_HEADS_A_IN     (a_in_writing),
-    .ACCELERATOR_WRITE_HEADS_W_IN     (w_in_writing),
-    .ACCELERATOR_WRITE_HEADS_M_OUT    (m_out_writing)
+    .accelerator_write_heads_size_n_in(size_n_in_writing),
+    .accelerator_write_heads_size_w_in(size_w_in_writing),
+    .accelerator_write_heads_m_in     (m_in_writing),
+    .accelerator_write_heads_a_in     (a_in_writing),
+    .accelerator_write_heads_w_in     (w_in_writing),
+    .accelerator_write_heads_m_out    (m_out_writing)
   );
 
   // WRITING
+  // Connect the writing to its local interface.
   accelerator_writing #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
-  ) writing (
+  ) u_writing (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_writing),
-    .READY(ready_writing),
+    .start(start_writing),
+    .ready(ready_writing),
 
-    .M_IN_J_ENABLE(m_in_j_enable_writing),
-    .M_IN_K_ENABLE(m_in_k_enable_writing),
+    .m_in_j_enable(m_in_j_enable_writing),
+    .m_in_k_enable(m_in_k_enable_writing),
 
     .W_IN_ENABLE(w_in_enable_writing),
 
-    .A_IN_ENABLE(a_in_enable_writing),
+    .a_in_enable(a_in_enable_writing),
 
     .W_OUT_ENABLE(w_out_enable_writing),
 
-    .A_OUT_ENABLE(a_out_enable_writing),
+    .a_out_enable(a_out_enable_writing),
 
-    .M_OUT_J_ENABLE(m_out_j_enable_writing),
-    .M_OUT_K_ENABLE(m_out_k_enable_writing),
+    .m_out_j_enable(m_out_j_enable_writing),
+    .m_out_k_enable(m_out_k_enable_writing),
 
     // DATA
-    .SIZE_N_IN(size_n_in_writing),
-    .SIZE_W_IN(size_w_in_writing),
+    .size_n_in(size_n_in_writing),
+    .size_w_in(size_w_in_writing),
 
-    .M_IN(m_in_writing),
-    .A_IN(a_in_writing),
-    .W_IN(w_in_writing),
+    .m_in(m_in_writing),
+    .a_in(a_in_writing),
+    .w_in(w_in_writing),
 
-    .M_OUT(m_out_writing)
+    .m_out(m_out_writing)
   );
 
   // ERASING
+  // Connect the erasing to its local interface.
   accelerator_erasing #(
     .DATA_SIZE   (DATA_SIZE),
     .CONTROL_SIZE(CONTROL_SIZE)
-  ) erasing (
+  ) u_erasing (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_erasing),
-    .READY(ready_erasing),
+    .start(start_erasing),
+    .ready(ready_erasing),
 
-    .M_IN_J_ENABLE(m_in_j_enable_erasing),
-    .M_IN_K_ENABLE(m_in_k_enable_erasing),
+    .m_in_j_enable(m_in_j_enable_erasing),
+    .m_in_k_enable(m_in_k_enable_erasing),
 
-    .E_IN_ENABLE(e_in_enable_erasing),
+    .e_in_enable(e_in_enable_erasing),
 
-    .E_OUT_ENABLE(e_out_enable_erasing),
+    .e_out_enable(e_out_enable_erasing),
 
-    .M_OUT_J_ENABLE(m_out_j_enable_erasing),
-    .M_OUT_K_ENABLE(m_out_k_enable_erasing),
+    .m_out_j_enable(m_out_j_enable_erasing),
+    .m_out_k_enable(m_out_k_enable_erasing),
 
     // DATA
-    .SIZE_N_IN(size_n_in_erasing),
-    .SIZE_W_IN(size_w_in_erasing),
+    .size_n_in(size_n_in_erasing),
+    .size_w_in(size_w_in_erasing),
 
-    .M_IN(m_in_erasing),
-    .E_IN(e_in_erasing),
-    .W_IN(w_in_erasing),
+    .m_in(m_in_erasing),
+    .e_in(e_in_erasing),
+    .w_in(w_in_erasing),
 
-    .M_OUT(m_out_erasing)
+    .m_out(m_out_erasing)
   );
 
 endmodule

@@ -39,43 +39,52 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use ieee.math_real.all;
+  use ieee.float_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
-use ieee.math_real.all;
-use ieee.float_pkg.all;
+-- Control the vector convolution operation through the START and READY handshake.
 
 entity model_vector_convolution is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the vector convolution.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the vector convolution.
+    start : in    std_logic;
+    ready : out   std_logic;
 
-    DATA_A_IN_ENABLE : in std_logic;
-    DATA_B_IN_ENABLE : in std_logic;
+    -- Transfer strobes for the operand A input.
+    data_a_in_enable : in    std_logic;
+    data_b_in_enable : in    std_logic;
 
-    DATA_ENABLE : out std_logic;
+    -- Enable transfers on the data path.
+    data_enable : out   std_logic;
 
-    DATA_OUT_ENABLE : out std_logic;
+    -- Transfer strobes for the data output.
+    data_out_enable : out   std_logic;
 
     -- DATA
-    LENGTH_IN : in  std_logic_vector(CONTROL_SIZE-1 downto 0);
-    DATA_A_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT  : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Length of the input sequence.
+    length_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    data_a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out  : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_vector_convolution;
+
+-- Internal datapath and control for the vector convolution.
 
 architecture model_vector_convolution_architecture of model_vector_convolution is
 
@@ -84,13 +93,14 @@ architecture model_vector_convolution_architecture of model_vector_convolution i
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  type convolution_ctrl_fsm is (
-    STARTER_STATE,                      -- STEP 0
-    INPUT_STATE,                        -- STEP 1
-    ENDER_STATE,                        -- STEP 2
-    CLEAN_STATE,                        -- STEP 3
-    OPERATION_STATE                     -- STEP 4
-    );
+
+  type convolution_ctrl_fsm_t is (
+    STATE_STARTER,  -- STEP 0
+    STATE_INPUT,    -- STEP 1
+    STATE_ENDER,    -- STEP 2
+    STATE_CLEAN,    -- STEP 3
+    STATE_OPERATION -- STEP 4
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -101,17 +111,20 @@ architecture model_vector_convolution_architecture of model_vector_convolution i
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal convolution_ctrl_fsm_int : convolution_ctrl_fsm;
+  signal convolution_ctrl_fsm_int : convolution_ctrl_fsm_t;
 
   -- Buffer
-  signal vector_a_int : vector_buffer;
-  signal vector_b_int : vector_buffer;
+  -- Working values for vector a internal.
+  signal vector_a_int : vector_buffer_t;
+  signal vector_b_int : vector_buffer_t;
 
-  signal vector_out_int : vector_buffer;
+  -- Local storage for vector output internal.
+  signal vector_out_int : vector_buffer_t;
 
   -- Data Internal
-  signal index_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  signal index_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
+  -- Input operands for the convolution internal.
   signal data_a_in_convolution_int : std_logic;
   signal data_b_in_convolution_int : std_logic;
 
@@ -124,61 +137,64 @@ begin
   -- DATA_OUT = DATA_A_IN * DATA_B_IN
 
   -- CONTROL
-  ctrl_fsm : process(CLK, RST)
+  -- Sequence the vector convolution operations.
+  p_control : process (clk, rst)
   begin
-    if (RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
+      ready <= '0';
 
-      DATA_OUT_ENABLE <= '0';
+      data_out_enable <= '0';
 
       -- Control Internal
       data_a_in_convolution_int <= '0';
       data_b_in_convolution_int <= '0';
 
       index_loop <= ZERO_CONTROL;
-
-    elsif (rising_edge(CLK)) then
+    elsif (rising_edge(clk)) then
 
       case convolution_ctrl_fsm_int is
-        when STARTER_STATE =>           -- STEP 0
+
+        when STATE_STARTER => -- STEP 0
+
           -- Control Outputs
-          READY <= '0';
+          ready <= '0';
 
-          DATA_ENABLE <= '0';
+          data_enable <= '0';
 
-          DATA_OUT_ENABLE <= '0';
+          data_out_enable <= '0';
 
-          if (START = '1') then
+          if (start = '1') then
             -- Control Outputs
-            DATA_ENABLE <= '1';
+            data_enable <= '1';
 
             -- Control Internal
             index_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            convolution_ctrl_fsm_int <= INPUT_STATE;
+            convolution_ctrl_fsm_int <= STATE_INPUT;
           else
             -- Control Outputs
-            DATA_ENABLE <= '0';
+            data_enable <= '0';
           end if;
 
-        when INPUT_STATE =>             -- STEP 1
+        when STATE_INPUT => -- STEP 1
 
-          if (DATA_A_IN_ENABLE = '1') then
+          if (data_a_in_enable = '1') then
             -- Data Inputs
-            vector_a_int(to_integer(unsigned(index_loop))) <= DATA_A_IN;
+            vector_a_int(to_integer(unsigned(index_loop))) <= data_a_in;
 
             -- Control Internal
             data_a_in_convolution_int <= '1';
           end if;
 
-          if (DATA_B_IN_ENABLE = '1') then
+          if (data_b_in_enable = '1') then
             -- Data Inputs
-            vector_b_int(to_integer(unsigned(index_loop))) <= DATA_B_IN;
+            vector_b_int(to_integer(unsigned(index_loop))) <= data_b_in;
 
             -- Control Internal
             data_b_in_convolution_int <= '1';
@@ -191,78 +207,82 @@ begin
 
             -- Data Internal
             vector_out_int <= function_vector_convolution (
-              LENGTH_IN => LENGTH_IN,
+                                                           length_in      => length_in,
 
-              vector_a_input => vector_a_int,
-              vector_b_input => vector_b_int
-              );
+                                                           vector_a_input => vector_a_int,
+                                                           vector_b_input => vector_b_int
+                                                         );
 
             -- FSM Control
-            convolution_ctrl_fsm_int <= ENDER_STATE;
+            convolution_ctrl_fsm_int <= STATE_ENDER;
           end if;
 
           -- Control Outputs
-          DATA_ENABLE <= '0';
+          data_enable <= '0';
 
-        when ENDER_STATE =>             -- STEP 2
+        when STATE_ENDER => -- STEP 2
 
-          if (unsigned(index_loop) = unsigned(LENGTH_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_loop) = unsigned(length_in) - unsigned(ONE_CONTROL)) then
             -- Control Internal
             index_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            convolution_ctrl_fsm_int <= CLEAN_STATE;
+            convolution_ctrl_fsm_int <= STATE_CLEAN;
           else
             -- Control Internal
-            index_loop <= std_logic_vector(unsigned(index_loop)+unsigned(ONE_CONTROL));
+            index_loop <= std_logic_vector(unsigned(index_loop) + unsigned(ONE_CONTROL));
 
             -- Control Outputs
-            DATA_ENABLE <= '1';
+            data_enable <= '1';
 
             -- FSM Control
-            convolution_ctrl_fsm_int <= INPUT_STATE;
+            convolution_ctrl_fsm_int <= STATE_INPUT;
           end if;
 
-        when CLEAN_STATE =>             -- STEP 3
+        when STATE_CLEAN => -- STEP 3
 
           -- Control Outputs
-          DATA_ENABLE <= '0';
+          data_enable <= '0';
 
-          DATA_OUT_ENABLE <= '0';
+          data_out_enable <= '0';
 
           -- FSM Control
-          convolution_ctrl_fsm_int <= OPERATION_STATE;
+          convolution_ctrl_fsm_int <= STATE_OPERATION;
 
-        when OPERATION_STATE =>         -- STEP 4
+        when STATE_OPERATION => -- STEP 4
 
-          if (unsigned(index_loop) = unsigned(LENGTH_IN)-unsigned(ONE_CONTROL)) then
+          if (unsigned(index_loop) = unsigned(length_in) - unsigned(ONE_CONTROL)) then
             -- Control Outputs
-            READY <= '1';
+            ready <= '1';
 
             -- Control Internal
             index_loop <= ZERO_CONTROL;
 
             -- FSM Control
-            convolution_ctrl_fsm_int <= STARTER_STATE;
+            convolution_ctrl_fsm_int <= STATE_STARTER;
           else
             -- Control Internal
-            index_loop <= std_logic_vector(unsigned(index_loop)+unsigned(ONE_CONTROL));
+            index_loop <= std_logic_vector(unsigned(index_loop) + unsigned(ONE_CONTROL));
 
             -- FSM Control
-            convolution_ctrl_fsm_int <= CLEAN_STATE;
+            convolution_ctrl_fsm_int <= STATE_CLEAN;
           end if;
 
           -- Data Outputs
-          DATA_OUT <= vector_out_int(to_integer(unsigned(index_loop)));
+          data_out <= vector_out_int(to_integer(unsigned(index_loop)));
 
           -- Control Outputs
-          DATA_OUT_ENABLE <= '1';
+          data_out_enable <= '1';
 
         when others =>
-          -- FSM Control
-          convolution_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end architecture;
+          -- FSM Control
+          convolution_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture model_vector_convolution_architecture;

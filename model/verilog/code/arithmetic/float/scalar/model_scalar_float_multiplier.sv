@@ -37,24 +37,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar float multiplier operation through the START and READY handshake.
 module model_scalar_float_multiplier #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar float multiplier.
+  input      start,
+  output reg ready,
 
   // DATA
-  input [DATA_SIZE-1:0] DATA_A_IN,
-  input [DATA_SIZE-1:0] DATA_B_IN,
+  // Input operands for the scalar float multiplier.
+  input [DATA_SIZE-1:0] data_a_in,
+  input [DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  // Result and status from the scalar float multiplier.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg                 overflow_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -63,10 +68,11 @@ module model_scalar_float_multiplier #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the multiplier control sequence.
   typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } multiplier_ctrl_fsm;
+    STATE_STARTER,
+    STATE_ENDER
+  } multiplier_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -77,60 +83,61 @@ module model_scalar_float_multiplier #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  multiplier_ctrl_fsm multiplier_ctrl_fsm_int = STARTER_STATE;
+  multiplier_ctrl_fsm_t multiplier_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  real                data_a_int;
-  real                data_b_int;
+  real data_a_int;
+  real data_b_int;
 
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the scalar float multiplier.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT     <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
-      OVERFLOW_OUT <= 1'b0;
+      overflow_out <= 1'b0;
 
       // Control Outputs
-      READY        <= 1'b0;
+      ready <= 1'b0;
 
       // Data Internal
-      data_a_int   <= ZERO_REAL;
-      data_b_int   <= ZERO_REAL;
+      data_a_int <= ZERO_REAL;
+      data_b_int <= ZERO_REAL;
 
     end else begin
 
       case (multiplier_ctrl_fsm_int)
-        STARTER_STATE: begin
+        STATE_STARTER: begin
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Data Internal
-            data_a_int              <= float_to_real(DATA_A_IN);
-            data_b_int              <= float_to_real(DATA_B_IN);
+            data_a_int <= float_to_real(data_a_in);
+            data_b_int <= float_to_real(data_b_in);
 
             // FSM Control
-            multiplier_ctrl_fsm_int <= ENDER_STATE;
+            multiplier_ctrl_fsm_int <= STATE_ENDER;
           end
 
         end
-        ENDER_STATE: begin
+        STATE_ENDER: begin
 
           // Data Outputs
-          DATA_OUT                <= $realtobits(data_a_int * data_b_int);
+          data_out <= $realtobits(data_a_int * data_b_int);
 
-          OVERFLOW_OUT            <= 1'b0;
+          overflow_out <= 1'b0;
 
           // Control Outputs
-          READY                   <= 1'b1;
+          ready <= 1'b1;
 
           // FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
 
         end
         default: begin
           // FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

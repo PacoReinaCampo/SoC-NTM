@@ -6,17 +6,17 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR DIFFERENTIATION TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/CLK
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/RST
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/START
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/SIZE_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/LENGTH_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/DATA_IN_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/DATA_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/DATA_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/READY
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/DATA_OUT_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/DATA_OUT
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/clk
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/rst
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/start
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/size_in
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/length_in
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/data_in_enable
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/data_in
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/data_enable
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/ready
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/data_out_enable
+add wave -noupdate /accelerator_calculus_testbench/vector_differentiation/data_out
 
 add wave -noupdate /accelerator_calculus_testbench/accelerator_vector_differentiation_test/vector_differentiation/differentiation_ctrl_fsm_int
 

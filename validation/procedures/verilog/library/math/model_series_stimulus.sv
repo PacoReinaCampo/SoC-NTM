@@ -37,11 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the function stimulus operation through the START and READY handshake.
 module model_function_stimulus #(
   // SYSTEM-SIZE
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4,
 
+  // Configured dimensions for the test data.
   parameter X = 64,
   parameter Y = 64,
   parameter N = 64,
@@ -101,8 +103,9 @@ module model_function_stimulus #(
   parameter STIMULUS_ACCELERATOR_MATRIX_LOGARITHM_CASE_1     = 0
 ) (
   // GLOBAL
-  output CLK,
-  output RST,
+  // Clock and reset for the function stimulus.
+  output clk,
+  output rst,
 
   //////////////////////////////////////////////////////////////////////////////
   // STIMULUS SCALAR
@@ -110,47 +113,57 @@ module model_function_stimulus #(
 
   // SCALAR COSH
   // CONTROL
-  output SCALAR_COSH_START,
-  input  SCALAR_COSH_READY,
+  // Request and completion signals for the scalar cosh.
+  output scalar_cosh_start,
+  input  scalar_cosh_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_COSH_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_COSH_DATA_OUT,
+  // Interface values for scalar cosh data in.
+  output [DATA_SIZE-1:0] scalar_cosh_data_in,
+  input  [DATA_SIZE-1:0] scalar_cosh_data_out,
 
   // SCALAR SINH
   // CONTROL
-  output SCALAR_SINH_START,
-  input  SCALAR_SINH_READY,
+  // Request and completion signals for the scalar sinh.
+  output scalar_sinh_start,
+  input  scalar_sinh_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_SINH_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_SINH_DATA_OUT,
+  // Interface values for scalar sinh data in.
+  output [DATA_SIZE-1:0] scalar_sinh_data_in,
+  input  [DATA_SIZE-1:0] scalar_sinh_data_out,
 
   // SCALAR TANH
   // CONTROL
-  output SCALAR_TANH_START,
-  input  SCALAR_TANH_READY,
+  // Request and completion signals for the scalar tanh.
+  output scalar_tanh_start,
+  input  scalar_tanh_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_TANH_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_TANH_DATA_OUT,
+  // Interface values for scalar tanh data in.
+  output [DATA_SIZE-1:0] scalar_tanh_data_in,
+  input  [DATA_SIZE-1:0] scalar_tanh_data_out,
 
   // CONTROL
-  output SCALAR_EXPONENTIATOR_START,
-  input  SCALAR_EXPONENTIATOR_READY,
+  // Request and completion signals for the scalar exponentiator.
+  output scalar_exponentiator_start,
+  input  scalar_exponentiator_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_EXPONENTIATOR_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_EXPONENTIATOR_DATA_OUT,
+  // Interface values for scalar exponentiator data in.
+  output [DATA_SIZE-1:0] scalar_exponentiator_data_in,
+  input  [DATA_SIZE-1:0] scalar_exponentiator_data_out,
 
   // SCALAR LOGARITHM
   // CONTROL
-  output SCALAR_LOGARITHM_START,
-  input  SCALAR_LOGARITHM_READY,
+  // Request and completion signals for the scalar logarithm.
+  output scalar_logarithm_start,
+  input  scalar_logarithm_ready,
 
   // DATA
-  output [DATA_SIZE-1:0] SCALAR_LOGARITHM_DATA_IN,
-  input  [DATA_SIZE-1:0] SCALAR_LOGARITHM_DATA_OUT,
+  // Interface values for scalar logarithm data in.
+  output [DATA_SIZE-1:0] scalar_logarithm_data_in,
+  input  [DATA_SIZE-1:0] scalar_logarithm_data_out,
 
   //////////////////////////////////////////////////////////////////////////////
   // STIMULUS VECTOR
@@ -158,68 +171,83 @@ module model_function_stimulus #(
 
   // VECTOR COSH
   // CONTROL
-  output VECTOR_COSH_START,
-  input  VECTOR_COSH_READY,
+  // Request and completion signals for the vector cosh.
+  output vector_cosh_start,
+  input  vector_cosh_ready,
 
-  output VECTOR_COSH_DATA_IN_ENABLE,
-  input  VECTOR_COSH_DATA_OUT_ENABLE,
+  // Enable transfers on the vector cosh data in path.
+  output vector_cosh_data_in_enable,
+  input  vector_cosh_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_COSH_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_COSH_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_COSH_DATA_OUT,
+  // Operand dimensions for the vector cosh.
+  output [DATA_SIZE-1:0] vector_cosh_size_in,
+  output [DATA_SIZE-1:0] vector_cosh_data_in,
+  input  [DATA_SIZE-1:0] vector_cosh_data_out,
 
   // VECTOR SINH
   // CONTROL
-  output VECTOR_SINH_START,
-  input  VECTOR_SINH_READY,
+  // Request and completion signals for the vector sinh.
+  output vector_sinh_start,
+  input  vector_sinh_ready,
 
-  output VECTOR_SINH_DATA_IN_ENABLE,
-  input  VECTOR_SINH_DATA_OUT_ENABLE,
+  // Enable transfers on the vector sinh data in path.
+  output vector_sinh_data_in_enable,
+  input  vector_sinh_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_SINH_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_SINH_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_SINH_DATA_OUT,
+  // Operand dimensions for the vector sinh.
+  output [DATA_SIZE-1:0] vector_sinh_size_in,
+  output [DATA_SIZE-1:0] vector_sinh_data_in,
+  input  [DATA_SIZE-1:0] vector_sinh_data_out,
 
   // VECTOR TANH
   // CONTROL
-  output VECTOR_TANH_START,
-  input  VECTOR_TANH_READY,
+  // Request and completion signals for the vector tanh.
+  output vector_tanh_start,
+  input  vector_tanh_ready,
 
-  output VECTOR_TANH_DATA_IN_ENABLE,
-  input  VECTOR_TANH_DATA_OUT_ENABLE,
+  // Enable transfers on the vector tanh data in path.
+  output vector_tanh_data_in_enable,
+  input  vector_tanh_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_TANH_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_TANH_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_TANH_DATA_OUT,
+  // Operand dimensions for the vector tanh.
+  output [DATA_SIZE-1:0] vector_tanh_size_in,
+  output [DATA_SIZE-1:0] vector_tanh_data_in,
+  input  [DATA_SIZE-1:0] vector_tanh_data_out,
 
   // VECTOR EXPONENTIATOR
   // CONTROL
-  output VECTOR_EXPONENTIATOR_START,
-  input  VECTOR_EXPONENTIATOR_READY,
+  // Request and completion signals for the vector exponentiator.
+  output vector_exponentiator_start,
+  input  vector_exponentiator_ready,
 
-  output VECTOR_EXPONENTIATOR_DATA_IN_ENABLE,
-  input  VECTOR_EXPONENTIATOR_DATA_OUT_ENABLE,
+  // Enable transfers on the vector exponentiator data in path.
+  output vector_exponentiator_data_in_enable,
+  input  vector_exponentiator_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_EXPONENTIATOR_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_EXPONENTIATOR_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_EXPONENTIATOR_DATA_OUT,
+  // Operand dimensions for the vector exponentiator.
+  output [DATA_SIZE-1:0] vector_exponentiator_size_in,
+  output [DATA_SIZE-1:0] vector_exponentiator_data_in,
+  input  [DATA_SIZE-1:0] vector_exponentiator_data_out,
 
   // VECTOR LOGARITHM
   // CONTROL
-  output VECTOR_LOGARITHM_START,
-  input  VECTOR_LOGARITHM_READY,
+  // Request and completion signals for the vector logarithm.
+  output vector_logarithm_start,
+  input  vector_logarithm_ready,
 
-  output VECTOR_LOGARITHM_DATA_IN_ENABLE,
-  input  VECTOR_LOGARITHM_DATA_OUT_ENABLE,
+  // Enable transfers on the vector logarithm data in path.
+  output vector_logarithm_data_in_enable,
+  input  vector_logarithm_data_out_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] VECTOR_LOGARITHM_SIZE_IN,
-  output [DATA_SIZE-1:0] VECTOR_LOGARITHM_DATA_IN,
-  input  [DATA_SIZE-1:0] VECTOR_LOGARITHM_DATA_OUT,
+  // Operand dimensions for the vector logarithm.
+  output [DATA_SIZE-1:0] vector_logarithm_size_in,
+  output [DATA_SIZE-1:0] vector_logarithm_data_in,
+  input  [DATA_SIZE-1:0] vector_logarithm_data_out,
 
   //////////////////////////////////////////////////////////////////////////////
   // STIMULUS MATRIX
@@ -227,83 +255,98 @@ module model_function_stimulus #(
 
   // MATRIX COSH
   // CONTROL
-  output MATRIX_COSH_START,
-  input  MATRIX_COSH_READY,
+  // Request and completion signals for the matrix cosh.
+  output matrix_cosh_start,
+  input  matrix_cosh_ready,
 
-  output MATRIX_COSH_DATA_IN_I_ENABLE,
-  output MATRIX_COSH_DATA_IN_J_ENABLE,
-  input  MATRIX_COSH_DATA_OUT_I_ENABLE,
-  input  MATRIX_COSH_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix cosh data input i path.
+  output matrix_cosh_data_in_i_enable,
+  output matrix_cosh_data_in_j_enable,
+  input  matrix_cosh_data_out_i_enable,
+  input  matrix_cosh_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_COSH_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_COSH_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_COSH_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_COSH_DATA_OUT,
+  // Operand dimensions for the matrix cosh.
+  output [DATA_SIZE-1:0] matrix_cosh_size_i_in,
+  output [DATA_SIZE-1:0] matrix_cosh_size_j_in,
+  output [DATA_SIZE-1:0] matrix_cosh_data_in,
+  input  [DATA_SIZE-1:0] matrix_cosh_data_out,
 
   // MATRIX SINH
   // CONTROL
-  output MATRIX_SINH_START,
-  input  MATRIX_SINH_READY,
+  // Request and completion signals for the matrix sinh.
+  output matrix_sinh_start,
+  input  matrix_sinh_ready,
 
-  output MATRIX_SINH_DATA_IN_I_ENABLE,
-  output MATRIX_SINH_DATA_IN_J_ENABLE,
-  input  MATRIX_SINH_DATA_OUT_I_ENABLE,
-  input  MATRIX_SINH_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix sinh data input i path.
+  output matrix_sinh_data_in_i_enable,
+  output matrix_sinh_data_in_j_enable,
+  input  matrix_sinh_data_out_i_enable,
+  input  matrix_sinh_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_SINH_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_SINH_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_SINH_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_SINH_DATA_OUT,
+  // Operand dimensions for the matrix sinh.
+  output [DATA_SIZE-1:0] matrix_sinh_size_i_in,
+  output [DATA_SIZE-1:0] matrix_sinh_size_j_in,
+  output [DATA_SIZE-1:0] matrix_sinh_data_in,
+  input  [DATA_SIZE-1:0] matrix_sinh_data_out,
 
   // MATRIX TANH
   // CONTROL
-  output MATRIX_TANH_START,
-  input  MATRIX_TANH_READY,
+  // Request and completion signals for the matrix tanh.
+  output matrix_tanh_start,
+  input  matrix_tanh_ready,
 
-  output MATRIX_TANH_DATA_IN_I_ENABLE,
-  output MATRIX_TANH_DATA_IN_J_ENABLE,
-  input  MATRIX_TANH_DATA_OUT_I_ENABLE,
-  input  MATRIX_TANH_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix tanh data input i path.
+  output matrix_tanh_data_in_i_enable,
+  output matrix_tanh_data_in_j_enable,
+  input  matrix_tanh_data_out_i_enable,
+  input  matrix_tanh_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_TANH_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_TANH_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_TANH_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_TANH_DATA_OUT,
+  // Operand dimensions for the matrix tanh.
+  output [DATA_SIZE-1:0] matrix_tanh_size_i_in,
+  output [DATA_SIZE-1:0] matrix_tanh_size_j_in,
+  output [DATA_SIZE-1:0] matrix_tanh_data_in,
+  input  [DATA_SIZE-1:0] matrix_tanh_data_out,
 
   // MATRIX EXPONENTIATOR
   // CONTROL
-  output MATRIX_EXPONENTIATOR_START,
-  input  MATRIX_EXPONENTIATOR_READY,
+  // Request and completion signals for the matrix exponentiator.
+  output matrix_exponentiator_start,
+  input  matrix_exponentiator_ready,
 
-  output MATRIX_EXPONENTIATOR_DATA_IN_I_ENABLE,
-  output MATRIX_EXPONENTIATOR_DATA_IN_J_ENABLE,
-  input  MATRIX_EXPONENTIATOR_DATA_OUT_I_ENABLE,
-  input  MATRIX_EXPONENTIATOR_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix exponentiator data input i path.
+  output matrix_exponentiator_data_in_i_enable,
+  output matrix_exponentiator_data_in_j_enable,
+  input  matrix_exponentiator_data_out_i_enable,
+  input  matrix_exponentiator_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_EXPONENTIATOR_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_EXPONENTIATOR_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_EXPONENTIATOR_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_EXPONENTIATOR_DATA_OUT,
+  // Operand dimensions for the matrix exponentiator.
+  output [DATA_SIZE-1:0] matrix_exponentiator_size_i_in,
+  output [DATA_SIZE-1:0] matrix_exponentiator_size_j_in,
+  output [DATA_SIZE-1:0] matrix_exponentiator_data_in,
+  input  [DATA_SIZE-1:0] matrix_exponentiator_data_out,
 
   // MATRIX LOGARITHM
   // CONTROL
-  output MATRIX_LOGARITHM_START,
-  input  MATRIX_LOGARITHM_READY,
+  // Request and completion signals for the matrix logarithm.
+  output matrix_logarithm_start,
+  input  matrix_logarithm_ready,
 
-  output MATRIX_LOGARITHM_DATA_IN_I_ENABLE,
-  output MATRIX_LOGARITHM_DATA_IN_J_ENABLE,
-  input  MATRIX_LOGARITHM_DATA_OUT_I_ENABLE,
-  input  MATRIX_LOGARITHM_DATA_OUT_J_ENABLE,
+  // Enable transfers on the matrix logarithm data input i path.
+  output matrix_logarithm_data_in_i_enable,
+  output matrix_logarithm_data_in_j_enable,
+  input  matrix_logarithm_data_out_i_enable,
+  input  matrix_logarithm_data_out_j_enable,
 
   // DATA
-  output [DATA_SIZE-1:0] MATRIX_LOGARITHM_SIZE_I_IN,
-  output [DATA_SIZE-1:0] MATRIX_LOGARITHM_SIZE_J_IN,
-  output [DATA_SIZE-1:0] MATRIX_LOGARITHM_DATA_IN,
-  input  [DATA_SIZE-1:0] MATRIX_LOGARITHM_DATA_OUT
+  // Operand dimensions for the matrix logarithm.
+  output [DATA_SIZE-1:0] matrix_logarithm_size_i_in,
+  output [DATA_SIZE-1:0] matrix_logarithm_size_j_in,
+  output [DATA_SIZE-1:0] matrix_logarithm_data_in,
+  input  [DATA_SIZE-1:0] matrix_logarithm_data_out
 );
 
   //////////////////////////////////////////////////////////////////////////////

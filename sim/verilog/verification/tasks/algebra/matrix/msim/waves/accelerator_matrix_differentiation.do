@@ -6,23 +6,23 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX DIFFERENTIATION TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/CLK
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/RST
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/START
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/CONTROL
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/SIZE_I_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/SIZE_J_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/LENGTH_I_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/LENGTH_J_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_IN_I_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_IN_J_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_IN
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_I_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_J_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/READY
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_OUT_I_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_OUT_J_ENABLE
-add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/DATA_OUT
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/clk
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/rst
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/start
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/control
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/size_i_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/size_j_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/length_i_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/length_j_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_in_i_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_in_j_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_in
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_i_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_j_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/ready
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_out_i_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_out_j_enable
+add wave -noupdate /accelerator_calculus_testbench/matrix_differentiation/data_out
 
 add wave -noupdate /accelerator_calculus_testbench/accelerator_matrix_differentiation_test/matrix_differentiation/differentiation_ctrl_fsm_int
 

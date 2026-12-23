@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Sample interface activity for downstream checking.
 class accelerator_uvm_monitor extends uvm_monitor;
   // Virtual Interface
   virtual accelerator_design_if vif;
@@ -51,14 +52,17 @@ class accelerator_uvm_monitor extends uvm_monitor;
   `uvm_component_utils(accelerator_uvm_monitor)
 
   // Constructor
-  function new(string name = "monitor", uvm_component parent = null);
+  function new(input string name = "monitor",  // Instance name in the verification hierarchy.
+               input uvm_component parent = null);
     super.new(name, parent);
     item_collect_port = new("item_collect_port", this);
     monitor_item      = new();
   endfunction
 
   // Build phase
-  function void build_phase(uvm_phase phase);
+  function void build_phase(
+  // UVM phase associated with this callback.
+                            uvm_phase phase);
     super.build_phase(phase);
     if (!uvm_config_db#(virtual accelerator_design_if)::get(this, "", "vif", vif)) begin
       `uvm_fatal(get_type_name(), "Not set at top level");

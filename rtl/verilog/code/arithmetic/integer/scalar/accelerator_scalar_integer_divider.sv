@@ -37,24 +37,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the scalar integer divider operation through the START and READY handshake.
 module accelerator_scalar_integer_divider #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the scalar integer divider.
+  input      start,
+  output reg ready,
 
   // DATA
-  input [DATA_SIZE-1:0] DATA_A_IN,
-  input [DATA_SIZE-1:0] DATA_B_IN,
+  // Input operands for the scalar integer divider.
+  input [DATA_SIZE-1:0] data_a_in,
+  input [DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg [DATA_SIZE-1:0] REMAINDER_OUT
+  // Result and status from the scalar integer divider.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg [DATA_SIZE-1:0] remainder_out
 );
 
   import accelerator_arithmetic_verilog_pkg::*;
@@ -63,10 +68,11 @@ module accelerator_scalar_integer_divider #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the divider control sequence.
   typedef enum logic [0:0] {
-    STARTER_STATE,
-    ENDER_STATE
-  } divider_ctrl_fsm;
+    STATE_STARTER,
+    STATE_ENDER
+  } divider_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -77,13 +83,13 @@ module accelerator_scalar_integer_divider #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  divider_ctrl_fsm                 divider_ctrl_fsm_int = STARTER_STATE;
+  divider_ctrl_fsm_t divider_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  reg              [DATA_SIZE-1:0] divider_int;
+  reg [DATA_SIZE-1:0] divider_int;
 
   // Control Internal
-  reg              [DATA_SIZE-1:0] index_loop;
+  reg [DATA_SIZE-1:0] index_loop;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -92,129 +98,130 @@ module accelerator_scalar_integer_divider #(
   // DATA_OUT = DATA_A_IN / DATA_B_IN
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the scalar integer divider.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT      <= ZERO_SDATA;
-      REMAINDER_OUT <= ZERO_SDATA;
+      data_out      <= ZERO_SDATA;
+      remainder_out <= ZERO_SDATA;
 
       // Control Outputs
-      READY         <= 1'b0;
+      ready <= 1'b0;
 
       // Data Internal
-      divider_int   <= ZERO_SDATA;
+      divider_int <= ZERO_SDATA;
 
       // Control Internal
-      index_loop    <= ZERO_SDATA;
+      index_loop <= ZERO_SDATA;
 
     end else begin
       case (divider_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Data Internal
-            divider_int          <= ZERO_SDATA;
+            divider_int <= ZERO_SDATA;
 
             // Control Internal
-            index_loop           <= DATA_A_IN;
+            index_loop <= data_a_in;
 
             // FSM Control
-            divider_ctrl_fsm_int <= ENDER_STATE;
+            divider_ctrl_fsm_int <= STATE_ENDER;
           end
 
         end
-        ENDER_STATE: begin  // STEP 1
+        STATE_ENDER: begin  // STEP 1
 
-          if ($signed(DATA_B_IN) == $signed(ZERO_SDATA)) begin
+          if ($signed(data_b_in) == $signed(ZERO_SDATA)) begin
             // Data Outputs
-            DATA_OUT             <= ONE_SDATA;
-            REMAINDER_OUT        <= ZERO_SDATA;
+            data_out      <= ONE_SDATA;
+            remainder_out <= ZERO_SDATA;
 
             // Control Outputs
-            READY                <= 1'b1;
+            ready <= 1'b1;
 
             // FSM Control
-            divider_ctrl_fsm_int <= STARTER_STATE;
-          end else if (DATA_A_IN[DATA_SIZE-1] == 1'b0 && DATA_B_IN[DATA_SIZE-1] == 1'b0) begin
-            if ($signed(DATA_B_IN) > $signed(index_loop)) begin
+            divider_ctrl_fsm_int <= STATE_STARTER;
+          end else if (data_a_in[DATA_SIZE-1] == 1'b0 && data_b_in[DATA_SIZE-1] == 1'b0) begin
+            if ($signed(data_b_in) > $signed(index_loop)) begin
               // Data Outputs
-              DATA_OUT             <= divider_int;
-              REMAINDER_OUT        <= index_loop;
+              data_out      <= divider_int;
+              remainder_out <= index_loop;
 
               // Control Outputs
-              READY                <= 1'b1;
+              ready <= 1'b1;
 
               // FSM Control
-              divider_ctrl_fsm_int <= STARTER_STATE;
+              divider_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Data Internal
               divider_int <= $signed(divider_int) + $signed(ONE_SDATA);
 
               // Control Internal
-              index_loop  <= $signed(index_loop) - $signed(DATA_B_IN);
+              index_loop <= $signed(index_loop) - $signed(data_b_in);
             end
-          end else if (DATA_A_IN[DATA_SIZE-1] == 1'b1 && DATA_B_IN[DATA_SIZE-1] == 1'b0) begin
-            if ($signed(index_loop) + $signed(DATA_B_IN) > $signed(ZERO_SDATA)) begin
+          end else if (data_a_in[DATA_SIZE-1] == 1'b1 && data_b_in[DATA_SIZE-1] == 1'b0) begin
+            if ($signed(index_loop) + $signed(data_b_in) > $signed(ZERO_SDATA)) begin
               // Data Outputs
-              DATA_OUT             <= divider_int;
-              REMAINDER_OUT        <= index_loop;
+              data_out      <= divider_int;
+              remainder_out <= index_loop;
 
               // Control Outputs
-              READY                <= 1'b1;
+              ready <= 1'b1;
 
               // FSM Control
-              divider_ctrl_fsm_int <= STARTER_STATE;
+              divider_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Data Internal
               divider_int <= $signed(divider_int) - $signed(ONE_SDATA);
 
               // Control Internal
-              index_loop  <= $signed(index_loop) + $signed(DATA_B_IN);
+              index_loop <= $signed(index_loop) + $signed(data_b_in);
             end
-          end else if (DATA_A_IN[DATA_SIZE-1] == 1'b0 && DATA_B_IN[DATA_SIZE-1] == 1'b1) begin
-            if ($signed(index_loop) + $signed(DATA_B_IN) < $signed(ZERO_SDATA)) begin
+          end else if (data_a_in[DATA_SIZE-1] == 1'b0 && data_b_in[DATA_SIZE-1] == 1'b1) begin
+            if ($signed(index_loop) + $signed(data_b_in) < $signed(ZERO_SDATA)) begin
               // Data Outputs
-              DATA_OUT             <= divider_int;
-              REMAINDER_OUT        <= index_loop;
+              data_out      <= divider_int;
+              remainder_out <= index_loop;
 
               // Control Outputs
-              READY                <= 1'b1;
+              ready <= 1'b1;
 
               // FSM Control
-              divider_ctrl_fsm_int <= STARTER_STATE;
+              divider_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Data Internal
               divider_int <= $signed(divider_int) - $signed(ONE_SDATA);
 
               // Control Internal
-              index_loop  <= $signed(index_loop) + $signed(DATA_B_IN);
+              index_loop <= $signed(index_loop) + $signed(data_b_in);
             end
-          end else if (DATA_A_IN[DATA_SIZE-1] == 1'b1 && DATA_B_IN[DATA_SIZE-1] == 1'b1) begin
-            if ($signed(DATA_B_IN) < $signed(index_loop)) begin
+          end else if (data_a_in[DATA_SIZE-1] == 1'b1 && data_b_in[DATA_SIZE-1] == 1'b1) begin
+            if ($signed(data_b_in) < $signed(index_loop)) begin
               // Data Outputs
-              DATA_OUT             <= divider_int;
-              REMAINDER_OUT        <= index_loop;
+              data_out      <= divider_int;
+              remainder_out <= index_loop;
 
               // Control Outputs
-              READY                <= 1'b1;
+              ready <= 1'b1;
 
               // FSM Control
-              divider_ctrl_fsm_int <= STARTER_STATE;
+              divider_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Data Internal
               divider_int <= $signed(divider_int) + $signed(ONE_SDATA);
 
               // Control Internal
-              index_loop  <= $signed(index_loop) - $signed(DATA_B_IN);
+              index_loop <= $signed(index_loop) - $signed(data_b_in);
             end
           end
 
         end
         default: begin
           // FSM Control
-          divider_ctrl_fsm_int <= STARTER_STATE;
+          divider_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end

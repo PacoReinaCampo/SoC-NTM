@@ -37,11 +37,12 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_math_vhdl_pkg.all;
+  use work.accelerator_algebra_pkg.all;
 
-use work.accelerator_math_vhdl_pkg.all;
-use work.accelerator_algebra_pkg.all;
+-- Drive the accelerator algebra tests and monitor the responses.
 
 entity accelerator_algebra_testbench is
   generic (
@@ -49,12 +50,12 @@ entity accelerator_algebra_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
     -- VECTOR-FUNCTIONALITY
     ENABLE_ACCELERATOR_DOT_PRODUCT_TEST              : boolean := false;
@@ -64,6 +65,7 @@ entity accelerator_algebra_testbench is
     ENABLE_ACCELERATOR_VECTOR_SUMMATION_TEST         : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_MODULE_TEST            : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_DOT_PRODUCT_CASE_0              : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_CONVOLUTION_CASE_0       : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_COSINE_SIMILARITY_CASE_0 : boolean := false;
@@ -71,6 +73,7 @@ entity accelerator_algebra_testbench is
     ENABLE_ACCELERATOR_VECTOR_SUMMATION_CASE_0         : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_MODULE_CASE_0            : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_DOT_PRODUCT_CASE_1              : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_CONVOLUTION_CASE_1       : boolean := false;
     ENABLE_ACCELERATOR_VECTOR_COSINE_SIMILARITY_CASE_1 : boolean := false;
@@ -88,6 +91,7 @@ entity accelerator_algebra_testbench is
     ENABLE_ACCELERATOR_MATRIX_SUMMATION_TEST          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_TRANSPOSE_TEST          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MATRIX_CONVOLUTION_CASE_0        : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_VECTOR_CONVOLUTION_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_INVERSE_CASE_0            : boolean := false;
@@ -97,6 +101,7 @@ entity accelerator_algebra_testbench is
     ENABLE_ACCELERATOR_MATRIX_SUMMATION_CASE_0          : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_TRANSPOSE_CASE_0          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MATRIX_CONVOLUTION_CASE_1        : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_VECTOR_CONVOLUTION_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_MATRIX_INVERSE_CASE_1            : boolean := false;
@@ -114,6 +119,7 @@ entity accelerator_algebra_testbench is
     ENABLE_ACCELERATOR_TENSOR_MATRIX_PRODUCT_TEST     : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_TRANSPOSE_TEST          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_TENSOR_CONVOLUTION_CASE_0        : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_MATRIX_CONVOLUTION_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_INVERSE_CASE_0            : boolean := false;
@@ -121,14 +127,17 @@ entity accelerator_algebra_testbench is
     ENABLE_ACCELERATOR_TENSOR_MATRIX_PRODUCT_CASE_0     : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_TRANSPOSE_CASE_0          : boolean := false;
 
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_TENSOR_CONVOLUTION_CASE_1        : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_MATRIX_CONVOLUTION_CASE_1 : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_INVERSE_CASE_1            : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_PRODUCT_CASE_1            : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_MATRIX_PRODUCT_CASE_1     : boolean := false;
     ENABLE_ACCELERATOR_TENSOR_TRANSPOSE_CASE_1          : boolean := false
-    );
-end accelerator_algebra_testbench;
+  );
+end entity accelerator_algebra_testbench;
+
+-- Simulation logic for the algebra testbench.
 
 architecture accelerator_algebra_testbench_architecture of accelerator_algebra_testbench is
 
@@ -137,300 +146,372 @@ architecture accelerator_algebra_testbench_architecture of accelerator_algebra_t
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the algebra testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   -- DOT PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the dot product.
   signal start_dot_product : std_logic;
   signal ready_dot_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_enable_dot_product : std_logic;
   signal data_b_in_enable_dot_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_dot_product : std_logic;
 
   -- DATA
-  signal length_in_dot_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_dot_product : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_dot_product : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_dot_product  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for length input dot product.
+  signal length_in_dot_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_dot_product : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_dot_product : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_dot_product  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR CONVOLUTION
   -- CONTROL
+  -- Request and completion handshake for the vector convolution.
   signal start_vector_convolution : std_logic;
   signal ready_vector_convolution : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_enable_vector_convolution : std_logic;
   signal data_b_in_enable_vector_convolution : std_logic;
 
+  -- Enable transfers on the data path.
   signal data_enable_vector_convolution : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_convolution : std_logic;
 
   -- DATA
-  signal length_in_vector_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_vector_convolution : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_vector_convolution : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_convolution  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for length input vector convolution.
+  signal length_in_vector_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_vector_convolution : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_vector_convolution : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_convolution  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR COSINE_SIMILARITY
   -- CONTROL
+  -- Request and completion handshake for the vector cosine similarity.
   signal start_vector_cosine_similarity : std_logic;
   signal ready_vector_cosine_similarity : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_enable_vector_cosine_similarity : std_logic;
   signal data_b_in_enable_vector_cosine_similarity : std_logic;
 
+  -- Enable transfers on the data path.
   signal data_enable_vector_cosine_similarity : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_cosine_similarity : std_logic;
 
   -- DATA
-  signal length_in_vector_cosine_similarity : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_vector_cosine_similarity : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_vector_cosine_similarity : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_cosine_similarity  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for length input vector cosine similarity.
+  signal length_in_vector_cosine_similarity : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_vector_cosine_similarity : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_vector_cosine_similarity : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_cosine_similarity  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR MULTIPLICATION
   -- CONTROL
+  -- Request and completion handshake for the vector multiplication.
   signal start_vector_multiplication : std_logic;
   signal ready_vector_multiplication : std_logic;
 
+  -- Enable transfers on the data input length path.
   signal data_in_length_enable_vector_multiplication : std_logic;
   signal data_in_enable_vector_multiplication        : std_logic;
 
+  -- Enable transfers on the data length path.
   signal data_length_enable_vector_multiplication : std_logic;
   signal data_enable_vector_multiplication        : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_multiplication : std_logic;
 
   -- DATA
-  signal size_in_vector_multiplication   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal length_in_vector_multiplication : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_multiplication   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_multiplication  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_in_vector_multiplication   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal length_in_vector_multiplication : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_multiplication   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_multiplication  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR SUMMATION
   -- CONTROL
+  -- Request and completion handshake for the vector summation.
   signal start_vector_summation : std_logic;
   signal ready_vector_summation : std_logic;
 
+  -- Enable transfers on the data input length path.
   signal data_in_length_enable_vector_summation : std_logic;
   signal data_in_enable_vector_summation        : std_logic;
 
+  -- Enable transfers on the data length path.
   signal data_length_enable_vector_summation : std_logic;
   signal data_enable_vector_summation        : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_summation : std_logic;
 
   -- DATA
-  signal size_in_vector_summation   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal length_in_vector_summation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_summation   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_summation  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_in_vector_summation   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal length_in_vector_summation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_summation   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_summation  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- VECTOR MODULE
   -- CONTROL
+  -- Request and completion handshake for the vector module.
   signal start_vector_module : std_logic;
   signal ready_vector_module : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_enable_vector_module : std_logic;
 
+  -- Enable transfers on the data path.
   signal data_enable_vector_module : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_vector_module : std_logic;
 
   -- DATA
-  signal length_in_vector_module : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_vector_module   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_vector_module  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for length input vector module.
+  signal length_in_vector_module : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_vector_module   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_vector_module  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX CONVOLUTION
   -- CONTROL
+  -- Request and completion handshake for the matrix convolution.
   signal start_matrix_convolution : std_logic;
   signal ready_matrix_convolution : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_convolution : std_logic;
   signal data_a_in_j_enable_matrix_convolution : std_logic;
   signal data_b_in_i_enable_matrix_convolution : std_logic;
   signal data_b_in_j_enable_matrix_convolution : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_convolution : std_logic;
   signal data_j_enable_matrix_convolution : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_convolution : std_logic;
   signal data_out_j_enable_matrix_convolution : std_logic;
 
   -- DATA
-  signal size_a_i_in_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_convolution    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_convolution    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX VECTOR CONVOLUTION
   -- CONTROL
+  -- Request and completion handshake for the matrix vector convolution.
   signal start_matrix_vector_convolution : std_logic;
   signal ready_matrix_vector_convolution : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_vector_convolution : std_logic;
   signal data_a_in_j_enable_matrix_vector_convolution : std_logic;
   signal data_b_in_enable_matrix_vector_convolution   : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_vector_convolution : std_logic;
   signal data_j_enable_matrix_vector_convolution : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_matrix_vector_convolution : std_logic;
 
   -- DATA
-  signal size_a_i_in_matrix_vector_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_matrix_vector_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_in_matrix_vector_convolution   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_vector_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_vector_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_vector_convolution    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_matrix_vector_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_matrix_vector_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_in_matrix_vector_convolution   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_vector_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_vector_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_vector_convolution    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX INVERSE
   -- CONTROL
+  -- Request and completion handshake for the matrix inverse.
   signal start_matrix_inverse : std_logic;
   signal ready_matrix_inverse : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_inverse : std_logic;
   signal data_in_j_enable_matrix_inverse : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_inverse : std_logic;
   signal data_j_enable_matrix_inverse : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_inverse : std_logic;
   signal data_out_j_enable_matrix_inverse : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_inverse : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_inverse : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_inverse   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_inverse  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_i_in_matrix_inverse : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_inverse : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_inverse   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_inverse  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX MULTIPLICATION
   -- CONTROL
+  -- Request and completion handshake for the matrix multiplication.
   signal start_matrix_multiplication : std_logic;
   signal ready_matrix_multiplication : std_logic;
 
+  -- Enable transfers on the data input length path.
   signal data_in_length_enable_matrix_multiplication : std_logic;
   signal data_in_i_enable_matrix_multiplication      : std_logic;
   signal data_in_j_enable_matrix_multiplication      : std_logic;
 
+  -- Enable transfers on the data length path.
   signal data_length_enable_matrix_multiplication : std_logic;
   signal data_i_enable_matrix_multiplication      : std_logic;
   signal data_j_enable_matrix_multiplication      : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_multiplication : std_logic;
   signal data_out_j_enable_matrix_multiplication : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_multiplication : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_multiplication : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal length_in_matrix_multiplication : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_multiplication   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_multiplication  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_i_in_matrix_multiplication : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_multiplication : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal length_in_matrix_multiplication : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_multiplication   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_multiplication  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the matrix product.
   signal start_matrix_product : std_logic;
   signal ready_matrix_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_product : std_logic;
   signal data_a_in_j_enable_matrix_product : std_logic;
   signal data_b_in_i_enable_matrix_product : std_logic;
   signal data_b_in_j_enable_matrix_product : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_product : std_logic;
   signal data_j_enable_matrix_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_product : std_logic;
   signal data_out_j_enable_matrix_product : std_logic;
 
   -- DATA
-  signal size_a_i_in_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_product    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_product    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX VECTOR PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the matrix vector product.
   signal start_matrix_vector_product : std_logic;
   signal ready_matrix_vector_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_matrix_vector_product : std_logic;
   signal data_a_in_j_enable_matrix_vector_product : std_logic;
   signal data_b_in_enable_matrix_vector_product   : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_vector_product : std_logic;
   signal data_j_enable_matrix_vector_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_enable_matrix_vector_product : std_logic;
 
   -- DATA
-  signal size_a_i_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_in_matrix_vector_product   : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_matrix_vector_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_matrix_vector_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_vector_product    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_matrix_vector_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_in_matrix_vector_product   : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_matrix_vector_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_matrix_vector_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_vector_product    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX SUMMATION
   -- CONTROL
+  -- Request and completion handshake for the matrix summation.
   signal start_matrix_summation : std_logic;
   signal ready_matrix_summation : std_logic;
 
+  -- Enable transfers on the data input length path.
   signal data_in_length_enable_matrix_summation : std_logic;
   signal data_in_i_enable_matrix_summation      : std_logic;
   signal data_in_j_enable_matrix_summation      : std_logic;
 
+  -- Enable transfers on the data length path.
   signal data_length_enable_matrix_summation : std_logic;
   signal data_i_enable_matrix_summation      : std_logic;
   signal data_j_enable_matrix_summation      : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_summation : std_logic;
   signal data_out_j_enable_matrix_summation : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_summation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_summation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal length_in_matrix_summation : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_summation   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_summation  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_i_in_matrix_summation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_summation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal length_in_matrix_summation : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_summation   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_summation  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- MATRIX TRANSPOSE
   -- CONTROL
+  -- Request and completion handshake for the matrix transpose.
   signal start_matrix_transpose : std_logic;
   signal ready_matrix_transpose : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_matrix_transpose : std_logic;
   signal data_in_j_enable_matrix_transpose : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_matrix_transpose : std_logic;
   signal data_j_enable_matrix_transpose : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_matrix_transpose : std_logic;
   signal data_out_j_enable_matrix_transpose : std_logic;
 
   -- DATA
-  signal size_i_in_matrix_transpose : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_matrix_transpose : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_matrix_transpose   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_matrix_transpose  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_i_in_matrix_transpose : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_matrix_transpose : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_matrix_transpose   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_matrix_transpose  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TENSOR CONVOLUTION
   -- CONTROL
+  -- Request and completion handshake for the tensor convolution.
   signal start_tensor_convolution : std_logic;
   signal ready_tensor_convolution : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_convolution : std_logic;
   signal data_a_in_j_enable_tensor_convolution : std_logic;
   signal data_a_in_k_enable_tensor_convolution : std_logic;
@@ -438,30 +519,35 @@ architecture accelerator_algebra_testbench_architecture of accelerator_algebra_t
   signal data_b_in_j_enable_tensor_convolution : std_logic;
   signal data_b_in_k_enable_tensor_convolution : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_convolution : std_logic;
   signal data_j_enable_tensor_convolution : std_logic;
   signal data_k_enable_tensor_convolution : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_convolution : std_logic;
   signal data_out_j_enable_tensor_convolution : std_logic;
   signal data_out_k_enable_tensor_convolution : std_logic;
 
   -- DATA
-  signal size_a_i_in_tensor_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_tensor_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_k_in_tensor_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_tensor_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_tensor_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_k_in_tensor_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_convolution    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_tensor_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_tensor_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_k_in_tensor_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_tensor_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_tensor_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_k_in_tensor_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_convolution    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TENSOR MATRIX CONVOLUTION
   -- CONTROL
+  -- Request and completion handshake for the tensor matrix convolution.
   signal start_tensor_matrix_convolution : std_logic;
   signal ready_tensor_matrix_convolution : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_matrix_convolution : std_logic;
   signal data_a_in_j_enable_tensor_matrix_convolution : std_logic;
   signal data_a_in_k_enable_tensor_matrix_convolution : std_logic;
@@ -469,54 +555,64 @@ architecture accelerator_algebra_testbench_architecture of accelerator_algebra_t
   signal data_b_in_j_enable_tensor_matrix_convolution : std_logic;
   signal data_b_in_k_enable_tensor_matrix_convolution : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_matrix_convolution : std_logic;
   signal data_j_enable_tensor_matrix_convolution : std_logic;
   signal data_k_enable_tensor_matrix_convolution : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_matrix_convolution : std_logic;
   signal data_out_j_enable_tensor_matrix_convolution : std_logic;
   signal data_out_k_enable_tensor_matrix_convolution : std_logic;
 
   -- DATA
-  signal size_a_i_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_k_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_k_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_matrix_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_matrix_convolution   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_matrix_convolution    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_k_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_k_in_tensor_matrix_convolution : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_matrix_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_matrix_convolution   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_matrix_convolution    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TENSOR INVERSE
   -- CONTROL
+  -- Request and completion handshake for the tensor inverse.
   signal start_tensor_inverse : std_logic;
   signal ready_tensor_inverse : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_tensor_inverse : std_logic;
   signal data_in_j_enable_tensor_inverse : std_logic;
   signal data_in_k_enable_tensor_inverse : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_inverse : std_logic;
   signal data_j_enable_tensor_inverse : std_logic;
   signal data_k_enable_tensor_inverse : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_inverse : std_logic;
   signal data_out_j_enable_tensor_inverse : std_logic;
   signal data_out_k_enable_tensor_inverse : std_logic;
 
   -- DATA
-  signal size_i_in_tensor_inverse : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_tensor_inverse : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_k_in_tensor_inverse : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_tensor_inverse   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_inverse  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_i_in_tensor_inverse : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_tensor_inverse : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_k_in_tensor_inverse : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_tensor_inverse   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_inverse  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TENSOR PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the tensor product.
   signal start_tensor_product : std_logic;
   signal ready_tensor_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_product : std_logic;
   signal data_a_in_j_enable_tensor_product : std_logic;
   signal data_a_in_k_enable_tensor_product : std_logic;
@@ -524,76 +620,89 @@ architecture accelerator_algebra_testbench_architecture of accelerator_algebra_t
   signal data_b_in_j_enable_tensor_product : std_logic;
   signal data_b_in_k_enable_tensor_product : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_product : std_logic;
   signal data_j_enable_tensor_product : std_logic;
   signal data_k_enable_tensor_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_product : std_logic;
   signal data_out_j_enable_tensor_product : std_logic;
   signal data_out_k_enable_tensor_product : std_logic;
 
   -- DATA
-  signal size_a_i_in_tensor_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_tensor_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_k_in_tensor_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_tensor_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_tensor_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_k_in_tensor_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_product    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_tensor_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_tensor_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_k_in_tensor_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_tensor_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_tensor_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_k_in_tensor_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_product    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TENSOR MATRIX PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the tensor matrix product.
   signal start_tensor_matrix_product : std_logic;
   signal ready_tensor_matrix_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_matrix_product : std_logic;
   signal data_a_in_j_enable_tensor_matrix_product : std_logic;
   signal data_a_in_k_enable_tensor_matrix_product : std_logic;
   signal data_b_in_i_enable_tensor_matrix_product : std_logic;
   signal data_b_in_j_enable_tensor_matrix_product : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_matrix_product : std_logic;
   signal data_j_enable_tensor_matrix_product : std_logic;
   signal data_k_enable_tensor_matrix_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_matrix_product : std_logic;
   signal data_out_j_enable_tensor_matrix_product : std_logic;
 
   -- DATA
-  signal size_a_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_k_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_matrix_product    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_a_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_k_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_matrix_product    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- TENSOR TRANSPOSE
   -- CONTROL
+  -- Request and completion handshake for the tensor transpose.
   signal start_tensor_transpose : std_logic;
   signal ready_tensor_transpose : std_logic;
 
+  -- Transfer strobes for the data input.
   signal data_in_i_enable_tensor_transpose : std_logic;
   signal data_in_j_enable_tensor_transpose : std_logic;
   signal data_in_k_enable_tensor_transpose : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_transpose : std_logic;
   signal data_j_enable_tensor_transpose : std_logic;
   signal data_k_enable_tensor_transpose : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_transpose : std_logic;
   signal data_out_j_enable_tensor_transpose : std_logic;
   signal data_out_k_enable_tensor_transpose : std_logic;
 
   -- DATA
-  signal size_i_in_tensor_transpose : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_j_in_tensor_transpose : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_k_in_tensor_transpose : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_in_tensor_transpose   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_transpose  : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the algebra testbench.
+  signal size_i_in_tensor_transpose : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_j_in_tensor_transpose : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_k_in_tensor_transpose : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_in_tensor_transpose   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_transpose  : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -601,7 +710,8 @@ begin
   -- Body
   ------------------------------------------------------------------------------
 
-  algebra_stimulus : accelerator_algebra_stimulus
+  -- Connect the algebra stimulus to its local interface.
+  u_algebra_stimulus : accelerator_algebra_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -613,11 +723,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- DOT PRODUCT
       -- CONTROL
@@ -1068,19 +1178,22 @@ begin
       TENSOR_TRANSPOSE_SIZE_K_IN => size_k_in_tensor_transpose,
       TENSOR_TRANSPOSE_DATA_IN   => data_in_tensor_transpose,
       TENSOR_TRANSPOSE_DATA_OUT  => data_out_tensor_transpose
-      );
+    );
 
   -- DOT PRODUCT
+
   accelerator_dot_product_test : if (ENABLE_ACCELERATOR_DOT_PRODUCT_TEST) generate
+
+    -- Connect the dot product to its local interface.
     dot_product : accelerator_dot_product
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_dot_product,
@@ -1096,20 +1209,24 @@ begin
         DATA_A_IN => data_a_in_dot_product,
         DATA_B_IN => data_b_in_dot_product,
         DATA_OUT  => data_out_dot_product
-        );
+      );
+
   end generate accelerator_dot_product_test;
 
   -- VECTOR CONVOLUTION
+
   accelerator_vector_convolution_test : if (ENABLE_ACCELERATOR_VECTOR_CONVOLUTION_TEST) generate
+
+    -- Connect the vector convolution to its local interface.
     vector_convolution : accelerator_vector_convolution
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_convolution,
@@ -1127,20 +1244,24 @@ begin
         DATA_A_IN => data_a_in_vector_convolution,
         DATA_B_IN => data_b_in_vector_convolution,
         DATA_OUT  => data_out_vector_convolution
-        );
+      );
+
   end generate accelerator_vector_convolution_test;
 
   -- VECTOR COSINE_SIMILARITY
+
   accelerator_vector_cosine_similarity_test : if (ENABLE_ACCELERATOR_VECTOR_COSINE_SIMILARITY_TEST) generate
+
+    -- Connect the vector cosine similarity to its local interface.
     vector_cosine_similarity : accelerator_vector_cosine_similarity
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_cosine_similarity,
@@ -1156,20 +1277,24 @@ begin
         DATA_A_IN => data_a_in_vector_cosine_similarity,
         DATA_B_IN => data_b_in_vector_cosine_similarity,
         DATA_OUT  => data_out_vector_cosine_similarity
-        );
+      );
+
   end generate accelerator_vector_cosine_similarity_test;
 
   -- VECTOR MULTIPLICATION
+
   accelerator_vector_multiplication_test : if (ENABLE_ACCELERATOR_VECTOR_MULTIPLICATION_TEST) generate
+
+    -- Connect the vector multiplication to its local interface.
     vector_multiplication : accelerator_vector_multiplication
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_multiplication,
@@ -1188,20 +1313,24 @@ begin
         LENGTH_IN => length_in_vector_multiplication,
         DATA_IN   => data_in_vector_multiplication,
         DATA_OUT  => data_out_vector_multiplication
-        );
+      );
+
   end generate accelerator_vector_multiplication_test;
 
   -- VECTOR SUMMATION
+
   accelerator_vector_summation_test : if (ENABLE_ACCELERATOR_VECTOR_SUMMATION_TEST) generate
+
+    -- Connect the vector summation to its local interface.
     vector_summation : accelerator_vector_summation
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_summation,
@@ -1220,20 +1349,24 @@ begin
         LENGTH_IN => length_in_vector_summation,
         DATA_IN   => data_in_vector_summation,
         DATA_OUT  => data_out_vector_summation
-        );
+      );
+
   end generate accelerator_vector_summation_test;
 
   -- VECTOR MODULE
+
   accelerator_vector_module_test : if (ENABLE_ACCELERATOR_VECTOR_MODULE_TEST) generate
+
+    -- Connect the vector module to its local interface.
     vector_module : accelerator_vector_module
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_vector_module,
@@ -1249,20 +1382,24 @@ begin
         LENGTH_IN => length_in_vector_module,
         DATA_IN   => data_in_vector_module,
         DATA_OUT  => data_out_vector_module
-        );
+      );
+
   end generate accelerator_vector_module_test;
 
   -- MATRIX CONVOLUTION
+
   accelerator_matrix_convolution_test : if (ENABLE_ACCELERATOR_MATRIX_CONVOLUTION_TEST) generate
+
+    -- Connect the matrix convolution to its local interface.
     matrix_convolution : accelerator_matrix_convolution
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_convolution,
@@ -1287,20 +1424,24 @@ begin
         DATA_A_IN   => data_a_in_matrix_convolution,
         DATA_B_IN   => data_b_in_matrix_convolution,
         DATA_OUT    => data_out_matrix_convolution
-        );
+      );
+
   end generate accelerator_matrix_convolution_test;
 
   -- MATRIX VECTOR CONVOLUTION
+
   accelerator_matrix_vector_convolution_test : if (ENABLE_ACCELERATOR_MATRIX_VECTOR_CONVOLUTION_TEST) generate
+
+    -- Connect the matrix vector convolution to its local interface.
     matrix_vector_convolution : accelerator_matrix_vector_convolution
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_vector_convolution,
@@ -1322,20 +1463,24 @@ begin
         DATA_A_IN   => data_a_in_matrix_vector_convolution,
         DATA_B_IN   => data_b_in_matrix_vector_convolution,
         DATA_OUT    => data_out_matrix_vector_convolution
-        );
+      );
+
   end generate accelerator_matrix_vector_convolution_test;
 
   -- MATRIX INVERSE
+
   accelerator_matrix_inverse_test : if (ENABLE_ACCELERATOR_MATRIX_INVERSE_TEST) generate
+
+    -- Connect the matrix inverse to its local interface.
     matrix_inverse : accelerator_matrix_inverse
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_inverse,
@@ -1355,20 +1500,24 @@ begin
         SIZE_J_IN => size_j_in_matrix_inverse,
         DATA_IN   => data_in_matrix_inverse,
         DATA_OUT  => data_out_matrix_inverse
-        );
+      );
+
   end generate accelerator_matrix_inverse_test;
 
   -- MATRIX MULTIPLICATION
+
   accelerator_matrix_multiplication_test : if (ENABLE_ACCELERATOR_MATRIX_MULTIPLICATION_TEST) generate
+
+    -- Connect the matrix multiplication to its local interface.
     matrix_multiplication : accelerator_matrix_multiplication
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_multiplication,
@@ -1391,20 +1540,24 @@ begin
         LENGTH_IN => length_in_matrix_multiplication,
         DATA_IN   => data_in_matrix_multiplication,
         DATA_OUT  => data_out_matrix_multiplication
-        );
+      );
+
   end generate accelerator_matrix_multiplication_test;
 
   -- MATRIX PRODUCT
+
   accelerator_matrix_product_test : if (ENABLE_ACCELERATOR_MATRIX_PRODUCT_TEST) generate
+
+    -- Connect the matrix product to its local interface.
     matrix_product : accelerator_matrix_product
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_product,
@@ -1429,20 +1582,24 @@ begin
         DATA_A_IN   => data_a_in_matrix_product,
         DATA_B_IN   => data_b_in_matrix_product,
         DATA_OUT    => data_out_matrix_product
-        );
+      );
+
   end generate accelerator_matrix_product_test;
 
   -- MATRIX VECTOR PRODUCT
+
   accelerator_matrix_vector_product_test : if (ENABLE_ACCELERATOR_MATRIX_VECTOR_PRODUCT_TEST) generate
+
+    -- Connect the matrix vector product to its local interface.
     matrix_vector_product : accelerator_matrix_vector_product
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_vector_product,
@@ -1464,20 +1621,24 @@ begin
         DATA_A_IN   => data_a_in_matrix_vector_product,
         DATA_B_IN   => data_b_in_matrix_vector_product,
         DATA_OUT    => data_out_matrix_vector_product
-        );
+      );
+
   end generate accelerator_matrix_vector_product_test;
 
   -- MATRIX SUMMATION
+
   accelerator_matrix_summation_test : if (ENABLE_ACCELERATOR_MATRIX_SUMMATION_TEST) generate
+
+    -- Connect the matrix summation to its local interface.
     matrix_summation : accelerator_matrix_summation
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_summation,
@@ -1500,20 +1661,24 @@ begin
         LENGTH_IN => length_in_matrix_summation,
         DATA_IN   => data_in_matrix_summation,
         DATA_OUT  => data_out_matrix_summation
-        );
+      );
+
   end generate accelerator_matrix_summation_test;
 
   -- MATRIX TRANSPOSE
+
   accelerator_matrix_transpose_test : if (ENABLE_ACCELERATOR_MATRIX_TRANSPOSE_TEST) generate
+
+    -- Connect the matrix transpose to its local interface.
     matrix_transpose : accelerator_matrix_transpose
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_matrix_transpose,
@@ -1533,20 +1698,24 @@ begin
         SIZE_J_IN => size_j_in_matrix_transpose,
         DATA_IN   => data_in_matrix_transpose,
         DATA_OUT  => data_out_matrix_transpose
-        );
+      );
+
   end generate accelerator_matrix_transpose_test;
 
   -- TENSOR CONVOLUTION
+
   accelerator_tensor_convolution_test : if (ENABLE_ACCELERATOR_TENSOR_CONVOLUTION_TEST) generate
+
+    -- Connect the tensor convolution to its local interface.
     tensor_convolution : accelerator_tensor_convolution
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_convolution,
@@ -1577,20 +1746,24 @@ begin
         DATA_A_IN   => data_a_in_tensor_convolution,
         DATA_B_IN   => data_b_in_tensor_convolution,
         DATA_OUT    => data_out_tensor_convolution
-        );
+      );
+
   end generate accelerator_tensor_convolution_test;
 
   -- TENSOR MATRIX CONVOLUTION
+
   accelerator_tensor_matrix_convolution_test : if (ENABLE_ACCELERATOR_TENSOR_MATRIX_CONVOLUTION_TEST) generate
+
+    -- Connect the tensor matrix convolution to its local interface.
     tensor_matrix_convolution : accelerator_tensor_matrix_convolution
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_matrix_convolution,
@@ -1618,20 +1791,24 @@ begin
         DATA_A_IN   => data_a_in_tensor_matrix_convolution,
         DATA_B_IN   => data_b_in_tensor_matrix_convolution,
         DATA_OUT    => data_out_tensor_matrix_convolution
-        );
+      );
+
   end generate accelerator_tensor_matrix_convolution_test;
 
   -- TENSOR INVERSE
+
   accelerator_tensor_inverse_test : if (ENABLE_ACCELERATOR_TENSOR_INVERSE_TEST) generate
+
+    -- Connect the tensor inverse to its local interface.
     tensor_inverse : accelerator_tensor_inverse
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_inverse,
@@ -1655,20 +1832,24 @@ begin
         SIZE_K_IN => size_k_in_tensor_inverse,
         DATA_IN   => data_in_tensor_inverse,
         DATA_OUT  => data_out_tensor_inverse
-        );
+      );
+
   end generate accelerator_tensor_inverse_test;
 
   -- TENSOR PRODUCT
+
   accelerator_tensor_product_test : if (ENABLE_ACCELERATOR_TENSOR_PRODUCT_TEST) generate
+
+    -- Connect the tensor product to its local interface.
     tensor_product : accelerator_tensor_product
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_product,
@@ -1699,20 +1880,24 @@ begin
         DATA_A_IN   => data_a_in_tensor_product,
         DATA_B_IN   => data_b_in_tensor_product,
         DATA_OUT    => data_out_tensor_product
-        );
+      );
+
   end generate accelerator_tensor_product_test;
 
   -- TENSOR MATRIX PRODUCT
+
   accelerator_tensor_matrix_product_test : if (ENABLE_ACCELERATOR_TENSOR_MATRIX_PRODUCT_TEST) generate
+
+    -- Connect the tensor matrix product to its local interface.
     tensor_matrix_product : accelerator_tensor_matrix_product
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_matrix_product,
@@ -1740,20 +1925,24 @@ begin
         DATA_A_IN   => data_a_in_tensor_matrix_product,
         DATA_B_IN   => data_b_in_tensor_matrix_product,
         DATA_OUT    => data_out_tensor_matrix_product
-        );
+      );
+
   end generate accelerator_tensor_matrix_product_test;
 
   -- TENSOR TRANSPOSE
+
   accelerator_tensor_transpose_test : if (ENABLE_ACCELERATOR_TENSOR_TRANSPOSE_TEST) generate
+
+    -- Connect the tensor transpose to its local interface.
     tensor_transpose : accelerator_tensor_transpose
       generic map (
         DATA_SIZE    => DATA_SIZE,
         CONTROL_SIZE => CONTROL_SIZE
-        )
+      )
       port map (
         -- GLOBAL
-        CLK => CLK,
-        RST => RST,
+        clk => clk,
+        rst => rst,
 
         -- CONTROL
         START => start_tensor_transpose,
@@ -1777,7 +1966,8 @@ begin
         SIZE_K_IN => size_k_in_tensor_transpose,
         DATA_IN   => data_in_tensor_transpose,
         DATA_OUT  => data_out_tensor_transpose
-        );
+      );
+
   end generate accelerator_tensor_transpose_test;
 
-end accelerator_algebra_testbench_architecture;
+end architecture accelerator_algebra_testbench_architecture;

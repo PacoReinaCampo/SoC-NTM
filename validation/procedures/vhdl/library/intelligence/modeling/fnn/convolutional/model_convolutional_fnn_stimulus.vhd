@@ -39,13 +39,13 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_convolutional_fnn_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
-use work.model_convolutional_fnn_pkg.all;
+-- Supply clock, reset and input transactions to the model convolutional fnn tests.
 
 entity model_convolutional_fnn_stimulus is
   generic (
@@ -53,110 +53,118 @@ entity model_convolutional_fnn_stimulus is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
-    );
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE))  -- i in 0 to R-1
+  );
   port (
     -- GLOBAL
-    CLK : out std_logic;
-    RST : out std_logic;
+    -- Clock and reset for the convolutional FNN stimulus.
+    clk : out   std_logic;
+    rst : out   std_logic;
 
     -- CONTROL
-    CONVOLUTIONAL_FNN_START : out std_logic;
-    CONVOLUTIONAL_FNN_READY : in  std_logic;
+    -- Interface values for convolutional FNN start.
+    convolutional_fnn_start : out   std_logic;
+    convolutional_fnn_ready : in    std_logic;
 
-    CONVOLUTIONAL_FNN_W_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_W_IN_X_ENABLE : out std_logic;  -- for x out 0 to X-1
+    convolutional_fnn_w_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    convolutional_fnn_w_in_x_enable : out   std_logic; -- for x out 0 to X-1
 
-    CONVOLUTIONAL_FNN_W_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_W_OUT_X_ENABLE : in std_logic;  -- for x out 0 to X-1
+    convolutional_fnn_w_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    convolutional_fnn_w_out_x_enable : in    std_logic; -- for x out 0 to X-1
 
-    CONVOLUTIONAL_FNN_K_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_K_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_K_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+    convolutional_fnn_k_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_k_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    convolutional_fnn_k_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-    CONVOLUTIONAL_FNN_K_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_K_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_K_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+    convolutional_fnn_k_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_k_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    convolutional_fnn_k_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-    CONVOLUTIONAL_FNN_D_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_D_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_D_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+    convolutional_fnn_d_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_d_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    convolutional_fnn_d_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-    CONVOLUTIONAL_FNN_D_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_D_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_D_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+    convolutional_fnn_d_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_d_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    convolutional_fnn_d_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-    CONVOLUTIONAL_FNN_U_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_U_IN_P_ENABLE : out std_logic;  -- for p out 0 to L-1
+    convolutional_fnn_u_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    convolutional_fnn_u_in_p_enable : out   std_logic; -- for p out 0 to L-1
 
-    CONVOLUTIONAL_FNN_U_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_U_OUT_P_ENABLE : in std_logic;  -- for p out 0 to L-1
+    convolutional_fnn_u_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    convolutional_fnn_u_out_p_enable : in    std_logic; -- for p out 0 to L-1
 
-    CONVOLUTIONAL_FNN_V_IN_L_ENABLE : out std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_V_IN_S_ENABLE : out std_logic;  -- for s out 0 to S-1
+    convolutional_fnn_v_in_l_enable : out   std_logic; -- for l out 0 to L-1
+    convolutional_fnn_v_in_s_enable : out   std_logic; -- for s out 0 to S-1
 
-    CONVOLUTIONAL_FNN_V_OUT_L_ENABLE : in std_logic;  -- for l out 0 to L-1
-    CONVOLUTIONAL_FNN_V_OUT_S_ENABLE : in std_logic;  -- for s out 0 to S-1
+    convolutional_fnn_v_out_l_enable : in    std_logic; -- for l out 0 to L-1
+    convolutional_fnn_v_out_s_enable : in    std_logic; -- for s out 0 to S-1
 
-    CONVOLUTIONAL_FNN_B_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+    convolutional_fnn_b_in_enable : out   std_logic; -- for l out 0 to L-1
 
-    CONVOLUTIONAL_FNN_B_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+    convolutional_fnn_b_out_enable : in    std_logic; -- for l out 0 to L-1
 
-    CONVOLUTIONAL_FNN_X_IN_ENABLE : out std_logic;  -- for x out 0 to X-1
+    convolutional_fnn_x_in_enable : out   std_logic; -- for x out 0 to X-1
 
-    CONVOLUTIONAL_FNN_X_OUT_ENABLE : in std_logic;  -- for x out 0 to X-1
+    convolutional_fnn_x_out_enable : in    std_logic; -- for x out 0 to X-1
 
-    CONVOLUTIONAL_FNN_R_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_R_IN_K_ENABLE : out std_logic;  -- for k out 0 to W-1
+    convolutional_fnn_r_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_r_in_k_enable : out   std_logic; -- for k out 0 to W-1
 
-    CONVOLUTIONAL_FNN_R_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_R_OUT_K_ENABLE : in std_logic;  -- for k out 0 to W-1
+    convolutional_fnn_r_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_r_out_k_enable : in    std_logic; -- for k out 0 to W-1
 
-    CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE : out std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE : out std_logic;  -- for m out 0 to M-1
+    convolutional_fnn_rho_in_i_enable : out   std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_rho_in_m_enable : out   std_logic; -- for m out 0 to M-1
 
-    CONVOLUTIONAL_FNN_RHO_OUT_I_ENABLE : in std_logic;  -- for i out 0 to R-1 (read heads flow)
-    CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE : in std_logic;  -- for m out 0 to M-1
+    convolutional_fnn_rho_out_i_enable : in    std_logic; -- for i out 0 to R-1 (read heads flow)
+    convolutional_fnn_rho_out_m_enable : in    std_logic; -- for m out 0 to M-1
 
-    CONVOLUTIONAL_FNN_XI_IN_ENABLE : out std_logic;  -- for s out 0 to S-1
+    convolutional_fnn_xi_in_enable : out   std_logic; -- for s out 0 to S-1
 
-    CONVOLUTIONAL_FNN_XI_OUT_ENABLE : in std_logic;  -- for s out 0 to S-1
+    convolutional_fnn_xi_out_enable : in    std_logic; -- for s out 0 to S-1
 
-    CONVOLUTIONAL_FNN_H_IN_ENABLE : out std_logic;  -- for l out 0 to L-1
+    convolutional_fnn_h_in_enable : out   std_logic; -- for l out 0 to L-1
 
-    CONVOLUTIONAL_FNN_H_OUT_ENABLE : in std_logic;  -- for l out 0 to L-1
+    convolutional_fnn_h_out_enable : in    std_logic; -- for l out 0 to L-1
 
-    CONVOLUTIONAL_FNN_H_ENABLE : in std_logic;  -- for l out 0 to L-1
+    convolutional_fnn_h_enable : in    std_logic; -- for l out 0 to L-1
 
     -- DATA
-    CONVOLUTIONAL_FNN_SIZE_X_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_SIZE_W_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_SIZE_L_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_SIZE_R_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_SIZE_S_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_SIZE_M_IN : out std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Interface values for convolutional FNN size x in.
+    convolutional_fnn_size_x_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    convolutional_fnn_size_w_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    convolutional_fnn_size_l_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    convolutional_fnn_size_r_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    convolutional_fnn_size_s_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    convolutional_fnn_size_m_in : out   std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    CONVOLUTIONAL_FNN_W_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_D_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_K_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_U_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_V_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_B_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for convolutional FNN w in.
+    convolutional_fnn_w_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_d_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_k_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_u_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_v_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_b_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    CONVOLUTIONAL_FNN_X_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_R_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_RHO_IN : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_XI_IN  : out std_logic_vector(DATA_SIZE-1 downto 0);
-    CONVOLUTIONAL_FNN_H_IN   : out std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Interface values for convolutional FNN x in.
+    convolutional_fnn_x_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_r_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_rho_in : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_xi_in  : out   std_logic_vector(DATA_SIZE - 1 downto 0);
+    convolutional_fnn_h_in   : out   std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    CONVOLUTIONAL_FNN_H_OUT : in std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Interface value for convolutional FNN h output.
+    convolutional_fnn_h_out : in    std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_convolutional_fnn_stimulus;
+
+-- Simulation logic for the convolutional FNN stimulus.
 
 architecture model_convolutional_fnn_stimulus_architecture of model_convolutional_fnn_stimulus is
 
@@ -168,8 +176,10 @@ architecture model_convolutional_fnn_stimulus_architecture of model_convolutiona
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Clock period used by the testbench.
   constant PERIOD : time := 10 ns;
 
+  -- Encode the waiting and working phases.
   constant WAITING : time := 50 ns;
   constant WORKING : time := 1 ms;
 
@@ -178,42 +188,55 @@ architecture model_convolutional_fnn_stimulus_architecture of model_convolutiona
   ------------------------------------------------------------------------------
 
   -- LOOP
-  signal index_w_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_w_x_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for w l loop.
+  signal index_w_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_w_x_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_k_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_k_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for k i loop.
+  signal index_k_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_k_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_d_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_d_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_d_m_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for d i loop.
+  signal index_d_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_d_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_d_m_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_u_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_u_p_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for u l loop.
+  signal index_u_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_u_p_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_v_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_v_s_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for v l loop.
+  signal index_v_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_v_s_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_r_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_r_k_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for r i loop.
+  signal index_r_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_r_k_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_rho_i_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal index_rho_m_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for rho i loop.
+  signal index_rho_i_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal index_rho_m_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_b_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for b l loop.
+  signal index_b_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_x_x_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for x x loop.
+  signal index_x_x_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_xi_s_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for xi s loop.
+  signal index_xi_s_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal index_h_l_loop : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Position counters for h l loop.
+  signal index_h_l_loop : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
   -- GLOBAL
+  -- Clock and reset for the convolutional FNN stimulus.
   signal clk_int : std_logic;
   signal rst_int : std_logic;
 
   -- CONTROL
+  -- Internal request to start a new operation.
   signal start_int : std_logic;
 
 begin
@@ -223,32 +246,37 @@ begin
   ------------------------------------------------------------------------------
 
   -- clk generation
-  clk_process : process
+  p_clk : process
   begin
+
     clk_int <= '1';
-    wait for PERIOD/2;
+    wait for PERIOD / 2;
 
     clk_int <= '0';
-    wait for PERIOD/2;
-  end process;
+    wait for PERIOD / 2;
 
-  CLK <= clk_int;
+  end process p_clk;
+
+  clk <= clk_int;
 
   -- rst generation
-  rst_process : process
+  p_rst : process
   begin
+
     rst_int <= '0';
     wait for WAITING;
 
     rst_int <= '1';
     wait for WORKING;
-  end process;
 
-  RST <= rst_int;
+  end process p_rst;
+
+  rst <= rst_int;
 
   -- start generation
-  start_process : process
+  p_start : process
   begin
+
     start_int <= '0';
     wait for WAITING;
 
@@ -257,52 +285,52 @@ begin
 
     start_int <= '0';
     wait for WORKING;
-  end process;
+
+  end process p_start;
 
   -- VECTOR-FUNCTIONALITY
-  CONVOLUTIONAL_FNN_START <= start_int;
+  convolutional_fnn_start <= start_int;
 
   ------------------------------------------------------------------------------
   -- STIMULUS
   ------------------------------------------------------------------------------
 
-  main_test : process
+  -- Run the test sequence and check its completion.
+  p_main_test : process
   begin
 
     if (STIMULUS_MODEL_CONVOLUTIONAL_FNN_TEST) then
-
       -------------------------------------------------------------------
       MONITOR_TEST <= "STIMULUS_MODEL_CONVOLUTIONAL_FNN_TEST                                 ";
       -------------------------------------------------------------------
 
       -- DATA
-      CONVOLUTIONAL_FNN_SIZE_X_IN <= FOUR_CONTROL;
-      CONVOLUTIONAL_FNN_SIZE_W_IN <= FOUR_CONTROL;
-      CONVOLUTIONAL_FNN_SIZE_L_IN <= FOUR_CONTROL;
-      CONVOLUTIONAL_FNN_SIZE_R_IN <= FOUR_CONTROL;
-      CONVOLUTIONAL_FNN_SIZE_S_IN <= FOUR_CONTROL;
-      CONVOLUTIONAL_FNN_SIZE_M_IN <= FOUR_CONTROL;
+      convolutional_fnn_size_x_in <= FOUR_CONTROL;
+      convolutional_fnn_size_w_in <= FOUR_CONTROL;
+      convolutional_fnn_size_l_in <= FOUR_CONTROL;
+      convolutional_fnn_size_r_in <= FOUR_CONTROL;
+      convolutional_fnn_size_s_in <= FOUR_CONTROL;
+      convolutional_fnn_size_m_in <= FOUR_CONTROL;
 
       if (STIMULUS_MODEL_CONVOLUTIONAL_FNN_CASE_0) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_CONVOLUTIONAL_FNN_CASE 0                               ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        CONVOLUTIONAL_FNN_W_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_D_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_K_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_U_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_V_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_B_IN <= ZERO_DATA;
+        convolutional_fnn_w_in <= ZERO_DATA;
+        convolutional_fnn_d_in <= ZERO_DATA;
+        convolutional_fnn_k_in <= ZERO_DATA;
+        convolutional_fnn_u_in <= ZERO_DATA;
+        convolutional_fnn_v_in <= ZERO_DATA;
+        convolutional_fnn_b_in <= ZERO_DATA;
 
-        CONVOLUTIONAL_FNN_X_IN   <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_R_IN   <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_RHO_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_XI_IN  <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_H_IN   <= ZERO_DATA;
+        convolutional_fnn_x_in   <= ZERO_DATA;
+        convolutional_fnn_r_in   <= ZERO_DATA;
+        convolutional_fnn_rho_in <= ZERO_DATA;
+        convolutional_fnn_xi_in  <= ZERO_DATA;
+        convolutional_fnn_h_in   <= ZERO_DATA;
 
         -- LOOP
         index_w_l_loop <= ZERO_CONTROL;
@@ -337,378 +365,379 @@ begin
         index_h_l_loop <= ZERO_CONTROL;
 
         CONVOLUTIONAL_FNN_FIRST_RUN : loop
-          if (CONVOLUTIONAL_FNN_W_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and unsigned(index_w_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (convolutional_fnn_w_out_l_enable = '1' and convolutional_fnn_w_out_x_enable = '1' and unsigned(index_w_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_W_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
+            convolutional_fnn_w_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_W_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_w_in_l_enable <= '1';
+            convolutional_fnn_w_in_x_enable <= '1';
+          elsif (convolutional_fnn_w_out_l_enable = '1' and convolutional_fnn_w_out_x_enable = '1' and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_W_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
+            convolutional_fnn_w_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and unsigned(index_w_x_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_w_in_l_enable <= '1';
+            convolutional_fnn_w_in_x_enable <= '1';
+          elsif (convolutional_fnn_w_out_x_enable = '1' and unsigned(index_w_x_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_W_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
+            convolutional_fnn_w_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '1';
+            convolutional_fnn_w_in_x_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '0';
+            convolutional_fnn_w_in_l_enable <= '0';
+            convolutional_fnn_w_in_x_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_K_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_k_out_i_enable = '1' and convolutional_fnn_k_out_l_enable = '1' and convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_K_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_k_in_i_enable <= '1';
+            convolutional_fnn_k_in_l_enable <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
+          elsif (convolutional_fnn_k_out_i_enable = '1' and convolutional_fnn_k_out_l_enable = '1' and convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_K_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_k_in_i_enable <= '1';
+            convolutional_fnn_k_in_l_enable <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
+          elsif (convolutional_fnn_k_out_l_enable = '1' and convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_k_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_k_in_l_enable <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
+          elsif (convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '0';
+            convolutional_fnn_k_in_i_enable <= '0';
+            convolutional_fnn_k_in_l_enable <= '0';
+            convolutional_fnn_k_in_k_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_D_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_d_out_i_enable = '1' and convolutional_fnn_d_out_l_enable = '1' and convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_D_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_d_in_i_enable <= '1';
+            convolutional_fnn_d_in_l_enable <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
+          elsif (convolutional_fnn_d_out_i_enable = '1' and convolutional_fnn_d_out_l_enable = '1' and convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_D_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_d_in_i_enable <= '1';
+            convolutional_fnn_d_in_l_enable <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
+          elsif (convolutional_fnn_d_out_l_enable = '1' and convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_m_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_d_in_l_enable <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
+          elsif (convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_m_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_A(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '0';
+            convolutional_fnn_d_in_i_enable <= '0';
+            convolutional_fnn_d_in_l_enable <= '0';
+            convolutional_fnn_d_in_m_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_U_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and unsigned(index_u_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_u_out_l_enable = '1' and convolutional_fnn_u_out_p_enable = '1' and unsigned(index_u_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_U_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
+            convolutional_fnn_u_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_U_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_u_in_l_enable <= '1';
+            convolutional_fnn_u_in_p_enable <= '1';
+          elsif (convolutional_fnn_u_out_l_enable = '1' and convolutional_fnn_u_out_p_enable = '1' and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_U_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
+            convolutional_fnn_u_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and unsigned(index_u_p_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_u_in_l_enable <= '1';
+            convolutional_fnn_u_in_p_enable <= '1';
+          elsif (convolutional_fnn_u_out_p_enable = '1' and unsigned(index_u_p_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_U_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
+            convolutional_fnn_u_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '1';
+            convolutional_fnn_u_in_p_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '0';
+            convolutional_fnn_u_in_l_enable <= '0';
+            convolutional_fnn_u_in_p_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_V_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and unsigned(index_v_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_v_out_l_enable = '1' and convolutional_fnn_v_out_s_enable = '1' and unsigned(index_v_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_V_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
+            convolutional_fnn_v_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_V_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_v_in_l_enable <= '1';
+            convolutional_fnn_v_in_s_enable <= '1';
+          elsif (convolutional_fnn_v_out_l_enable = '1' and convolutional_fnn_v_out_s_enable = '1' and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_V_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
+            convolutional_fnn_v_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and unsigned(index_v_s_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_v_in_l_enable <= '1';
+            convolutional_fnn_v_in_s_enable <= '1';
+          elsif (convolutional_fnn_v_out_s_enable = '1' and unsigned(index_v_s_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_V_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
+            convolutional_fnn_v_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '1';
+            convolutional_fnn_v_in_s_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '0';
+            convolutional_fnn_v_in_l_enable <= '0';
+            convolutional_fnn_v_in_s_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_R_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and unsigned(index_r_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_r_out_i_enable = '1' and convolutional_fnn_r_out_k_enable = '1' and unsigned(index_r_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_R_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
+            convolutional_fnn_r_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_R_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_r_in_i_enable <= '1';
+            convolutional_fnn_r_in_k_enable <= '1';
+          elsif (convolutional_fnn_r_out_i_enable = '1' and convolutional_fnn_r_out_k_enable = '1' and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_R_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
+            convolutional_fnn_r_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and unsigned(index_r_k_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_r_in_i_enable <= '1';
+            convolutional_fnn_r_in_k_enable <= '1';
+          elsif (convolutional_fnn_r_out_k_enable = '1' and unsigned(index_r_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_R_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
+            convolutional_fnn_r_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '1';
+            convolutional_fnn_r_in_k_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '0';
+            convolutional_fnn_r_in_i_enable <= '0';
+            convolutional_fnn_r_in_k_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_RHO_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and unsigned(index_rho_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_rho_out_i_enable = '1' and convolutional_fnn_rho_out_m_enable = '1' and unsigned(index_rho_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_RHO_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
+            convolutional_fnn_rho_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_RHO_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_rho_in_i_enable <= '1';
+            convolutional_fnn_rho_in_m_enable <= '1';
+          elsif (convolutional_fnn_rho_out_i_enable = '1' and convolutional_fnn_rho_out_m_enable = '1' and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_RHO_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
+            convolutional_fnn_rho_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and unsigned(index_rho_m_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_rho_in_i_enable <= '1';
+            convolutional_fnn_rho_in_m_enable <= '1';
+          elsif (convolutional_fnn_rho_out_m_enable = '1' and unsigned(index_rho_m_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_RHO_IN <= MATRIX_SAMPLE_A(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
+            convolutional_fnn_rho_in <= MATRIX_SAMPLE_A(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '1';
+            convolutional_fnn_rho_in_m_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '0';
+            convolutional_fnn_rho_in_i_enable <= '0';
+            convolutional_fnn_rho_in_m_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' and (unsigned(index_b_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_b_out_enable = '1' and (unsigned(index_b_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_B_IN_ENABLE <= '1';
+            convolutional_fnn_b_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_b_l_loop)));
-          elsif ((CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_b_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_b_l_loop)));
+          elsif ((convolutional_fnn_b_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_b_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_B_IN_ENABLE <= '1';
+            convolutional_fnn_b_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_B_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_b_l_loop)));
+            convolutional_fnn_b_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_b_l_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_B_IN_ENABLE <= '0';
+            convolutional_fnn_b_in_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' and (unsigned(index_x_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_x_out_enable = '1' and (unsigned(index_x_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_X_IN_ENABLE <= '1';
+            convolutional_fnn_x_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_X_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_x_x_loop)));
-          elsif ((CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_x_x_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_x_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_x_x_loop)));
+          elsif ((convolutional_fnn_x_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_x_x_loop) < unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_X_IN_ENABLE <= '1';
+            convolutional_fnn_x_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_X_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_x_x_loop)));
+            convolutional_fnn_x_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_x_x_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_X_IN_ENABLE <= '0';
+            convolutional_fnn_x_in_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' and (unsigned(index_xi_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_xi_out_enable = '1' and (unsigned(index_xi_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_XI_IN_ENABLE <= '1';
+            convolutional_fnn_xi_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_XI_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_xi_s_loop)));
-          elsif ((CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_xi_s_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_xi_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_xi_s_loop)));
+          elsif ((convolutional_fnn_xi_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_xi_s_loop) < unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_XI_IN_ENABLE <= '1';
+            convolutional_fnn_xi_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_XI_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_xi_s_loop)));
+            convolutional_fnn_xi_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_xi_s_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_XI_IN_ENABLE <= '0';
+            convolutional_fnn_xi_in_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' and (unsigned(index_h_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_h_out_enable = '1' and (unsigned(index_h_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_H_IN_ENABLE <= '1';
+            convolutional_fnn_h_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_H_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_h_l_loop)));
-          elsif ((CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_h_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_h_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_h_l_loop)));
+          elsif ((convolutional_fnn_h_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_h_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_H_IN_ENABLE <= '1';
+            convolutional_fnn_h_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_H_IN <= VECTOR_SAMPLE_A(to_integer(unsigned(index_h_l_loop)));
+            convolutional_fnn_h_in <= VECTOR_SAMPLE_A(to_integer(unsigned(index_h_l_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_H_IN_ENABLE <= '0';
+            convolutional_fnn_h_in_enable <= '0';
           end if;
 
           -- LOOP
-          if (CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and (unsigned(index_w_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_w_out_x_enable = '1' and (unsigned(index_w_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_w_l_loop <= ZERO_CONTROL;
             index_w_x_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and (unsigned(index_w_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_w_out_x_enable = '1' and (unsigned(index_w_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_w_l_loop <= std_logic_vector(unsigned(index_w_l_loop) + unsigned(ONE_CONTROL));
             index_w_x_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_w_x_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_w_out_x_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_w_x_loop) < unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_w_x_loop <= std_logic_vector(unsigned(index_w_x_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and (unsigned(index_k_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_k_out_k_enable = '1' and (unsigned(index_k_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_i_loop <= ZERO_CONTROL;
             index_k_l_loop <= ZERO_CONTROL;
             index_k_k_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and (unsigned(index_k_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_k_out_k_enable = '1' and (unsigned(index_k_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_i_loop <= std_logic_vector(unsigned(index_k_i_loop) + unsigned(ONE_CONTROL));
             index_k_l_loop <= ZERO_CONTROL;
             index_k_k_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and (unsigned(index_k_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_k_out_k_enable = '1' and (unsigned(index_k_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_l_loop <= std_logic_vector(unsigned(index_k_l_loop) + unsigned(ONE_CONTROL));
             index_k_k_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_k_k_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_k_out_k_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_k_k_loop) < unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_k_loop <= std_logic_vector(unsigned(index_k_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and (unsigned(index_d_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_d_out_m_enable = '1' and (unsigned(index_d_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_i_loop <= ZERO_CONTROL;
             index_d_l_loop <= ZERO_CONTROL;
             index_d_m_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and (unsigned(index_d_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_d_out_m_enable = '1' and (unsigned(index_d_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_i_loop <= std_logic_vector(unsigned(index_d_i_loop) + unsigned(ONE_CONTROL));
             index_d_l_loop <= ZERO_CONTROL;
             index_d_m_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and (unsigned(index_d_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_d_out_m_enable = '1' and (unsigned(index_d_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_l_loop <= std_logic_vector(unsigned(index_d_l_loop) + unsigned(ONE_CONTROL));
             index_d_m_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_d_m_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_d_out_m_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_d_m_loop) < unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_m_loop <= std_logic_vector(unsigned(index_d_m_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and (unsigned(index_u_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_u_out_p_enable = '1' and (unsigned(index_u_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_u_l_loop <= ZERO_CONTROL;
             index_u_p_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and (unsigned(index_u_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_u_out_p_enable = '1' and (unsigned(index_u_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_u_l_loop <= std_logic_vector(unsigned(index_u_l_loop) + unsigned(ONE_CONTROL));
             index_u_p_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_u_p_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_u_out_p_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_u_p_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_u_p_loop <= std_logic_vector(unsigned(index_u_p_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and (unsigned(index_v_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_v_out_s_enable = '1' and (unsigned(index_v_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_v_l_loop <= ZERO_CONTROL;
             index_v_s_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and (unsigned(index_v_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_v_out_s_enable = '1' and (unsigned(index_v_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_v_l_loop <= std_logic_vector(unsigned(index_v_l_loop) + unsigned(ONE_CONTROL));
             index_v_s_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_v_s_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_v_out_s_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_v_s_loop) < unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_v_s_loop <= std_logic_vector(unsigned(index_v_s_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and (unsigned(index_r_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_r_out_k_enable = '1' and (unsigned(index_r_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_r_i_loop <= ZERO_CONTROL;
             index_r_k_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and (unsigned(index_r_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_r_out_k_enable = '1' and (unsigned(index_r_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_r_i_loop <= std_logic_vector(unsigned(index_r_i_loop) + unsigned(ONE_CONTROL));
             index_r_k_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_r_k_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_r_out_k_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_r_k_loop) < unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_r_k_loop <= std_logic_vector(unsigned(index_r_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and (unsigned(index_rho_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_M_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_rho_out_m_enable = '1' and (unsigned(index_rho_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(convolutional_fnn_size_m_in) - unsigned(ONE_CONTROL))) then
             index_rho_i_loop <= ZERO_CONTROL;
             index_rho_m_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and (unsigned(index_rho_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_M_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_rho_out_m_enable = '1' and (unsigned(index_rho_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(convolutional_fnn_size_m_in) - unsigned(ONE_CONTROL))) then
             index_rho_i_loop <= std_logic_vector(unsigned(index_rho_i_loop) + unsigned(ONE_CONTROL));
             index_rho_m_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_rho_m_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_M_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_rho_out_m_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_rho_m_loop) < unsigned(convolutional_fnn_size_m_in) - unsigned(ONE_CONTROL))) then
             index_rho_m_loop <= std_logic_vector(unsigned(index_rho_m_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' and (unsigned(index_b_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_b_out_enable = '1' and (unsigned(index_b_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_b_l_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_b_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_b_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_b_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_b_l_loop <= std_logic_vector(unsigned(index_b_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' and (unsigned(index_x_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_x_out_enable = '1' and (unsigned(index_x_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_x_x_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_x_x_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_x_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_x_x_loop) < unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_x_x_loop <= std_logic_vector(unsigned(index_x_x_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' and (unsigned(index_xi_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_xi_out_enable = '1' and (unsigned(index_xi_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_xi_s_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_xi_s_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_xi_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_xi_s_loop) < unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_xi_s_loop <= std_logic_vector(unsigned(index_xi_s_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' and (unsigned(index_h_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_h_out_enable = '1' and (unsigned(index_h_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_h_l_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_h_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_h_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_h_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_h_l_loop <= std_logic_vector(unsigned(index_h_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -716,30 +745,31 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit CONVOLUTIONAL_FNN_FIRST_RUN when CONVOLUTIONAL_FNN_READY = '1';
+          exit CONVOLUTIONAL_FNN_FIRST_RUN when convolutional_fnn_ready = '1';
+
         end loop CONVOLUTIONAL_FNN_FIRST_RUN;
+
       end if;
 
       if (STIMULUS_MODEL_CONVOLUTIONAL_FNN_CASE_1) then
-
         -------------------------------------------------------------------
         MONITOR_CASE <= "STIMULUS_MODEL_CONVOLUTIONAL_FNN_CASE 1                               ";
         -------------------------------------------------------------------
 
         -- INITIAL CONDITIONS
         -- DATA
-        CONVOLUTIONAL_FNN_W_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_D_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_K_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_U_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_V_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_B_IN <= ZERO_DATA;
+        convolutional_fnn_w_in <= ZERO_DATA;
+        convolutional_fnn_d_in <= ZERO_DATA;
+        convolutional_fnn_k_in <= ZERO_DATA;
+        convolutional_fnn_u_in <= ZERO_DATA;
+        convolutional_fnn_v_in <= ZERO_DATA;
+        convolutional_fnn_b_in <= ZERO_DATA;
 
-        CONVOLUTIONAL_FNN_X_IN   <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_R_IN   <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_RHO_IN <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_XI_IN  <= ZERO_DATA;
-        CONVOLUTIONAL_FNN_H_IN   <= ZERO_DATA;
+        convolutional_fnn_x_in   <= ZERO_DATA;
+        convolutional_fnn_r_in   <= ZERO_DATA;
+        convolutional_fnn_rho_in <= ZERO_DATA;
+        convolutional_fnn_xi_in  <= ZERO_DATA;
+        convolutional_fnn_h_in   <= ZERO_DATA;
 
         -- LOOP
         index_w_l_loop <= ZERO_CONTROL;
@@ -774,378 +804,379 @@ begin
         index_h_l_loop <= ZERO_CONTROL;
 
         CONVOLUTIONAL_FNN_SECOND_RUN : loop
-          if (CONVOLUTIONAL_FNN_W_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and unsigned(index_w_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
+
+          if (convolutional_fnn_w_out_l_enable = '1' and convolutional_fnn_w_out_x_enable = '1' and unsigned(index_w_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_W_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
+            convolutional_fnn_w_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_W_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_w_in_l_enable <= '1';
+            convolutional_fnn_w_in_x_enable <= '1';
+          elsif (convolutional_fnn_w_out_l_enable = '1' and convolutional_fnn_w_out_x_enable = '1' and unsigned(index_w_x_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_W_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
+            convolutional_fnn_w_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and unsigned(index_w_x_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_w_in_l_enable <= '1';
+            convolutional_fnn_w_in_x_enable <= '1';
+          elsif (convolutional_fnn_w_out_x_enable = '1' and unsigned(index_w_x_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_W_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
+            convolutional_fnn_w_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_w_l_loop)), to_integer(unsigned(index_w_x_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '1';
+            convolutional_fnn_w_in_x_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_W_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_W_IN_X_ENABLE <= '0';
+            convolutional_fnn_w_in_l_enable <= '0';
+            convolutional_fnn_w_in_x_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_K_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_k_out_i_enable = '1' and convolutional_fnn_k_out_l_enable = '1' and convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_K_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_k_in_i_enable <= '1';
+            convolutional_fnn_k_in_l_enable <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
+          elsif (convolutional_fnn_k_out_i_enable = '1' and convolutional_fnn_k_out_l_enable = '1' and convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_K_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_k_in_i_enable <= '1';
+            convolutional_fnn_k_in_l_enable <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
+          elsif (convolutional_fnn_k_out_l_enable = '1' and convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and unsigned(index_k_k_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_k_in_l_enable <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
+          elsif (convolutional_fnn_k_out_k_enable = '1' and unsigned(index_k_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_K_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
+            convolutional_fnn_k_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_k_i_loop)), to_integer(unsigned(index_k_l_loop)), to_integer(unsigned(index_k_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '1';
+            convolutional_fnn_k_in_k_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_K_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_K_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_K_IN_K_ENABLE <= '0';
+            convolutional_fnn_k_in_i_enable <= '0';
+            convolutional_fnn_k_in_l_enable <= '0';
+            convolutional_fnn_k_in_k_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_D_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_d_out_i_enable = '1' and convolutional_fnn_d_out_l_enable = '1' and convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_D_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_d_in_i_enable <= '1';
+            convolutional_fnn_d_in_l_enable <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
+          elsif (convolutional_fnn_d_out_i_enable = '1' and convolutional_fnn_d_out_l_enable = '1' and convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_D_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_d_in_i_enable <= '1';
+            convolutional_fnn_d_in_l_enable <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
+          elsif (convolutional_fnn_d_out_l_enable = '1' and convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and unsigned(index_d_m_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_d_in_l_enable <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
+          elsif (convolutional_fnn_d_out_m_enable = '1' and unsigned(index_d_m_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_D_IN <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
+            convolutional_fnn_d_in <= TENSOR_SAMPLE_B(to_integer(unsigned(index_d_i_loop)), to_integer(unsigned(index_d_l_loop)), to_integer(unsigned(index_d_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '1';
+            convolutional_fnn_d_in_m_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_D_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_D_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_D_IN_M_ENABLE <= '0';
+            convolutional_fnn_d_in_i_enable <= '0';
+            convolutional_fnn_d_in_l_enable <= '0';
+            convolutional_fnn_d_in_m_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_U_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and unsigned(index_u_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_u_out_l_enable = '1' and convolutional_fnn_u_out_p_enable = '1' and unsigned(index_u_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_U_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
+            convolutional_fnn_u_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_U_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_u_in_l_enable <= '1';
+            convolutional_fnn_u_in_p_enable <= '1';
+          elsif (convolutional_fnn_u_out_l_enable = '1' and convolutional_fnn_u_out_p_enable = '1' and unsigned(index_u_p_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_U_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
+            convolutional_fnn_u_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and unsigned(index_u_p_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_u_in_l_enable <= '1';
+            convolutional_fnn_u_in_p_enable <= '1';
+          elsif (convolutional_fnn_u_out_p_enable = '1' and unsigned(index_u_p_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_U_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
+            convolutional_fnn_u_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_u_l_loop)), to_integer(unsigned(index_u_p_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '1';
+            convolutional_fnn_u_in_p_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_U_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_U_IN_P_ENABLE <= '0';
+            convolutional_fnn_u_in_l_enable <= '0';
+            convolutional_fnn_u_in_p_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_V_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and unsigned(index_v_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_v_out_l_enable = '1' and convolutional_fnn_v_out_s_enable = '1' and unsigned(index_v_l_loop) = unsigned(ZERO_CONTROL) and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_V_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
+            convolutional_fnn_v_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_V_OUT_L_ENABLE = '1' and CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_v_in_l_enable <= '1';
+            convolutional_fnn_v_in_s_enable <= '1';
+          elsif (convolutional_fnn_v_out_l_enable = '1' and convolutional_fnn_v_out_s_enable = '1' and unsigned(index_v_s_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_V_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
+            convolutional_fnn_v_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_L_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and unsigned(index_v_s_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_v_in_l_enable <= '1';
+            convolutional_fnn_v_in_s_enable <= '1';
+          elsif (convolutional_fnn_v_out_s_enable = '1' and unsigned(index_v_s_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_V_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
+            convolutional_fnn_v_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_v_l_loop)), to_integer(unsigned(index_v_s_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '1';
+            convolutional_fnn_v_in_s_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_V_IN_L_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_V_IN_S_ENABLE <= '0';
+            convolutional_fnn_v_in_l_enable <= '0';
+            convolutional_fnn_v_in_s_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_R_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and unsigned(index_r_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_r_out_i_enable = '1' and convolutional_fnn_r_out_k_enable = '1' and unsigned(index_r_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_R_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
+            convolutional_fnn_r_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_R_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_r_in_i_enable <= '1';
+            convolutional_fnn_r_in_k_enable <= '1';
+          elsif (convolutional_fnn_r_out_i_enable = '1' and convolutional_fnn_r_out_k_enable = '1' and unsigned(index_r_k_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_R_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
+            convolutional_fnn_r_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and unsigned(index_r_k_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_r_in_i_enable <= '1';
+            convolutional_fnn_r_in_k_enable <= '1';
+          elsif (convolutional_fnn_r_out_k_enable = '1' and unsigned(index_r_k_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_R_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
+            convolutional_fnn_r_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_r_i_loop)), to_integer(unsigned(index_r_k_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '1';
+            convolutional_fnn_r_in_k_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_R_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_R_IN_K_ENABLE <= '0';
+            convolutional_fnn_r_in_i_enable <= '0';
+            convolutional_fnn_r_in_k_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_RHO_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and unsigned(index_rho_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
+          if (convolutional_fnn_rho_out_i_enable = '1' and convolutional_fnn_rho_out_m_enable = '1' and unsigned(index_rho_i_loop) = unsigned(ZERO_CONTROL) and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_RHO_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
+            convolutional_fnn_rho_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_RHO_OUT_I_ENABLE = '1' and CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_rho_in_i_enable <= '1';
+            convolutional_fnn_rho_in_m_enable <= '1';
+          elsif (convolutional_fnn_rho_out_i_enable = '1' and convolutional_fnn_rho_out_m_enable = '1' and unsigned(index_rho_m_loop) = unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_RHO_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
+            convolutional_fnn_rho_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE <= '1';
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '1';
-          elsif (CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and unsigned(index_rho_m_loop) > unsigned(ZERO_CONTROL)) then
+            convolutional_fnn_rho_in_i_enable <= '1';
+            convolutional_fnn_rho_in_m_enable <= '1';
+          elsif (convolutional_fnn_rho_out_m_enable = '1' and unsigned(index_rho_m_loop) > unsigned(ZERO_CONTROL)) then
             -- DATA
-            CONVOLUTIONAL_FNN_RHO_IN <= MATRIX_SAMPLE_B(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
+            convolutional_fnn_rho_in <= MATRIX_SAMPLE_B(to_integer(unsigned(index_rho_i_loop)), to_integer(unsigned(index_rho_m_loop)));
 
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '1';
+            convolutional_fnn_rho_in_m_enable <= '1';
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_RHO_IN_I_ENABLE <= '0';
-            CONVOLUTIONAL_FNN_RHO_IN_M_ENABLE <= '0';
+            convolutional_fnn_rho_in_i_enable <= '0';
+            convolutional_fnn_rho_in_m_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' and (unsigned(index_b_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_b_out_enable = '1' and (unsigned(index_b_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_B_IN_ENABLE <= '1';
+            convolutional_fnn_b_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_b_l_loop)));
-          elsif ((CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_b_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_b_l_loop)));
+          elsif ((convolutional_fnn_b_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_b_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_B_IN_ENABLE <= '1';
+            convolutional_fnn_b_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_B_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_b_l_loop)));
+            convolutional_fnn_b_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_b_l_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_B_IN_ENABLE <= '0';
+            convolutional_fnn_b_in_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' and (unsigned(index_x_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_x_out_enable = '1' and (unsigned(index_x_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_X_IN_ENABLE <= '1';
+            convolutional_fnn_x_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_X_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_x_x_loop)));
-          elsif ((CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_x_x_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_x_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_x_x_loop)));
+          elsif ((convolutional_fnn_x_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_x_x_loop) < unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_X_IN_ENABLE <= '1';
+            convolutional_fnn_x_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_X_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_x_x_loop)));
+            convolutional_fnn_x_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_x_x_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_X_IN_ENABLE <= '0';
+            convolutional_fnn_x_in_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' and (unsigned(index_xi_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_xi_out_enable = '1' and (unsigned(index_xi_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_XI_IN_ENABLE <= '1';
+            convolutional_fnn_xi_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_XI_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_xi_s_loop)));
-          elsif ((CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_xi_s_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_xi_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_xi_s_loop)));
+          elsif ((convolutional_fnn_xi_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_xi_s_loop) < unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_XI_IN_ENABLE <= '1';
+            convolutional_fnn_xi_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_XI_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_xi_s_loop)));
+            convolutional_fnn_xi_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_xi_s_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_XI_IN_ENABLE <= '0';
+            convolutional_fnn_xi_in_enable <= '0';
           end if;
 
-          if (CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' and (unsigned(index_h_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_h_out_enable = '1' and (unsigned(index_h_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_H_IN_ENABLE <= '1';
+            convolutional_fnn_h_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_H_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_h_l_loop)));
-          elsif ((CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_h_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+            convolutional_fnn_h_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_h_l_loop)));
+          elsif ((convolutional_fnn_h_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_h_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             -- CONTROL
-            CONVOLUTIONAL_FNN_H_IN_ENABLE <= '1';
+            convolutional_fnn_h_in_enable <= '1';
 
             -- DATA
-            CONVOLUTIONAL_FNN_H_IN <= VECTOR_SAMPLE_B(to_integer(unsigned(index_h_l_loop)));
+            convolutional_fnn_h_in <= VECTOR_SAMPLE_B(to_integer(unsigned(index_h_l_loop)));
           else
             -- CONTROL
-            CONVOLUTIONAL_FNN_H_IN_ENABLE <= '0';
+            convolutional_fnn_h_in_enable <= '0';
           end if;
 
           -- LOOP
-          if (CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and (unsigned(index_w_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_w_out_x_enable = '1' and (unsigned(index_w_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_w_l_loop <= ZERO_CONTROL;
             index_w_x_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' and (unsigned(index_w_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_w_out_x_enable = '1' and (unsigned(index_w_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_w_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_w_l_loop <= std_logic_vector(unsigned(index_w_l_loop) + unsigned(ONE_CONTROL));
             index_w_x_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_W_OUT_X_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_w_x_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_w_out_x_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_w_x_loop) < unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_w_x_loop <= std_logic_vector(unsigned(index_w_x_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and (unsigned(index_k_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_k_out_k_enable = '1' and (unsigned(index_k_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_i_loop <= ZERO_CONTROL;
             index_k_l_loop <= ZERO_CONTROL;
             index_k_k_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and (unsigned(index_k_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_k_out_k_enable = '1' and (unsigned(index_k_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_i_loop <= std_logic_vector(unsigned(index_k_i_loop) + unsigned(ONE_CONTROL));
             index_k_l_loop <= ZERO_CONTROL;
             index_k_k_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' and (unsigned(index_k_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_k_out_k_enable = '1' and (unsigned(index_k_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_k_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_l_loop <= std_logic_vector(unsigned(index_k_l_loop) + unsigned(ONE_CONTROL));
             index_k_k_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_K_OUT_K_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_k_k_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_k_out_k_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_k_k_loop) < unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_k_k_loop <= std_logic_vector(unsigned(index_k_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and (unsigned(index_d_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_d_out_m_enable = '1' and (unsigned(index_d_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_i_loop <= ZERO_CONTROL;
             index_d_l_loop <= ZERO_CONTROL;
             index_d_m_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and (unsigned(index_d_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_d_out_m_enable = '1' and (unsigned(index_d_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_i_loop <= std_logic_vector(unsigned(index_d_i_loop) + unsigned(ONE_CONTROL));
             index_d_l_loop <= ZERO_CONTROL;
             index_d_m_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' and (unsigned(index_d_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_d_out_m_enable = '1' and (unsigned(index_d_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_d_m_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_l_loop <= std_logic_vector(unsigned(index_d_l_loop) + unsigned(ONE_CONTROL));
             index_d_m_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_D_OUT_M_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_d_m_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_d_out_m_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_d_m_loop) < unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_d_m_loop <= std_logic_vector(unsigned(index_d_m_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and (unsigned(index_u_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_u_out_p_enable = '1' and (unsigned(index_u_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_u_l_loop <= ZERO_CONTROL;
             index_u_p_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' and (unsigned(index_u_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_u_out_p_enable = '1' and (unsigned(index_u_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_u_p_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_u_l_loop <= std_logic_vector(unsigned(index_u_l_loop) + unsigned(ONE_CONTROL));
             index_u_p_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_U_OUT_P_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_u_p_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_u_out_p_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_u_p_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_u_p_loop <= std_logic_vector(unsigned(index_u_p_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and (unsigned(index_v_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_v_out_s_enable = '1' and (unsigned(index_v_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_v_l_loop <= ZERO_CONTROL;
             index_v_s_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' and (unsigned(index_v_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_v_out_s_enable = '1' and (unsigned(index_v_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL)) and (unsigned(index_v_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_v_l_loop <= std_logic_vector(unsigned(index_v_l_loop) + unsigned(ONE_CONTROL));
             index_v_s_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_V_OUT_S_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_v_s_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_v_out_s_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_v_s_loop) < unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_v_s_loop <= std_logic_vector(unsigned(index_v_s_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and (unsigned(index_r_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_r_out_k_enable = '1' and (unsigned(index_r_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_r_i_loop <= ZERO_CONTROL;
             index_r_k_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' and (unsigned(index_r_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_r_out_k_enable = '1' and (unsigned(index_r_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_r_k_loop) = unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_r_i_loop <= std_logic_vector(unsigned(index_r_i_loop) + unsigned(ONE_CONTROL));
             index_r_k_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_R_OUT_K_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_r_k_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_W_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_r_out_k_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_r_k_loop) < unsigned(convolutional_fnn_size_w_in) - unsigned(ONE_CONTROL))) then
             index_r_k_loop <= std_logic_vector(unsigned(index_r_k_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and (unsigned(index_rho_i_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_M_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_rho_out_m_enable = '1' and (unsigned(index_rho_i_loop) = unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(convolutional_fnn_size_m_in) - unsigned(ONE_CONTROL))) then
             index_rho_i_loop <= ZERO_CONTROL;
             index_rho_m_loop <= ZERO_CONTROL;
-          elsif (CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' and (unsigned(index_rho_i_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_R_IN)-unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_M_IN)-unsigned(ONE_CONTROL))) then
+          elsif (convolutional_fnn_rho_out_m_enable = '1' and (unsigned(index_rho_i_loop) < unsigned(convolutional_fnn_size_r_in) - unsigned(ONE_CONTROL)) and (unsigned(index_rho_m_loop) = unsigned(convolutional_fnn_size_m_in) - unsigned(ONE_CONTROL))) then
             index_rho_i_loop <= std_logic_vector(unsigned(index_rho_i_loop) + unsigned(ONE_CONTROL));
             index_rho_m_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_RHO_OUT_M_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_rho_m_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_M_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_rho_out_m_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_rho_m_loop) < unsigned(convolutional_fnn_size_m_in) - unsigned(ONE_CONTROL))) then
             index_rho_m_loop <= std_logic_vector(unsigned(index_rho_m_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' and (unsigned(index_b_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_b_out_enable = '1' and (unsigned(index_b_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_b_l_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_B_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_b_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_b_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_b_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_b_l_loop <= std_logic_vector(unsigned(index_b_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' and (unsigned(index_x_x_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_x_out_enable = '1' and (unsigned(index_x_x_loop) = unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_x_x_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_X_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_x_x_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_X_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_x_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_x_x_loop) < unsigned(convolutional_fnn_size_x_in) - unsigned(ONE_CONTROL))) then
             index_x_x_loop <= std_logic_vector(unsigned(index_x_x_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' and (unsigned(index_xi_s_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_xi_out_enable = '1' and (unsigned(index_xi_s_loop) = unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_xi_s_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_XI_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_xi_s_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_S_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_xi_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_xi_s_loop) < unsigned(convolutional_fnn_size_s_in) - unsigned(ONE_CONTROL))) then
             index_xi_s_loop <= std_logic_vector(unsigned(index_xi_s_loop) + unsigned(ONE_CONTROL));
           end if;
 
-          if (CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' and (unsigned(index_h_l_loop) = unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          if (convolutional_fnn_h_out_enable = '1' and (unsigned(index_h_l_loop) = unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_h_l_loop <= ZERO_CONTROL;
-          elsif ((CONVOLUTIONAL_FNN_H_OUT_ENABLE = '1' or CONVOLUTIONAL_FNN_START = '1') and (unsigned(index_h_l_loop) < unsigned(CONVOLUTIONAL_FNN_SIZE_L_IN)-unsigned(ONE_CONTROL))) then
+          elsif ((convolutional_fnn_h_out_enable = '1' or convolutional_fnn_start = '1') and (unsigned(index_h_l_loop) < unsigned(convolutional_fnn_size_l_in) - unsigned(ONE_CONTROL))) then
             index_h_l_loop <= std_logic_vector(unsigned(index_h_l_loop) + unsigned(ONE_CONTROL));
           end if;
 
@@ -1153,18 +1184,20 @@ begin
           wait until rising_edge(clk_int);
 
           -- CONTROL
-          exit CONVOLUTIONAL_FNN_SECOND_RUN when CONVOLUTIONAL_FNN_READY = '1';
+          exit CONVOLUTIONAL_FNN_SECOND_RUN when convolutional_fnn_ready = '1';
+
         end loop CONVOLUTIONAL_FNN_SECOND_RUN;
+
       end if;
 
       wait for WORKING;
-
     end if;
 
-    assert false
+    -- Signal completion of the test sequence.
+    a_end_of_test : assert false
       report "END OF TEST"
       severity failure;
 
-  end process main_test;
+  end process p_main_test;
 
-end architecture;
+end architecture model_convolutional_fnn_stimulus_architecture;

@@ -37,12 +37,15 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Translate transaction fields into interface activity.
 class accelerator_driver;
-  virtual peripheral_design_if         vif;
-  mailbox                generator_to_driver;
-  accelerator_transaction transaction;
+  // Virtual interface for access to the design signals.
+  virtual peripheral_design_if vif;
+  mailbox                      generator_to_driver;
+  accelerator_transaction      transaction;
 
-  function new(mailbox generator_to_driver, virtual peripheral_design_if vif);
+  function new(input mailbox generator_to_driver,  // Requests waiting for the bus driver.
+               input virtual peripheral_design_if vif);
     this.generator_to_driver = generator_to_driver;
     this.vif                 = vif;
   endfunction
@@ -51,7 +54,7 @@ class accelerator_driver;
     forever begin
       // Driver to the DUT
       @(posedge vif.clk);
-      generator_to_driver.get(transaction);
+      generator_to_driver.get(transaction);  // Wait for the next generated request.
       //$display("ip1 = %0d, ip2 = %0d", transaction.ip1, transaction.ip2);
       vif.ip1 <= transaction.ip1;
       vif.ip2 <= transaction.ip2;

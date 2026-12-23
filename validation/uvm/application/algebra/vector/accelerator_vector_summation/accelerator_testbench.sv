@@ -37,16 +37,21 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive the test clock and stimulus for the connected design.
 module accelerator_testbench;
-  reg        clk;
-  reg        rst;
+  // Clock and reset for the testbench.
+  reg clk;
+  reg rst;
 
-  reg  [7:0] ip1;
-  reg  [7:0] ip2;
+  // Input operands for the current transaction.
+  reg [7:0] ip1;
+  reg [7:0] ip2;
 
+  // Output value including the carry bit.
   wire [8:0] out;
 
-  accelerator_design dut (
+  // Connect the design under test to the verification signals.
+  accelerator_design u_dut (
     .clk(clk),
     .rst(rst),
 
@@ -56,9 +61,13 @@ module accelerator_testbench;
     .out(out)
   );
 
-  always #1 clk = ~clk;
+  // Toggle the clock for the simulation.
+  always begin : p_clock
+    #1 clk = ~clk;
+  end
 
-  initial begin
+  // Apply the input sequence to the test fixture.
+  initial begin : p_stimulus
     // Dump waves
     $dumpfile("system.vcd");
     $dumpvars(0, accelerator_testbench);

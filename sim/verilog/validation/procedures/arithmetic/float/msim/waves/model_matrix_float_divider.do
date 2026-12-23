@@ -6,24 +6,24 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX FLOAT DIVIDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/CLK
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/RST
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/START
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/SIZE_I_IN
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/SIZE_J_IN
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_A_IN_I_ENABLE
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_A_IN_J_ENABLE
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_A_IN
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_B_IN_I_ENABLE
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_B_IN_J_ENABLE
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_B_IN
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/READY
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_OUT_I_ENABLE
+add wave -noupdate /model_float_testbench/matrix_float_divider/clk
+add wave -noupdate /model_float_testbench/matrix_float_divider/rst
+add wave -noupdate /model_float_testbench/matrix_float_divider/start
+add wave -noupdate /model_float_testbench/matrix_float_divider/size_i_in
+add wave -noupdate /model_float_testbench/matrix_float_divider/size_j_in
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_a_in_i_enable
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_a_in_j_enable
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_a_in
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_b_in_i_enable
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_b_in_j_enable
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_b_in
+add wave -noupdate /model_float_testbench/matrix_float_divider/ready
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_out_i_enable
 add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/index_i_loop
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_OUT_J_ENABLE
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_out_j_enable
 add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/index_j_loop
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/DATA_OUT
-add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/OVERFLOW_OUT
+add wave -noupdate /model_float_testbench/matrix_float_divider/data_out
+add wave -noupdate /model_float_testbench/matrix_float_divider/overflow_out
 
 add wave -noupdate /model_float_testbench/model_matrix_float_divider_test/matrix_float_divider/divider_ctrl_fsm_int
 

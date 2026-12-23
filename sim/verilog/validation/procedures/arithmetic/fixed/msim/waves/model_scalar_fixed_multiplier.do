@@ -6,14 +6,14 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR SCALAR FIXED MULTIPLIER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/CLK
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/RST
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/START
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/DATA_A_IN
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/DATA_B_IN
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/READY
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/DATA_OUT
-add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/OVERFLOW_OUT
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/clk
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/rst
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/start
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/data_a_in
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/data_b_in
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/ready
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/data_out
+add wave -noupdate /model_fixed_testbench/scalar_fixed_multiplier/overflow_out
 
 add wave -noupdate /model_fixed_testbench/model_scalar_fixed_multiplier_test/scalar_fixed_multiplier/multiplier_ctrl_fsm_int
 

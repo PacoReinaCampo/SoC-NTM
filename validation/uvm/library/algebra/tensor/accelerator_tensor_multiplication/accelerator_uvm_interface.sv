@@ -37,7 +37,9 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share the clock, reset and data signals between the DUT and verification components.
 interface accelerator_design_if (
+  // Clock and reset for the design interface.
   input logic clk,
   input logic rst
 );
@@ -46,5 +48,6 @@ interface accelerator_design_if (
   logic [7:0] ip1;
   logic [7:0] ip2;
 
+  // Output value including the carry bit.
   logic [8:0] out;
 endinterface

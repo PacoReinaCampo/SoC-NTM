@@ -1,7 +1,13 @@
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
-module ntm_accelerator_mpsoc_tasks_clock (input wire finished, output bit clk);
-  initial begin
+// Generate the clock and reset for the mpsoc tasks test.
+module ntm_accelerator_mpsoc_tasks_clock (
+  // Report when the selected operation has completed.
+  input  wire finished,
+  output bit  clk
+);
+  // Toggle the clock for the simulation.
+  initial begin : p_clock
     clk = 0;
     while (!finished) begin
       #5 clk = ~clk;

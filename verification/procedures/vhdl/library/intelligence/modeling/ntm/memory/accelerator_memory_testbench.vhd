@@ -37,12 +37,13 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_math_vhdl_pkg.all;
+  use work.accelerator_core_vhdl_pkg.all;
+  use work.accelerator_memory_pkg.all;
 
-use work.accelerator_math_vhdl_pkg.all;
-use work.accelerator_core_vhdl_pkg.all;
-use work.accelerator_memory_pkg.all;
+-- Drive the accelerator memory tests and monitor the responses.
 
 entity accelerator_memory_testbench is
   generic (
@@ -50,19 +51,22 @@ entity accelerator_memory_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
     -- FUNCTIONALITY
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_MEMORY_TEST   : boolean := false;
     ENABLE_ACCELERATOR_MEMORY_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_MEMORY_CASE_1 : boolean := false
-    );
-end accelerator_memory_testbench;
+  );
+end entity accelerator_memory_testbench;
+
+-- Simulation logic for the memory testbench.
 
 architecture accelerator_memory_testbench_architecture of accelerator_memory_testbench is
 
@@ -71,65 +75,85 @@ architecture accelerator_memory_testbench_architecture of accelerator_memory_tes
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the memory testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   -- ADDRESSING
   -- CONTROL
+  -- Request and completion handshake for the addressing.
   signal start_addressing : std_logic;
   signal ready_addressing : std_logic;
 
+  -- Transfer strobes for the K input.
   signal k_in_i_enable_addressing : std_logic;
   signal k_in_k_enable_addressing : std_logic;
 
+  -- Enable transfers on the beta in path.
   signal beta_in_enable_addressing : std_logic;
 
+  -- Transfer strobes for the G input.
   signal g_in_enable_addressing : std_logic;
 
+  -- Transfer strobes for the S input.
   signal s_in_i_enable_addressing : std_logic;
   signal s_in_j_enable_addressing : std_logic;
 
+  -- Enable transfers on the gamma in path.
   signal gamma_in_enable_addressing : std_logic;
 
+  -- Transfer strobes for the K output.
   signal k_out_i_enable_addressing : std_logic;
   signal k_out_k_enable_addressing : std_logic;
 
+  -- Enable transfers on the beta output path.
   signal beta_out_enable_addressing : std_logic;
 
+  -- Transfer strobes for the G output.
   signal g_out_enable_addressing : std_logic;
 
+  -- Transfer strobes for the S output.
   signal s_out_i_enable_addressing : std_logic;
   signal s_out_j_enable_addressing : std_logic;
 
+  -- Enable transfers on the gamma output path.
   signal gamma_out_enable_addressing : std_logic;
 
+  -- Transfer strobes for the M input.
   signal m_in_j_enable_addressing : std_logic;
   signal m_in_k_enable_addressing : std_logic;
 
+  -- Transfer strobes for the M output.
   signal m_out_j_enable_addressing : std_logic;
   signal m_out_k_enable_addressing : std_logic;
 
+  -- Transfer strobes for the W input.
   signal w_in_i_enable_addressing : std_logic;
   signal w_in_j_enable_addressing : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_i_enable_addressing : std_logic;
   signal w_out_j_enable_addressing : std_logic;
 
   -- DATA
-  signal size_r_in_addressing : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_n_in_addressing : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_addressing : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the memory testbench.
+  signal size_r_in_addressing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_n_in_addressing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_addressing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal k_in_addressing     : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal beta_in_addressing  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal g_in_addressing     : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal s_in_addressing     : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal gamma_in_addressing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for k input addressing.
+  signal k_in_addressing     : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal beta_in_addressing  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal g_in_addressing     : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal s_in_addressing     : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal gamma_in_addressing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal m_in_addressing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for m input addressing.
+  signal m_in_addressing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal w_in_addressing  : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal w_out_addressing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w input addressing.
+  signal w_in_addressing  : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal w_out_addressing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -138,7 +162,8 @@ begin
   ------------------------------------------------------------------------------
 
   -- STIMULUS
-  memory_stimulus : accelerator_memory_stimulus
+  -- Connect the memory stimulus to its local interface.
+  u_memory_stimulus : accelerator_memory_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -150,11 +175,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       ACCELERATOR_MEMORY_START => start_addressing,
@@ -211,18 +236,19 @@ begin
 
       ACCELERATOR_MEMORY_W_IN  => w_in_addressing,
       ACCELERATOR_MEMORY_W_OUT => w_out_addressing
-      );
+    );
 
   -- ADDRESSING
-  addressing : accelerator_addressing
+  -- Connect the addressing to its local interface.
+  u_addressing : accelerator_addressing
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_addressing,
@@ -279,6 +305,6 @@ begin
 
       W_IN  => w_in_addressing,
       W_OUT => w_out_addressing
-      );
+    );
 
-end accelerator_memory_testbench_architecture;
+end architecture accelerator_memory_testbench_architecture;

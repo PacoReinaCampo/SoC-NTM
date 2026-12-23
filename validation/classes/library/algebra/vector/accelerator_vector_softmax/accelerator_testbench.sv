@@ -40,30 +40,39 @@
 `include "accelerator_interface.sv"
 `include "accelerator_test.sv"
 
+// Drive the test clock and stimulus for the connected design.
 module accelerator_testbench;
+  // Clock and reset for the testbench.
   bit clk;
   bit rst;
 
-  always #2 clk = ~clk;
+  // Toggle the clock for the simulation.
+  always begin : p_clock
+    #2 clk = ~clk;
+  end
 
-  peripheral_design_if vif (
+  // Bundle the signals shared by the test and the design.
+  peripheral_design_if u_bus_if (
     clk,
     rst
   );
 
-  accelerator_design dut (
-    .clk(vif.clk),
-    .rst(vif.rst),
+  // Connect the design under test to the verification signals.
+  accelerator_design u_dut (
+    .clk(u_bus_if.clk),
+    .rst(u_bus_if.rst),
 
-    .in1(vif.ip1),
-    .in2(vif.ip2),
+    .in1(u_bus_if.ip1),
+    .in2(u_bus_if.ip2),
 
-    .out(vif.out)
+    .out(u_bus_if.out)
   );
 
-  accelerator_test t1 (vif);
+  // Drive the test through the shared interface.
+  accelerator_test u_test (u_bus_if);
 
-  initial begin
+  // Drive the testbench reset sequence.
+  initial begin : p_reset
     clk = 0;
     rst = 1;
     #5;
@@ -71,7 +80,8 @@ module accelerator_testbench;
     rst = 0;
   end
 
-  initial begin
+  // Record waveforms for inspection after simulation.
+  initial begin : p_dump_waveforms
     // Dump waves
     $dumpfile("dump.vcd");
     $dumpvars(0);

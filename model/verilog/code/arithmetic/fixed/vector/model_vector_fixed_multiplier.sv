@@ -37,30 +37,37 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Control the vector fixed multiplier operation through the START and READY handshake.
 module model_vector_fixed_multiplier #(
+  // Data and control widths in bits.
   parameter DATA_SIZE    = 64,
   parameter CONTROL_SIZE = 4
 ) (
-  // GLOBAL
-  input CLK,
-  input RST,
+  // The control logic advances on rising clk edges. A falling rst asserts reset asynchronously.
+  input clk,
+  input rst,
 
   // CONTROL
-  input      START,
-  output reg READY,
+  // Request and completion handshake for the vector fixed multiplier.
+  input      start,
+  output reg ready,
 
-  input DATA_A_IN_ENABLE,
-  input DATA_B_IN_ENABLE,
+  // Transfer strobes for the operand A input.
+  input data_a_in_enable,
+  input data_b_in_enable,
 
-  output reg DATA_OUT_ENABLE,
+  // Transfer strobes for the data output.
+  output reg data_out_enable,
 
   // DATA
-  input [CONTROL_SIZE-1:0] SIZE_IN,
-  input [   DATA_SIZE-1:0] DATA_A_IN,
-  input [   DATA_SIZE-1:0] DATA_B_IN,
+  // Number of elements in the input.
+  input [CONTROL_SIZE-1:0] size_in,
+  input [   DATA_SIZE-1:0] data_a_in,
+  input [   DATA_SIZE-1:0] data_b_in,
 
-  output reg [DATA_SIZE-1:0] DATA_OUT,
-  output reg                 OVERFLOW_OUT
+  // Result and status from the vector fixed multiplier.
+  output reg [DATA_SIZE-1:0] data_out,
+  output reg                 overflow_out
 );
 
   import model_arithmetic_verilog_pkg::*;
@@ -69,11 +76,12 @@ module model_vector_fixed_multiplier #(
   // Types
   //////////////////////////////////////////////////////////////////////////////
 
+  // Legal phases of the multiplier control sequence.
   typedef enum logic [1:0] {
-    STARTER_STATE,
-    INPUT_STATE,
-    ENDER_STATE
-  } multiplier_ctrl_fsm;
+    STATE_STARTER,
+    STATE_INPUT,
+    STATE_ENDER
+  } multiplier_ctrl_fsm_t;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants
@@ -84,25 +92,30 @@ module model_vector_fixed_multiplier #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Finite State Machine
-  multiplier_ctrl_fsm                    multiplier_ctrl_fsm_int = STARTER_STATE;
+  multiplier_ctrl_fsm_t multiplier_ctrl_fsm_int = STATE_STARTER;
 
   // Data Internal
-  reg                 [CONTROL_SIZE-1:0] index_loop;
+  reg [CONTROL_SIZE-1:0] index_loop;
 
-  reg                                    data_a_in_multiplier_int;
-  reg                                    data_b_in_multiplier_int;
+  // Input operands for the multiplier internal.
+  reg data_a_in_multiplier_int;
+  reg data_b_in_multiplier_int;
 
   // MULTIPLIER
   // CONTROL
-  reg                                    start_scalar_fixed_multiplier;
-  wire                                   ready_scalar_fixed_multiplier;
+  // Request a new operation from the scalar fixed multiplier.
+  reg  start_scalar_fixed_multiplier;
+  // Completion indication from the scalar fixed multiplier.
+  wire ready_scalar_fixed_multiplier;
 
   // DATA
-  reg                 [   DATA_SIZE-1:0] data_a_in_scalar_fixed_multiplier;
-  reg                 [   DATA_SIZE-1:0] data_b_in_scalar_fixed_multiplier;
+  // Input operands for the scalar fixed multiplier.
+  reg [DATA_SIZE-1:0] data_a_in_scalar_fixed_multiplier;
+  reg [DATA_SIZE-1:0] data_b_in_scalar_fixed_multiplier;
 
-  wire                [   DATA_SIZE-1:0] data_out_scalar_fixed_multiplier;
-  wire                                   overflow_out_scalar_fixed_multiplier;
+  // Result and status from the scalar fixed multiplier.
+  wire [DATA_SIZE-1:0] data_out_scalar_fixed_multiplier;
+  wire                 overflow_out_scalar_fixed_multiplier;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -111,24 +124,25 @@ module model_vector_fixed_multiplier #(
   // DATA_OUT = DATA_A_IN · DATA_B_IN = M_A_IN · M_B_IN · 2^(E_A_IN + E_B_IN)
 
   // CONTROL
-  always @(posedge CLK or negedge RST) begin : ctrl_fsm
-    if (RST == 1'b0) begin
+  // Advance the control state for the vector fixed multiplier.
+  always @(posedge clk or negedge rst) begin : p_ctrl_fsm
+    if (rst == 1'b0) begin
       // Data Outputs
-      DATA_OUT                          <= ZERO_DATA;
-      OVERFLOW_OUT                      <= 1'b0;
+      data_out     <= ZERO_DATA;
+      overflow_out <= 1'b0;
 
       // Control Outputs
-      READY                             <= 1'b0;
+      ready <= 1'b0;
 
-      DATA_OUT_ENABLE                   <= 1'b0;
+      data_out_enable <= 1'b0;
 
       // Control Internal
-      start_scalar_fixed_multiplier     <= 1'b0;
+      start_scalar_fixed_multiplier <= 1'b0;
 
-      index_loop                        <= ZERO_CONTROL;
+      index_loop <= ZERO_CONTROL;
 
-      data_a_in_multiplier_int          <= 1'b0;
-      data_b_in_multiplier_int          <= 1'b0;
+      data_a_in_multiplier_int <= 1'b0;
+      data_b_in_multiplier_int <= 1'b0;
 
       // Data Internal
       data_a_in_scalar_fixed_multiplier <= ZERO_DATA;
@@ -137,95 +151,95 @@ module model_vector_fixed_multiplier #(
     end else begin
 
       case (multiplier_ctrl_fsm_int)
-        STARTER_STATE: begin  // STEP 0
+        STATE_STARTER: begin  // STEP 0
           // Control Outputs
-          READY <= 1'b0;
+          ready <= 1'b0;
 
-          if (START == 1'b1) begin
+          if (start == 1'b1) begin
             // Control Outputs
-            DATA_OUT_ENABLE         <= 1'b1;
+            data_out_enable <= 1'b1;
 
             // Control Internal
-            index_loop              <= ZERO_CONTROL;
+            index_loop <= ZERO_CONTROL;
 
             // FSM Control
-            multiplier_ctrl_fsm_int <= INPUT_STATE;
+            multiplier_ctrl_fsm_int <= STATE_INPUT;
           end else begin
             // Control Outputs
-            DATA_OUT_ENABLE <= 1'b0;
+            data_out_enable <= 1'b0;
           end
 
         end
-        INPUT_STATE: begin  // STEP 1
+        STATE_INPUT: begin  // STEP 1
 
-          if (DATA_A_IN_ENABLE == 1'b1) begin
+          if (data_a_in_enable == 1'b1) begin
             // Data Inputs
-            data_a_in_scalar_fixed_multiplier <= DATA_A_IN;
+            data_a_in_scalar_fixed_multiplier <= data_a_in;
 
             // Control Internal
-            data_a_in_multiplier_int          <= 1'b1;
+            data_a_in_multiplier_int <= 1'b1;
           end
 
-          if (DATA_B_IN_ENABLE == 1'b1) begin
+          if (data_b_in_enable == 1'b1) begin
             // Data Inputs
-            data_b_in_scalar_fixed_multiplier <= DATA_B_IN;
+            data_b_in_scalar_fixed_multiplier <= data_b_in;
 
             // Control Internal
-            data_b_in_multiplier_int          <= 1'b1;
+            data_b_in_multiplier_int <= 1'b1;
           end
 
           if (data_a_in_multiplier_int == 1'b1 && data_b_in_multiplier_int == 1'b1) begin
             // Control Internal
             start_scalar_fixed_multiplier <= 1'b1;
 
-            data_a_in_multiplier_int      <= 1'b0;
-            data_b_in_multiplier_int      <= 1'b0;
+            data_a_in_multiplier_int <= 1'b0;
+            data_b_in_multiplier_int <= 1'b0;
 
             // FSM Control
-            multiplier_ctrl_fsm_int       <= ENDER_STATE;
+            multiplier_ctrl_fsm_int <= STATE_ENDER;
           end
 
           // Control Outputs
-          DATA_OUT_ENABLE <= 1'b0;
+          data_out_enable <= 1'b0;
 
         end
-        ENDER_STATE: begin  // STEP 2
+        STATE_ENDER: begin  // STEP 2
 
           if (ready_scalar_fixed_multiplier == 1'b1) begin
-            if (index_loop == SIZE_IN - ONE_CONTROL) begin
+            if (index_loop == size_in - ONE_CONTROL) begin
               // Control Outputs
-              READY                   <= 1'b1;
+              ready <= 1'b1;
 
               // Control Internal
-              index_loop              <= ZERO_CONTROL;
+              index_loop <= ZERO_CONTROL;
 
               // FSM Control
-              multiplier_ctrl_fsm_int <= STARTER_STATE;
+              multiplier_ctrl_fsm_int <= STATE_STARTER;
             end else begin
               // Control Internal
-              index_loop              <= index_loop + ONE_CONTROL;
+              index_loop <= index_loop + ONE_CONTROL;
 
               // FSM Control
-              multiplier_ctrl_fsm_int <= INPUT_STATE;
+              multiplier_ctrl_fsm_int <= STATE_INPUT;
             end
 
             // Data Outputs
-            DATA_OUT        <= data_out_scalar_fixed_multiplier;
+            data_out <= data_out_scalar_fixed_multiplier;
 
             // Control Outputs
-            DATA_OUT_ENABLE <= 1'b1;
+            data_out_enable <= 1'b1;
           end else begin
             // Control Internal
             start_scalar_fixed_multiplier <= 1'b0;
 
-            data_a_in_multiplier_int      <= 1'b0;
-            data_b_in_multiplier_int      <= 1'b0;
+            data_a_in_multiplier_int <= 1'b0;
+            data_b_in_multiplier_int <= 1'b0;
           end
 
         end
         default: begin
           // FSM Control
-          multiplier_ctrl_fsm_int <= STARTER_STATE;
+          multiplier_ctrl_fsm_int <= STATE_STARTER;
         end
       endcase
     end
@@ -237,19 +251,19 @@ module model_vector_fixed_multiplier #(
     .CONTROL_SIZE(CONTROL_SIZE)
   ) scalar_fixed_multiplier (
     // GLOBAL
-    .CLK(CLK),
-    .RST(RST),
+    .clk(clk),
+    .rst(rst),
 
     // CONTROL
-    .START(start_scalar_fixed_multiplier),
-    .READY(ready_scalar_fixed_multiplier),
+    .start(start_scalar_fixed_multiplier),
+    .ready(ready_scalar_fixed_multiplier),
 
     // DATA
-    .DATA_A_IN(data_a_in_scalar_fixed_multiplier),
-    .DATA_B_IN(data_b_in_scalar_fixed_multiplier),
+    .data_a_in(data_a_in_scalar_fixed_multiplier),
+    .data_b_in(data_b_in_scalar_fixed_multiplier),
 
-    .DATA_OUT    (data_out_scalar_fixed_multiplier),
-    .OVERFLOW_OUT(overflow_out_scalar_fixed_multiplier)
+    .data_out    (data_out_scalar_fixed_multiplier),
+    .overflow_out(overflow_out_scalar_fixed_multiplier)
   );
 
 endmodule

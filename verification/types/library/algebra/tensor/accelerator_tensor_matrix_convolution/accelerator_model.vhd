@@ -39,22 +39,29 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+
+-- Compute the unsigned reference sum used to check the registered adder.
 
 entity accelerator_model is
   generic (
+    -- Data word width in bits.
     DATA_SIZE : positive := 4
-    );
+  );
   port (
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the model.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
-    DATA_A_IN : in  unsigned(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in  unsigned(DATA_SIZE-1 downto 0);
-    DATA_OUT  : out unsigned(DATA_SIZE downto 0)
-    );
+    -- Input operands for the model.
+    data_a_in : in    unsigned(DATA_SIZE - 1 downto 0);
+    data_b_in : in    unsigned(DATA_SIZE - 1 downto 0);
+    data_out  : out   unsigned(DATA_SIZE downto 0)
+  );
 end entity accelerator_model;
+
+-- Compute the reference sum with space for the carry bit.
 
 architecture accelerator_model_architecture of accelerator_model is
 
@@ -64,14 +71,20 @@ begin
   -- Body
   ------------------------------------------------------------------------------
 
-  model : process (CLK, RST) is
+  -- Form the expected sum for comparison with the implementation.
+  p_reference_sum : process (clk, rst) is
+
+    -- Carry propagated between adjacent operand bits.
     variable carry_int : std_logic;
+
   begin
-    if(RST = '0') then
-      DATA_OUT <= (others => '0');
-    elsif(rising_edge(CLK)) then
-      DATA_OUT <= ('0' & DATA_A_IN) + ('0' & DATA_B_IN);
+
+    if (rst = '0') then
+      data_out <= (others => '0');
+    elsif (rising_edge(clk)) then
+      data_out <= ('0' & data_a_in) + ('0' & data_b_in);
     end if;
-  end process model;
+
+  end process p_reference_sum;
 
 end architecture accelerator_model_architecture;

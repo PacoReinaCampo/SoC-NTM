@@ -1,9 +1,17 @@
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
 // One bus request must retire exactly once before the next request.
-module ntm_model_mpsoc_classes_monitor (input wire clk, rst_n, start, ready);
+module ntm_model_mpsoc_classes_monitor (
+  // Clock, reset and transfer signals for the NTM model MPSoC classes monitor.
+  input wire clk,
+  input wire rst_n,
+  input wire start,
+  input wire ready
+);
+  // Local storage for pending.
   bit pending;
-  always @(posedge clk) begin
+  // Check the observed transfer against the expected result.
+  always @(posedge clk) begin : p_check_transfer
     if (!rst_n) pending <= 0;
     else if (start) begin
       if (pending) $fatal(1, "Overlapping bus request");

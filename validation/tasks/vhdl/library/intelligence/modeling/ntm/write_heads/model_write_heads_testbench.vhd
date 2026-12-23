@@ -37,12 +37,13 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_math_vhdl_pkg.all;
+  use work.model_ntm_core_vhdl_pkg.all;
+  use work.model_write_heads_pkg.all;
 
-use work.model_math_vhdl_pkg.all;
-use work.model_ntm_core_vhdl_pkg.all;
-use work.model_write_heads_pkg.all;
+-- Drive the model write heads tests and monitor the responses.
 
 entity model_write_heads_testbench is
   generic (
@@ -50,19 +51,22 @@ entity model_write_heads_testbench is
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4;
 
-    X : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- x in 0 to X-1
-    Y : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- y in 0 to Y-1
-    N : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- j in 0 to N-1
-    W : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- k in 0 to W-1
-    L : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- l in 0 to L-1
-    R : std_logic_vector(DATA_SIZE-1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE));  -- i in 0 to R-1
+    X : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- x in 0 to X-1
+    Y : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- y in 0 to Y-1
+    N : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- j in 0 to N-1
+    W : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- k in 0 to W-1
+    L : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- l in 0 to L-1
+    R : std_logic_vector(DATA_SIZE - 1 downto 0) := std_logic_vector(to_unsigned(64, DATA_SIZE)); -- i in 0 to R-1
 
     -- FUNCTIONALITY
+    -- Select the enabled test cases.
     ENABLE_ACCELERATOR_WRITE_HEADS_TEST   : boolean := false;
     ENABLE_ACCELERATOR_WRITE_HEADS_CASE_0 : boolean := false;
     ENABLE_ACCELERATOR_WRITE_HEADS_CASE_1 : boolean := false
-    );
-end model_write_heads_testbench;
+  );
+end entity model_write_heads_testbench;
+
+-- Simulation logic for the write heads testbench.
 
 architecture model_write_heads_testbench_architecture of model_write_heads_testbench is
 
@@ -71,72 +75,93 @@ architecture model_write_heads_testbench_architecture of model_write_heads_testb
   ------------------------------------------------------------------------------
 
   -- GLOBAL
-  signal CLK : std_logic;
-  signal RST : std_logic;
+  -- Clock and reset for the write heads testbench.
+  signal clk : std_logic;
+  signal rst : std_logic;
 
   -- WRITING
   -- CONTROL
+  -- Request and completion handshake for the writing.
   signal start_writing : std_logic;
   signal ready_writing : std_logic;
 
+  -- Transfer strobes for the M input.
   signal m_in_j_enable_writing : std_logic;
   signal m_in_k_enable_writing : std_logic;
 
+  -- Transfer strobes for the W input.
   signal w_in_i_enable_writing : std_logic;
   signal w_in_j_enable_writing : std_logic;
 
+  -- Transfer strobes for the A input.
   signal a_in_enable_writing : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_i_enable_writing : std_logic;
   signal w_out_j_enable_writing : std_logic;
 
+  -- Transfer strobes for the A output.
   signal a_out_enable_writing : std_logic;
 
+  -- Transfer strobes for the M output.
   signal m_out_j_enable_writing : std_logic;
   signal m_out_k_enable_writing : std_logic;
 
   -- DATA
-  signal size_r_in_writing : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_n_in_writing : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_writing : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the write heads testbench.
+  signal size_r_in_writing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_n_in_writing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_writing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal w_in_writing : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal m_in_writing : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal a_in_writing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w input writing.
+  signal w_in_writing : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal m_in_writing : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal a_in_writing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal m_out_writing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for m output writing.
+  signal m_out_writing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
   -- ERASING
   -- CONTROL
+  -- Request and completion handshake for the erasing.
   signal start_erasing : std_logic;
   signal ready_erasing : std_logic;
 
+  -- Transfer strobes for the M input.
   signal m_in_j_enable_erasing : std_logic;
   signal m_in_k_enable_erasing : std_logic;
 
+  -- Transfer strobes for the W input.
   signal w_in_i_enable_erasing : std_logic;
   signal w_in_j_enable_erasing : std_logic;
 
+  -- Transfer strobes for the E input.
   signal e_in_enable_erasing : std_logic;
 
+  -- Transfer strobes for the W output.
   signal w_out_i_enable_erasing : std_logic;
   signal w_out_j_enable_erasing : std_logic;
 
+  -- Transfer strobes for the E output.
   signal e_out_enable_erasing : std_logic;
 
+  -- Transfer strobes for the M output.
   signal m_out_j_enable_erasing : std_logic;
   signal m_out_k_enable_erasing : std_logic;
 
   -- DATA
-  signal size_r_in_erasing : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_n_in_erasing : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_w_in_erasing : std_logic_vector(CONTROL_SIZE-1 downto 0);
+  -- Dimension limits for the write heads testbench.
+  signal size_r_in_erasing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_n_in_erasing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_w_in_erasing : std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-  signal w_in_erasing : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal m_in_erasing : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal e_in_erasing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Working values for w input erasing.
+  signal w_in_erasing : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal m_in_erasing : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal e_in_erasing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
-  signal m_out_erasing : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Local storage for m output erasing.
+  signal m_out_erasing : std_logic_vector(DATA_SIZE - 1 downto 0);
 
 begin
 
@@ -145,7 +170,8 @@ begin
   ------------------------------------------------------------------------------
 
   -- STIMULUS
-  write_heads_stimulus : model_write_heads_stimulus
+  -- Connect the write heads stimulus to its local interface.
+  u_write_heads_stimulus : model_write_heads_stimulus
     generic map (
       -- SYSTEM-SIZE
       DATA_SIZE    => DATA_SIZE,
@@ -157,11 +183,11 @@ begin
       W => W,
       L => L,
       R => R
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       ACCELERATOR_WRITE_HEADS_START => start_writing,
@@ -193,18 +219,19 @@ begin
       ACCELERATOR_WRITE_HEADS_A_IN => a_in_writing,
 
       ACCELERATOR_WRITE_HEADS_M_OUT => m_out_writing
-      );
+    );
 
   -- WRITING
-  writing : model_writing
+  -- Connect the writing to its local interface.
+  u_writing : model_writing
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_writing,
@@ -236,18 +263,19 @@ begin
       A_IN => a_in_writing,
 
       M_OUT => m_out_writing
-      );
+    );
 
   -- ERASING
-  erasing : model_erasing
+  -- Connect the erasing to its local interface.
+  u_erasing : model_erasing
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
       START => start_erasing,
@@ -279,6 +307,6 @@ begin
       E_IN => e_in_erasing,
 
       M_OUT => m_out_erasing
-      );
+    );
 
-end model_write_heads_testbench_architecture;
+end architecture model_write_heads_testbench_architecture;

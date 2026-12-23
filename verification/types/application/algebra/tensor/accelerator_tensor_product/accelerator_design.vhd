@@ -39,22 +39,29 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+
+-- Add unsigned operands bit by bit, retaining the final carry in the extra result bit.
 
 entity accelerator_design is
   generic (
+    -- Data word width in bits.
     DATA_SIZE : positive := 4
-    );
+  );
   port (
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the design.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
-    DATA_A_IN : in  unsigned(DATA_SIZE-1 downto 0);
-    DATA_B_IN : in  unsigned(DATA_SIZE-1 downto 0);
-    DATA_OUT  : out unsigned(DATA_SIZE downto 0)
-    );
+    -- Input operands for the design.
+    data_a_in : in    unsigned(DATA_SIZE - 1 downto 0);
+    data_b_in : in    unsigned(DATA_SIZE - 1 downto 0);
+    data_out  : out   unsigned(DATA_SIZE downto 0)
+  );
 end entity accelerator_design;
+
+-- Propagate the carry from low to high bits and register the extended sum.
 
 architecture accelerator_design_architecture of accelerator_design is
 
@@ -64,28 +71,36 @@ begin
   -- Body
   ------------------------------------------------------------------------------
 
-  design : process (CLK, RST) is
+  -- Register the sum of the two operands on the active clock edge.
+  p_add_operands : process (clk, rst) is
+
+    -- Carry propagated between adjacent operand bits.
     variable carry_int : std_logic;
+
   begin
-    if(RST = '0') then
-      DATA_OUT <= (others => '0');
-    elsif(rising_edge(CLK)) then
+
+    if (rst = '0') then
+      data_out <= (others => '0');
+    elsif (rising_edge(clk)) then
       carry_int := '0';
 
-      for index_loop in 0 to DATA_SIZE-1 loop
-        if(index_loop = 0) then
-          DATA_OUT(index_loop) <= DATA_A_IN(index_loop) xor DATA_B_IN(index_loop);
+      for index_loop in 0 to DATA_SIZE - 1 loop
+
+        if (index_loop = 0) then
+          data_out(index_loop) <= data_a_in(index_loop) xor data_b_in(index_loop);
         else
-          DATA_OUT(index_loop) <= DATA_A_IN(index_loop) xor DATA_B_IN(index_loop) xor carry_int;
+          data_out(index_loop) <= data_a_in(index_loop) xor data_b_in(index_loop) xor carry_int;
         end if;
 
-        carry_int := (DATA_A_IN(index_loop) and DATA_B_IN(index_loop)) or
-                     (DATA_A_IN(index_loop) and carry_int) or
-                     (DATA_B_IN(index_loop) and carry_int);
+        carry_int := (data_a_in(index_loop) and data_b_in(index_loop)) or
+                     (data_a_in(index_loop) and carry_int) or
+                     (data_b_in(index_loop) and carry_int);
+
       end loop;
 
-      DATA_OUT(DATA_SIZE) <= carry_int;
+      data_out(DATA_SIZE) <= carry_int;
     end if;
-  end process design;
+
+  end process p_add_operands;
 
 end architecture accelerator_design_architecture;

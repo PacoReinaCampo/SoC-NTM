@@ -39,55 +39,66 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+
+-- Project the hidden state onto the per-head NTM interface matrix.
 
 entity accelerator_interface_matrix is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
+  );
   port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the interface matrix.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the interface matrix.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- Weight
-    U_IN_I_ENABLE : in std_logic;       -- for i in 0 to R-1
-    U_IN_M_ENABLE : in std_logic;       -- for m in 0 to M-1
-    U_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
+    u_in_i_enable : in    std_logic; -- for i in 0 to R-1
+    u_in_m_enable : in    std_logic; -- for m in 0 to M-1
+    u_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-    U_OUT_I_ENABLE : out std_logic;     -- for i in 0 to R-1
-    U_OUT_M_ENABLE : out std_logic;     -- for m in 0 to M-1
-    U_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
+    u_out_i_enable : out   std_logic; -- for i in 0 to R-1
+    u_out_m_enable : out   std_logic; -- for m in 0 to M-1
+    u_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
     -- Hidden State
-    H_IN_I_ENABLE : in std_logic;       -- for i in 0 to R-1
-    H_IN_L_ENABLE : in std_logic;       -- for l in 0 to L-1
+    h_in_i_enable : in    std_logic; -- for i in 0 to R-1
+    h_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-    H_OUT_I_ENABLE : out std_logic;     -- for i in 0 to R-1
-    H_OUT_L_ENABLE : out std_logic;     -- for l in 0 to L-1
+    h_out_i_enable : out   std_logic; -- for i in 0 to R-1
+    h_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
     -- Interface
-    RHO_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-    RHO_OUT_M_ENABLE : out std_logic;   -- for m in 0 to M-1
+    rho_out_i_enable : out   std_logic; -- for i in 0 to R-1
+    rho_out_m_enable : out   std_logic; -- for m in 0 to M-1
 
     -- DATA
-    SIZE_M_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-    SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+    -- Dimension limits for the interface matrix.
+    size_m_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+    size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-    U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the U channel.
+    u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    H_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+    -- Input data for the H channel.
+    h_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-    RHO_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end entity;
+    -- Output data for the RHO channel.
+    rho_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity accelerator_interface_matrix;
+
+-- Internal datapath and control for the interface matrix.
 
 architecture accelerator_interface_matrix_architecture of accelerator_interface_matrix is
 
@@ -105,34 +116,42 @@ architecture accelerator_interface_matrix_architecture of accelerator_interface_
 
   -- TENSOR MATRIX PRODUCT
   -- CONTROL
+  -- Request and completion handshake for the tensor matrix product.
   signal start_tensor_matrix_product : std_logic;
   signal ready_tensor_matrix_product : std_logic;
 
+  -- Transfer strobes for the operand A input.
   signal data_a_in_i_enable_tensor_matrix_product : std_logic;
   signal data_a_in_j_enable_tensor_matrix_product : std_logic;
   signal data_a_in_k_enable_tensor_matrix_product : std_logic;
   signal data_b_in_i_enable_tensor_matrix_product : std_logic;
   signal data_b_in_j_enable_tensor_matrix_product : std_logic;
 
+  -- Enable transfers on the data i path.
   signal data_i_enable_tensor_matrix_product : std_logic;
   signal data_j_enable_tensor_matrix_product : std_logic;
   signal data_k_enable_tensor_matrix_product : std_logic;
 
+  -- Transfer strobes for the data output.
   signal data_out_i_enable_tensor_matrix_product : std_logic;
   signal data_out_j_enable_tensor_matrix_product : std_logic;
 
   -- DATA
-  signal size_a_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_a_k_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal size_b_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE-1 downto 0);
-  signal data_a_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_b_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE-1 downto 0);
-  signal data_out_tensor_matrix_product    : std_logic_vector(DATA_SIZE-1 downto 0);
+  -- Dimension limits for the interface matrix.
+  signal size_a_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_a_k_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_i_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal size_b_j_in_tensor_matrix_product : std_logic_vector(CONTROL_SIZE - 1 downto 0);
+  signal data_a_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_b_in_tensor_matrix_product   : std_logic_vector(DATA_SIZE - 1 downto 0);
+  signal data_out_tensor_matrix_product    : std_logic_vector(DATA_SIZE - 1 downto 0);
 
+  -- Working values for hidden active.
   signal hidden_active : std_logic;
-  signal hidden_col, hidden_head : unsigned(CONTROL_SIZE-1 downto 0);
+  signal hidden_col    : unsigned(CONTROL_SIZE - 1 downto 0);
+  signal hidden_head   : unsigned(CONTROL_SIZE - 1 downto 0);
+
 begin
 
   ------------------------------------------------------------------------------
@@ -143,37 +162,38 @@ begin
 
   -- ASSIGNATIONS
   -- CONTROL
-  start_tensor_matrix_product <= START;
+  start_tensor_matrix_product <= start;
 
-  READY <= ready_tensor_matrix_product;
+  ready <= ready_tensor_matrix_product;
 
-  data_a_in_i_enable_tensor_matrix_product <= U_IN_I_ENABLE;
-  data_a_in_j_enable_tensor_matrix_product <= U_IN_M_ENABLE;
-  data_a_in_k_enable_tensor_matrix_product <= U_IN_L_ENABLE;
+  data_a_in_i_enable_tensor_matrix_product <= u_in_i_enable;
+  data_a_in_j_enable_tensor_matrix_product <= u_in_m_enable;
+  data_a_in_k_enable_tensor_matrix_product <= u_in_l_enable;
 
-  data_b_in_i_enable_tensor_matrix_product <= H_IN_I_ENABLE;
-  data_b_in_j_enable_tensor_matrix_product <= H_IN_L_ENABLE;
+  data_b_in_i_enable_tensor_matrix_product <= h_in_i_enable;
+  data_b_in_j_enable_tensor_matrix_product <= h_in_l_enable;
 
-  U_OUT_I_ENABLE <= data_i_enable_tensor_matrix_product;
-  U_OUT_M_ENABLE <= data_j_enable_tensor_matrix_product;
-  U_OUT_L_ENABLE <= data_k_enable_tensor_matrix_product;
+  u_out_i_enable <= data_i_enable_tensor_matrix_product;
+  u_out_m_enable <= data_j_enable_tensor_matrix_product;
+  u_out_l_enable <= data_k_enable_tensor_matrix_product;
 
   -- The hidden stream may stall independently of the projection weights.
-  process(CLK, RST)
+  p_control : process (clk, rst)
   begin
-    if RST = '0' then
+
+    if rst = '0' then
       hidden_active <= '0';
-      hidden_col <= (others => '0');
-      hidden_head <= (others => '0');
-    elsif rising_edge(CLK) then
-      if START = '1' then
+      hidden_col    <= (others => '0');
+      hidden_head   <= (others => '0');
+    elsif rising_edge(clk) then
+      if start = '1' then
         hidden_active <= '1';
-        hidden_col <= (others => '0');
-        hidden_head <= (others => '0');
-      elsif hidden_active = '1' and H_IN_L_ENABLE = '1' and (hidden_col /= 0 or H_IN_I_ENABLE = '1') then
-        if hidden_col = unsigned(SIZE_L_IN) - 1 then
+        hidden_col    <= (others => '0');
+        hidden_head   <= (others => '0');
+      elsif hidden_active = '1' and h_in_l_enable = '1' and (hidden_col /= 0 or h_in_i_enable = '1') then
+        if hidden_col = unsigned(size_l_in) - 1 then
           hidden_col <= (others => '0');
-          if hidden_head = unsigned(SIZE_R_IN) - 1 then
+          if hidden_head = unsigned(size_r_in) - 1 then
             hidden_active <= '0';
           else
             hidden_head <= hidden_head + 1;
@@ -183,39 +203,40 @@ begin
         end if;
       end if;
     end if;
-  end process;
 
-  H_OUT_I_ENABLE <= hidden_active when hidden_col = 0 else '0';
-  H_OUT_L_ENABLE <= hidden_active;
+  end process p_control;
 
-  RHO_OUT_I_ENABLE <= data_out_i_enable_tensor_matrix_product;
-  RHO_OUT_M_ENABLE <= data_out_j_enable_tensor_matrix_product;
+  h_out_i_enable <= hidden_active when hidden_col = 0 else '0';
+  h_out_l_enable <= hidden_active;
+
+  rho_out_i_enable <= data_out_i_enable_tensor_matrix_product;
+  rho_out_m_enable <= data_out_j_enable_tensor_matrix_product;
 
   -- DATA
-  size_a_i_in_tensor_matrix_product <= SIZE_R_IN;
-  size_a_j_in_tensor_matrix_product <= SIZE_M_IN;
-  size_a_k_in_tensor_matrix_product <= SIZE_L_IN;
-  size_b_i_in_tensor_matrix_product <= SIZE_R_IN;
-  size_b_j_in_tensor_matrix_product <= SIZE_L_IN;
-  data_a_in_tensor_matrix_product   <= U_IN;
-  data_b_in_tensor_matrix_product   <= H_IN;
+  size_a_i_in_tensor_matrix_product <= size_r_in;
+  size_a_j_in_tensor_matrix_product <= size_m_in;
+  size_a_k_in_tensor_matrix_product <= size_l_in;
+  size_b_i_in_tensor_matrix_product <= size_r_in;
+  size_b_j_in_tensor_matrix_product <= size_l_in;
+  data_a_in_tensor_matrix_product   <= u_in;
+  data_b_in_tensor_matrix_product   <= h_in;
 
-  RHO_OUT <= data_out_tensor_matrix_product;
+  rho_out <= data_out_tensor_matrix_product;
 
   -- TENSOR MATRIX PRODUCT
   tensor_matrix_product : entity work.accelerator_tensor_matrix_product
     generic map (
       DATA_SIZE    => DATA_SIZE,
       CONTROL_SIZE => CONTROL_SIZE
-      )
+    )
     port map (
       -- GLOBAL
-      CLK => CLK,
-      RST => RST,
+      clk => clk,
+      rst => rst,
 
       -- CONTROL
-      START => start_tensor_matrix_product,
-      READY => ready_tensor_matrix_product,
+      start => start_tensor_matrix_product,
+      ready => ready_tensor_matrix_product,
 
       DATA_A_IN_I_ENABLE => data_a_in_i_enable_tensor_matrix_product,
       DATA_A_IN_J_ENABLE => data_a_in_j_enable_tensor_matrix_product,
@@ -239,6 +260,6 @@ begin
       DATA_A_IN   => data_a_in_tensor_matrix_product,
       DATA_B_IN   => data_b_in_tensor_matrix_product,
       DATA_OUT    => data_out_tensor_matrix_product
-      );
+    );
 
-end architecture;
+end architecture accelerator_interface_matrix_architecture;

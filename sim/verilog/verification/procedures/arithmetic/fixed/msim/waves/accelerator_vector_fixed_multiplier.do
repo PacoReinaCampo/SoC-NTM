@@ -6,19 +6,19 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR FIXED MULTIPLIER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/CLK
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/RST
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/START
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/SIZE_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/DATA_A_IN_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/DATA_A_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/DATA_B_IN_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/DATA_B_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/READY
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/DATA_OUT_ENABLE
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/clk
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/rst
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/start
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/size_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/data_a_in_enable
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/data_a_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/data_b_in_enable
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/data_b_in
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/ready
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/data_out_enable
 add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/index_loop
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/DATA_OUT
-add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/OVERFLOW_OUT
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/data_out
+add wave -noupdate /accelerator_fixed_testbench/vector_fixed_multiplier/overflow_out
 
 add wave -noupdate /accelerator_fixed_testbench/accelerator_vector_fixed_multiplier_test/vector_fixed_multiplier/multiplier_ctrl_fsm_int
 

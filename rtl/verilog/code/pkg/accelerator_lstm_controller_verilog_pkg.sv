@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share lstm controller declarations across the design units.
 package accelerator_lstm_controller_verilog_pkg;
 
   import accelerator_arithmetic_verilog_pkg::*;

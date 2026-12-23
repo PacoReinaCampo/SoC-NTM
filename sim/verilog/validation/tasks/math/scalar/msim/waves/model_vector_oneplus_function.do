@@ -6,16 +6,16 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR VECTOR ONEPLUS TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/CLK
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/RST
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/START
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/SIZE_IN
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/DATA_IN_ENABLE
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/DATA_IN
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/READY
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/DATA_OUT_ENABLE
+add wave -noupdate /model_function_testbench/vector_oneplus_function/clk
+add wave -noupdate /model_function_testbench/vector_oneplus_function/rst
+add wave -noupdate /model_function_testbench/vector_oneplus_function/start
+add wave -noupdate /model_function_testbench/vector_oneplus_function/size_in
+add wave -noupdate /model_function_testbench/vector_oneplus_function/data_in_enable
+add wave -noupdate /model_function_testbench/vector_oneplus_function/data_in
+add wave -noupdate /model_function_testbench/vector_oneplus_function/ready
+add wave -noupdate /model_function_testbench/vector_oneplus_function/data_out_enable
 add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/index_loop
-add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/DATA_OUT
+add wave -noupdate /model_function_testbench/vector_oneplus_function/data_out
 
 add wave -noupdate /model_function_testbench/model_vector_oneplus_function_test/vector_oneplus_function/oneplus_ctrl_fsm_int
 

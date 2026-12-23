@@ -3,68 +3,71 @@
 `include "peripheral_uvm_pkg.sv"
 `include "peripheral_uvm_if.sv"
 
+// Connect the test interface and start the UVM test.
 module peripheral_uvm_testbench;
   import uvm_pkg::*;
   import peripheral_uvm_pkg::*;
   `include "peripheral_uvm_test_library.sv"
 
   // SystemVerilog Interface
-  peripheral_uvm_if vif ();
+  peripheral_uvm_if u_bus_if ();
 
-  peripheral_design dut (
+  // Connect the design under test to the verification signals.
+  peripheral_design u_dut (
     // Global Signals
-    .aclk   (vif.aclk),
-    .aresetn(vif.aresetn),
+    .aclk   (u_bus_if.aclk),
+    .aresetn(u_bus_if.aresetn),
 
     // Write Address Channel
-    .awid   (vif.awid),
-    .awadr  (vif.awadr),
-    .awlen  (vif.awlen),
-    .awsize (vif.awsize),
-    .awburst(vif.awburst),
-    .awlock (vif.awlock),
-    .awcache(vif.awcache),
-    .awprot (vif.awprot),
-    .awvalid(vif.awvalid),
-    .awready(vif.awready),
+    .awid   (u_bus_if.awid),
+    .awadr  (u_bus_if.awadr),
+    .awlen  (u_bus_if.awlen),
+    .awsize (u_bus_if.awsize),
+    .awburst(u_bus_if.awburst),
+    .awlock (u_bus_if.awlock),
+    .awcache(u_bus_if.awcache),
+    .awprot (u_bus_if.awprot),
+    .awvalid(u_bus_if.awvalid),
+    .awready(u_bus_if.awready),
 
     // Write Data Channel
-    .wid   (vif.wid),
-    .wrdata(vif.wrdata),
-    .wstrb (vif.wstrb),
-    .wlast (vif.wlast),
-    .wvalid(vif.wvalid),
-    .wready(vif.wready),
+    .wid   (u_bus_if.wid),
+    .wrdata(u_bus_if.wrdata),
+    .wstrb (u_bus_if.wstrb),
+    .wlast (u_bus_if.wlast),
+    .wvalid(u_bus_if.wvalid),
+    .wready(u_bus_if.wready),
 
     // Write Response Channel
-    .bid   (vif.bid),
-    .bresp (vif.bresp),
-    .bvalid(vif.bvalid),
-    .bready(vif.bready),
+    .bid   (u_bus_if.bid),
+    .bresp (u_bus_if.bresp),
+    .bvalid(u_bus_if.bvalid),
+    .bready(u_bus_if.bready),
 
     // Read Address Channel
-    .arid   (vif.arid),
-    .araddr (vif.araddr),
-    .arlen  (vif.arlen),
-    .arsize (vif.arsize),
-    .arlock (vif.arlock),
-    .arcache(vif.arcache),
-    .arprot (vif.arprot),
-    .arvalid(vif.arvalid),
-    .arready(vif.arready),
+    .arid   (u_bus_if.arid),
+    .araddr (u_bus_if.araddr),
+    .arlen  (u_bus_if.arlen),
+    .arsize (u_bus_if.arsize),
+    .arlock (u_bus_if.arlock),
+    .arcache(u_bus_if.arcache),
+    .arprot (u_bus_if.arprot),
+    .arvalid(u_bus_if.arvalid),
+    .arready(u_bus_if.arready),
 
     // Read Data Channel
-    .rid   (vif.rid),
-    .rdata (vif.rdata),
-    .rresp (vif.rresp),
-    .rlast (vif.rlast),
-    .rvalid(vif.rvalid),
-    .rready(vif.rready)
+    .rid   (u_bus_if.rid),
+    .rdata (u_bus_if.rdata),
+    .rresp (u_bus_if.rresp),
+    .rlast (u_bus_if.rlast),
+    .rvalid(u_bus_if.rvalid),
+    .rready(u_bus_if.rready)
   );
 
-  initial begin
+  // Publish the interface handle to the UVM configuration database.
+  initial begin : p_configure_interface
     // Passing the interface handle to lower heirarchy using set method
-    uvm_config_db#(virtual peripheral_uvm_if)::set(uvm_root::get(), "*", "vif", vif);
+    uvm_config_db#(virtual peripheral_uvm_if)::set(uvm_root::get(), "*", "vif", u_bus_if);
 
     // Enable wave dump
     $dumpfile("dump.vcd");
@@ -72,22 +75,26 @@ module peripheral_uvm_testbench;
   end
 
   // Calling TestCase
-  initial begin
+  initial begin : p_run_test
+    // Start the UVM test registered with the factory.
     run_test();
   end
 
   // Generate Reset
-  initial begin
-    vif.aresetn <= 1'b0;
+  initial begin : p_stimulus
+    u_bus_if.aresetn <= 1'b0;
     #50;
-    vif.aresetn <= 1'b1;
+    u_bus_if.aresetn <= 1'b1;
   end
 
   // Generate Clock
-  always #5 vif.aclk = ~vif.aclk;
+  always begin : p_clock
+    #5 u_bus_if.aclk = ~u_bus_if.aclk;
+  end
 
-  initial begin
-    vif.aclk <= 1'b0;
+  // Handle the update virtual interface.
+  initial begin : p_update_vif
+    u_bus_if.aclk <= 1'b0;
   end
 
 endmodule

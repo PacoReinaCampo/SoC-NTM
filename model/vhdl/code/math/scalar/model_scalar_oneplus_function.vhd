@@ -39,34 +39,40 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.model_arithmetic_vhdl_pkg.all;
+  use work.model_math_vhdl_pkg.all;
+  use ieee.math_real.all;
+  use ieee.float_pkg.all;
 
-use work.model_arithmetic_vhdl_pkg.all;
-use work.model_math_vhdl_pkg.all;
-
-use ieee.math_real.all;
-use ieee.float_pkg.all;
+-- Control the scalar oneplus function operation through the START and READY handshake.
 
 entity model_scalar_oneplus_function is
   generic (
+    -- Data and control widths in bits.
     DATA_SIZE    : integer := 64;
     CONTROL_SIZE : integer := 4
-    );
-  port(
+  );
+  port (
     -- GLOBAL
-    CLK : in std_logic;
-    RST : in std_logic;
+    -- Clock and reset for the scalar oneplus function.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
     -- CONTROL
-    START : in  std_logic;
-    READY : out std_logic;
+    -- Request and completion handshake for the scalar oneplus function.
+    start : in    std_logic;
+    ready : out   std_logic;
 
     -- DATA
-    DATA_IN  : in  std_logic_vector(DATA_SIZE-1 downto 0);
-    DATA_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-    );
-end model_scalar_oneplus_function;
+    -- Input data for the current operation.
+    data_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+    data_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+  );
+end entity model_scalar_oneplus_function;
+
+-- Internal datapath and control for the scalar oneplus function.
 
 architecture model_scalar_oneplus_function_architecture of model_scalar_oneplus_function is
 
@@ -74,10 +80,12 @@ architecture model_scalar_oneplus_function_architecture of model_scalar_oneplus_
   -- Types
   ------------------------------------------------------------------------------
 
-  type oneplus_ctrl_fsm is (
-    STARTER_STATE,
-    ENDER_STATE
-    );
+  -- Legal phases of the oneplus control sequence.
+
+  type oneplus_ctrl_fsm_t is (
+    STATE_STARTER,
+    STATE_ENDER
+  );
 
   ------------------------------------------------------------------------------
   -- Constants
@@ -88,49 +96,56 @@ architecture model_scalar_oneplus_function_architecture of model_scalar_oneplus_
   ------------------------------------------------------------------------------
 
   -- Finite State Machine
-  signal oneplus_ctrl_fsm_int : oneplus_ctrl_fsm;
+  signal oneplus_ctrl_fsm_int : oneplus_ctrl_fsm_t;
 
 begin
 
-  ctrl_fsm : process (CLK, RST)
+  -- Sequence the scalar oneplus function operations.
+  p_control : process (clk, rst)
   begin
-    if(RST = '0') then
+
+    if (rst = '0') then
       -- Data Outputs
-      DATA_OUT <= ZERO_DATA;
+      data_out <= ZERO_DATA;
 
       -- Control Outputs
-      READY <= '0';
-
-    elsif rising_edge(CLK) then
+      ready <= '0';
+    elsif rising_edge(clk) then
 
       case oneplus_ctrl_fsm_int is
-        when STARTER_STATE =>
-          -- Control Outputs
-          READY <= '0';
 
-          if (START = '1') then
+        when STATE_STARTER =>
+
+          -- Control Outputs
+          ready <= '0';
+
+          if (start = '1') then
             -- FSM Control
-            oneplus_ctrl_fsm_int <= ENDER_STATE;
+            oneplus_ctrl_fsm_int <= STATE_ENDER;
           end if;
 
-        when ENDER_STATE =>
+        when STATE_ENDER =>
 
           -- Data Outputs
-          DATA_OUT <= function_scalar_oneplus (
-            scalar_input => DATA_IN
-            );
+          data_out <= function_scalar_oneplus (
+                                               scalar_input => data_in
+                                             );
 
           -- Control Outputs
-          READY <= '1';
+          ready <= '1';
 
           -- FSM Control
-          oneplus_ctrl_fsm_int <= STARTER_STATE;
+          oneplus_ctrl_fsm_int <= STATE_STARTER;
 
         when others =>
-          -- FSM Control
-          oneplus_ctrl_fsm_int <= STARTER_STATE;
-      end case;
-    end if;
-  end process;
 
-end model_scalar_oneplus_function_architecture;
+          -- FSM Control
+          oneplus_ctrl_fsm_int <= STATE_STARTER;
+
+      end case;
+
+    end if;
+
+  end process p_control;
+
+end architecture model_scalar_oneplus_function_architecture;

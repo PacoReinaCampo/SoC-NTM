@@ -6,14 +6,14 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR SCALAR FLOAT DIVIDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/CLK
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/RST
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/START
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/DATA_A_IN
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/DATA_B_IN
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/READY
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/DATA_OUT
-add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/OVERFLOW_OUT
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/clk
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/rst
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/start
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/data_a_in
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/data_b_in
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/ready
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/data_out
+add wave -noupdate /accelerator_float_testbench/scalar_float_divider/overflow_out
 
 add wave -noupdate /accelerator_float_testbench/accelerator_scalar_float_divider_test/scalar_float_divider/divider_ctrl_fsm_int
 

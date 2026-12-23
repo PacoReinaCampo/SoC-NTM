@@ -6,24 +6,24 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR MATRIX FIXED DIVIDER TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/CLK
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/RST
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/START
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/SIZE_I_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/SIZE_J_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_A_IN_I_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_A_IN_J_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_A_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_B_IN_I_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_B_IN_J_ENABLE
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_B_IN
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/READY
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_OUT_I_ENABLE
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/clk
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/rst
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/start
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/size_i_in
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/size_j_in
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_a_in_i_enable
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_a_in_j_enable
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_a_in
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_b_in_i_enable
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_b_in_j_enable
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_b_in
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/ready
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_out_i_enable
 add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/index_i_loop
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_OUT_J_ENABLE
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_out_j_enable
 add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/index_j_loop
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/DATA_OUT
-add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/OVERFLOW_OUT
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/data_out
+add wave -noupdate /accelerator_fixed_testbench/matrix_fixed_divider/overflow_out
 
 add wave -noupdate /accelerator_fixed_testbench/accelerator_matrix_fixed_divider_test/matrix_fixed_divider/divider_ctrl_fsm_int
 

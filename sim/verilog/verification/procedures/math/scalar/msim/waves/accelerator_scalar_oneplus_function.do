@@ -6,12 +6,12 @@ add wave -noupdate -divider {=========================================}
 add wave -noupdate -divider {ACCELERATOR SCALAR ONEPLUS TEST}
 add wave -noupdate -divider {=========================================}
 
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/CLK
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/RST
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/START
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/DATA_IN
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/READY
-add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/DATA_OUT
+add wave -noupdate /accelerator_function_testbench/scalar_oneplus_function/clk
+add wave -noupdate /accelerator_function_testbench/scalar_oneplus_function/rst
+add wave -noupdate /accelerator_function_testbench/scalar_oneplus_function/start
+add wave -noupdate /accelerator_function_testbench/scalar_oneplus_function/data_in
+add wave -noupdate /accelerator_function_testbench/scalar_oneplus_function/ready
+add wave -noupdate /accelerator_function_testbench/scalar_oneplus_function/data_out
 
 add wave -noupdate /accelerator_function_testbench/accelerator_scalar_oneplus_function_test/scalar_oneplus_function/controller_ctrl_fsm_int
 

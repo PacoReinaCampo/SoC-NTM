@@ -37,12 +37,12 @@
 --------------------------------------------------------------------------------
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.accelerator_arithmetic_vhdl_pkg.all;
+  use work.accelerator_math_vhdl_pkg.all;
 
-use work.accelerator_arithmetic_vhdl_pkg.all;
-use work.accelerator_math_vhdl_pkg.all;
-
+-- Share core declarations across the design units.
 package accelerator_core_vhdl_pkg is
 
   ------------------------------------------------------------------------------
@@ -55,43 +55,49 @@ package accelerator_core_vhdl_pkg is
 
   component accelerator_reading is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the reading.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the reading.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      M_IN_J_ENABLE : in std_logic;     -- for j in 0 to N-1
-      M_IN_K_ENABLE : in std_logic;     -- for k in 0 to W-1
+      m_in_j_enable : in    std_logic; -- for j in 0 to N-1
+      m_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-      W_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      W_IN_J_ENABLE : in std_logic;     -- for j in 0 to N-1
+      w_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      w_in_j_enable : in    std_logic; -- for j in 0 to N-1
 
-      M_OUT_J_ENABLE : out std_logic;   -- for j in 0 to N-1
-      M_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      m_out_j_enable : out   std_logic; -- for j in 0 to N-1
+      m_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-      W_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      W_OUT_J_ENABLE : out std_logic;   -- for j in 0 to N-1
+      w_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      w_out_j_enable : out   std_logic; -- for j in 0 to N-1
 
-      R_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      R_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      r_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      r_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
       -- DATA
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the reading.
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_n_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      W_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      M_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the W channel.
+      w_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      m_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      R_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the R channel.
+      r_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
@@ -100,88 +106,107 @@ package accelerator_core_vhdl_pkg is
 
   component accelerator_writing is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the writing.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the writing.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      M_IN_J_ENABLE : in std_logic;
-      M_IN_K_ENABLE : in std_logic;
+      -- Transfer strobes for the M input.
+      m_in_j_enable : in    std_logic;
+      m_in_k_enable : in    std_logic;
 
-      W_IN_I_ENABLE : in std_logic;
-      W_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the W input.
+      w_in_i_enable : in    std_logic;
+      w_in_j_enable : in    std_logic;
 
-      A_IN_ENABLE : in std_logic;
+      -- Transfer strobes for the A input.
+      a_in_enable : in    std_logic;
 
-      W_OUT_I_ENABLE : out std_logic;
-      W_OUT_J_ENABLE : out std_logic;
+      -- Transfer strobes for the W output.
+      w_out_i_enable : out   std_logic;
+      w_out_j_enable : out   std_logic;
 
-      A_OUT_ENABLE : out std_logic;
+      -- Transfer strobes for the A output.
+      a_out_enable : out   std_logic;
 
-      M_OUT_J_ENABLE : out std_logic;
-      M_OUT_K_ENABLE : out std_logic;
+      -- Transfer strobes for the M output.
+      m_out_j_enable : out   std_logic;
+      m_out_k_enable : out   std_logic;
 
       -- DATA
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the writing.
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_n_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      W_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      M_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      A_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the W channel.
+      w_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      m_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      a_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      M_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the M channel.
+      m_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_erasing is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the erasing.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the erasing.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      M_IN_J_ENABLE : in std_logic;
-      M_IN_K_ENABLE : in std_logic;
+      -- Transfer strobes for the M input.
+      m_in_j_enable : in    std_logic;
+      m_in_k_enable : in    std_logic;
 
-      W_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      W_IN_J_ENABLE : in std_logic;     -- for j in 0 to N-1
+      w_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      w_in_j_enable : in    std_logic; -- for j in 0 to N-1
 
-      E_IN_ENABLE : in std_logic;       -- for k in 0 to W-1
+      e_in_enable : in    std_logic; -- for k in 0 to W-1
 
-      W_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      W_OUT_J_ENABLE : out std_logic;   -- for j in 0 to N-1
+      w_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      w_out_j_enable : out   std_logic; -- for j in 0 to N-1
 
-      E_OUT_ENABLE : out std_logic;     -- for k in 0 to W-1
+      e_out_enable : out   std_logic; -- for k in 0 to W-1
 
-      M_OUT_J_ENABLE : out std_logic;
-      M_OUT_K_ENABLE : out std_logic;
+      m_out_j_enable : out   std_logic;
+      m_out_k_enable : out   std_logic;
 
       -- DATA
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the erasing.
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_n_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      W_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      M_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      E_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the W channel.
+      w_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      m_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      e_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      M_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the M channel.
+      m_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
@@ -190,108 +215,126 @@ package accelerator_core_vhdl_pkg is
 
   component accelerator_content_based_addressing is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the content based addressing.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the content based addressing.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      K_IN_ENABLE : in std_logic;
+      -- Transfer strobes for the K input.
+      k_in_enable : in    std_logic;
 
-      K_OUT_ENABLE : out std_logic;
+      -- Transfer strobes for the K output.
+      k_out_enable : out   std_logic;
 
-      M_IN_I_ENABLE : in std_logic;
-      M_IN_J_ENABLE : in std_logic;
+      -- Transfer strobes for the M input.
+      m_in_i_enable : in    std_logic;
+      m_in_j_enable : in    std_logic;
 
-      M_OUT_I_ENABLE : out std_logic;
-      M_OUT_J_ENABLE : out std_logic;
+      -- Transfer strobes for the M output.
+      m_out_i_enable : out   std_logic;
+      m_out_j_enable : out   std_logic;
 
-      C_OUT_ENABLE : out std_logic;
+      -- Transfer strobes for the C output.
+      c_out_enable : out   std_logic;
 
       -- DATA
-      SIZE_I_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_J_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the content based addressing.
+      size_i_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_j_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      K_IN    : in std_logic_vector(DATA_SIZE-1 downto 0);
-      BETA_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      M_IN    : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the K channel.
+      k_in    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      beta_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      m_in    : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      C_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the C channel.
+      c_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_addressing is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the addressing.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the addressing.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      K_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      K_IN_K_ENABLE : in std_logic;     -- for k in 0 to W-1
+      k_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      k_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-      BETA_IN_ENABLE : in std_logic;    -- for i in 0 to R-1
+      beta_in_enable : in    std_logic; -- for i in 0 to R-1
 
-      G_IN_ENABLE : in std_logic;       -- for i in 0 to R-1
+      g_in_enable : in    std_logic; -- for i in 0 to R-1
 
-      S_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      S_IN_J_ENABLE : in std_logic;     -- for j in 0 to N-1
+      s_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      s_in_j_enable : in    std_logic; -- for j in 0 to N-1
 
-      GAMMA_IN_ENABLE : in std_logic;   -- for i in 0 to R-1
+      gamma_in_enable : in    std_logic; -- for i in 0 to R-1
 
-      K_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      K_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      k_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      k_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-      BETA_OUT_ENABLE : out std_logic;  -- for i in 0 to R-1
+      beta_out_enable : out   std_logic; -- for i in 0 to R-1
 
-      G_OUT_ENABLE : out std_logic;     -- for i in 0 to R-1
+      g_out_enable : out   std_logic; -- for i in 0 to R-1
 
-      S_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      S_OUT_J_ENABLE : out std_logic;   -- for j in 0 to N-1
+      s_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      s_out_j_enable : out   std_logic; -- for j in 0 to N-1
 
-      GAMMA_OUT_ENABLE : out std_logic;  -- for i in 0 to R-1
+      gamma_out_enable : out   std_logic; -- for i in 0 to R-1
 
-      M_IN_J_ENABLE : in std_logic;     -- for j in 0 to N-1
-      M_IN_K_ENABLE : in std_logic;     -- for k in 0 to W-1
+      m_in_j_enable : in    std_logic; -- for j in 0 to N-1
+      m_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-      M_OUT_J_ENABLE : out std_logic;   -- for j in 0 to N-1
-      M_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      m_out_j_enable : out   std_logic; -- for j in 0 to N-1
+      m_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-      W_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      W_IN_J_ENABLE : in std_logic;     -- for j in 0 to N-1
+      w_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      w_in_j_enable : in    std_logic; -- for j in 0 to N-1
 
-      W_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      W_OUT_J_ENABLE : out std_logic;   -- for j in 0 to N-1
+      w_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      w_out_j_enable : out   std_logic; -- for j in 0 to N-1
 
       -- DATA
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the addressing.
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_n_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      K_IN     : in std_logic_vector(DATA_SIZE-1 downto 0);
-      BETA_IN  : in std_logic_vector(DATA_SIZE-1 downto 0);
-      G_IN     : in std_logic_vector(DATA_SIZE-1 downto 0);
-      S_IN     : in std_logic_vector(DATA_SIZE-1 downto 0);
-      GAMMA_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the K channel.
+      k_in     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      beta_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      g_in     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      s_in     : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      gamma_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      M_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the M channel.
+      m_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      W_IN  : in  std_logic_vector(DATA_SIZE-1 downto 0);
-      W_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Input data for the W channel.
+      w_in  : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      w_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
@@ -300,242 +343,271 @@ package accelerator_core_vhdl_pkg is
 
   component accelerator_top is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the top.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the top.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      W_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
-      W_IN_X_ENABLE : in std_logic;     -- for x in 0 to X-1
+      w_in_l_enable : in    std_logic; -- for l in 0 to L-1
+      w_in_x_enable : in    std_logic; -- for x in 0 to X-1
 
-      W_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
-      W_OUT_X_ENABLE : out std_logic;   -- for x in 0 to X-1
+      w_out_l_enable : out   std_logic; -- for l in 0 to L-1
+      w_out_x_enable : out   std_logic; -- for x in 0 to X-1
 
-      K_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1 (read heads flow)
-      K_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
-      K_IN_K_ENABLE : in std_logic;     -- for k in 0 to W-1
+      k_in_i_enable : in    std_logic; -- for i in 0 to R-1 (read heads flow)
+      k_in_l_enable : in    std_logic; -- for l in 0 to L-1
+      k_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-      K_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1 (read heads flow)
-      K_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
-      K_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      k_out_i_enable : out   std_logic; -- for i in 0 to R-1 (read heads flow)
+      k_out_l_enable : out   std_logic; -- for l in 0 to L-1
+      k_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-      U_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
-      U_IN_P_ENABLE : in std_logic;     -- for p in 0 to L-1
+      u_in_l_enable : in    std_logic; -- for l in 0 to L-1
+      u_in_p_enable : in    std_logic; -- for p in 0 to L-1
 
-      U_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
-      U_OUT_P_ENABLE : out std_logic;   -- for p in 0 to L-1
+      u_out_l_enable : out   std_logic; -- for l in 0 to L-1
+      u_out_p_enable : out   std_logic; -- for p in 0 to L-1
 
-      V_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
-      V_IN_S_ENABLE : in std_logic;     -- for s in 0 to S-1
+      v_in_l_enable : in    std_logic; -- for l in 0 to L-1
+      v_in_s_enable : in    std_logic; -- for s in 0 to S-1
 
-      V_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
-      V_OUT_S_ENABLE : out std_logic;   -- for s in 0 to S-1
+      v_out_l_enable : out   std_logic; -- for l in 0 to L-1
+      v_out_s_enable : out   std_logic; -- for s in 0 to S-1
 
-      D_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1 (read heads flow)
-      D_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
-      D_IN_M_ENABLE : in std_logic;     -- for m in 0 to M-1
+      d_in_i_enable : in    std_logic; -- for i in 0 to R-1 (read heads flow)
+      d_in_l_enable : in    std_logic; -- for l in 0 to L-1
+      d_in_m_enable : in    std_logic; -- for m in 0 to M-1
 
-      D_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1 (read heads flow)
-      D_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
-      D_OUT_M_ENABLE : out std_logic;   -- for m in 0 to M-1
+      d_out_i_enable : out   std_logic; -- for i in 0 to R-1 (read heads flow)
+      d_out_l_enable : out   std_logic; -- for l in 0 to L-1
+      d_out_m_enable : out   std_logic; -- for m in 0 to M-1
 
-      B_IN_ENABLE : in std_logic;       -- for l in 0 to L-1
+      b_in_enable : in    std_logic; -- for l in 0 to L-1
 
-      B_OUT_ENABLE : out std_logic;     -- for l in 0 to L-1
+      b_out_enable : out   std_logic; -- for l in 0 to L-1
 
-      X_IN_ENABLE : in std_logic;       -- for x in 0 to X-1
+      x_in_enable : in    std_logic; -- for x in 0 to X-1
 
-      X_OUT_ENABLE : out std_logic;     -- for x in 0 to X-1
+      x_out_enable : out   std_logic; -- for x in 0 to X-1
 
-      P_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      P_IN_Y_ENABLE : in std_logic;     -- for y in 0 to Y-1
-      P_IN_K_ENABLE : in std_logic;     -- for k in 0 to W-1
+      p_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      p_in_y_enable : in    std_logic; -- for y in 0 to Y-1
+      p_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-      P_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      P_OUT_Y_ENABLE : out std_logic;   -- for y in 0 to Y-1
-      P_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      p_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      p_out_y_enable : out   std_logic; -- for y in 0 to Y-1
+      p_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-      Q_IN_Y_ENABLE : in std_logic;     -- for y in 0 to Y-1
-      Q_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
+      q_in_y_enable : in    std_logic; -- for y in 0 to Y-1
+      q_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-      Q_OUT_Y_ENABLE : out std_logic;   -- for y in 0 to Y-1
-      Q_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
+      q_out_y_enable : out   std_logic; -- for y in 0 to Y-1
+      q_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
-      Y_OUT_ENABLE : out std_logic;     -- for y in 0 to Y-1
+      y_out_enable : out   std_logic; -- for y in 0 to Y-1
 
       -- DATA
-      SIZE_X_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_Y_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_N_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the top.
+      size_x_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_y_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_n_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      W_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      K_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      V_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      D_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      B_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the W channel.
+      w_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      k_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      v_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      d_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      b_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      X_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the X channel.
+      x_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      P_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      Q_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the P channel.
+      p_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      q_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      Y_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the Y channel.
+      y_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_interface_vector is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the interface vector.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the interface vector.
+      start : in    std_logic;
+      ready : out   std_logic;
 
       -- Key Vector
-      U_IN_S_ENABLE : in std_logic;     -- for s in 0 to S-1
-      U_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
+      u_in_s_enable : in    std_logic; -- for s in 0 to S-1
+      u_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-      U_OUT_S_ENABLE : out std_logic;   -- for s in 0 to S-1
-      U_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
+      u_out_s_enable : out   std_logic; -- for s in 0 to S-1
+      u_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
       -- Hidden State
-      H_IN_ENABLE : in std_logic;       -- for l in 0 to L-1
+      h_in_enable : in    std_logic; -- for l in 0 to L-1
 
-      H_OUT_ENABLE : out std_logic;      -- for l in 0 to L-1
+      h_out_enable : out   std_logic; -- for l in 0 to L-1
 
       -- Interface
-      XI_OUT_ENABLE : out std_logic;     -- for s in 0 to S-1
+      xi_out_enable : out   std_logic; -- for s in 0 to S-1
 
       -- DATA
-      SIZE_S_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the interface vector.
+      size_s_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the U channel.
+      u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      H_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the H channel.
+      h_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      XI_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the XI channel.
+      xi_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_interface_matrix is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the interface matrix.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the interface matrix.
+      start : in    std_logic;
+      ready : out   std_logic;
 
       -- Weight
-      U_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      U_IN_M_ENABLE : in std_logic;     -- for m in 0 to M-1
-      U_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
+      u_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      u_in_m_enable : in    std_logic; -- for m in 0 to M-1
+      u_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-      U_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      U_OUT_M_ENABLE : out std_logic;   -- for m in 0 to M-1
-      U_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
+      u_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      u_out_m_enable : out   std_logic; -- for m in 0 to M-1
+      u_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
       -- Hidden State
-      H_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      H_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
+      h_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      h_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-      H_OUT_I_ENABLE : out std_logic;    -- for i in 0 to R-1
-      H_OUT_L_ENABLE : out std_logic;    -- for l in 0 to L-1
+      h_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      h_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
       -- Interface
-      RHO_OUT_I_ENABLE : out std_logic;  -- for i in 0 to R-1
-      RHO_OUT_M_ENABLE : out std_logic;  -- for m in 0 to M-1
+      rho_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      rho_out_m_enable : out   std_logic; -- for m in 0 to M-1
 
       -- DATA
-      SIZE_M_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the interface matrix.
+      size_m_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      U_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the U channel.
+      u_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      H_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the H channel.
+      h_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      RHO_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the RHO channel.
+      rho_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
   component accelerator_output_vector is
     generic (
+      -- Data and control widths in bits.
       DATA_SIZE    : integer := 64;
       CONTROL_SIZE : integer := 4
-      );
+    );
     port (
       -- GLOBAL
-      CLK : in std_logic;
-      RST : in std_logic;
+      -- Clock and reset for the output vector.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- CONTROL
-      START : in  std_logic;
-      READY : out std_logic;
+      -- Request and completion handshake for the output vector.
+      start : in    std_logic;
+      ready : out   std_logic;
 
-      P_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      P_IN_Y_ENABLE : in std_logic;     -- for y in 0 to Y-1
-      P_IN_K_ENABLE : in std_logic;     -- for k in 0 to W-1
+      p_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      p_in_y_enable : in    std_logic; -- for y in 0 to Y-1
+      p_in_k_enable : in    std_logic; -- for k in 0 to W-1
 
-      P_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      P_OUT_Y_ENABLE : out std_logic;   -- for y in 0 to Y-1
-      P_OUT_K_ENABLE : out std_logic;   -- for k in 0 to W-1
+      p_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      p_out_y_enable : out   std_logic; -- for y in 0 to Y-1
+      p_out_k_enable : out   std_logic; -- for k in 0 to W-1
 
-      R_IN_I_ENABLE : in std_logic;     -- for i in 0 to R-1
-      R_IN_K_ENABLE : in std_logic;     -- for j in 0 to W-1
+      r_in_i_enable : in    std_logic; -- for i in 0 to R-1
+      r_in_k_enable : in    std_logic; -- for j in 0 to W-1
 
-      R_OUT_I_ENABLE : out std_logic;   -- for i in 0 to R-1
-      R_OUT_K_ENABLE : out std_logic;   -- for j in 0 to W-1
+      r_out_i_enable : out   std_logic; -- for i in 0 to R-1
+      r_out_k_enable : out   std_logic; -- for j in 0 to W-1
 
-      Q_IN_Y_ENABLE : in std_logic;     -- for y in 0 to Y-1
-      Q_IN_L_ENABLE : in std_logic;     -- for l in 0 to L-1
+      q_in_y_enable : in    std_logic; -- for y in 0 to Y-1
+      q_in_l_enable : in    std_logic; -- for l in 0 to L-1
 
-      Q_OUT_Y_ENABLE : out std_logic;   -- for y in 0 to Y-1
-      Q_OUT_L_ENABLE : out std_logic;   -- for l in 0 to L-1
+      q_out_y_enable : out   std_logic; -- for y in 0 to Y-1
+      q_out_l_enable : out   std_logic; -- for l in 0 to L-1
 
-      H_IN_ENABLE : in std_logic;       -- for l in 0 to L-1
+      h_in_enable : in    std_logic; -- for l in 0 to L-1
 
-      H_OUT_ENABLE : out std_logic;     -- for l in 0 to L-1
+      h_out_enable : out   std_logic; -- for l in 0 to L-1
 
-      Y_OUT_ENABLE : out std_logic;     -- for y in 0 to Y-1
+      y_out_enable : out   std_logic; -- for y in 0 to Y-1
 
       -- DATA
-      SIZE_Y_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_L_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_W_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
-      SIZE_R_IN : in std_logic_vector(CONTROL_SIZE-1 downto 0);
+      -- Dimension limits for the output vector.
+      size_y_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_l_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_w_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
+      size_r_in : in    std_logic_vector(CONTROL_SIZE - 1 downto 0);
 
-      P_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      R_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the P channel.
+      p_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      r_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      Q_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
-      H_IN : in std_logic_vector(DATA_SIZE-1 downto 0);
+      -- Input data for the Q channel.
+      q_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
+      h_in : in    std_logic_vector(DATA_SIZE - 1 downto 0);
 
-      Y_OUT : out std_logic_vector(DATA_SIZE-1 downto 0)
-      );
+      -- Output data for the Y channel.
+      y_out : out   std_logic_vector(DATA_SIZE - 1 downto 0)
+    );
   end component;
 
-end accelerator_core_vhdl_pkg;
+end package accelerator_core_vhdl_pkg;
